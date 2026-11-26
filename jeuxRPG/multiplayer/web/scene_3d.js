@@ -165,9 +165,57 @@
     if(cue.kind==="cast")return {kind:"cast",color:rgb("#d5c8f3"),duration:Math.max(.15,Math.min(12,cue.duration||.5))};
     const support={HEAL:["heal","#8ae8b5"],RESURRECT:["heal","#fff0bd"],BUFF:["buff","#edd58e"],DEBUFF:["debuff","#c795e4"],INVOCATION:["summon","#bba0ed"]}[cue.type];
     if(support)return {kind:support[0],color:rgb(support[1]),duration:1.0};
-    const name=cue.name.toLowerCase(),color=/fire|feu|flamme/.test(name)?"#f9b074":/ice|glace|frost/.test(name)?"#9de2ed":/poison|venin/.test(name)?"#b5db7a":"#adccf2";
+    const name=String(cue.name||"").toLowerCase(),color=/fire|feu|flamme/.test(name)?"#f9b074":/ice|glace|frost/.test(name)?"#9de2ed":/poison|venin/.test(name)?"#b5db7a":"#adccf2";
     if(cue.range<=2)return {kind:"slash",color:rgb(cue.kind==="strike"?"#fff1bb":color),duration:.48};
-    return {kind:look.weapon?.includes("bow")?"arrow":"magic",color:rgb(color),duration:.65};
+    const kind=look.weapon?.includes("bow")?"arrow":"magic";
+    const distance=Math.hypot((cue.destination?.[0]||0)-(cue.source?.[0]||0),(cue.destination?.[1]||0)-(cue.source?.[1]||0));
+    const flight=Math.max(.16,Math.min(.75,distance/(kind==="arrow"?14:10.5)));
+    return {kind,color:rgb(color),flight,arc:kind==="arrow"?Math.min(.25,distance*.04):.08,duration:flight+.23};
+  }
+  function effectActor(items,id){return items.find(item=>item.id===id||item.id===`world:${id}`||item.id===`site:${id}`);}
+  function effectPosition(actor){
+    const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+    return valid(actor?.display)?actor.display:valid(actor?.position)?actor.position:null;
+  }
+  function arrowGeometry(mesh,head,direction,color){
+    const length=Math.hypot(...direction),forward=length>1e-6?direction.map(v=>v/length):[0,0,1];
+    const horizontal=Math.hypot(forward[0],forward[2]);
+    const side=horizontal>1e-6?[-forward[2]/horizontal,0,forward[0]/horizontal]:[1,0,0];
+    const up=[forward[1]*side[2]-forward[2]*side[1],forward[2]*side[0]-forward[0]*side[2],forward[0]*side[1]-forward[1]*side[0]];
+    const point=(back,lateral=0,vertical=0)=>head.map((v,i)=>v-forward[i]*back+side[i]*lateral+up[i]*vertical);
+    const wood=rgb("#b99867");
+    mesh.quad(point(.35,-.012),point(.10,-.012),point(.10,.012),point(.35,.012),wood);
+    mesh.quad(point(.35,0,-.012),point(.10,0,-.012),point(.10,0,.012),point(.35,0,.012),wood);
+    for(const [x,y,nx,ny] of [[1,0,0,1],[0,1,-1,0],[-1,0,0,-1],[0,-1,1,0]])mesh.tri(head,point(.12,x*.052,y*.052),point(.12,nx*.052,ny*.052),color);
+    mesh.quad(point(.28,-.045),point(.36,-.045),point(.32,.045),point(.26,.045),color);
+    mesh.quad(point(.28,0,-.045),point(.36,0,-.045),point(.32,0,.045),point(.26,0,.045),color);
+  }
+  function drawProjectile(mesh,e,now,target){
+    const elapsed=Math.max(0,now-e.start),flight=e.flight||e.duration*.65;
+    const state=e.projectile||={position:[...e.source],at:e.start,head:[e.source[0],.72,e.source[1]],trail:[]};
+    const end=Math.min(now,e.start+flight),remaining=e.start+flight-state.at;
+    if(!state.impact&&end>=state.at){
+      const mix=remaining>1e-6?Math.max(0,Math.min(1,(end-state.at)/remaining)):1;
+      state.position=state.position.map((value,i)=>value+(target[i]-value)*mix);
+      state.at=end;
+      if(elapsed>=flight)state.impact=[...target];
+    }
+    if(state.impact){
+      const t=Math.min(1,(elapsed-flight)/Math.max(.01,e.duration-flight)),p=state.impact;
+      mesh.ring(...p,.12+t*.42,e.color,.03);
+      for(let i=0;i<8;i++){const angle=i*Math.PI/4,r=.07+t*.40;mesh.ball(p[0]+Math.cos(angle)*r,.65+t*.18,p[1]+Math.sin(angle)*r,.05*(1-t),.05*(1-t),.05*(1-t),e.color);}
+      return;
+    }
+    const progress=Math.min(1,elapsed/flight),head=[state.position[0],.72+Math.sin(progress*Math.PI)*(e.arc||0),state.position[1]];
+    const delta=head.map((value,i)=>value-state.head[i]);
+    if(Math.hypot(...delta)>1e-6)state.direction=delta;
+    const direction=state.direction||[target[0]-e.source[0],0,target[1]-e.source[1]];
+    if(e.kind==="arrow")arrowGeometry(mesh,head,direction,e.color);
+    else{const radius=.09+.008*Math.sin(now*15);mesh.ball(...head,radius,radius,radius,e.color);}
+    if(!state.trail.length||now-state.trail.at(-1).at>=.025)state.trail.push({point:[...head],at:now});
+    state.trail=state.trail.filter(sample=>now-sample.at<.18).slice(-6);
+    for(const [i,sample] of state.trail.slice(0,-1).entries()){const radius=.008+.022*(i+1)/state.trail.length;mesh.ball(...sample.point,radius,radius,radius,e.color);}
+    state.head=head;
   }
   class CombatEffects {
     constructor(){this.events=[];this.sequence=0;this.context="";}
@@ -177,11 +225,10 @@
       for(const cue of battle.visual_events||[]){
         if(cue.id<=this.sequence)continue;this.sequence=cue.id;
         const age=Math.max(0,(battle.visual_now-cue.at)/3);
-        if(age>2.5)continue;
         const actor=items.find(a=>a.id===cue.actor||a.id===`world:${cue.actor}`);
         const style=effectStyle(cue,actor?.look);
         if(age>style.duration)continue;
-        this.events.push({...cue,...style,start:now-age});
+        this.events.push({...cue,...style,source:[...cue.source],destination:[...cue.destination],start:now-age});
       }
       this.events=this.events.filter(cue=>now-cue.start<cue.duration).slice(-48);
     }
@@ -192,24 +239,23 @@
     draw(mesh,now,items){
       this.events=this.events.filter(e=>now-e.start<e.duration);
       for(const e of this.events){
-        const t=Math.max(0,Math.min(1,(now-e.start)/e.duration)),a=e.source,b=e.destination,c=e.color;
-        const actor=items.find(a=>a.id===e.actor||a.id===`world:${e.actor}`);
+        const t=Math.max(0,Math.min(1,(now-e.start)/e.duration)),a=e.source,c=e.color;
+        const actor=effectActor(items,e.actor),target=effectPosition(effectActor(items,e.target));
+        if(target)e.lastTarget=[...target];
+        const b=e.kind==="summon"?e.destination:e.lastTarget||e.destination;
         if(e.kind==="cast"){
           if(!actor?.unit?.casting&&!actor?.unit?.ability_cast)continue;
-          const p=actor.display||a;mesh.ring(...p,.42+.12*Math.sin(t*12),c,.04);
+          const p=effectPosition(actor)||a;mesh.ring(...p,.42+.12*Math.sin(t*12),c,.04);
           for(let i=0;i<5;i++){const k=now*3+i*Math.PI*2/5;mesh.ball(p[0]+Math.cos(k)*.40,.5+t*.7,p[1]+Math.sin(k)*.40,.04,.07,.04,c);}
         }else if(e.kind==="slash"){
-          const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),radius=Math.min(1.15,Math.hypot(b[0]-a[0],b[1]-a[1]));
+          const origin=effectPosition(actor)||a;
+          const angle=Math.atan2(b[1]-origin[1],b[0]-origin[0]),radius=Math.min(1.15,Math.hypot(b[0]-origin[0],b[1]-origin[1]));
           for(let i=0;i<12;i++){
             const k=angle-.9+(t*1.8)-i*.055;
-            mesh.ball(a[0]+Math.cos(k)*radius,.7+Math.sin(i*.2)*.12,a[1]+Math.sin(k)*radius,.03,.09,.03,c);
+            mesh.ball(origin[0]+Math.cos(k)*radius,.7+Math.sin(i*.2)*.12,origin[1]+Math.sin(k)*radius,.03,.09,.03,c);
           }
         }else if(e.kind==="arrow"||e.kind==="magic"){
-          const flight=Math.min(1,t/.65),x=a[0]+(b[0]-a[0])*flight,z=a[1]+(b[1]-a[1])*flight;
-          if(t<.65){
-            mesh.ball(x,.72,z,e.kind==="arrow"?.025:.10,e.kind==="arrow"?.025:.1,e.kind==="arrow"?.11:.1,c);
-            for(let i=1;i<5;i++){const v=Math.max(0,flight-i*.035);mesh.ball(a[0]+(b[0]-a[0])*v,.72,a[1]+(b[1]-a[1])*v,.025,.025,.025,c);}
-          }else for(let i=0;i<8;i++){const k=i*Math.PI/4,r=(t-.65)*1.6;mesh.ball(b[0]+Math.cos(k)*r,.6+(t-.65),b[1]+Math.sin(k)*r,.045,.045,.045,c);}
+          drawProjectile(mesh,e,now,b);
         }else{
           mesh.ring(...b,.35+t*.50,c,.03);
           if(e.kind==="heal"){
