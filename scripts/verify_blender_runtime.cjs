@@ -3,7 +3,12 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 function setup(){const c=vm.createContext({atob:s=>Buffer.from(s,"base64").toString("binary")});for(const f of ["models_3d_data.js","models_3d.js","sprites.js","scene_3d.js"])vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/"+f,"utf8"),c);return c;}
 test("the playable catalogue resolves to the actual Blender assets and clips",()=>{
  const c=setup(),api=c.RPGModels3D,catalogue=JSON.parse(fs.readFileSync("projects/authored/content.json","utf8")).content.sprites;
- for(const [key,id] of Object.entries(catalogue.bindings)){assert(c.RPGModelData.entities[key],key);const found=api.resolve({id,weapon:catalogue.equipment[key]||"",color:catalogue.colors[key]||"",target:key});assert(found,key);if(!id.startsWith("objet_"))for(const clip of ["Idle","Walk","Attack","Hit","Death"])assert(found.clips[clip],key+" "+clip);}
+ for(const [key,id] of Object.entries(catalogue.bindings)){
+  const entity=c.RPGModelData.entities[key],weapon=catalogue.equipment[key]||"",color=catalogue.colors[key]||catalogue.assets[id].palette[3];
+  assert(entity,key);assert.equal(entity.body,id,key+" body");assert.equal(entity.weapon,weapon,key+" weapon");assert.equal(entity.color,color,key+" tint");
+  const found=api.resolve({id,weapon,color,target:key});assert.equal(found?.key,entity.model,key+" must not silently use a fallback");
+  if(!id.startsWith("objet_"))for(const clip of ["Idle","Walk","Attack","Hit","Death"])assert(found.clips[clip],key+" "+clip);
+ }
 });
 test("Blender animation deforms real geometry and honors world position, yaw and equipment",()=>{
  const c=setup(),api=c.RPGModels3D,look={id:"chevalier_original",weapon:"arme_sword_shield",target:"class:Knight",color:"#718ea1"};
@@ -78,7 +83,9 @@ test("dead creatures lie horizontally on the ground instead of rearing towards t
 });
 test("the armored firefly has its own silhouette instead of duplicating the meadow beetle",()=>{
  const c=setup(),api=c.RPGModels3D;
- const a=api.resolve({id:"corps_beetle",weapon:"",target:"mob:scarabee_des_pres",color:"#849545"}),b=api.resolve({id:"corps_beetle",weapon:"",target:"mob:luciole_cuirassee",color:"#849545"});
+ const sprites=JSON.parse(fs.readFileSync("projects/authored/content.json","utf8")).content.sprites;
+ const look=target=>({id:sprites.bindings[target],weapon:sprites.equipment[target]||"",target,color:sprites.colors[target]});
+ const a=api.resolve(look("mob:scarabee_des_pres")),b=api.resolve(look("mob:luciole_cuirassee"));
  assert.notEqual(a.key,b.key,"The two enemies need visibly distinct Blender geometry");
  assert.equal(a.nodes.filter(n=>n.name.startsWith("leg")).length,6);assert.equal(b.nodes.filter(n=>n.name.startsWith("leg")).length,6);
 });

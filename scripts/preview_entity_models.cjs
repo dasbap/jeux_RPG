@@ -15,12 +15,12 @@ const {chromium}=require('../.data/browser-tools/node_modules/playwright');
   const a=data.accessors[3],v=data.bufferViews[a.bufferView];
   models[target]={positions:attribute(0),colors:attribute(2),indices:Array.from(new Uint32Array(file.buffer,file.byteOffset+base+v.byteOffset,a.count))};
  }
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.RPG_BROWSER_EXECUTABLE?{executablePath:process.env.RPG_BROWSER_EXECUTABLE}:{})});
  try{
   const page=await browser.newPage({viewport:{width:1200,height:900}});
   await page.route('**/*',route=>route.abort());
   await page.setContent('<style>body{background:#15212b;color:#ebecdf;font:14px system-ui;margin:20px}.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}article{background:#25353c;border:1px solid #607074;border-radius:8px;text-align:center;padding:8px}img{width:110px;height:120px}small{display:block;color:#b4cbbe}</style><h2>Entités : silhouettes et équipements 3D</h2><div class="grid"></div>');
-  await page.addScriptTag({content:fs.readFileSync(path.join(root,'jeuxRPG/multiplayer/web/scene_3d.js'),'utf8')});
+  for(const file of ['models_3d_data.js','models_3d.js','scene_3d.js'])await page.addScriptTag({content:fs.readFileSync(path.join(root,'jeuxRPG/multiplayer/web',file),'utf8')});
   await page.evaluate(({catalog,mobs,models,converted})=>{
    const canvas=document.createElement('canvas');canvas.width=220;canvas.height=240;
    const gl=canvas.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true});
@@ -33,7 +33,7 @@ const {chromium}=require('../.data/browser-tools/node_modules/playwright');
    for(const [name,offset] of [['p',0],['c',12]]){const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,offset);}
    for(const [key,id] of Object.entries(catalog.bindings)){
     if(!key.startsWith('mob:'))continue;
-    const mesh=new RPGScene3D.Mesh();RPGScene3D.model(mesh,{position:[0,0],look:{id,weapon:catalog.equipment?.[key]||'',color:catalog.colors?.[key]||catalog.assets[id].palette[3]},phase:0,unit:{},yaw:-.3},0);
+    const mesh=new RPGScene3D.Mesh();RPGScene3D.model(mesh,{position:[0,0],look:{target:key,id,weapon:catalog.equipment?.[key]||'',color:catalog.colors?.[key]||catalog.assets[id].palette[3]},phase:0,unit:{},yaw:-.3},0);
     if(converted){
      const model=models[key];mesh.data=[];
      for(const index of model.indices){const i=index*3,px=model.positions[i]*1.3,pz=model.positions[i+2]*1.3;
@@ -47,6 +47,6 @@ const {chromium}=require('../.data/browser-tools/node_modules/playwright');
    }
   },{catalog:content.sprites,mobs,models,converted});
   await page.screenshot({path:path.join(root,converted?'.data/converted-models.png':'.data/entity-models.png'),fullPage:true});
-  console.log('58 modèles rendus sans erreur WebGL : .data/entity-models.png');
+  console.log(`${await page.locator('article').count()} modèles ${converted?'extrudés':'Blender du jeu'} rendus sans erreur WebGL : ${converted?'.data/converted-models.png':'.data/entity-models.png'}`);
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

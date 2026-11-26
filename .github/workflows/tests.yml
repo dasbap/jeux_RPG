@@ -87,6 +87,7 @@ jobs:
         run: node --test scripts/verify_scene3d.cjs scripts/verify_projectile_effects.cjs scripts/verify_motion_client.cjs scripts/verify_blender_runtime.cjs
       - run: node scripts/verify_projectile_browser.cjs
       - run: node scripts/verify_blender_browser.cjs
+      - run: node scripts/audit_mob_visuals.cjs
       - run: node --test scripts/verify_keybindings.cjs
       - run: python -m scripts.audit_builder_content --output .data/builder-inventory.json
       - run: python -m scripts.verify_optional_content --ui-fixtures .data/quest-ui.json

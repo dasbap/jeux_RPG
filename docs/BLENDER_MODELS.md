@@ -30,7 +30,7 @@ fichiers ou d'installation d'extensions Blender.
 
 ## Contenu et conventions
 
-Les 47 dessins sources donnent 33 corps de personnages/créatures, 11 armes et
+Les 48 dessins sources donnent 34 corps de personnages/créatures, 11 armes et
 trois objets. Les 97 associations existantes sont aussi exportées comme modèles
 équipés et teintés. Le manifeste conserve les identifiants du catalogue, les
 armes et les couleurs de chaque association. Le pack couvre notamment les cinq
