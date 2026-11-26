@@ -8,6 +8,7 @@ app.setPath("userData", process.env.RPG_DESKTOP_DATA_DIR || path.join(app.getPat
 protocol.registerSchemesAsPrivileged([{scheme: "rpg", privileges: {standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, allowServiceWorkers: true}}]);
 let window;
 let closing = false;
+let closePending = false;
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", () => { if (window) { if (window.isMinimized()) window.restore(); window.focus(); } });
@@ -18,7 +19,15 @@ else {
     const profile = session.fromPartition("persist:jeux-rpg");
     profile.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
     profile.setPermissionCheckHandler(() => false);
-    profile.on("will-download", event => event.preventDefault());
+    profile.on("will-download", (event, item, contents) => {
+      const name = item.getFilename();
+      if (contents !== window?.webContents || !item.getURL().startsWith("blob:" + APP_ORIGIN + "/") ||
+          !/^jeux-rpg-solo-\d{4}-\d{2}-\d{2}\.sqlite3$/.test(name) ||
+          item.getTotalBytes() <= 0 || item.getTotalBytes() > 32 * 1024 * 1024) {
+        event.preventDefault(); return;
+      }
+      item.setSaveDialogOptions({title: "Exporter la sauvegarde solo", defaultPath: path.join(app.getPath("documents"), name), filters:[{name:"Sauvegarde solo",extensions:["sqlite3"]}]});
+    });
     profile.protocol.handle("rpg", createHandler({root, manifest, fetchOnline: (url, options) => profile.fetch(url, options)}));
     profile.webRequest.onBeforeRequest({urls: ["https://*/*", "http://*/*", "wss://*/*", "ws://*/*"]}, (details, callback) => {
       const url = new URL(details.url);
@@ -48,9 +57,29 @@ else {
     window.on("close", event => {
       if (closing) return;
       event.preventDefault();
-      closing = true;
-      const flush = window.webContents.executeJavaScript("typeof soloTransport !== 'undefined' && soloTransport ? soloTransport.flush() : Promise.resolve()").catch(() => {});
-      Promise.race([flush, new Promise(resolve => setTimeout(resolve, 5000))]).finally(() => window.close());
+      if (closePending) return;
+      closePending = true;
+      (async () => {
+        while (!window.isDestroyed()) {
+          let deadline;
+          try {
+            const flush = window.webContents.executeJavaScript("typeof soloTransport !== 'undefined' && soloTransport ? soloTransport.flush() : Promise.resolve()");
+            await Promise.race([flush, new Promise((_resolve, reject) => {
+              deadline = setTimeout(() => reject(new Error("La sauvegarde ne répond pas.")), 5000);
+            })]);
+            closing = true; window.close(); return;
+          } catch {
+            const choice = await dialog.showMessageBox(window, {
+              type: "warning", title: "Sauvegarde non confirmée",
+              message: "La dernière progression n'a pas pu être sauvegardée.",
+              detail: "Vous pouvez réessayer ou rester dans le jeu. Quitter sans sauvegarder peut perdre les dernières actions.",
+              buttons: ["Réessayer", "Rester dans le jeu", "Quitter sans sauvegarder"], defaultId: 1, cancelId: 1, noLink: true,
+            });
+            if (choice.response === 2) { closing = true; window.close(); return; }
+            if (choice.response !== 0) return;
+          } finally { clearTimeout(deadline); }
+        }
+      })().catch(error => dialog.showErrorBox("Jeux RPG", "Fermeture interrompue : " + error.message)).finally(() => {closePending = false;});
     });
     await window.loadURL(APP_ORIGIN + "/");
   }).catch(error => { dialog.showErrorBox("Jeux RPG", "Impossible de démarrer le client : " + error.message); app.exit(1); });

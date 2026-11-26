@@ -136,15 +136,15 @@ async function launch() {
           $("bestiary-map").value=index%2?"":"local-z";
           $("bestiary-map").dispatchEvent(new Event("change"));
           const expected=index%2?80:40;
-          if($("bestiary-details").querySelectorAll("article").length!==expected)throw Error("Le filtre carte n'est pas immédiatement appliqué");
+          if($("bestiary-details").querySelectorAll(".bestiary-entry").length!==expected)throw Error("Le filtre carte n'est pas immédiatement appliqué");
           times.push(performance.now()-start);
         }
         $("bestiary-search").value="Créature 07";
         $("bestiary-search").dispatchEvent(new Event("input"));
-        const searched=$("bestiary-details").querySelectorAll("article").length;
+        const searched=$("bestiary-details").querySelectorAll(".bestiary-entry").length;
         $("bestiary-search").value="";$("bestiary-search").dispatchEvent(new Event("input"));
         $("bestiary-sort").value="desc";$("bestiary-sort").dispatchEvent(new Event("change"));
-        return {redraws,retained,searched,sorted:$("bestiary-details").firstElementChild.textContent.includes("Zéphyr, Auberge"),maxMs:Math.max(...times),averageMs:times.reduce((a,b)=>a+b,0)/times.length};
+        return {redraws,retained,searched,sorted:$("bestiary-details").querySelector(".bestiary-entry").dataset.mob==="local-79",maxMs:Math.max(...times),averageMs:times.reduce((a,b)=>a+b,0)/times.length};
       } finally {
         renderGame=originalRender;
         session.tutorial.world.bestiary=originalBestiary;
@@ -157,6 +157,46 @@ async function launch() {
     console.log(`Bestiaire compilé, 80 fiches fictives : ${filtering.averageMs.toFixed(1)} ms en moyenne, ${filtering.maxMs.toFixed(1)} ms au maximum sur 20 changements ; aucun rendu global.`);
     await page.locator("#back-view").click();
     const id = await page.evaluate(() => session.id);
+    await page.locator("#game-menu-toggle").click();
+    await page.locator("#choose-character-menu").click();
+    await page.locator("#solo-save-tools summary").click();
+    const savePath=path.join(profile,"solo-export.sqlite3");
+    await current.app.evaluate(({BrowserWindow},filename)=>{
+      globalThis.exportCompletion=new Promise((resolve,reject)=>{
+        BrowserWindow.getAllWindows()[0].webContents.session.once("will-download",(_event,item)=>{
+          item.setSavePath(filename);
+          item.once("done",(_event,state)=>state==="completed"?resolve(true):reject(new Error("Export "+state)));
+        });
+      });
+    },savePath);
+    await page.locator("#solo-export").click();
+    await current.app.evaluate(()=>globalThis.exportCompletion);
+    assert(fs.statSync(savePath).size>100);
+    await page.evaluate(()=>{window.confirm=()=>true;});
+    await page.locator("#solo-save-file").setInputFiles(savePath);
+    await page.waitForFunction(()=>!busy&&document.getElementById("message").textContent.includes("Sauvegarde restaurée"));
+    await page.locator("[data-character]").first().click();
+    await page.waitForFunction(expected=>session?.id===expected,id);
+    console.log("Desktop solo export and import verified through the real renderer and download filter");
+    // Inject a failed save in the actual renderer: cancelling must keep it alive.
+    await page.evaluate(() => {
+      globalThis.savedFlush = soloTransport.flush;
+      soloTransport.flush = async () => {throw new Error("Injected save failure");};
+    });
+    await current.app.evaluate(({dialog}) => {
+      globalThis.originalSaveDialog = dialog.showMessageBox;
+      globalThis.saveDialogCount = 0;
+      dialog.showMessageBox = async () => {globalThis.saveDialogCount++;return {response:1};};
+    });
+    await current.app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].close());
+    await page.waitForFunction(() => document.getElementById("world-map") !== null);
+    await current.app.evaluate(async () => {
+      for(let attempt=0;attempt<100 && !globalThis.saveDialogCount;attempt++)await new Promise(resolve=>setTimeout(resolve,20));
+      if(globalThis.saveDialogCount!==1)throw new Error("Save error dialog was not shown");
+    });
+    assert.equal(await page.evaluate(() => session.id), id);
+    await page.evaluate(() => {soloTransport.flush = savedFlush;delete globalThis.savedFlush;});
+    await current.app.evaluate(({dialog}) => {dialog.showMessageBox = globalThis.originalSaveDialog;});
     // Close immediately after starting: the native close hook must flush IndexedDB.
     const closed = current.app.waitForEvent("close");
     await current.app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].close());
