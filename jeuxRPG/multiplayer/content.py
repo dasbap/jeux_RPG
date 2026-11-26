@@ -420,19 +420,41 @@ def _validate_quest_requirements(data):
                 or len(set(identifiers)) != len(identifiers)
             ):
                 raise ValueError("Prérequis : quête ou succès inconnu ou dupliqué.")
-    visited = set()
+    _validate_requirement_cycles(quests, data["achievements"])
 
-    def check(identifier, pending):
-        if identifier in pending:
-            raise ValueError("Cycle dans les prérequis de quêtes.")
+
+def _validate_requirement_cycles(quests, achievements):
+    graph = {}
+    for identifier, quest in quests.items():
+        requirements = quest.get("requirements", {})
+        graph["quest:" + identifier] = [
+            *("quest:" + key for key in requirements.get("quests", [])),
+            *("achievement:" + key for key in requirements.get("achievements", [])),
+        ]
+    for achievement in achievements:
+        target = achievement.get("target")
+        graph["achievement:" + achievement["id"]] = (
+            ["quest:" + target]
+            if achievement["condition"] == "quests" and target in quests
+            else []
+        )
+    visited, active = set(), set()
+
+    def check(identifier):
+        if identifier in active:
+            raise ValueError(
+                "Cycle dans les prérequis de quêtes et de succès : " + identifier
+            )
         if identifier in visited:
             return
-        for dependency in quests[identifier].get("requirements", {}).get("quests", []):
-            check(dependency, pending | {identifier})
+        active.add(identifier)
+        for dependency in graph.get(identifier, []):
+            check(dependency)
+        active.remove(identifier)
         visited.add(identifier)
 
-    for identifier in quests:
-        check(identifier, set())
+    for identifier in graph:
+        check(identifier)
 
 
 def validate_content(data):

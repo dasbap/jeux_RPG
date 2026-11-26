@@ -9,8 +9,7 @@ const errors=[];
 const console=new VirtualConsole();console.on("jsdomError",error=>errors.push(error.message));
 const dom=new JSDOM(fs.readFileSync(path.join(web,"index.html"),"utf8"),{url:"http://ui.test",runScripts:"outside-only",virtualConsole:console});
 dom.window.setInterval=()=>0;
-dom.window.eval(fs.readFileSync(path.join(web,"map_artwork.js"),"utf8"));
-dom.window.eval(require("./client_source.cjs")()+`
+dom.window.eval(["map_artwork.js","sprites.js"].map(file=>fs.readFileSync(path.join(web,file),"utf8")).join("\n")+"\n"+require("./client_source.cjs")()+`
  refresh=async()=>{};scheduleRefresh=()=>{};
  window.questAudit={render:adventure=>{token='audit';session={id:'audit',state:'running',revision:1,me:adventure.players[0].id,tutorial:adventure,events:[]};renderGame(adventure);}};
 `);
@@ -18,7 +17,8 @@ const el=id=>dom.window.document.getElementById(id);
 const render=fixture=>dom.window.questAudit.render(JSON.parse(JSON.stringify(fixture)));
 render(fixtures.locked);
 assert(el("forge-status").textContent.includes("Mira"));
-assert.equal(el("forge-catalogue").querySelectorAll("[data-action]").length,10);
+const expectedRecipes=fixtures.locked.players[0].forge.filter(recipe=>recipe.compatible!==false).map(recipe=>recipe.recipe).sort();
+assert.deepEqual([...el("forge-catalogue").querySelectorAll("[data-recipe]")].map(card=>card.dataset.recipe).sort(),expectedRecipes);
 assert([...el("forge-catalogue").querySelectorAll("[data-action]")].every(button=>button.disabled),"La forge de Rosée est verrouillée avant la remise de Mira");
 render(fixtures.unlocked);
 assert([...el("forge-catalogue").querySelectorAll("[data-action]")].every(button=>!button.disabled),"Les recettes abordables sont disponibles après déblocage");
@@ -99,4 +99,4 @@ assert(!mixed.querySelector('[data-pieces="5"]').classList.contains("active"));
 assert(mixed.querySelector(".set-total").textContent.includes("+4 PV"));
 assert.deepEqual(errors,[]);
 dom.window.close();
-process.stdout.write("Interface vérifiée : forge verrouillée/débloquée, dix recettes, catégories et suivi des paliers d’amélioration.\n");
+process.stdout.write(`Interface vérifiée : forge verrouillée/débloquée, ${expectedRecipes.length} recettes compatibles, catégories et suivi des paliers d’amélioration.\n`);
