@@ -2,10 +2,12 @@ package fr.jeuxrpg.mobile;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
+import android.util.Base64;
 import android.window.OnBackInvokedDispatcher;
 import android.webkit.ConsoleMessage;
 import android.webkit.PermissionRequest;
@@ -18,6 +20,7 @@ import android.webkit.WebViewClient;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
+import androidx.webkit.JavaScriptReplyProxy;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
@@ -43,6 +46,11 @@ public final class MainActivity extends Activity {
     private String server;
     private final ExecutorService network=Executors.newFixedThreadPool(4);
     private final Set<String> assets=new HashSet<>();
+    private static final int SAVE_FILE_REQUEST=8301;
+    private static final int MAX_SAVE_BYTES=32*1024*1024;
+    private JavaScriptReplyProxy saveReply;
+    private int saveId;
+    private byte[] saveBytes;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -82,6 +90,7 @@ public final class MainActivity extends Activity {
                 try {
                     JSONObject input=new JSONObject(message.getData());
                     if("finish".equals(input.optString("type"))){finish();return;}
+                    if("save_export".equals(input.optString("type"))||"save_import".equals(input.optString("type"))){openSaveFile(input,reply);return;}
                     network.execute(()->{
                         JSONObject output=online(input);
                         runOnUiThread(()->{if(!isFinishing())reply.postMessage(output.toString());});
@@ -91,6 +100,75 @@ public final class MainActivity extends Activity {
             web.loadUrl(ORIGIN+"/");
             if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleBack);
         } catch(Exception error){new AlertDialog.Builder(this).setTitle("Jeux RPG").setMessage(error.getMessage()).setPositiveButton("Fermer",(dialog,button)->finish()).show();}
+    }
+
+    private void openSaveFile(JSONObject input,JavaScriptReplyProxy reply){
+        int id=input.optInt("id",0);
+        try {
+            if(saveReply!=null||id<=0)throw new IllegalStateException("Une sélection de fichier est déjà ouverte.");
+            boolean exporting="save_export".equals(input.getString("type"));
+            byte[] bytes=null;
+            if(exporting){
+                String encoded=input.getString("data");
+                if(encoded.length()>((MAX_SAVE_BYTES+2)/3)*4)throw new IllegalArgumentException("Sauvegarde trop volumineuse (maximum 32 Mo).");
+                bytes=Base64.decode(encoded,Base64.DEFAULT);
+                validateSaveBytes(bytes);
+            }
+            Intent intent=new Intent(exporting?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType(exporting?"application/octet-stream":"*/*");
+            if(exporting)intent.putExtra(Intent.EXTRA_TITLE,"jeux-rpg-solo.sqlite3");
+            saveReply=reply;saveId=id;saveBytes=bytes;
+            try {startActivityForResult(intent,SAVE_FILE_REQUEST);}
+            catch(Exception error){saveReply=null;saveBytes=null;throw error;}
+        } catch(Exception error){sendSaveReply(reply,id,null,error.getMessage(),false);}
+    }
+
+    private static void validateSaveBytes(byte[] bytes){
+        if(bytes.length<16||bytes.length>MAX_SAVE_BYTES||!new String(bytes,0,16,StandardCharsets.US_ASCII).equals("SQLite format 3\0"))throw new IllegalArgumentException("Fichier de sauvegarde invalide (maximum 32 Mo).");
+    }
+
+    private void sendSaveReply(JavaScriptReplyProxy reply,int id,String data,String error,boolean cancelled){
+        try {
+            JSONObject result=new JSONObject().put("id",id).put("cancelled",cancelled);
+            if(data!=null)result.put("data",data);
+            if(error!=null)result.put("error",error);
+            if(!isFinishing())reply.postMessage(result.toString());
+        } catch(Exception ignored){}
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode!=SAVE_FILE_REQUEST||saveReply==null)return;
+        final JavaScriptReplyProxy reply=saveReply;
+        final int id=saveId;
+        final byte[] bytes=saveBytes;
+        if(resultCode!=RESULT_OK||data==null||data.getData()==null){saveReply=null;saveBytes=null;sendSaveReply(reply,id,null,null,true);return;}
+        final Uri uri=data.getData();
+        network.execute(()->{
+            String encoded=null,error=null;
+            try {
+                if(bytes!=null){
+                    try(java.io.OutputStream output=getContentResolver().openOutputStream(uri,"wt")){
+                        if(output==null)throw new java.io.IOException("Fichier inaccessible.");
+                        output.write(bytes);output.flush();
+                    }
+                } else {
+                    ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+                    try(InputStream input=getContentResolver().openInputStream(uri)){
+                        if(input==null)throw new java.io.IOException("Fichier inaccessible.");
+                        byte[] chunk=new byte[8192];int count;
+                        while((count=input.read(chunk))!=-1){
+                            if(buffer.size()+count>MAX_SAVE_BYTES)throw new java.io.IOException("Sauvegarde trop volumineuse (maximum 32 Mo).");
+                            buffer.write(chunk,0,count);
+                        }
+                    }
+                    byte[] imported=buffer.toByteArray();validateSaveBytes(imported);
+                    encoded=Base64.encodeToString(imported,Base64.NO_WRAP);
+                }
+            } catch(Exception failure){error=failure.getMessage()==null?"Fichier inaccessible.":failure.getMessage();}
+            final String result=encoded,problem=error;
+            runOnUiThread(()->{saveReply=null;saveBytes=null;sendSaveReply(reply,id,result,problem,false);});
+        });
     }
 
     private WebResourceResponse localAsset(String path) {
