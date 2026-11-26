@@ -27,6 +27,7 @@ Les scripts fournis ne sont pas executes a l'installation.
 | performance-optimization | Profilage du rendu et budgets CPU/GPU ; ne couvre pas a lui seul la latence reseau |
 | create-game-assets | Coherence artistique, sprites, icones et verification des assets |
 | game-docs | Specifications de gameplay et documentation de conception lorsqu'elles sont demandees |
+| audio-design | Ajoute le 26 novembre 2026 : mixage Web Audio, musique 8 bits selon les zones et effets sonores |
 
 ## Perimetre et integration
 
@@ -38,7 +39,7 @@ Il s'agit d'une analyse pour choisir les skills, pas d'un audit complet des bugs
 Les huit skills de agents-skills/ sont conserves a leur emplacement et references
 par AGENTS.md a la racine. Ils documentent les contrats propres au projet.
 Aucun skill de moteur Godot/Unity/Unreal/Phaser/PixiJS/three.js/pygame n'est requis.
-Audio, physique specialisee, behavior trees/utility AI, autres genres, game jams,
+Physique specialisee, behavior trees/utility AI, autres genres, game jams,
 prototypes et publication Steam/itch ne sont pas installes : aucun besoin concret
 identifie dans les sources examinees. Les skills Vercel sont deja fournis par le
 plugin de la session ; aucun doublon ajoute.
