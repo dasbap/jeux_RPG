@@ -44,12 +44,12 @@ class HealthMixin:
         """
         reduction = self._get_reduction()
 
-        malus = sum(reduction["-"])
-        resistance = sum(reduction["+"])
+        malus = sum(getattr(effect, "value", effect) for effect in reduction["-"])
+        resistance = sum(getattr(effect, "value", effect) for effect in reduction["+"])
         multiplier = 1.0
 
         for percent in reduction["%"]:
-            multiplier *= percent
+            multiplier *= getattr(percent, "value", percent)
 
         final_amount = (amount - resistance + malus) * multiplier
 
