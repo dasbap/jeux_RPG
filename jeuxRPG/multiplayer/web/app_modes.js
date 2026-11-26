@@ -1,7 +1,7 @@
 "use strict";
 
-async function switchGameMode(mode, {resume = false} = {}) {
-  if (busy || mode === gameMode) return;
+async function switchGameMode(mode, {resume = false, importBytes} = {}) {
+  if (busy || mode === gameMode && !(mode === "solo" && soloTransport?.connected === false)) return;
   let resumeSelected = false;
   const loading=globalThis.RPGLoading?.begin(mode === "solo" ? "Ouverture du mode solo" : "Connexion au monde en ligne");
   busy = true;
@@ -9,18 +9,37 @@ async function switchGameMode(mode, {resume = false} = {}) {
   message(mode === "solo" ? "Chargement du moteur solo… La première ouverture nécessite Internet." : "Ouverture du mode en ligne…");
   try {
     if (mode === "solo") {
-      const local = await createRpgSoloTransport({onProgress:progress=>loading?.update(progress.title,progress.detail)});
+      const local = await createRpgSoloTransport({importBytes,onProgress:progress=>loading?.update(progress.title,progress.detail)});
+      let preparedAccount, available;
+      try {
+        const read = async path => {
+          const response = await local.request(path);
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || "Initialisation du mode solo impossible.");
+          return data;
+        };
+        preparedAccount = await read("/api/account/me");
+        available = await read("/api/classes");
+      } catch (error) {
+        // No gameplay command has run: discard this incomplete initialization.
+        await local.close({discard: true});
+        throw error;
+      }
       globalThis.rpgRealtime?.close();
       soloTransport = local;
       globalThis.rpgRealtime = local;
       gameMode = "solo";
-      token = "";
+      token = preparedAccount.token;
+      accountState = preparedAccount;
       bindTransport();
-      local.onError = error => error.operation === "state" ? recoverSoloResume(error) : message("Sauvegarde solo : " + error.message, true);
+      local.onError = error => {
+        if (gameMode !== "solo" || soloTransport !== local) return;
+        if (!local.connected) {
+          recoverSoloResume(error).finally(() => message("Moteur solo interrompu. Cliquez sur Solo pour le relancer depuis la dernière sauvegarde.", true));
+        } else if (error.operation === "state") recoverSoloResume(error);
+        else message("Sauvegarde solo : " + error.message, true);
+      };
       local.onSave = () => { if (gameMode === "solo") $("connection").textContent = "Solo · sauvegarde locale effectuée"; };
-      accountState = await api("/api/account/me", undefined, false);
-      token = accountState.token;
-      const available = await api("/api/classes", undefined, false);
       for (const item of available) {
         classes[item.id] = item.name;
         for (const id of ["class-name", "new-character-class"]) if (![...$(id).options].some(option => option.value === item.id)) {
@@ -43,6 +62,7 @@ async function switchGameMode(mode, {resume = false} = {}) {
     bundleToken = ""; bundleHashes = {}; bundleValues = {}; sectionSignatures.clear();
     currentView = "map"; refreshFailures = 0; nextRefreshAt = 0;
     $("show-social").hidden = gameMode === "solo";
+    if ($("solo-save-tools")) $("solo-save-tools").hidden = gameMode !== "solo";
     for (const id of ["lobby", "battle", "character-menu", "chat-panel", "characters", "invitation"]) $(id).hidden = true;
     $("registration").hidden = Boolean(token) || gameMode === "solo";
     document.body.classList.remove("combat-active", "hud-menu-open", "chat-open", "character-select");
@@ -51,10 +71,10 @@ async function switchGameMode(mode, {resume = false} = {}) {
       else renderCharacters();
     }
     else if (token) { accountState = await api("/api/account/me"); renderCharacters(); }
-    message(resumeSelected ? "Reprise de votre aventure solo…" : gameMode === "solo" ? "Choisissez ou créez votre personnage solo." : "Mode en ligne.");
+    message(soloTransport?.recoveryNotice || (resumeSelected ? "Reprise de votre aventure solo…" : gameMode === "solo" ? "Choisissez ou créez votre personnage solo." : "Mode en ligne."));
   } catch (error) {
     if (gameMode === "online" && !accountState) $("registration").hidden = false;
-    message(error.message, true);
+    message(mode === "solo" ? soloSaveError(error) : error.message, true);
   }
   finally {
     busy = false;
@@ -62,8 +82,79 @@ async function switchGameMode(mode, {resume = false} = {}) {
     finally { loading?.finish(); scheduleRefresh(); }
   }
 }
+function soloSaveError(error) {
+  const detail = String(error.message || error);
+  if (detail.includes("Base plus récente")) return "Cette sauvegarde provient d'une version plus récente du jeu. Mettez le jeu à jour pour l'ouvrir.";
+  if (/Traceback|PythonError|SQLite|database/i.test(detail)) return "Sauvegarde illisible ou incompatible. Choisissez une autre copie.";
+  return detail;
+}
 $("solo-entry").addEventListener("click", () => switchGameMode("solo"));
 $("mode-solo").addEventListener("click", () => switchGameMode("solo"));
+
+async function replaceSoloSave(operation) {
+  if (busy || !soloTransport?.connected) return;
+  busy = true;
+  const loading = globalThis.RPGLoading?.begin("Restauration de la sauvegarde solo");
+  const wasPlaying = $("characters").hidden;
+  try {
+    await soloTransport.subscribe(false);
+    await operation();
+    stateEpoch++;
+    accountState = await api("/api/account/me", undefined, false);
+    token = accountState.token;
+    session = null; sessionId = ""; lastPlayer = null;
+    bundleToken = ""; bundleHashes = {}; bundleValues = {}; sectionSignatures.clear();
+    for (const id of ["lobby", "battle", "chat-panel"]) $(id).hidden = true;
+    document.body.classList.remove("combat-active", "hud-menu-open", "chat-open");
+    renderCharacters();
+    message("Sauvegarde restaurée. Choisissez votre personnage.");
+  } catch (error) {
+    if (wasPlaying) await soloTransport.subscribe(true).catch(() => {});
+    message(soloSaveError(error), true);
+  } finally { busy = false; loading?.finish(); }
+}
+$("solo-export")?.addEventListener("click", async () => {
+  if (busy || !soloTransport?.connected) return;
+  try {
+    const bytes = await soloTransport.exportSave();
+    if (!bytes?.byteLength) throw new Error("Créez un personnage avant d'exporter.");
+    if (globalThis.rpgSaveFiles) {
+      if (await rpgSaveFiles.exportSave(bytes)) message("Copie de sauvegarde exportée.");
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
+    const link = document.createElement("a"); link.href = url;
+    link.download = `jeux-rpg-solo-${new Date().toISOString().slice(0,10)}.sqlite3`;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message("Téléchargement de la sauvegarde lancé.");
+  } catch (error) { message(soloSaveError(error), true); }
+});
+async function importSoloBytes(bytes) {
+  if (!bytes || busy) return;
+  if (!bytes.byteLength || bytes.byteLength > 32 * 1024 * 1024) throw new Error("Sauvegarde invalide (maximum 32 Mo).");
+  if (!confirm("Importer ce fichier remplacera tous les personnages solo de cet appareil. Continuer ?")) return;
+  if (gameMode === "solo" && soloTransport?.connected) await replaceSoloSave(() => soloTransport.importSave(bytes));
+  else await switchGameMode("solo", {importBytes: bytes});
+}
+for (const id of ["solo-import", "solo-import-start"]) $(id)?.addEventListener("click", async () => {
+  if (busy) return;
+  try {
+    if (globalThis.rpgSaveFiles) await importSoloBytes(await rpgSaveFiles.importSave());
+    else $("solo-save-file").click();
+  } catch (error) { message(soloSaveError(error), true); }
+});
+$("solo-save-file")?.addEventListener("change", async event => {
+  const file = event.target.files[0]; event.target.value = "";
+  if (!file || busy) return;
+  try {
+    if (file.size > 32 * 1024 * 1024) throw new Error("Sauvegarde trop volumineuse (maximum 32 Mo).");
+    await importSoloBytes(new Uint8Array(await file.arrayBuffer()));
+  } catch (error) { message(soloSaveError(error), true); }
+});
+$("solo-restore")?.addEventListener("click", () => {
+  if (!busy && confirm("Revenir à la sauvegarde précédente ? La progression actuelle sera conservée comme copie précédente.")) replaceSoloSave(() => soloTransport.restorePrevious());
+});
 $("mode-online").addEventListener("click", () => switchGameMode("online"));
 document.addEventListener("visibilitychange", () => { if (document.hidden) soloTransport?.flush().catch(error => message(error.message, true)); });
 

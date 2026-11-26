@@ -23,7 +23,7 @@ const {chromium} = require("../.ui-test/node_modules/playwright");
       if (server.exitCode !== null) throw new Error(serverError);
       await new Promise(resolve => setTimeout(resolve, 100));
     }
-    browser = await chromium.launch({headless: true});
+    browser = await chromium.launch({headless: true, ...(process.env.RPG_CHROMIUM_EXECUTABLE ? {executablePath:process.env.RPG_CHROMIUM_EXECUTABLE} : {})});
     const context = await browser.newContext();
     await context.route("https://cdn.jsdelivr.net/pyodide/v314.0.7/full/**", async route => {
       const name = path.basename(new URL(route.request().url()).pathname);
@@ -38,6 +38,10 @@ const {chromium} = require("../.ui-test/node_modules/playwright");
       return route.fulfill({status: 503, contentType: "application/json", body: JSON.stringify({error: "unavailable", message: "Moteur distant indisponible"})});
     });
     const page = await context.newPage();
+    await page.addInitScript(() => {
+      const NativeWorker = Worker;
+      window.Worker = class extends NativeWorker { constructor(...args) {super(...args);window.recoveryWorker = this;} };
+    });
     page.setDefaultTimeout(20000);
     page.on("console",message=>{if(message.text().startsWith("loading-trace:"))console.log(message.text());});
     await page.addInitScript(()=>{let last="";new MutationObserver(()=>{const title=document.getElementById("loading-title")?.textContent;if(title&&title!==last){last=title;console.info("loading-trace: "+title);}}).observe(document,{childList:true,subtree:true,characterData:true});});
@@ -48,6 +52,19 @@ const {chromium} = require("../.ui-test/node_modules/playwright");
     });
     const home = await page.goto(base);
     assert.equal(home.status(), 200);
+    // A partially initialized real Worker must be discarded before a retry.
+    await page.evaluate(() => {
+      window.originalSoloFactory = createRpgSoloTransport;
+      window.createRpgSoloTransport = async options => {
+        const transport = await originalSoloFactory(options), request = transport.request;
+        transport.request = (path, ...args) => path === "/api/classes" ? Promise.reject(new Error("Classes de test indisponibles")) : request(path, ...args);
+        return transport;
+      };
+    });
+    await page.locator("#solo-entry").click();
+    await page.waitForFunction(() => !busy && document.getElementById("message").textContent.includes("Classes de test"), null, {timeout:60000});
+    assert.equal(await page.evaluate(() => gameMode), "online");
+    await page.evaluate(() => {window.createRpgSoloTransport = originalSoloFactory;});
     await page.locator("#solo-entry").click();
     await page.locator("#loading-screen").waitFor({state:"visible"});
     await page.screenshot({path:path.resolve(".data/loading-solo.png")});
@@ -63,6 +80,14 @@ const {chromium} = require("../.ui-test/node_modules/playwright");
     const sessionId = await page.evaluate(() => session.id);
     console.log("Flushing save");await page.evaluate(() => soloTransport.flush());console.log("Save flushed");
     assert.equal(apiCalls, before);
+    // Inject a fatal Worker error after a confirmed save and restart via the UI.
+    await page.evaluate(() => recoveryWorker.dispatchEvent(new ErrorEvent("error", {message:"Injected worker crash", cancelable:true})));
+    await page.waitForFunction(() => !soloTransport.connected && !document.getElementById("characters").hidden);
+    await page.locator("#mode-solo").click();
+    await page.waitForFunction(() => soloTransport.connected && !busy, null, {timeout:60000});
+    await page.locator("[data-character]").first().click();
+    await page.waitForFunction(expected => session?.id === expected, sessionId);
+    console.log("Solo recovery: failed startup, released lock, worker crash and UI restart verified");
     // Resume a progressed save: the packaged boss has decimal stat bases.
     console.log("Reading save bytes");
     const saved = await page.evaluate(async () => {
@@ -147,6 +172,24 @@ const {chromium} = require("../.ui-test/node_modules/playwright");
     await page.locator("#loading-screen").waitFor({state:"hidden"});
     assert.equal(await page.locator("[data-character]").count(),2);
     assert.equal(await page.locator(`[data-character="${secondCharacter}"]`).getAttribute("aria-pressed"),"true");
+    const downloadEvent = page.waitForEvent("download");
+    await page.locator("#solo-save-tools summary").click();
+    await page.locator("#solo-export").click();
+    const download = await downloadEvent, exported = fs.readFileSync(await download.path());
+    assert(exported.length > 100);
+    page.once("dialog", dialog => dialog.accept());
+    await page.locator("#solo-save-file").setInputFiles({name:"broken.sqlite3",mimeType:"application/octet-stream",buffer:Buffer.from("broken")});
+    await page.waitForFunction(()=>!busy&&/database|SQLite|sauvegarde/i.test(document.getElementById("message").textContent));
+    assert.equal(await page.locator("[data-character]").count(),2);
+    page.once("dialog", dialog => dialog.accept());
+    await page.locator("#solo-save-file").setInputFiles({name:"backup.sqlite3",mimeType:"application/octet-stream",buffer:exported});
+    await page.waitForFunction(()=>!busy&&document.getElementById("message").textContent.includes("Sauvegarde restaurée"));
+    assert.equal(await page.locator("[data-character]").count(),2);
+    page.once("dialog", dialog => dialog.accept());
+    await page.locator("#solo-restore").click();
+    await page.waitForFunction(()=>!busy&&document.getElementById("message").textContent.includes("Sauvegarde restaurée"));
+    assert.equal(await page.locator("[data-character]").count(),2);
+    console.log("Solo save UI: download, rejected import, valid import and previous-save restore verified");
     await page.screenshot({path:path.resolve(".data/solo-characters.png")});
     await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.resolve(".data/solo-characters-mobile.png")});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -157,6 +200,18 @@ const {chromium} = require("../.ui-test/node_modules/playwright");
     await roster();
     await page.locator("#mode-online").click();
     await page.locator("#registration:not([hidden])").waitFor();
+    // Isolate this check from the saved solo world in the main context.
+    const storageContext = await browser.newContext();
+    const storagePage = await storageContext.newPage();
+    try {
+      await storagePage.addInitScript(() => {
+        for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(window, name, {get() {throw new DOMException("Storage denied", "SecurityError");}});
+      });
+      await storagePage.goto(base);
+      await storagePage.locator("#storage-warning").waitFor();
+      assert.equal(await storagePage.evaluate(() => document.querySelector("main").inert || false), false);
+      assert.equal(await storagePage.evaluate(() => typeof switchGameMode), "function");
+    } finally {await storageContext.close();}
     assert.deepEqual(errors, []);
     console.log("Navigateur : solo avec API 503, CSP WebAssembly, tutoriel, sauvegarde après rechargement, verrou entre onglets et retour en ligne vérifiés.");
   } catch(error){console.error("Browser step failed",error);throw error;} finally { if (browser) await browser.close(); server.kill(); }

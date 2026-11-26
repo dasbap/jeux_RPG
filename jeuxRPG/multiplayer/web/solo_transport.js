@@ -1,5 +1,5 @@
 "use strict";
-globalThis.createRpgSoloTransport = async function ({onProgress} = {}) {
+globalThis.createRpgSoloTransport = async function ({onProgress, importBytes} = {}) {
   if (!navigator.locks) throw new Error("Ce navigateur ne permet pas la sauvegarde solo sécurisée. Utilisez un navigateur récent.");
   let release, readyResolve, readyReject;
   const locked = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; });
@@ -13,43 +13,65 @@ globalThis.createRpgSoloTransport = async function ({onProgress} = {}) {
   try { worker = new Worker(document.querySelector('meta[name="rpg-solo-worker"]')?.content || "/solo_worker.js", {type: "module"}); }
   catch (error) { release(); await lockTask; throw error; }
   const pending = new Map();
-  let sequence = 0, closed = false;
+  let sequence = 0, closed = false, terminalError = null;
   const transport = {connected: true, onState: null, onConnection: null, onSave: null, onError: null, onProgress};
-  function send(type, payload) {
-    if (closed) return Promise.reject(new Error("Le mode solo est fermé."));
+  function terminate(error) {
+    if (closed) return;
+    closed = true; terminalError = error; transport.connected = false;
+    worker.terminate(); release();
+    for (const task of [...pending.values()]) task.reject(error);
+    transport.onConnection?.();
+  }
+  function send(type, payload, signal) {
+    if (closed) return Promise.reject(terminalError || new Error("Le mode solo est fermé."));
+    if (signal?.aborted) return Promise.reject(new DOMException("Requête annulée", "AbortError"));
     const id = ++sequence;
-    return new Promise((resolve, reject) => { pending.set(id, {resolve, reject}); worker.postMessage({id, type, payload}); });
+    return new Promise((resolve, reject) => {
+      const finish = (callback, value) => { pending.delete(id); signal?.removeEventListener("abort", abort); callback(value); };
+      const abort = () => finish(reject, new DOMException("Requête annulée", "AbortError"));
+      pending.set(id, {resolve: value => finish(resolve, value), reject: error => finish(reject, error)});
+      signal?.addEventListener("abort", abort, {once: true});
+      try { worker.postMessage({id, type, payload}); }
+      catch (error) { finish(reject, error); }
+    });
   }
   worker.onmessage = ({data}) => {
+    if (closed) return;
     if (data.type === "progress") { transport.onProgress?.(data); return; }
+    if (data.type === "recovered") { transport.recoveryNotice = data.message; return; }
     if (data.type === "state") { transport.onState?.(data.result); return; }
     if (data.type === "saved") { transport.onSave?.(data.at); return; }
     if (data.type === "error") { transport.onError?.(Object.assign(new Error(data.error),{operation:data.operation})); return; }
     const task = pending.get(data.id);
     if (!task) return;
-    pending.delete(data.id);
     if (data.error) task.reject(new Error(data.error)); else task.resolve(data.result);
   };
   worker.onerror = event => {
+    if (closed) return;
+    event.preventDefault?.();
     const error = new Error(event.message || "Le moteur solo a été interrompu.");
-    for (const task of pending.values()) task.reject(error);
-    pending.clear(); transport.onError?.(error);
+    terminate(error); transport.onError?.(error);
   };
+  worker.onmessageerror = () => { if (closed) return; const error = new Error("Réponse du moteur solo illisible."); terminate(error); transport.onError?.(error); };
   transport.request = async (path, options = {}) => {
     if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    const result = await send("request", {path, body: options.body ? JSON.parse(options.body) : null, token: (options.headers?.Authorization || "").replace(/^Bearer /, "")});
+    const result = await send("request", {path, body: options.body ? JSON.parse(options.body) : null, token: (options.headers?.Authorization || "").replace(/^Bearer /, "")}, options.signal);
     return new Response(JSON.stringify(result.body), {status: result.status, headers: {"Content-Type": "application/json"}});
   };
   transport.subscribe = value => send("subscribe", value);
   transport.flush = () => send("flush");
-  transport.close = async () => {
-    await transport.flush();
-    {
-      closed = true; transport.connected = false; worker.terminate(); release(); await lockTask;
-      for (const task of pending.values()) task.reject(new Error("Mode solo fermé."));
-      pending.clear(); transport.onConnection?.();
+  transport.exportSave = () => send("export");
+  transport.importSave = bytes => send("import", bytes);
+  transport.restorePrevious = () => send("restore");
+  transport.close = async ({discard = false} = {}) => {
+    if (!closed) {
+      if (!discard) await transport.flush();
+      terminate(new Error("Mode solo fermé."));
     }
+    await lockTask;
   };
-  try { await send("init"); } catch (error) { closed = true; worker.terminate(); release(); await lockTask; throw error; }
+  const startupDeadline = setTimeout(() => terminate(new Error("Le chargement du moteur solo dépasse le délai prévu. Réessayez.")), 120000);
+  try { await send("init", {importBytes}); } catch (error) { terminate(error); await lockTask; throw error; }
+  finally { clearTimeout(startupDeadline); }
   return transport;
 };

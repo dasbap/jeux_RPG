@@ -15,7 +15,7 @@ function setup(){
   return {ok:true,status:200,json:async()=>body};
  }};
  w.createRpgSoloTransport=async({onProgress}={})=>{onProgress?.({title:"Moteur local",detail:"Chargement"});return transport;};
- w.eval(require("./client_source.cjs")()+';window.testApp={switchGameMode,selectCharacter,openCharacterRoster,refresh,state:()=>({lastPlayer,accountState,busy}),mode:()=>gameMode};');
+ w.eval(require("./client_source.cjs")()+';window.testApp={switchGameMode,selectCharacter,openCharacterRoster,refresh,state:()=>({lastPlayer,accountState,busy,token}),mode:()=>gameMode,setOnline:()=>{token="online-token";accountState={account:{username:"Online"},characters:[]};}};');
  return {w,dom,transport,fail:()=>{failed=true;},flushes:()=>flushes,close:()=>w.close()};
 }
 
@@ -69,6 +69,30 @@ test("a failed solo engine startup never leaves the page inert",async()=>{
  }finally{s.close();}
 });
 
+for(const failedPath of ["/api/account/me", "/api/classes"]){
+ test(`a partial solo startup failure at ${failedPath} preserves online state and permits retry`,async()=>{
+  const s=setup();try{
+   await new Promise(resolve=>setImmediate(resolve));
+   s.w.testApp.setOnline();
+   let attempts=0,closed=0,onlineClosed=0;
+   s.w.rpgRealtime={close:()=>{onlineClosed++;}};
+   const request=s.transport.request;
+   s.transport.close=async()=>{closed++;};
+   s.w.createRpgSoloTransport=async()=>{attempts++;return s.transport;};
+   s.transport.request=async(path,...args)=>{if(path===failedPath)throw new Error("Initialisation interrompue");return request(path,...args);};
+   await s.w.testApp.switchGameMode("solo");
+   assert.equal(s.w.testApp.mode(),"online");
+   assert.equal(s.w.testApp.state().accountState.account.username,"Online");
+   assert.equal(s.w.testApp.state().token,"online-token");
+   assert.equal(closed,1);assert.equal(onlineClosed,0);
+   assert.equal(s.w.document.getElementById("loading-screen").hidden,true);
+   s.transport.request=request;
+   await s.w.testApp.switchGameMode("solo");
+   assert.equal(attempts,2);assert.equal(s.w.testApp.mode(),"solo");
+  }finally{s.close();}
+ });
+}
+
 test("a solo resume error returns to saved characters instead of a server retry screen",async()=>{
  const s=setup();try{
   await s.w.testApp.switchGameMode("solo");await s.w.testApp.selectCharacter({action:"select",player_id:"b"});s.fail();
@@ -78,5 +102,16 @@ test("a solo resume error returns to saved characters instead of a server retry 
   assert.equal(s.w.document.querySelectorAll("[data-character]").length,2);
   assert(s.w.document.getElementById("connection").textContent.includes("Solo"));
   assert(!s.w.document.getElementById("connection").textContent.includes("serveur"));
+ }finally{s.close();}
+});
+
+test("the Solo button can restart a disconnected solo engine",async()=>{
+ const s=setup();try{
+  let starts=0;
+  s.w.createRpgSoloTransport=async()=>{starts++;s.transport.connected=true;return s.transport;};
+  await s.w.testApp.switchGameMode("solo");
+  s.transport.connected=false;
+  await s.w.testApp.switchGameMode("solo");
+  assert.equal(starts,2);assert.equal(s.transport.connected,true);
  }finally{s.close();}
 });

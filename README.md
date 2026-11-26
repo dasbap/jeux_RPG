@@ -460,6 +460,22 @@ Le builder refuse les cartes dont une arrivée de TP, l'apparition initiale, un 
 
 Le [parcours client sur les données actuelles](docs/DEMO_UI.md) utilise des clics de l'interface et une base temporaire, sans injection d'état de jeu. Il complète les tests sur le monde de référence. Le workflow **Parcours UI du monde actuel** permet aussi de le lancer manuellement dans GitHub Actions.
 
+## Sauvegardes solo
+
+Dans **Mes personnages → Solo → Sauvegardes solo**, **Exporter** télécharge un
+fichier `.sqlite3` contenant tous les personnages de cet appareil. L'export
+peut aussi récupérer l'aventure en mémoire si le stockage du navigateur refuse
+une écriture. **Importer** vérifie le fichier avant de remplacer la sauvegarde
+locale, après confirmation ; la limite est de 32 Mo. Le bouton d'import est
+également disponible sur l'écran d'accueil si le solo ne démarre plus.
+
+**Restaurer la version précédente** permet de revenir à la copie conservée
+avant la dernière écriture différente. Une sauvegarde principale illisible
+déclenche une récupération de cette copie avec un message visible ; une base
+créée par un moteur plus récent est refusée. Conservez un export pour disposer
+d'une copie indépendante du stockage de l'application. Android utilise le
+sélecteur de documents du système pour choisir les fichiers.
+
 ## Audit et restauration
 
 Les [rapports d’octobre](docs/audit-20261011-followup/REPORT.md) conservent des preuves historiques, antérieures à la bascule D1. L’état actuel est décrit dans [ARCHITECTURE.md](docs/ARCHITECTURE.md) et les preuves du transfert dans [D1_PRODUCTION.md](docs/D1_PRODUCTION.md). Seules les branches `master` et `prod` restent actives ; les anciens travaux sont conservés sous des tags d’archive. La publication exige une sauvegarde du backend actif, actuellement D1, exportée, restaurée et chiffrée ; configurer la clé publique `RPG_BACKUP_RECIPIENT` avant de lancer le workflow.
