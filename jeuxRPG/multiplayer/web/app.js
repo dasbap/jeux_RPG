@@ -44,9 +44,9 @@ function render(state) {
   $("connection").textContent = gameMode === "solo" ? "Solo · sauvegarde locale" : "Connecté · état partagé";
   $("room-controls").hidden = Boolean(session && session.state !== "finished");
   $("battle").hidden = !session;
-  $("invitation").hidden = !(session && session.state === "lobby" && session.owner === session.me && sessionStorage.getItem("rpg-invite-session") === session.id);
+  $("invitation").hidden = !(session && session.state === "lobby" && session.owner === session.me && rpgSessionStorage.getItem("rpg-invite-session") === session.id);
   if (!$("invitation").hidden) {
-    const code = sessionStorage.getItem("rpg-invite") || "";
+    const code = rpgSessionStorage.getItem("rpg-invite") || "";
     $("invite-code").textContent = code;
     $("invite-link").value = invitationLink(code);
     $("invite-status").textContent = `Invitation valable encore ${Math.ceil(session.remaining_real_seconds / 60)} min · ${session.players.length}/4 joueurs. Attendez votre compagnon avant de démarrer.`;

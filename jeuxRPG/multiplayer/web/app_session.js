@@ -116,8 +116,8 @@ async function command(action, params = {}) {
     sessionId = session.id;
     remember();
     if (data.invite) {
-      sessionStorage.setItem("rpg-invite", data.invite);
-      sessionStorage.setItem("rpg-invite-session", session.id);
+      rpgSessionStorage.setItem("rpg-invite", data.invite);
+      rpgSessionStorage.setItem("rpg-invite-session", session.id);
       $("invite-code").textContent = data.invite;
       $("invite-link").value = invitationLink(data.invite);
       $("invite-status").textContent = "Invitation créée · valable 30 minutes. Partagez le lien ou le code avec votre compagnon.";
@@ -227,7 +227,7 @@ async function logout() {
   accountState = null;
   session = null;
   sessionId = "";
-  for (const key of ["rpg-token", "rpg-session", "rpg-invite", "rpg-invite-session"]) sessionStorage.removeItem(key);
+  for (const key of ["rpg-token", "rpg-session", "rpg-invite", "rpg-invite-session"]) rpgSessionStorage.removeItem(key);
   location.reload();
 }
 $("logout").addEventListener("click", logout);
@@ -240,7 +240,7 @@ $("copy-invite-link").addEventListener("click", () => copy($("invite-link").valu
 $("copy-invite").addEventListener("click", () => copy($("invite-code").textContent, "invite-code"));
 const incomingInvite = location.hash.match(/^#invite=([A-Za-z0-9_-]{16,64})$/)?.[1];
 if (incomingInvite) { $("invite-input").value = incomingInvite; history.replaceState(null, "", location.pathname + location.search); }
-const invite = sessionStorage.getItem("rpg-invite");
+const invite = rpgSessionStorage.getItem("rpg-invite");
 if (invite) { $("invite-code").textContent = invite; $("invite-link").value = invitationLink(invite); $("invitation").hidden = false; }
 let refreshTimer = null;
 function refreshInterval() {

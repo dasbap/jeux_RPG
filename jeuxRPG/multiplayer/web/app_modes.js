@@ -32,11 +32,11 @@ async function switchGameMode(mode, {resume = false} = {}) {
       soloTransport = null;
       globalThis.rpgRealtime = onlineTransport;
       gameMode = "online";
-      token = sessionStorage.getItem("rpg-token") || "";
+      token = rpgSessionStorage.getItem("rpg-token") || "";
       accountState = null;
       bindTransport();
     }
-    localStorage.setItem("rpg-mode", gameMode);
+    rpgLocalStorage.setItem("rpg-mode", gameMode);
     resumeSelected = gameMode === "solo" && resume && Boolean(accountState.selected) && accountState.characters.length <= 1;
     stateEpoch++;
     session = null; sessionId = ""; lastPlayer = null; socialState = null; presenceState = null;
@@ -69,7 +69,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) soloT
 
 async function restoreGameMode() {
   if (restoreSolo) return switchGameMode("solo", {resume: true});
-  if (localStorage.getItem("rpg-mode") || token || !globalThis.indexedDB?.databases) return;
+  if (rpgLocalStorage.getItem("rpg-mode") || token || !globalThis.indexedDB?.databases) return;
   try {
     const databases = await indexedDB.databases();
     if (databases.some(database => database.name === "jeux-rpg-solo")) await switchGameMode("solo", {resume: true});

@@ -30,11 +30,11 @@ function favoriteSkillKey(me, category) {
   return `rpg-skill-favorite:${me.class_name || "class"}:${category}`;
 }
 function favoriteSkill(me, category, skills) {
-  const saved = localStorage.getItem(favoriteSkillKey(me, category));
+  const saved = rpgLocalStorage.getItem(favoriteSkillKey(me, category));
   return skills.find(skill => skill.name === saved) || skills[0] || null;
 }
 function saveFavoriteSkill(me, category, skill) {
-  localStorage.setItem(favoriteSkillKey(me, category), skill.name);
+  rpgLocalStorage.setItem(favoriteSkillKey(me, category), skill.name);
 }
 function skillTargets(adventure, me, skill, mob) {
   const enemies = (adventure.mobs ?? (adventure.mob ? [{...adventure.mob, combat_id: "mob"}] : [])).map(m => ({id:m.combat_id,name:m.name,position:m.position,hp:m.stats.hp.current,max_hp:m.stats.hp.max,enemy:true}));

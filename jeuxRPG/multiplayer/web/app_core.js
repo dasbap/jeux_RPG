@@ -1,17 +1,49 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const restoreSolo = localStorage.getItem("rpg-mode") === "solo";
+globalThis.RPGStorage = (() => {
+  function storage(name) {
+    const memory = new Map(); let unavailable = false;
+    function failed() {
+      unavailable = true;
+      if ($("storage-warning")) return;
+      const notice = document.createElement("p"); notice.id = "storage-warning"; notice.setAttribute("role", "status");
+      notice.textContent = "Stockage des préférences indisponible : les réglages et la connexion restent en mémoire pour cette session. La sauvegarde solo sera vérifiée séparément.";
+      $("message")?.after(notice);
+    }
+    return {
+      getItem(key) {
+        if (!unavailable) try {
+          const value = globalThis[name].getItem(key);
+          if (value === null) memory.delete(key); else memory.set(key, value);
+          return value;
+        } catch { failed(); }
+        return memory.get(key) ?? null;
+      },
+      setItem(key, value) {
+        memory.set(key, String(value));
+        if (!unavailable) try { globalThis[name].setItem(key, String(value)); } catch { failed(); }
+      },
+      removeItem(key) {
+        memory.delete(key);
+        if (!unavailable) try { globalThis[name].removeItem(key); } catch { failed(); }
+      },
+    };
+  }
+  return {local: storage("localStorage"), session: storage("sessionStorage")};
+})();
+const rpgLocalStorage = RPGStorage.local, rpgSessionStorage = RPGStorage.session;
+const restoreSolo = rpgLocalStorage.getItem("rpg-mode") === "solo";
 let gameMode = "online";
 const onlineTransport = globalThis.rpgRealtime;
 let soloTransport = null;
-let token = restoreSolo ? "" : sessionStorage.getItem("rpg-token") || "";
+let token = restoreSolo ? "" : rpgSessionStorage.getItem("rpg-token") || "";
 let chatToken = token;
 let chatConnection = requestId();
 let session = null;
 let accountState = null;
 let socialState = null;
 let presenceState = null;
-let sessionId = restoreSolo ? "" : sessionStorage.getItem("rpg-session") || "";
+let sessionId = restoreSolo ? "" : rpgSessionStorage.getItem("rpg-session") || "";
 let busy = false;
 let polling = false;
 let nextRefreshAt = 0;
@@ -143,8 +175,8 @@ async function api(path, body, authenticated = true) {
 
 function remember() {
   if (gameMode === "solo") return;
-  sessionStorage.setItem("rpg-token", token);
-  sessionStorage.setItem("rpg-session", sessionId);
+  rpgSessionStorage.setItem("rpg-token", token);
+  rpgSessionStorage.setItem("rpg-session", sessionId);
 }
 
 // Foreground transitions share one screen; overlapping work cannot hide it early.
