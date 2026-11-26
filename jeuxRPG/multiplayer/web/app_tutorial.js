@@ -115,6 +115,7 @@ function renderGame(adventure, preserveBattle = false) {
   }
   touchMove.disabled = busy || !inspectedCell;
   const me = adventure.players.find(player => player.id === session.me);
+  globalThis.RPGAudio?.sync(adventure,session.me,gameMode);
   renderCoachStations(adventure);
   const vest = me.gear.find(piece => piece.slot === "torso");
   const fieldInteractions = adventure.field_interactions || [];

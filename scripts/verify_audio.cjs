@@ -1,0 +1,26 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+function setup(){
+ const saved=new Map(),listeners=new Map(),doc={hidden:false,addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k)},context={state:"suspended",currentTime:10,destination:{},nodes:[],resume:async()=>{context.state="running";},suspend:async()=>{context.state="suspended";},close:async()=>{context.state="closed";}};
+ const param=()=>({value:1,setTargetAtTime(v){this.value=v;},setValueAtTime(v){this.value=v;},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
+ const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),start(){},stop(){}});
+ context.createGain=node;context.createOscillator=()=>{const n=node();context.nodes.push(n);return n;};context.createDynamicsCompressor=()=>({connect(){},threshold:{},knee:{},ratio:{},attack:{},release:{}});
+ const c=vm.createContext({setInterval:()=>1,clearInterval:()=>{}});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
+ return {context,doc,listeners,api:c.createRpgAudio({storage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},document:doc,contextFactory:()=>context,random:()=>.5}),saved};
+}
+test("audio waits for a gesture, uses squared bus volumes, persists mute and bounds voices",async()=>{
+ const {api,context,saved}=setup();assert.equal(api.inspect().state,"locked");assert.equal(context.nodes.length,0);await api.unlock();api.set("music",.5);assert.equal(api.inspect().gains.music,.25);assert.equal(api.inspect().gains.master,.5625);
+ for(let i=0;i<100;i++)api.effect("strike");assert(api.inspect().voices<=24);api.set("enabled",false);assert.equal(api.inspect().voices,0);assert.equal(api.inspect().gains.master,0);assert.equal(JSON.parse(saved.get("rpg-audio-v1")).enabled,false);const n=context.nodes.length;api.effect("heal");assert.equal(context.nodes.length,n);api.destroy();
+});
+test("combat cues deduplicate, old scenes and background events do not replay",async()=>{
+ const {api,context,doc,listeners}=setup();await api.unlock();const a={players:[{id:"hero",hp:20,max_hp:20}],encounter_number:1,battle:{map:{id:"field"},visual_now:30,visual_events:[{id:1,at:30,kind:"strike"}],players:{hero:{position:[0,0]}}}},sync=()=>api.sync(a,"hero","solo");
+ sync();const before=api.inspect().effects;a.battle.visual_events.push({id:2,at:30,kind:"strike"});sync();assert.equal(api.inspect().effects,before+1);sync();assert.equal(api.inspect().effects,before+1);
+ doc.hidden=true;listeners.get("visibilitychange")();a.battle.visual_events.push({id:3,at:30,kind:"strike"});sync();assert.equal(api.inspect().effects,before+1);doc.hidden=false;await api.unlock();sync();assert.equal(api.inspect().effects,before+1);context.currentTime=11;api.destroy();
+});
+test("audio unavailability never prevents gameplay",async()=>{
+ const c=vm.createContext({setInterval,clearInterval});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);const api=c.createRpgAudio({contextFactory:()=>{throw Error("No audio device");}});assert.equal(await api.unlock(),false);assert.doesNotThrow(()=>api.sync({players:[{id:"p",hp:1,max_hp:1}]},"p"));api.destroy();
+});
+test("calm chiptune themes follow zone ambience, including future zones",()=>{
+ const c=vm.createContext({setInterval,clearInterval});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
+ for(const [name,biome,wanted] of [["Prairies des Lucioles","forest","meadow"],["Bois des Murmures","forest","forest"],["Rosée","village","village"],["Marais des Feux Follets","forest","marsh"],["Col des Guetteurs","mountain","mountain"],["Crypte inconnue","cave","cave"],["Sanctuaire des Racines","forest","sanctuary"],["Zone ajoutée demain","mountain","mountain"]])assert.equal(c.RPGSoundscape.theme({battle:{map:{name,biome}}}),wanted,name);
+});

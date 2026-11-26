@@ -19,6 +19,7 @@ from .service import GameError, GameService, digest
 from .state_bundles import encode
 
 CLIENT_MODULES = (
+    "audio.js",
     "models_3d_data.js",
     "models_3d.js",
     "scene_3d.js",

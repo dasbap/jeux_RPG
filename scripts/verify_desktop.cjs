@@ -41,6 +41,7 @@ async function launch() {
     await page.click("#character-create button");
     await page.click("#tutorial");
     await page.waitForFunction(() => Boolean(session?.tutorial), null, {timeout: 30000});
+    assert.equal(await page.locator("#audio-settings input").count(),5,"Les réglages audio sont embarqués hors ligne");
     const world = await page.evaluate(() => session.tutorial.world);
     const livingWorld = await page.evaluate(() => session.tutorial.living_world);
     await page.waitForFunction(()=>document.querySelector(".rpg-canvas3d")?.scene3D.stats.frames>2).catch(async error=>{

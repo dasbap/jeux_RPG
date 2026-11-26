@@ -1,4 +1,6 @@
 "use strict";
+globalThis.RPGAudio=globalThis.createRpgAudio?.({storage:rpgLocalStorage});
+RPGAudio?.mount($("options-view"));
 initAtlasMenus();
 for (const id of ["bestiary-map", "bestiary-search", "bestiary-sort"]) $(id).addEventListener(id === "bestiary-search" ? "input" : "change", () => { if (session?.tutorial) renderBestiary(session.tutorial); });
 for(const id of ["equipment-slot","equipment-search"])$(id).addEventListener(id==="equipment-search"?"input":"change",()=>{const adventure=session?.tutorial,me=adventure?.players.find(player=>player.id===session.me);if(me)renderEquipment(adventure,me);});

@@ -29,6 +29,7 @@ function renderAchievements(data) {
   $("achievement-titles").textContent = `Titres obtenus : ${data.unlocked_titles.join(" · ") || "aucun"}`;
 }
 function render(state) {
+  if(!session?.tutorial){globalThis.RPGAudio?.sync(null);}
   const signature = JSON.stringify([state, busy], (key, value) => ["game_time", "revision"].includes(key) ? undefined : value);
   if (sectionSignatures.get("state-render") === signature) return;
   sectionSignatures.set("state-render", signature);

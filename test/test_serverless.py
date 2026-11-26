@@ -51,6 +51,17 @@ def web(tmp_path):
     return app, database
 
 
+@pytest.mark.parametrize("name", ["audio.js"])
+def test_audio_and_adaptive_guide_are_served_with_the_client(web, name):
+    app, _ = web
+    index = request(app, "/")
+    assert ("/" + name).encode() in index["body"]
+    module = request(app, "/" + name)
+    assert module["status"] == 200
+    assert module["headers"]["Content-Type"].startswith("text/javascript")
+    assert b"globalThis.createRpg" in module["body"]
+
+
 def test_admin_requires_separate_secret_and_never_discloses_hashes(web):
     app, _ = web
     player = request(

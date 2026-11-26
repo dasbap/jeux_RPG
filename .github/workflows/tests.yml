@@ -89,9 +89,11 @@ jobs:
       - run: node scripts/verify_blender_browser.cjs
       - run: node scripts/audit_mob_visuals.cjs
       - run: node --test scripts/verify_keybindings.cjs
+      - run: node --test scripts/verify_audio.cjs
       - run: python -m scripts.audit_builder_content --output .data/builder-inventory.json
       - run: python -m scripts.verify_optional_content --ui-fixtures .data/quest-ui.json
       - run: node scripts/verify_quest_ui.cjs .data/quest-ui.json
+      - run: node scripts/preview_zone_audio.cjs
       - name: Verifier les erreurs de sauvegarde et de transport
         run: node --test scripts/verify_solo_transport.cjs scripts/verify_storage_fallback.cjs scripts/verify_loading_characters.cjs scripts/verify_mobile_exit.cjs desktop/test/close.test.cjs
       - run: node scripts/verify_zone_exit.cjs

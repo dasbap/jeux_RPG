@@ -109,6 +109,7 @@ async function command(action, params = {}) {
       if (session?.id === data.session.id && data.session.revision >= session.revision) session = {...session, revision: data.session.revision, state: data.session.state};
     } else if (globalThis.RPGMotion?RPGMotion.accept(session,data.session):(!session || session.id !== data.session.id || data.session.revision >= session.revision)) session = data.session;
     if (!session) return;
+    globalThis.RPGAudio?.confirmed(action);
     if (action === "talk") $("story-dialog")?.removeAttribute("data-dismissed");
     if (action === "talk") message(data.session.events?.at(-1)?.message || "Dialogue mis à jour dans le journal de quête.");
     if (action === "talk" && params.npc === "forge" && !session.tutorial?.narrative) openForge();

@@ -772,4 +772,9 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
 @media(prefers-reduced-motion:reduce){#journey-coach,#journey-coach *,#journey-view.coach-journey::before{animation:none!important;transition:none!important}}
 
 .coach-wheel.rear-wheel{transform-origin:36px 100px}.coach-wheel.front-wheel{transform-origin:100px 100px}
+
+#audio-settings{display:grid;gap:12px;margin-block:16px;border:1px solid #867c9c;border-radius:10px;padding:16px}
+#audio-settings label{display:flex;align-items:center;justify-content:space-between;gap:20px}
+#audio-settings input[type=checkbox]{width:22px;height:22px;min-height:22px;flex:0 0 22px;accent-color:#c7afee}
+#audio-settings input[type=range]{width:min(45vw,240px);min-height:32px;accent-color:#c7afee}
 .zone-passage>circle,.exit-marker.zone-exit-marker circle{fill:#dc414b;stroke:#ffd5d1;stroke-width:3}.zone-passage-link{stroke:#e66d75;stroke-width:2;stroke-dasharray:7 5;opacity:.7}.zone-passage .point-icon{fill:white}.zone-passage .passage-source{font-size:12px;fill:#c9b6b7}.zone-passage:hover>circle,.zone-passage:focus-visible>circle{fill:#ff6570;stroke:#fff;stroke-width:4}.mini-zone-exit rect{fill:#ee4c58;stroke:#ffe1df}.mini-zone-exit text{fill:white}.mini-zone-exit{cursor:pointer}.legend-zone-exit{background:#ee4c58}.combat-active #minimap-exits .zone-exit-button{border-color:#bf626a;color:#ffd4d8}.zone-passage-legend{color:#ff9fa7;font-size:.85rem}

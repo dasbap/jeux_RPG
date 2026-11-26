@@ -4,6 +4,7 @@ const path = require("node:path");
 
 const files = [
   "app_core.js",
+  "audio.js",
   "app_world.js",
   "app_skills.js",
   "app_tutorial.js",
