@@ -2,12 +2,17 @@
 
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import pytest
-from jeuxRPG._class.character import Character, CharacterMeta
+
+from jeuxRPG._class.character import Character
+from jeuxRPG._class.res.character.stats.basic_stat import (
+    HP,
+    Energie,
+)
 from jeuxRPG._class.sub_character.knight import Knight
-from jeuxRPG._class.res.character.stats.basic_stat import HP, Force, Intelligence, Mana, Energie
 
 
 class TestCharacterCreation:
@@ -104,7 +109,7 @@ class TestCharacterExperience:
         """Test character gains experience and levels up."""
         char = Character.create("Knight", "user123", "TestKnight")
         initial_level = char.level
-        initial_exp = char.exp
+        _initial_exp = char.exp
         char.gain_exp(100)
         assert char.level > initial_level
         assert char.exp == 0
@@ -146,6 +151,7 @@ class TestCharacterEnergie:
             # Try to get an energy type that doesn't exist
             class FakeEnergie(Energie):
                 pass
+
             char.get_energie(FakeEnergie)
 
     def test_consume_energie(self):

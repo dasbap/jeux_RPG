@@ -12,9 +12,8 @@ Tests cover:
 """
 
 import pytest
+
 from jeuxRPG._class.character import Character
-from jeuxRPG._class.sub_character.knight import Knight
-from jeuxRPG._class.sub_character.mage import Mage
 
 
 class TestRequiredExpForNextLevel:
@@ -203,14 +202,14 @@ class TestDropXp:
         """Defeated character drops XP to killer."""
         char = Character.create("Knight", "user1", "Victim")
         killer = Character.create("Mage", "user2", "Killer")
-        
+
         char.level = 5
         char.exp = 100
         expected_xp = 5 * 50 + 100  # 350 XP
-        
-        killer_initial_exp = killer.exp
+
+        _killer_initial_exp = killer.exp
         result = char.drop_xp(killer)
-        
+
         assert str(expected_xp) in result and "XP" in result
         assert "Victim" in result
         assert "Killer" in result
@@ -219,7 +218,7 @@ class TestDropXp:
         """Defeated character loses all XP."""
         char = Character.create("Knight", "user1", "Victim")
         killer = Character.create("Mage", "user2", "Killer")
-        
+
         char.exp = 500
         char.drop_xp(killer)
         assert char.exp == 0
@@ -228,7 +227,7 @@ class TestDropXp:
         """Defeated character loses up to 5 levels."""
         char = Character.create("Knight", "user1", "Victim")
         killer = Character.create("Mage", "user2", "Killer")
-        
+
         char.level = 10
         char.drop_xp(killer)
         assert char.level == 5  # 10 - 5 = 5
@@ -237,7 +236,7 @@ class TestDropXp:
         """Character level cannot go below 1 on death."""
         char = Character.create("Knight", "user1", "Victim")
         killer = Character.create("Mage", "user2", "Killer")
-        
+
         char.level = 3
         char.drop_xp(killer)
         assert char.level == 1  # max(1, 3-5) = 1
@@ -246,7 +245,7 @@ class TestDropXp:
         """Level 1 character stays at level 1 on death."""
         char = Character.create("Knight", "user1", "Victim")
         killer = Character.create("Mage", "user2", "Killer")
-        
+
         char.level = 1
         char.drop_xp(killer)
         assert char.level == 1
@@ -255,17 +254,17 @@ class TestDropXp:
         """XP dropped follows formula: level * 50 + exp."""
         char = Character.create("Knight", "user1", "Victim")
         killer = Character.create("Mage", "user2", "Killer")
-        
+
         for level in [1, 5, 10, 20]:
             for exp in [0, 50, 100, 500]:
                 char.level = level
                 char.exp = exp
                 killer.exp = 0
                 killer.level = 1
-                
-                expected = level * 50 + exp
+
+                _expected = level * 50 + exp
                 char.drop_xp(killer)
-                
+
                 # Killer gained the XP (may have leveled up)
                 # Check the message instead
                 char.level = level  # Reset for next iteration
@@ -275,15 +274,15 @@ class TestDropXp:
         """Killer can level up from dropped XP."""
         char = Character.create("Knight", "user1", "Victim")
         killer = Character.create("Mage", "user2", "Killer")
-        
+
         char.level = 10
         char.exp = 200
         killer.level = 1
         killer.exp = 50
-        
+
         killer_initial_level = killer.level
         char.drop_xp(killer)
-        
+
         # Killer should have leveled up from 700 XP
         assert killer.level > killer_initial_level
 
@@ -302,13 +301,13 @@ class TestLevelUpStatUpgrades:
     def test_level_preserves_after_multiple_gains(self):
         """Level is correctly tracked after multiple XP gains."""
         char = Character.create("Knight", "user1", "TestKnight")
-        
+
         char.gain_exp(50)
         assert char.level == 1
-        
+
         char.gain_exp(50)  # Total 100
         assert char.level == 2
-        
+
         char.gain_exp(200)  # Total 200, need 200 for level 3
         assert char.level == 3
 
@@ -343,10 +342,10 @@ class TestLevelUpEdgeCases:
     def test_many_small_xp_gains(self):
         """Many small XP gains eventually level up."""
         char = Character.create("Knight", "user1", "TestKnight")
-        
+
         for _ in range(20):
             char.gain_exp(5)
-        
+
         assert char.exp == 0  # All used for level up
         assert char.level == 2
 
@@ -384,13 +383,13 @@ class TestLevelUpEdgeCases:
         """Multiple characters can level up independently."""
         char1 = Character.create("Knight", "user1", "Knight1")
         char2 = Character.create("Mage", "user2", "Mage2")
-        
+
         char1.gain_exp(100)
         char2.gain_exp(300)
-        
+
         assert char1.level == 2
         assert char2.level == 3
-        
+
         # They are independent
         assert char1.exp == 0
         assert char2.exp == 0

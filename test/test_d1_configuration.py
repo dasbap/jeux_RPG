@@ -42,7 +42,9 @@ def test_d1_preview_and_production_do_not_share_a_redis_owner():
     production = {**ENV, "RPG_D1_WORKER_URL": "https://production.example.workers.dev"}
     assert runtime_prefix(ENV) != runtime_prefix(production)
     assert runtime_prefix(ENV) != runtime_prefix({})
-    assert runtime_prefix(ENV) == runtime_prefix({**ENV, "RPG_D1_WORKER_URL": ENV["RPG_D1_WORKER_URL"].rstrip("/")})
+    assert runtime_prefix(ENV) == runtime_prefix(
+        {**ENV, "RPG_D1_WORKER_URL": ENV["RPG_D1_WORKER_URL"].rstrip("/")}
+    )
 
 
 def test_unknown_backend_is_rejected():
@@ -54,7 +56,12 @@ def test_generated_schema_has_fence_guards_and_current_version():
     with sqlite3.connect(":memory:") as db:
         db.executescript(schema_sql())
         assert db.execute("SELECT version FROM schema_version").fetchone()[0] == 3
-        assert db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0] == 2
+        assert (
+            db.execute(
+                "SELECT count(*) FROM sqlite_master WHERE type='trigger'"
+            ).fetchone()[0]
+            == 2
+        )
 
 
 def test_d1_outage_never_connects_to_turso(monkeypatch):

@@ -1,12 +1,12 @@
 import json
-
-import pytest
 import os
-from copy import deepcopy
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
 
 from jeuxRPG.multiplayer.map_world_editor import world_metadata
 from jeuxRPG.multiplayer.world_topology import compile_world
@@ -39,9 +39,13 @@ def test_shared_zone_is_a_group_not_a_passage():
 
 def test_builder_gates_own_direction_duration_and_arrival():
     maps = {key: sector(key, key) for key in ("clearing", "other")}
-    maps["clearing"]["exits"] = [{
-        "destination": "other", "entry": [4, 6], "travel_minutes": .5,
-    }]
+    maps["clearing"]["exits"] = [
+        {
+            "destination": "other",
+            "entry": [4, 6],
+            "travel_minutes": 0.5,
+        }
+    ]
     *_, edges = compile_world(maps)
     assert edges["clearing"]["other"] == {"seconds": 30, "entry": [4, 6]}
     assert "clearing" not in edges["other"]
@@ -51,12 +55,19 @@ def test_builder_gates_own_direction_duration_and_arrival():
 
 def test_removed_route_and_streets_disappear_without_fallback():
     maps = {key: sector(key, key) for key in ("clearing", "port")}
-    maps["clearing"]["travel_routes"] = [{
-        "id": "ferry", "name": "Bateau", "from": "clearing", "to": "port",
-        "distance_km": .5, "bidirectional": False,
-    }]
+    maps["clearing"]["travel_routes"] = [
+        {
+            "id": "ferry",
+            "name": "Bateau",
+            "from": "clearing",
+            "to": "port",
+            "distance_km": 0.5,
+            "bidirectional": False,
+        }
+    ]
     maps["port"]["village_streets"] = {
-        "square": "dock", "streets": [{"id": "alley", "name": "Quai", "buildings": ["shop"]}],
+        "square": "dock",
+        "streets": [{"id": "alley", "name": "Quai", "buildings": ["shop"]}],
     }
     *_, edges = compile_world(maps)
     assert "ferry" in edges["clearing"] and "port" in edges["ferry"]
@@ -70,7 +81,7 @@ def test_removed_route_and_streets_disappear_without_fallback():
 
 def test_authored_departure_reaches_rosee_without_lisiere_for_every_process_order():
     root = Path(__file__).resolve().parents[1]
-    code = '''
+    code = """
 import json
 from jeuxRPG.multiplayer import fields, tutorial, world
 from jeuxRPG.multiplayer.service import GameError
@@ -105,13 +116,20 @@ world.migrate_journey(legacy)
 assert legacy["position"] == "clearing" and legacy["transit"] is None and legacy["journey"] == []
 assert legacy["visited"] == ["clearing"]
 print(json.dumps(world.graph(known), sort_keys=True))
-'''
+"""
     results = []
     for seed in ("0", "1", "2", "3"):
         result = subprocess.run(
-            [sys.executable, "-c", code], cwd=root,
-            env={**os.environ, "RPG_MAPS_FILE": str(root / "projects/authored"), "PYTHONHASHSEED": seed},
-            capture_output=True, text=True, timeout=30,
+            [sys.executable, "-c", code],
+            cwd=root,
+            env={
+                **os.environ,
+                "RPG_MAPS_FILE": str(root / "projects/authored"),
+                "PYTHONHASHSEED": seed,
+            },
+            capture_output=True,
+            text=True,
+            timeout=30,
         )
         assert result.returncode == 0, result.stdout + result.stderr
         results.append(json.loads(result.stdout))
@@ -120,17 +138,22 @@ print(json.dumps(world.graph(known), sort_keys=True))
 
 def test_delivered_world_matches_builder_project():
     root = Path(__file__).resolve().parents[1]
-    authored = json.loads((root / "projects/authored/world.json").read_text(encoding="utf-8"))
-    delivered = json.loads((root / "jeuxRPG/maps/world.json").read_text(encoding="utf-8"))
+    authored = json.loads(
+        (root / "projects/authored/world.json").read_text(encoding="utf-8")
+    )
+    delivered = json.loads(
+        (root / "jeuxRPG/maps/world.json").read_text(encoding="utf-8")
+    )
     assert authored == delivered
 
 
 @pytest.mark.usefixtures("gui_display")
 def test_builder_widgets_save_reopen_and_export_current_topology(tmp_path, monkeypatch):
     import tkinter as tk
-    from tkinter import ttk, filedialog, messagebox, simpledialog
+    from tkinter import filedialog, messagebox, simpledialog, ttk
+
     from jeuxRPG.catalog_paths import CATALOG_NAMES
-    from jeuxRPG.multiplayer import map_editor, map_building
+    from jeuxRPG.multiplayer import map_building, map_editor
     from jeuxRPG.multiplayer.controller_project import Project
     from jeuxRPG.multiplayer.map_layout_editor import LayoutEditor
     from jeuxRPG.multiplayer.map_world_editor import WorldEditor
@@ -143,8 +166,13 @@ def test_builder_widgets_save_reopen_and_export_current_topology(tmp_path, monke
     project = Project(project_dir)
     monkeypatch.setattr(map_building, "MOBS", project.mobs)
     monkeypatch.setattr(map_editor, "MOBS", project.mobs)
-    for name, module in (("tk", tk), ("ttk", ttk), ("filedialog", filedialog),
-                         ("messagebox", messagebox), ("simpledialog", simpledialog)):
+    for name, module in (
+        ("tk", tk),
+        ("ttk", ttk),
+        ("filedialog", filedialog),
+        ("messagebox", messagebox),
+        ("simpledialog", simpledialog),
+    ):
         monkeypatch.setattr(map_editor, name, module, raising=False)
     root = tk.Tk()
     root.withdraw()
@@ -166,7 +194,9 @@ def test_builder_widgets_save_reopen_and_export_current_topology(tmp_path, monke
         layout.panel.destroy()
 
         roads = WorldEditor(editor)
-        index = next(i for i, route in enumerate(roads.routes) if route["id"] == "rosee_lisiere")
+        index = next(
+            i for i, route in enumerate(roads.routes) if route["id"] == "rosee_lisiere"
+        )
         roads.roads.selection_set(index)
         roads.delete_road()
         roads.apply()

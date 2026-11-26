@@ -5,10 +5,10 @@ from threading import Barrier, Event
 
 import pytest
 
-from jeuxRPG._class.character import Character
-from jeuxRPG._class.res.team.team import Team
 from jeuxRPG._class._event.confrontation.encounter.fight import Fight
+from jeuxRPG._class.character import Character
 from jeuxRPG._class.res.character.stats.basic_stat import Aura
+from jeuxRPG._class.res.team.team import Team
 from jeuxRPG.game_engine import GameEngine
 
 
@@ -84,22 +84,38 @@ def test_engine_registration_is_atomic():
 
 
 def test_cli_launch_and_invalid_arguments():
-    result = subprocess.run([sys.executable, "-m", "jeuxRPG", "--floors", "2"], capture_output=True, text=True, timeout=15)
+    result = subprocess.run(
+        [sys.executable, "-m", "jeuxRPG", "--floors", "2"],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
     assert result.returncode == 0, result.stderr
     assert '"completed": true' in result.stdout
-    result = subprocess.run([sys.executable, "-m", "jeuxRPG", "--floors", "0"], capture_output=True, text=True, timeout=15)
+    result = subprocess.run(
+        [sys.executable, "-m", "jeuxRPG", "--floors", "0"],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
     assert result.returncode == 2
 
 
 def test_damage_over_time_expires_and_simultaneous_stuns_expire():
-    from jeuxRPG._class.res.character.alteration.alteration import Dot, Stun, AlterationType
+    from jeuxRPG._class.res.character.alteration.alteration import (
+        AlterationType,
+        Dot,
+        Stun,
+    )
 
     source = Character.create("Knight", "dot-source", "Source")
     target = Character.create("Knight", "dot-target", "Target")
     dot = Dot("Poison", source, 10, 1, target)
     assert dot.type is AlterationType.DOT
     target.status["alteration"]["Damage"]["Incoming"].append(dot)
-    target.status["alteration"]["stun"].extend([Stun("A", source, 1, target), Stun("B", source, 1, target)])
+    target.status["alteration"]["stun"].extend(
+        [Stun("A", source, 1, target), Stun("B", source, 1, target)]
+    )
     target._update_status()
     hp = target.hp.current_value
     assert not target.status["alteration"]["Damage"]["Incoming"]

@@ -2,9 +2,9 @@ import json
 import uuid
 
 import pytest
+from test_tutorial import combat_fixture, win
 
 from jeuxRPG.multiplayer import tutorial, world
-from test_tutorial import combat_fixture, win
 from jeuxRPG.multiplayer.service import GameError, GameService
 
 
@@ -24,24 +24,37 @@ def act(game, player, action, **params):
 
 @pytest.fixture
 def game(tmp_path):
-    service = GameService(tmp_path / "walking.sqlite3", Clock(), random_source=lambda: .999)
+    service = GameService(
+        tmp_path / "walking.sqlite3", Clock(), random_source=lambda: 0.999
+    )
     yield service
     service.close()
 
 
 def save_party(game, session_id, data):
-    game.db.execute("UPDATE tutorials SET data=? WHERE session_id=?", (json.dumps(data), session_id))
+    game.db.execute(
+        "UPDATE tutorials SET data=? WHERE session_id=?", (json.dumps(data), session_id)
+    )
 
 
 def load_party(game, session_id):
-    return json.loads(game.db.execute("SELECT data FROM tutorials WHERE session_id=?", (session_id,)).fetchone()[0])
+    return json.loads(
+        game.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+        ).fetchone()[0]
+    )
 
 
 def prepare(game, step="travel", position="rosee"):
     player = game.register("Marcheur", "Knight")
     session = act(game, player, "tutorial")
     party = load_party(game, session["id"])
-    party.update(step=step, position=position, quest="completed" if step == "travel" else "active", visited=["clearing", "rosee", "lisiere"])
+    party.update(
+        step=step,
+        position=position,
+        quest="completed" if step == "travel" else "active",
+        visited=["clearing", "rosee", "lisiere"],
+    )
     party["characters"][player["player"]["id"]]["level"] = 4
     save_party(game, session["id"], party)
     return player, session
@@ -64,7 +77,7 @@ def finish_trip(game, player):
 def test_one_kilometre_takes_ten_game_minutes_and_random_encounter_checks(game):
     player, _ = prepare(game)
     draws = []
-    game.random = lambda: draws.append(game.clock.value) or .999
+    game.random = lambda: draws.append(game.clock.value) or 0.999
     state = act(game, player, "move", destination="brume")
     assert state["tutorial"]["position"] == "rosee_brume"
     assert state["tutorial"]["moving"]
@@ -76,7 +89,11 @@ def test_one_kilometre_takes_ten_game_minutes_and_random_encounter_checks(game):
     assert state["state"] == "running"
     assert state["tutorial"]["step"] == "complete"
     assert state["tutorial"]["position"] == "brume"
-    assert world.walking_seconds("rosee", "rosee_brume") + world.walking_seconds("rosee_brume", "brume") == 600
+    assert (
+        world.walking_seconds("rosee", "rosee_brume")
+        + world.walking_seconds("rosee_brume", "brume")
+        == 600
+    )
 
 
 def test_trip_finishes_at_distance_deadline_when_server_ticks_regularly(game):
@@ -95,7 +112,7 @@ def test_trip_finishes_at_distance_deadline_when_server_ticks_regularly(game):
 def test_three_goblins_share_one_combat_and_attack_without_player_action(game):
     player = game.register("Marcheur", "Knight")
     act(game, player, "tutorial")
-    draws = iter([.5, .2, .05, .04, 0, .25, .5])
+    draws = iter([0.5, 0.2, 0.05, 0.04, 0, 0.25, 0.5])
     game.random = lambda: next(draws)
     state = act(game, player, "explore")
     assert state["tutorial"]["battle"]["hostiles_alive"] == 3
@@ -109,7 +126,7 @@ def test_three_goblins_share_one_combat_and_attack_without_player_action(game):
     for mob in party["mobs"]:
         mob["allies"] = []
     save_party(game, state["id"], party)
-    game.random = lambda: .5
+    game.random = lambda: 0.5
     game.clock.value = 20
     game.tick()
     game.clock.value = 22
@@ -125,7 +142,7 @@ def test_combat_pauses_remaining_walk_and_blocks_local_interactions(game, monkey
     monkeypatch.setattr(tutorial, "TRAVEL_ENCOUNTER_CHANCE", 1)
     player, _ = prepare(game)
     act(game, player, "move", destination="brume")
-    game.random = lambda: .5
+    game.random = lambda: 0.5
     game.clock.value = 180
     game.tick()
     state = game.state(player["token"])["session"]
@@ -135,14 +152,20 @@ def test_combat_pauses_remaining_walk_and_blocks_local_interactions(game, monkey
     for instant in (181, 182):
         game.clock.value = instant
         game.tick()
-        assert game.state(player["token"])["session"]["tutorial"]["transit"]["remaining"] == remaining
-    for action, params in (("move", {"destination": "forge"}), ("travel", {"destination": "brume"})):
+        assert (
+            game.state(player["token"])["session"]["tutorial"]["transit"]["remaining"]
+            == remaining
+        )
+    for action, params in (
+        ("move", {"destination": "forge"}),
+        ("travel", {"destination": "brume"}),
+    ):
         with pytest.raises(GameError) as error:
             act(game, player, action, **params)
         assert error.value.code == "in_combat"
     for point in state["tutorial"]["world"]["places"]:
         assert all(not p["can_interact"] for p in point["points"])
-    game.random = lambda: .999
+    game.random = lambda: 0.999
     win(game, player["token"])
     transit = game.state(player["token"])["session"]["tutorial"]["transit"]
     assert transit["ready_at"] > game.clock.value
@@ -152,13 +175,19 @@ def test_combat_pauses_remaining_walk_and_blocks_local_interactions(game, monkey
 def test_forge_can_be_visited_but_requires_its_unlock_quest(game):
     player, session = prepare(game, "hunt", "forge")
     state = game.state(player["token"])["session"]
-    forge = next(p for place in state["tutorial"]["world"]["places"] for p in place["points"] if p["id"] == "forge")
+    forge = next(
+        p
+        for place in state["tutorial"]["world"]["places"]
+        for p in place["points"]
+        if p["id"] == "forge"
+    )
     assert forge["locked_reason"] is None
     assert forge["can_interact"]
     assert forge["action"] == "forge"
     with pytest.raises(GameError) as failure:
         act(game, player, "craft", recipe="veste")
     assert failure.value.code == "forge_locked"
+
 
 def test_merchant_stays_eight_hours_and_is_absent_during_crossing():
     assert tutorial.npc(0)["location"] == "Rosée"

@@ -2,12 +2,14 @@
 
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import pytest
+
 from jeuxRPG._class.character import Character
-from jeuxRPG._class.res.team.team import Team
 from jeuxRPG._class.res.team.alliance import Alliance
+from jeuxRPG._class.res.team.team import Team
 
 
 @pytest.fixture(autouse=True)
@@ -21,10 +23,10 @@ def clear_all_teams():
 @pytest.fixture(autouse=True)
 def clear_all_alliances():
     """Clear Alliance.all_alliances before each test."""
-    if hasattr(Alliance, 'all_alliances'):
+    if hasattr(Alliance, "all_alliances"):
         Alliance.all_alliances.clear()
     yield
-    if hasattr(Alliance, 'all_alliances'):
+    if hasattr(Alliance, "all_alliances"):
         Alliance.all_alliances.clear()
 
 
@@ -51,7 +53,7 @@ class TestTeamCreation:
         knight = Character.create("Knight", "user1", "Aragorn")
         priest = Character.create("Priest", "user2", "Gandalf")
         archer = Character.create("Archer", "user3", "Legolas")
-        
+
         team = Team(name="Fellowship", Team_member=[knight, priest, archer])
         assert len(team.fighters) == 3
         assert knight in team.fighters
@@ -68,7 +70,7 @@ class TestTeamCreation:
 
     def test_team_name_uniqueness(self):
         """Test that team names must be unique."""
-        team1 = Team(name="Warriors")
+        _team1 = Team(name="Warriors")
         with pytest.raises(ValueError, match="already in use"):
             Team(name="Warriors")
 
@@ -95,11 +97,11 @@ class TestTeamManagement:
         knight = Character.create("Knight", "user1", "Hero1")
         priest = Character.create("Priest", "user2", "Hero2")
         archer = Character.create("Archer", "user3", "Hero3")
-        
+
         team.add_fighter(knight)
         team.add_fighter(priest)
         team.add_fighter(archer)
-        
+
         assert len(team.fighters) == 3
         assert all(char in team.fighters for char in [knight, priest, archer])
 
@@ -108,10 +110,10 @@ class TestTeamManagement:
         team = Team(name="Adventurers")
         knight = Character.create("Knight", "user1", "Hero1")
         priest = Character.create("Priest", "user2", "Hero2")
-        
+
         team.change_leader(knight)
         assert team.leader == knight
-        
+
         team.change_leader(priest)
         assert team.leader == priest
 
@@ -130,16 +132,16 @@ class TestTeamAlliances:
         """Test forming an alliance between two teams."""
         team1 = Team(name="Alliance1")
         team2 = Team(name="Alliance2")
-        
+
         knight1 = Character.create("Knight", "user1", "Hero1")
         knight2 = Character.create("Knight", "user2", "Hero2")
-        
+
         team1.add_fighter(knight1)
         team2.add_fighter(knight2)
-        
+
         team1.allies.append(team2)
         team2.allies.append(team1)
-        
+
         assert team2 in team1.allies
         assert team1 in team2.allies
 
@@ -147,16 +149,16 @@ class TestTeamAlliances:
         """Test declaring war (enemy relationship) between teams."""
         team1 = Team(name="GoodTeam")
         team2 = Team(name="EvilTeam")
-        
+
         knight1 = Character.create("Knight", "user1", "Hero")
         knight2 = Character.create("Knight", "user2", "Villain")
-        
+
         team1.add_fighter(knight1)
         team2.add_fighter(knight2)
-        
+
         team1.enemies.append(team2)
         team2.enemies.append(team1)
-        
+
         assert team2 in team1.enemies
         assert team1 in team2.enemies
 
@@ -164,16 +166,16 @@ class TestTeamAlliances:
         """Test that a team relationship should not be both ally and enemy."""
         team1 = Team(name="Team1")
         team2 = Team(name="Team2")
-        
+
         # Add as ally
         team1.allies.append(team2)
         assert team2 in team1.allies
-        
+
         # If adding as enemy, should remove from allies (business logic)
         # This tests the desired behavior
         if team2 in team1.enemies:
             team1.allies.remove(team2)
-        
+
         team1.enemies.append(team2)
         assert team2 in team1.enemies
 
@@ -185,13 +187,13 @@ class TestTeamStats:
         """Test getting team size."""
         team = Team(name="Adventurers")
         assert len(team.fighters) == 0
-        
+
         knight = Character.create("Knight", "user1", "Hero1")
         priest = Character.create("Priest", "user2", "Hero2")
-        
+
         team.add_fighter(knight)
         assert len(team.fighters) == 1
-        
+
         team.add_fighter(priest)
         assert len(team.fighters) == 2
 
@@ -200,10 +202,10 @@ class TestTeamStats:
         team = Team(name="Adventurers")
         knight = Character.create("Knight", "user1", "Hero1")
         priest = Character.create("Priest", "user2", "Hero2")
-        
+
         team.add_fighter(knight)
         team.add_fighter(priest)
-        
+
         total_level = sum(member.level for member in team.fighters)
         assert total_level == knight.level + priest.level
 
@@ -212,10 +214,10 @@ class TestTeamStats:
         team = Team(name="Adventurers")
         knight = Character.create("Knight", "user1", "Hero1")
         priest = Character.create("Priest", "user2", "Hero2")
-        
+
         team.add_fighter(knight)
         team.add_fighter(priest)
-        
+
         total_hp = sum(member.hp.current_value for member in team.fighters)
         assert total_hp == knight.hp.current_value + priest.hp.current_value
 
@@ -224,13 +226,13 @@ class TestTeamStats:
         team = Team(name="Adventurers")
         knight = Character.create("Knight", "user1", "Hero1")
         priest = Character.create("Priest", "user2", "Hero2")
-        
+
         team.add_fighter(knight)
         team.add_fighter(priest)
-        
+
         alive_count = sum(1 for member in team.fighters if member.is_alive())
         assert alive_count == 2
-        
+
         # Kill one member
         knight.hp.drain_all()
         alive_count = sum(1 for member in team.fighters if member.is_alive())
@@ -250,7 +252,7 @@ class TestTeamRegistration:
         team1 = Team(name="Team1")
         team2 = Team(name="Team2")
         team3 = Team(name="Team3")
-        
+
         assert len(Team.all_teams) == 3
         assert team1 in Team.all_teams
         assert team2 in Team.all_teams
@@ -270,17 +272,17 @@ class TestAlliance:
         """Test creating an alliance."""
         team1 = Team(name="Team1")
         team2 = Team(name="Team2")
-        
+
         knight1 = Character.create("Knight", "user1", "Hero1")
         knight2 = Character.create("Knight", "user2", "Hero2")
-        
+
         team1.add_fighter(knight1)
         team2.add_fighter(knight2)
-        
+
         # Create alliance
         team1.allies.append(team2)
         team2.allies.append(team1)
-        
+
         assert team2 in team1.allies
         assert team1 in team2.allies
 
@@ -289,11 +291,11 @@ class TestAlliance:
         team1 = Team(name="Team1")
         team2 = Team(name="Team2")
         team3 = Team(name="Team3")
-        
+
         # Create triangle alliance
         team1.allies.extend([team2, team3])
         team2.allies.extend([team1, team3])
         team3.allies.extend([team1, team2])
-        
+
         assert len(team1.allies) == 2
         assert team2 in team1.allies and team3 in team1.allies

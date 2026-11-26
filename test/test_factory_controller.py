@@ -2,17 +2,20 @@
 
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import pytest
-from jeuxRPG._core.factory.factory import Factory
-from jeuxRPG._core.factory.Character_factory import Character_factory
-from jeuxRPG._core.object_creation import ObjectCreation
-from jeuxRPG._core.game_controller import GameController
-from jeuxRPG._class.character import Character
-import tempfile
 import json
 import os
+import tempfile
+
+import pytest
+
+from jeuxRPG._class.character import Character
+from jeuxRPG._core.factory.Character_factory import Character_factory
+from jeuxRPG._core.factory.factory import Factory
+from jeuxRPG._core.game_controller import GameController
+from jeuxRPG._core.object_creation import ObjectCreation
 
 
 class TestFactory:
@@ -80,7 +83,10 @@ class TestCharacterFactory:
         knight_instance = Character.create("Knight", "test_id", "TestKnight")
         char_factory.set_object_target(knight_instance.__class__)
         assert char_factory.object_target == knight_instance.__class__
-        assert char_factory.attribute_required["class_name"] == knight_instance.__class__.__name__
+        assert (
+            char_factory.attribute_required["class_name"]
+            == knight_instance.__class__.__name__
+        )
 
     def test_character_factory_invalid_attribute_keys(self):
         """Test set_attribute_required validates keys."""
@@ -92,7 +98,9 @@ class TestCharacterFactory:
         """Test set_attribute_required validates values are strings."""
         char_factory = Character_factory()
         with pytest.raises(TypeError, match="All values must be strings"):
-            char_factory.set_attribute_required(id=123, name="Test", class_name="Knight")
+            char_factory.set_attribute_required(
+                id=123, name="Test", class_name="Knight"
+            )
 
 
 class TestGameController:
@@ -120,13 +128,13 @@ class TestGameController:
             controller.set_save_path(tmpdir)
             result = controller.create_save(1, name="TestChar", level=5)
             assert result is True
-            
+
             # Verify file was created
             filepath = os.path.join(tmpdir, "id_1.json")
             assert os.path.isfile(filepath)
-            
+
             # Verify contents
-            with open(filepath, "r") as f:
+            with open(filepath) as f:
                 data = json.load(f)
             assert data["id"] == 1
             assert data["data"]["name"] == "TestChar"
@@ -137,7 +145,7 @@ class TestGameController:
         with tempfile.TemporaryDirectory() as tmpdir:
             controller.set_save_path(tmpdir)
             controller.create_save(1, name="TestChar", level=5)
-            
+
             loaded = controller.load_save(1)
             assert loaded is not None
             assert loaded["id"] == 1
@@ -157,10 +165,10 @@ class TestGameController:
         with tempfile.TemporaryDirectory() as tmpdir:
             controller.set_save_path(tmpdir)
             controller.create_save(1, name="TestChar")
-            
+
             result = controller.del_save(1)
             assert result is True
-            
+
             # Verify file is gone
             filepath = os.path.join(tmpdir, "id_1.json")
             assert not os.path.isfile(filepath)
@@ -193,12 +201,14 @@ class TestGameController:
             controller.set_save_path(tmpdir)
             controller.create_save(1, name="First")
             controller.create_save(2, name="Second")
-            
+
             assert len(controller.memory["creation"]) == 2
             assert controller.memory["last creation"]["id"] == 2
 
     def test_game_controller_factory_create_with_string(self):
         """Test factory_create with string type name."""
         controller = GameController()
-        controller.factory_create("Character_factory", id="user1", name="TestChar", class_name="Knight")
+        controller.factory_create(
+            "Character_factory", id="user1", name="TestChar", class_name="Knight"
+        )
         assert controller.memory["last creation"] is not None

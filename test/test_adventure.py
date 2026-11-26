@@ -8,7 +8,13 @@ import pytest
 from pydantic import ValidationError
 
 from jeuxRPG.adventure import Adventure
-from jeuxRPG.adventure.equipment import Family, Gear, Inventory, Slot, material_id, parse_recipe
+from jeuxRPG.adventure.equipment import (
+    Family,
+    Gear,
+    Inventory,
+    Slot,
+    parse_recipe,
+)
 
 
 @pytest.mark.parametrize("family", list(Family))
@@ -49,7 +55,17 @@ def test_craft_is_atomic_without_materials_and_equipping_keeps_items():
         inventory.equip("missing")
 
 
-@pytest.mark.parametrize("recipe", ["Unknown:1:boots", "Goblin:0:helmet", "Goblin:-1:chest", "Goblin:01:boots", "Goblin:1:weapon", "bad"])
+@pytest.mark.parametrize(
+    "recipe",
+    [
+        "Unknown:1:boots",
+        "Goblin:0:helmet",
+        "Goblin:-1:chest",
+        "Goblin:01:boots",
+        "Goblin:1:weapon",
+        "bad",
+    ],
+)
 def test_invalid_recipes_are_rejected(recipe):
     with pytest.raises(ValueError):
         parse_recipe(recipe)
@@ -63,7 +79,11 @@ def test_invalid_saved_inventory_rejected():
     with pytest.raises(ValidationError):
         Inventory(equipped={Slot.HELMET: "missing"})
     with pytest.raises(ValidationError):
-        Inventory(items={"item-000001": Gear(family=Family.ORC, tier=1, slot=Slot.CHEST)}, equipped={Slot.HELMET: "item-000001"}, next_id=2)
+        Inventory(
+            items={"item-000001": Gear(family=Family.ORC, tier=1, slot=Slot.CHEST)},
+            equipped={Slot.HELMET: "item-000001"},
+            next_id=2,
+        )
 
 
 def test_equipment_does_not_stack_and_save_roundtrip(tmp_path):
@@ -142,8 +162,10 @@ def test_failed_atomic_save_preserves_previous_file(tmp_path, monkeypatch):
     session = Adventure(tmp_path / "player.json")
     session.save()
     before = session.path.read_bytes()
+
     def fail(*args):
         raise OSError("write failure")
+
     monkeypatch.setattr(os, "replace", fail)
     with pytest.raises(OSError):
         session.save()
@@ -151,7 +173,16 @@ def test_failed_atomic_save_preserves_previous_file(tmp_path, monkeypatch):
     assert not list(tmp_path.glob("*.tmp"))
 
 
-@pytest.mark.parametrize("change", [lambda data: data.update(version=99), lambda data: data["player"].update(level=-1), lambda data: data.update(wins=2), lambda data: data["player"].update(hp=999999), lambda data: data.update(rng_state=[])])
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda data: data.update(version=99),
+        lambda data: data["player"].update(level=-1),
+        lambda data: data.update(wins=2),
+        lambda data: data["player"].update(hp=999999),
+        lambda data: data.update(rng_state=[]),
+    ],
+)
 def test_invalid_save_never_overwritten(tmp_path, change):
     session = Adventure(tmp_path / "player.json")
     session.save()
@@ -167,16 +198,43 @@ def test_invalid_save_never_overwritten(tmp_path, change):
 def test_cli_finite_run_and_resume(tmp_path):
     path = tmp_path / "player.json"
     for battles, expected in [(3, 3), (2, 5)]:
-        result = subprocess.run([sys.executable, "main.py", "--battles", str(battles), "--interval", "0", "--save", str(path)], capture_output=True, text=True, timeout=15)
+        result = subprocess.run(
+            [
+                sys.executable,
+                "main.py",
+                "--battles",
+                str(battles),
+                "--interval",
+                "0",
+                "--save",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
         assert result.returncode == 0, result.stderr
         assert Adventure(path).battles == expected
 
 
 def test_interactive_craft_and_equip(tmp_path, monkeypatch, capsys):
     from jeuxRPG.cli import interactive
+
     session = Adventure(tmp_path / "player.json")
     session.inventory.add_loot(Family.GOBLIN, 1, 2, 1)
-    commands = iter(["inventaire", "recettes", "craft Goblin:1:helmet", "equiper item-000001", "personnage", "retirer helmet", "craft invalid", "???", "quitter"])
+    commands = iter(
+        [
+            "inventaire",
+            "recettes",
+            "craft Goblin:1:helmet",
+            "equiper item-000001",
+            "personnage",
+            "retirer helmet",
+            "craft invalid",
+            "???",
+            "quitter",
+        ]
+    )
     monkeypatch.setattr("builtins.input", lambda prompt: next(commands))
     interactive(session)
     assert len(session.inventory.items) == 1
@@ -184,15 +242,20 @@ def test_interactive_craft_and_equip(tmp_path, monkeypatch, capsys):
     assert "Objet fabriqué" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("class_name", ["Knight", "Mage", "Archer", "Priest", "Necromancien"])
+@pytest.mark.parametrize(
+    "class_name", ["Knight", "Mage", "Archer", "Priest", "Necromancien"]
+)
 def test_all_playable_classes_resume_and_can_progress(tmp_path, class_name):
     from jeuxRPG._class.sub_character.invocations.invocation import Invocation
+
     session = Adventure(tmp_path / f"{class_name}.json", class_name=class_name)
     for _ in range(10):
         session.encounter(auto_craft=True)
     assert session.wins > 0
     assert session.player.level > 1
-    assert not any(invocation.master is session.player for invocation in Invocation.all_invocation)
+    assert not any(
+        invocation.master is session.player for invocation in Invocation.all_invocation
+    )
     restored = Adventure(session.path)
     assert session.encounter() == restored.encounter()
 
@@ -201,6 +264,7 @@ def test_all_playable_classes_resume_and_can_progress(tmp_path, class_name):
 @pytest.mark.parametrize("level", [1, 2, 5, 10])
 def test_enemy_scaling_matches_existing_progression(tmp_path, family, level):
     from jeuxRPG._class.character import Character
+
     session = Adventure(tmp_path / "player.json")
     scaled = session.create_enemy(family, level)
     reference = Character.create(family.value, "reference", "Reference")
@@ -208,7 +272,9 @@ def test_enemy_scaling_matches_existing_progression(tmp_path, family, level):
         reference.gain_exp(50 * (level - 1) * level)
     for name in ("HP", "Force", "Endurance", "Intelligence", "Sagesse"):
         assert scaled.get_stat(name).value == reference.get_stat(name).value
-    assert [(energy.value, type(energy)) for energy in scaled.energie] == [(energy.value, type(energy)) for energy in reference.energie]
+    assert [(energy.value, type(energy)) for energy in scaled.energie] == [
+        (energy.value, type(energy)) for energy in reference.energie
+    ]
     assert scaled.level == reference.level
     assert scaled.skills.keys() == reference.skills.keys()
 
@@ -222,6 +288,7 @@ def test_high_level_enemy_creation_does_not_recurse(tmp_path):
 
 def test_character_snapshot_existing_save_model(tmp_path):
     from jeuxRPG._core.save.entity_save import PlayerSaveData
+
     session = Adventure(tmp_path / "player.json")
     data = PlayerSaveData.from_character(session.player)
     assert data.stats["force"] == session.player.force.current_value
@@ -230,6 +297,7 @@ def test_character_snapshot_existing_save_model(tmp_path):
 
 def test_small_damage_to_necromancer_with_summons(tmp_path):
     from jeuxRPG._class.sub_character.invocations.squelette import Squelette
+
     session = Adventure(tmp_path / "player.json", class_name="Necromancien")
     summon = Squelette(session.player)
     session.player.invocations.add_invocation(summon)
@@ -239,20 +307,34 @@ def test_small_damage_to_necromancer_with_summons(tmp_path):
 
 def test_interrupt_saves_completed_combat(tmp_path, monkeypatch, capsys):
     import signal
+
     from jeuxRPG.cli import main
+
     path = tmp_path / "player.json"
     monkeypatch.setattr(sys, "argv", ["rpg", "--save", str(path)])
+
     def interrupt(seconds):
         signal.raise_signal(signal.SIGINT)
+
     monkeypatch.setattr("jeuxRPG.cli.time.sleep", interrupt)
     main()
     assert Adventure(path).battles == 1
     assert "interrompue" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("options", [["--battles", "0"], ["--interval", "nan"], ["--interval", "-1"], ["--name", " "], ["--class", "Goblin"]])
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--battles", "0"],
+        ["--interval", "nan"],
+        ["--interval", "-1"],
+        ["--name", " "],
+        ["--class", "Goblin"],
+    ],
+)
 def test_invalid_cli_options_do_not_create_save(tmp_path, monkeypatch, options):
     from jeuxRPG.cli import main
+
     path = tmp_path / "player.json"
     monkeypatch.setattr(sys, "argv", ["rpg", "--save", str(path), *options])
     with pytest.raises(SystemExit) as error:
@@ -263,6 +345,7 @@ def test_invalid_cli_options_do_not_create_save(tmp_path, monkeypatch, options):
 
 def test_corrupt_save_cli_does_not_reset_player(tmp_path, monkeypatch):
     from jeuxRPG.cli import main
+
     path = tmp_path / "player.json"
     path.write_text("{")
     monkeypatch.setattr(sys, "argv", ["rpg", "--save", str(path), "--battles", "1"])

@@ -7,9 +7,16 @@ from scripts import verify_release_checks as gate
 
 
 def checks():
-    return [dict(id=index, name=name, app={"id": 15368},
-                 status="completed", conclusion="success")
-            for index, name in enumerate(gate.REQUIRED, 1)]
+    return [
+        {
+            "id": index,
+            "name": name,
+            "app": {"id": 15368},
+            "status": "completed",
+            "conclusion": "success",
+        }
+        for index, name in enumerate(gate.REQUIRED, 1)
+    ]
 
 
 def test_exact_commit_requires_all_checks_from_github_actions():
@@ -21,12 +28,16 @@ def test_exact_commit_requires_all_checks_from_github_actions():
     assert gate.check_state(runs) == (["d1-worker"], [])
 
 
-@pytest.mark.parametrize("conclusion", ["failure", "cancelled", "timed_out", "skipped", "neutral", None])
+@pytest.mark.parametrize(
+    "conclusion", ["failure", "cancelled", "timed_out", "skipped", "neutral", None]
+)
 def test_any_unsuccessful_required_check_prevents_release(conclusion):
     runs = checks()
     runs[0]["conclusion"] = conclusion
     with pytest.raises(RuntimeError, match="tests "):
-        gate.wait_for_checks(lambda: runs, sleep=lambda _: pytest.fail("Should fail immediately"))
+        gate.wait_for_checks(
+            lambda: runs, sleep=lambda _: pytest.fail("Should fail immediately")
+        )
 
 
 def test_rerun_must_finish_before_older_success_is_accepted():
@@ -41,7 +52,9 @@ def test_rerun_must_finish_before_older_success_is_accepted():
 def test_waits_for_missing_checks_and_times_out_without_releasing():
     times = iter([0, 0, 16])
     with pytest.raises(RuntimeError, match="absents ou inacheves"):
-        gate.wait_for_checks(lambda: [], timeout=15, clock=lambda: next(times), sleep=lambda _: None)
+        gate.wait_for_checks(
+            lambda: [], timeout=15, clock=lambda: next(times), sleep=lambda _: None
+        )
     batches = iter([[], checks()])
     gate.wait_for_checks(lambda: next(batches), sleep=lambda _: None)
 

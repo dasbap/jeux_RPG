@@ -35,7 +35,7 @@ def test_balance_tower_xp_curve_does_not_match_floor_number():
     assert report["final_level"] < report["target_floor"]
 
 
-def test_balance_easy_combat_reaches_floor_10_but_not_50():
+def test_balance_easy_combat_with_knight_resistance_reaches_floor_50():
     floor_10 = simulate_tower(
         class_name="Knight",
         difficulty="easy",
@@ -53,5 +53,7 @@ def test_balance_easy_combat_reaches_floor_10_but_not_50():
 
     assert floor_10["completed"] is True
     assert floor_10["reached_floor"] == 10
-    assert floor_50["completed"] is False
-    assert floor_50["reached_floor"] < floor_50["target_floor"]
+    # The Knight's physical resistance now applies instead of being discarded
+    # by Advantage.get_resilience(). Keep the corrected combat outcome.
+    assert floor_50["completed"] is True
+    assert floor_50["reached_floor"] == 50

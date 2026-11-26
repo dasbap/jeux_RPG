@@ -7,7 +7,6 @@ import pytest
 
 from jeuxRPG.adventure import Adventure
 from jeuxRPG.adventure.catalog import Catalog, default_catalog, load_catalog
-from jeuxRPG.adventure.equipment import Gear
 
 
 def at(session, zone, level=None):
@@ -15,7 +14,9 @@ def at(session, zone, level=None):
     session.location.world = session.catalog.zones[zone].world
     if level is not None and session.player.level < level:
         total = 50 * level * (level - 1)
-        current = 50 * session.player.level * (session.player.level - 1) + session.player.exp
+        current = (
+            50 * session.player.level * (session.player.level - 1) + session.player.exp
+        )
         session.player.gain_exp(total - current)
     session._remove_overlevel_equipment()
     return session
@@ -27,7 +28,13 @@ def test_default_worlds_and_map_have_settlements_frontiers_and_pools(tmp_path):
     assert session.current_zone.kind == "capital"
     for world in session.catalog.worlds:
         zones = [zone for zone in session.catalog.zones.values() if zone.world == world]
-        assert {zone.kind for zone in zones} == {"capital", "village", "city", "wilderness", "fortress"}
+        assert {zone.kind for zone in zones} == {
+            "capital",
+            "village",
+            "city",
+            "wilderness",
+            "fortress",
+        }
         village = next(zone for zone in zones if zone.kind == "village")
         city = next(zone for zone in zones if zone.kind == "city")
         assert village.max_level < city.min_level
@@ -35,7 +42,10 @@ def test_default_worlds_and_map_have_settlements_frontiers_and_pools(tmp_path):
             assert zone.max_level <= session.catalog.worlds[world].max_level
             if zone.kind == "fortress":
                 assert not zone.inn and not zone.craft
-                assert any(session.catalog.creatures[key].variant == "boss" for key in zone.creatures)
+                assert any(
+                    session.catalog.creatures[key].variant == "boss"
+                    for key in zone.creatures
+                )
     assert "aube-capitale-village" in session.available_paths()
     assert "aube-montagnes-fort-est" not in session.available_paths()
     assert session.world_map()["hour"] == 8
@@ -96,12 +106,16 @@ def test_invalid_travel_is_atomic_and_level_gated(tmp_path):
 
 def test_bidirectional_travel_persists_clock_and_rest(tmp_path, monkeypatch):
     session = Adventure(tmp_path / "save.json")
-    monkeypatch.setattr(session.rng, "random", lambda: .99)
+    monkeypatch.setattr(session.rng, "random", lambda: 0.99)
     result = session.travel("aube-capitale-village")
     assert result["arrived"] and not result["encounters"]
     assert session.location.zone == "aube-village"
     assert session.location.elapsed_hours == 10
-    assert session.rest_at_inn("night") == {"rested_hours": 8, "hour": 18, "night": True}
+    assert session.rest_at_inn("night") == {
+        "rested_hours": 8,
+        "hour": 18,
+        "night": True,
+    }
     assert session.rest_at_inn("day") == {"rested_hours": 12, "hour": 6, "night": False}
     assert session.rest_at_inn("day")["rested_hours"] == 24
     restored = Adventure(session.path)
@@ -126,7 +140,7 @@ def test_scheduled_night_patrol_and_failed_fight_prevent_arrival(tmp_path, monke
     night = Adventure(tmp_path / "night.json")
     night.location.elapsed_hours = 18
     for session in [day, night]:
-        monkeypatch.setattr(session.rng, "random", lambda: .2)
+        monkeypatch.setattr(session.rng, "random", lambda: 0.2)
     assert day.travel("aube-capitale-village")["encounters"] == []
     monkeypatch.setattr(night, "encounter", lambda **kwargs: {"outcome": "defeat"})
     result = night.travel("aube-capitale-village")
@@ -139,7 +153,7 @@ def test_scheduled_night_patrol_and_failed_fight_prevent_arrival(tmp_path, monke
 def test_scheduled_patrols_start_at_sunset(tmp_path, monkeypatch):
     session = Adventure(tmp_path / "save.json")
     session.location.elapsed_hours = 17
-    monkeypatch.setattr(session.rng, "random", lambda: .2)
+    monkeypatch.setattr(session.rng, "random", lambda: 0.2)
     monkeypatch.setattr(session, "encounter", lambda **kwargs: {"outcome": "victory"})
     result = session.travel("aube-capitale-village")
     assert result["arrived"]
@@ -147,13 +161,15 @@ def test_scheduled_patrols_start_at_sunset(tmp_path, monkeypatch):
     assert all("patrol" in encounter for encounter in result["encounters"])
 
 
-def test_world_cap_preserves_real_character_and_removes_overlevel_gear(tmp_path, monkeypatch):
+def test_world_cap_preserves_real_character_and_removes_overlevel_gear(
+    tmp_path, monkeypatch
+):
     session = at(Adventure(tmp_path / "save.json"), "cendres-capitale", 30)
     session.inventory.add_loot("Goblin", 5, 7, 3)
     identifier = session.craft("Goblin:5:helmet")
     assert session.inventory.items[identifier].required_level == 21
     session.equip(identifier)
-    monkeypatch.setattr(session.rng, "random", lambda: .99)
+    monkeypatch.setattr(session.rng, "random", lambda: 0.99)
     result = session.travel("portail-aube-cendres")
     assert result["arrived"]
     assert result["removed_equipment"] == [identifier]
@@ -174,7 +190,7 @@ def test_world_cap_preserves_real_character_and_removes_overlevel_gear(tmp_path,
     assert random.getstate() == global_rng
     restored = Adventure(session.path)
     assert restored.status() == session.status()
-    restored.rng.random = lambda: .99
+    restored.rng.random = lambda: 0.99
     assert restored.travel("portail-aube-cendres")["arrived"]
     assert restored.effective_level == 30
     restored.equip(identifier)
@@ -210,24 +226,35 @@ def test_auto_craft_does_not_equip_above_world_cap(tmp_path):
     assert session.inventory.items == {}
 
 
-@pytest.mark.parametrize("mutation", [
-    lambda d: d["creatures"]["RoiGobelin"].update(parent="unknown"),
-    lambda d: d["creatures"]["Goblin"].update(parent="RoiGobelin"),
-    lambda d: d["creatures"]["RoiGobelin"].update(parent=None),
-    lambda d: d["worlds"]["aube"].update(max_level=0),
-    lambda d: d["worlds"]["aube"].update(entry_zone="confins-capitale"),
-    lambda d: d["zones"]["aube-foret"].update(max_level=21),
-    lambda d: d["zones"]["aube-foret"].update(min_level=9),
-    lambda d: d["zones"]["aube-foret"].update(creatures=["unknown"]),
-    lambda d: d["zones"]["aube-foret"].update(craft=True),
-    lambda d: d["zones"]["aube-fort-est"].update(inn=True),
-    lambda d: d["paths"]["aube-capitale-village"].update(night_risk=.1),
-    lambda d: d["paths"]["aube-capitale-village"].update(destination="missing"),
-    lambda d: d.update(paths={key: path for key, path in d["paths"].items() if "aube-foret" not in {path["source"], path["destination"]}}),
-    lambda d: d["geography"].update(day_start=20),
-    lambda d: d["geography"].update(start_world="missing"),
-    lambda d: d["paths"].update(duplicate=dict(d["paths"]["aube-capitale-village"])),
-])
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda d: d["creatures"]["RoiGobelin"].update(parent="unknown"),
+        lambda d: d["creatures"]["Goblin"].update(parent="RoiGobelin"),
+        lambda d: d["creatures"]["RoiGobelin"].update(parent=None),
+        lambda d: d["worlds"]["aube"].update(max_level=0),
+        lambda d: d["worlds"]["aube"].update(entry_zone="confins-capitale"),
+        lambda d: d["zones"]["aube-foret"].update(max_level=21),
+        lambda d: d["zones"]["aube-foret"].update(min_level=9),
+        lambda d: d["zones"]["aube-foret"].update(creatures=["unknown"]),
+        lambda d: d["zones"]["aube-foret"].update(craft=True),
+        lambda d: d["zones"]["aube-fort-est"].update(inn=True),
+        lambda d: d["paths"]["aube-capitale-village"].update(night_risk=0.1),
+        lambda d: d["paths"]["aube-capitale-village"].update(destination="missing"),
+        lambda d: d.update(
+            paths={
+                key: path
+                for key, path in d["paths"].items()
+                if "aube-foret" not in {path["source"], path["destination"]}
+            }
+        ),
+        lambda d: d["geography"].update(day_start=20),
+        lambda d: d["geography"].update(start_world="missing"),
+        lambda d: d["paths"].update(
+            duplicate=dict(d["paths"]["aube-capitale-village"])
+        ),
+    ],
+)
 def test_invalid_geography_and_species_fail_before_save(tmp_path, mutation):
     data = default_catalog().model_dump()
     mutation(data)
@@ -262,9 +289,19 @@ def test_old_save_migrates_to_capital_without_losing_progression(tmp_path):
 
 
 def test_cli_map_travel_and_inn_are_playable(tmp_path):
-    result = subprocess.run([sys.executable, "main.py", "--interactive", "--save", str(tmp_path / "save.json")],
-                            input="carte\nchemins\nvoyager aube-capitale-village\nauberge nuit\npersonnage\nquitter\n",
-                            capture_output=True, text=True, timeout=15)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "main.py",
+            "--interactive",
+            "--save",
+            str(tmp_path / "save.json"),
+        ],
+        input="carte\nchemins\nvoyager aube-capitale-village\nauberge nuit\npersonnage\nquitter\n",
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
     assert result.returncode == 0, result.stderr
     assert '"worlds"' in result.stdout
     assert '"arrived": true' in result.stdout
@@ -274,24 +311,58 @@ def test_cli_map_travel_and_inn_are_playable(tmp_path):
 
 def test_new_world_zone_and_path_are_declared_without_engine_edits(tmp_path):
     data = default_catalog().model_dump()
-    data["worlds"]["ocean"] = {"name": "Océan", "max_level": 5, "entry_zone": "ocean-port"}
-    data["zones"]["ocean-port"] = {"name": "Port", "world": "ocean", "min_level": 1, "max_level": 5, "creatures": ["GoblinForestier"], "kind": "village", "craft": False, "inn": True}
-    data["paths"]["ocean-portail"] = {"source": "aube-capitale", "destination": "ocean-port", "hours": 1, "day_risk": 0, "night_risk": .1}
+    data["worlds"]["ocean"] = {
+        "name": "Océan",
+        "max_level": 5,
+        "entry_zone": "ocean-port",
+    }
+    data["zones"]["ocean-port"] = {
+        "name": "Port",
+        "world": "ocean",
+        "min_level": 1,
+        "max_level": 5,
+        "creatures": ["GoblinForestier"],
+        "kind": "village",
+        "craft": False,
+        "inn": True,
+    }
+    data["paths"]["ocean-portail"] = {
+        "source": "aube-capitale",
+        "destination": "ocean-port",
+        "hours": 1,
+        "day_risk": 0,
+        "night_risk": 0.1,
+    }
     resources = tmp_path / "catalog.json"
     resources.write_text(json.dumps(data), encoding="utf-8")
     session = Adventure(tmp_path / "save.json", resources=resources)
-    session.rng.random = lambda: .99
+    session.rng.random = lambda: 0.99
     assert session.travel("ocean-portail")["arrived"]
     assert session.level_cap == 5
     assert session.encounter()["enemy"] == "GoblinForestier"
     assert Adventure(session.path, resources=resources).location.world == "ocean"
 
 
-def test_extra_resource_file_assigns_new_subspecies_to_existing_zone(tmp_path, monkeypatch):
+def test_extra_resource_file_assigns_new_subspecies_to_existing_zone(
+    tmp_path, monkeypatch
+):
     directory = tmp_path / "resources"
     directory.mkdir()
-    (directory / "base.json").write_text(default_catalog().model_dump_json(), encoding="utf-8")
-    extra = {"creatures": {"GoblinDesMarais": {"name": "Gobelin des marais", "character_class": "Goblin", "parent": "Goblin", "variant": "subspecies", "zones": ["aube-foret"], "drops": []}}}
+    (directory / "base.json").write_text(
+        default_catalog().model_dump_json(), encoding="utf-8"
+    )
+    extra = {
+        "creatures": {
+            "GoblinDesMarais": {
+                "name": "Gobelin des marais",
+                "character_class": "Goblin",
+                "parent": "Goblin",
+                "variant": "subspecies",
+                "zones": ["aube-foret"],
+                "drops": [],
+            }
+        }
+    }
     (directory / "marais.json").write_text(json.dumps(extra), encoding="utf-8")
     session = at(Adventure(tmp_path / "save.json", resources=directory), "aube-foret")
     pool = session.catalog.zone_creatures("aube-foret")
@@ -327,8 +398,10 @@ def test_capped_combat_exception_restores_original_character(tmp_path, monkeypat
     session = at(Adventure(tmp_path / "save.json"), "aube-capitale", 30)
     original = session.player
     before = session.snapshot().model_dump()
+
     def fail(*args):
         raise RuntimeError("combat interrompu")
+
     monkeypatch.setattr(session, "_encounter", fail)
     with pytest.raises(RuntimeError):
         session.encounter()
@@ -366,7 +439,11 @@ def test_capped_combat_performance_and_stable_permanent_stats(tmp_path):
 @pytest.mark.parametrize("world", ["aube", "cendres", "confins"])
 def test_world_core_is_a_mesh_with_alternative_routes(world):
     catalog = default_catalog()
-    core = {key for key, zone in catalog.zones.items() if zone.world == world and zone.kind != "fortress" and not zone.hidden}
+    core = {
+        key
+        for key, zone in catalog.zones.items()
+        if zone.world == world and zone.kind != "fortress" and not zone.hidden
+    }
     adjacency = {key: set() for key in core}
     for path in catalog.paths.values():
         if path.source in core and path.destination in core:
@@ -378,20 +455,35 @@ def test_world_core_is_a_mesh_with_alternative_routes(world):
         remaining = core - {blocked}
         visited = {next(iter(remaining))}
         while True:
-            expanded = visited | {destination for source in visited for destination in adjacency[source] if destination in remaining}
+            expanded = visited | {
+                destination
+                for source in visited
+                for destination in adjacency[source]
+                if destination in remaining
+            }
             if expanded == visited:
                 break
             visited = expanded
         assert visited == remaining
     for key, zone in catalog.zones.items():
         if zone.world == world and zone.kind == "fortress":
-            assert sum(key in {path.source, path.destination} for path in catalog.paths.values()) == 1
+            assert (
+                sum(
+                    key in {path.source, path.destination}
+                    for path in catalog.paths.values()
+                )
+                == 1
+            )
 
 
 def test_mesh_loop_is_playable_and_saved_without_teleportation(tmp_path, monkeypatch):
     session = Adventure(tmp_path / "save.json")
-    monkeypatch.setattr(session.rng, "random", lambda: .99)
-    for path, destination in [("aube-capitale-foret", "aube-foret"), ("aube-village-foret", "aube-village"), ("aube-capitale-village", "aube-capitale")]:
+    monkeypatch.setattr(session.rng, "random", lambda: 0.99)
+    for path, destination in [
+        ("aube-capitale-foret", "aube-foret"),
+        ("aube-village-foret", "aube-village"),
+        ("aube-capitale-village", "aube-capitale"),
+    ]:
         assert path in session.available_paths()
         assert session.travel(path)["arrived"]
         assert session.location.zone == destination

@@ -14,8 +14,13 @@ def test_freeze_changes_only_the_runtime_fence():
         db.execute("INSERT INTO meta VALUES('runtime_fence','5790000000000000')")
         db.execute("INSERT INTO meta VALUES('world_state','keep')")
         assert freeze(db)["previous_fence"] == 5790000000000000
-        assert db.execute("SELECT value FROM meta WHERE key='runtime_fence'").fetchone()[0] == str(FROZEN_FENCE)
-        assert db.execute("SELECT value FROM meta WHERE key='world_state'").fetchone()[0] == "keep"
+        assert db.execute(
+            "SELECT value FROM meta WHERE key='runtime_fence'"
+        ).fetchone()[0] == str(FROZEN_FENCE)
+        assert (
+            db.execute("SELECT value FROM meta WHERE key='world_state'").fetchone()[0]
+            == "keep"
+        )
         assert freeze(db)["frozen"]
         assert not db.in_transaction
         assert not restore(db, 5790000000000000)["frozen"]
@@ -34,7 +39,19 @@ def test_final_import_resets_only_the_new_backend_fence(tmp_path):
     generate_import(source, output, reset_runtime_fence=True)
     with closing(sqlite3.connect(":memory:", isolation_level=None)) as target:
         initialize(target)
-        target.executescript("BEGIN;\n" + output.read_text(encoding="utf-8") + "\nCOMMIT;")
-        assert target.execute("SELECT value FROM meta WHERE key='runtime_fence'").fetchone()[0] == "0"
-        assert target.execute("SELECT value FROM meta WHERE key='world_state'").fetchone()[0] == "keep"
+        target.executescript(
+            "BEGIN;\n" + output.read_text(encoding="utf-8") + "\nCOMMIT;"
+        )
+        assert (
+            target.execute(
+                "SELECT value FROM meta WHERE key='runtime_fence'"
+            ).fetchone()[0]
+            == "0"
+        )
+        assert (
+            target.execute("SELECT value FROM meta WHERE key='world_state'").fetchone()[
+                0
+            ]
+            == "keep"
+        )
     assert source.read_bytes() == original

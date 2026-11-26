@@ -6,7 +6,11 @@ import pytest
 from jeuxRPG._class.place.biome import Biome
 from jeuxRPG._class.place.jobs import npc
 from jeuxRPG._class.place.jobs.npc_loader import load_all_npcs
-from jeuxRPG._class.place.map_hierarchy import load_map_hierarchy, get_towns_data, get_town_graph
+from jeuxRPG._class.place.map_hierarchy import (
+    get_town_graph,
+    get_towns_data,
+    load_map_hierarchy,
+)
 from jeuxRPG._class.res.build.Basic_town import make_basic_town
 from jeuxRPG._class.res.build.infrastructures import get_base_buildings
 
@@ -21,7 +25,17 @@ def test_terrain_travel_rules_and_labels(biome):
     assert biome.is_passable() == (biome is not Biome.OCEAN)
 
 
-@pytest.mark.parametrize("factory,job", [(npc.create_blacksmith, "BLACKSMITH"), (npc.create_innkeeper, "INNKEEPER"), (npc.create_merchant, "MERCHANT"), (npc.create_priest, "PRIEST"), (npc.create_mayor, "MAYOR"), (npc.create_guard, "GUARD")])
+@pytest.mark.parametrize(
+    "factory,job",
+    [
+        (npc.create_blacksmith, "BLACKSMITH"),
+        (npc.create_innkeeper, "INNKEEPER"),
+        (npc.create_merchant, "MERCHANT"),
+        (npc.create_priest, "PRIEST"),
+        (npc.create_mayor, "MAYOR"),
+        (npc.create_guard, "GUARD"),
+    ],
+)
 def test_npc_services_and_quest_idempotence(factory, job):
     character = factory("Service")
     assert character.job.job_type.name == job
@@ -36,7 +50,9 @@ def test_npc_services_and_quest_idempotence(factory, job):
 
 
 def test_npc_loader_continues_after_corrupt_file(tmp_path, capsys):
-    (tmp_path / "good.json").write_text(json.dumps({"name": "Merchant", "job": {"type": "MERCHANT"}}))
+    (tmp_path / "good.json").write_text(
+        json.dumps({"name": "Merchant", "job": {"type": "MERCHANT"}})
+    )
     (tmp_path / "bad.json").write_text("{")
     characters = load_all_npcs(tmp_path)
     assert [character.name for character in characters] == ["Merchant"]
@@ -46,9 +62,32 @@ def test_npc_loader_continues_after_corrupt_file(tmp_path, capsys):
 
 def test_map_hierarchy_and_travel_graph(tmp_path):
     towns_file = tmp_path / "towns.json"
-    towns_file.write_text(json.dumps({"towns": [{"name": "A", "size": [20, 30]}, {"name": "B"}], "paths": [{"from": "A", "to": "B"}]}))
+    towns_file.write_text(
+        json.dumps(
+            {
+                "towns": [{"name": "A", "size": [20, 30]}, {"name": "B"}],
+                "paths": [{"from": "A", "to": "B"}],
+            }
+        )
+    )
     structure = tmp_path / "structure.json"
-    structure.write_text(json.dumps({"dimensions": [{"name": "World", "continents": [{"name": "Continent", "kingdoms": [{"name": "Kingdom", "towns": ["A"]}]}]}]}))
+    structure.write_text(
+        json.dumps(
+            {
+                "dimensions": [
+                    {
+                        "name": "World",
+                        "continents": [
+                            {
+                                "name": "Continent",
+                                "kingdoms": [{"name": "Kingdom", "towns": ["A"]}],
+                            }
+                        ],
+                    }
+                ]
+            }
+        )
+    )
     root = load_map_hierarchy(structure, get_towns_data(towns_file))
     leaf = root.children[0].children[0].children[0]
     assert leaf.get_full_path() == ["World", "Continent", "Kingdom", "A"]

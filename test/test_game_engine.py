@@ -1,8 +1,8 @@
 import pytest
 
-from jeuxRPG.game_engine import GameEngine
 from jeuxRPG._class._event.confrontation.encounter.fight import Fight
 from jeuxRPG._class.character import Character
+from jeuxRPG.game_engine import GameEngine
 
 
 def make_char(cls_name: str, uid: str, name: str) -> Character:
@@ -51,6 +51,7 @@ def test_tower_run_simple_sequence():
     # small deterministic tower run using a 1-enemy floor to validate flow
     random_seed = 42
     import random as _r
+
     _r.seed(random_seed)
 
     player = Character.create("Knight", user_id="p1", name="Player")
@@ -59,7 +60,9 @@ def test_tower_run_simple_sequence():
 
     runner = TowerRun(engine)
     # run 2 floors, but set enemies_before_boss_range to (1,1) for speed
-    reached = runner.run_tour(player, start_floor=1, max_floors=2, enemies_before_boss_range=(1, 1))
+    reached = runner.run_tour(
+        player, start_floor=1, max_floors=2, enemies_before_boss_range=(1, 1)
+    )
     assert isinstance(reached, int)
 
 
@@ -98,7 +101,8 @@ def test_tower_boss_floor_interval_controls_boss_floors():
     boss_floors = [
         int(fight.defenders.fighters[0].name.split("L", 1)[1].split("#", 1)[0])
         for fight in engine.fights
-        if fight.defenders.fighters and getattr(fight.defenders.fighters[0], "is_boss", False)
+        if fight.defenders.fighters
+        and getattr(fight.defenders.fighters[0], "is_boss", False)
     ]
 
     assert reached == 5
@@ -108,7 +112,9 @@ def test_tower_boss_floor_interval_controls_boss_floors():
 def test_tower_default_bosses_spawn_every_five_floors():
     from jeuxRPG.game_engine.tower import TowerRun
 
-    player = Character.create("Knight", user_id="tower_default_boss_player", name="Player")
+    player = Character.create(
+        "Knight", user_id="tower_default_boss_player", name="Player"
+    )
     engine = RecordingEngine()
     runner = TowerRun(engine)
 
@@ -122,7 +128,8 @@ def test_tower_default_bosses_spawn_every_five_floors():
     boss_floors = [
         int(fight.defenders.fighters[0].name.split("L", 1)[1].split("#", 1)[0])
         for fight in engine.fights
-        if fight.defenders.fighters and getattr(fight.defenders.fighters[0], "is_boss", False)
+        if fight.defenders.fighters
+        and getattr(fight.defenders.fighters[0], "is_boss", False)
     ]
 
     assert reached == 10

@@ -17,7 +17,9 @@ def test_d1_worker_must_support_transactions_before_snapshot(monkeypatch, capsys
     client.runtime_snapshot.assert_called_once_with()
 
 
-def test_d1_snapshot_failure_prevents_release_without_disclosing_details(monkeypatch, capsys):
+def test_d1_snapshot_failure_prevents_release_without_disclosing_details(
+    monkeypatch, capsys
+):
     from unittest.mock import Mock
 
     from jeuxRPG.multiplayer.d1_client import D1StorageError

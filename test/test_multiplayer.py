@@ -39,6 +39,7 @@ def player(game, name="Alice", class_name="Knight"):
 
 def command(game, token, action, **params):
     import uuid
+
     return game.command(token, uuid.uuid4().hex, action, **params)
 
 
@@ -47,13 +48,17 @@ def duel(game):
     second = player(game, "Bob", "Mage")
     room = command(game, first, "create")
     joined = command(game, second, "join", invite=room["invite"])["session"]
-    started = command(game, first, "start", session_id=joined["id"], revision=joined["revision"])["session"]
+    started = command(
+        game, first, "start", session_id=joined["id"], revision=joined["revision"]
+    )["session"]
     return first, second, started
 
 
 def test_clock_ratio_without_wall_clock_drift():
     source = {"mono": 10.0, "wall": 100.0}
-    clock = GameClock(100, monotonic=lambda: source["mono"], wall=lambda: source["wall"])
+    clock = GameClock(
+        100, monotonic=lambda: source["mono"], wall=lambda: source["wall"]
+    )
     source["mono"] += 180
     source["wall"] -= 5000
     assert clock.now() == 540
@@ -63,7 +68,9 @@ def test_clock_ratio_without_wall_clock_drift():
 def test_two_players_share_health_and_cooldown(game):
     first, second, room = duel(game)
     before = next(p for p in room["players"] if p["id"] != room["me"])["hp"]
-    result = command(game, first, "attack", session_id=room["id"], revision=room["revision"])["session"]
+    result = command(
+        game, first, "attack", session_id=room["id"], revision=room["revision"]
+    )["session"]
     other = game.state(second, room["id"])
     assert other["players"] == result["players"]
     assert next(p for p in other["players"] if p["id"] == other["me"])["hp"] < before
@@ -71,17 +78,22 @@ def test_two_players_share_health_and_cooldown(game):
     assert me["cooldown_real_seconds"] == 1.2
     game.clock.advance(1.19)
     with pytest.raises(GameError, match="disponible"):
-        command(game, first, "attack", session_id=room["id"], revision=result["revision"])
+        command(
+            game, first, "attack", session_id=room["id"], revision=result["revision"]
+        )
     game.clock.advance(0.011)
     command(game, first, "attack", session_id=room["id"], revision=result["revision"])
-
 
 
 def test_old_duel_revision_is_revalidated_against_current_state(game):
     first, second, room = duel(game)
     stale = room["revision"]
-    first_result = command(game, first, "attack", session_id=room["id"], revision=stale)["session"]
-    second_result = command(game, second, "attack", session_id=room["id"], revision=stale)["session"]
+    first_result = command(
+        game, first, "attack", session_id=room["id"], revision=stale
+    )["session"]
+    second_result = command(
+        game, second, "attack", session_id=room["id"], revision=stale
+    )["session"]
     assert second_result["revision"] == first_result["revision"] + 1
 
 
@@ -97,7 +109,9 @@ def test_old_duel_revision_returns_current_business_error(game):
 def test_future_duel_revision_is_rejected(game):
     first, _, room = duel(game)
     with pytest.raises(GameError) as failure:
-        command(game, first, "attack", session_id=room["id"], revision=room["revision"] + 1)
+        command(
+            game, first, "attack", session_id=room["id"], revision=room["revision"] + 1
+        )
     assert failure.value.code == "stale_revision"
 
 
@@ -117,24 +131,38 @@ def test_replayed_command_is_applied_once_and_conflicting_payload_rejected(game)
 def test_simultaneous_commands_are_serialized_and_revalidated(game):
     first, second, room = duel(game)
     barrier = threading.Barrier(2)
+
     def attack(token):
         barrier.wait()
         try:
-            return command(game, token, "attack", session_id=room["id"], revision=room["revision"])
+            return command(
+                game, token, "attack", session_id=room["id"], revision=room["revision"]
+            )
         except GameError as error:
             return error.code
+
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         results = list(pool.map(attack, [first, second]))
     assert all(isinstance(result, dict) for result in results)
     assert game.state(first, room["id"])["revision"] == room["revision"] + 2
 
 
-def test_second_database_connection_revalidates_old_revision_without_lost_update(game, tmp_path):
+def test_second_database_connection_revalidates_old_revision_without_lost_update(
+    game, tmp_path
+):
     first, second, room = duel(game)
     other_service = GameService(tmp_path / "game.sqlite3", game.clock)
     try:
-        first_result = command(game, first, "attack", session_id=room["id"], revision=room["revision"])["session"]
-        second_result = command(other_service, second, "attack", session_id=room["id"], revision=room["revision"])["session"]
+        first_result = command(
+            game, first, "attack", session_id=room["id"], revision=room["revision"]
+        )["session"]
+        second_result = command(
+            other_service,
+            second,
+            "attack",
+            session_id=room["id"],
+            revision=room["revision"],
+        )["session"]
         assert second_result["revision"] == first_result["revision"] + 1
         latest = game.state(first, room["id"])
         assert latest["revision"] == room["revision"] + 2
@@ -148,16 +176,38 @@ def test_session_and_receipt_survive_restart(tmp_path):
     clock = Clock()
     initial = GameService(database, clock)
     first, second, room = duel(initial)
-    result = initial.command(first, "persisted_attack", "attack", session_id=room["id"], revision=room["revision"])
+    result = initial.command(
+        first,
+        "persisted_attack",
+        "attack",
+        session_id=room["id"],
+        revision=room["revision"],
+    )
     initial.close()
-    clock.advance(.2)
+    clock.advance(0.2)
     reopened = GameService(database, clock)
     try:
         restored = reopened.state(second, room["id"])
         assert restored["revision"] == result["session"]["revision"]
-        assert [p["hp"] for p in restored["players"]] == [p["hp"] for p in result["session"]["players"]]
-        assert reopened.command(first, "persisted_attack", "attack", session_id=room["id"], revision=room["revision"]) == result
-        assert next(p for p in restored["players"] if p["id"] != restored["me"])["cooldown_real_seconds"] == 1
+        assert [p["hp"] for p in restored["players"]] == [
+            p["hp"] for p in result["session"]["players"]
+        ]
+        assert (
+            reopened.command(
+                first,
+                "persisted_attack",
+                "attack",
+                session_id=room["id"],
+                revision=room["revision"],
+            )
+            == result
+        )
+        assert (
+            next(p for p in restored["players"] if p["id"] != restored["me"])[
+                "cooldown_real_seconds"
+            ]
+            == 1
+        )
     finally:
         reopened.close()
 
@@ -185,10 +235,13 @@ def test_ticker_expires_session_without_client_requests(game, http_server):
     room = command(game, token, "create")["session"]
     game.clock.advance(1801)
     import time
+
     deadline = time.monotonic() + 2
     while time.monotonic() < deadline:
         with game._lock:
-            state = game.db.execute("SELECT state FROM sessions WHERE id=?", (room["id"],)).fetchone()[0]
+            state = game.db.execute(
+                "SELECT state FROM sessions WHERE id=?", (room["id"],)
+            ).fetchone()[0]
         if state == "finished":
             break
         threading.Event().wait(0.01)
@@ -198,13 +251,24 @@ def test_ticker_expires_session_without_client_requests(game, http_server):
 def test_cannot_access_or_mutate_another_session(game):
     first, second, room = duel(game)
     intruder = player(game, "Intrus")
-    for operation in (lambda: game.state(intruder, room["id"]),
-                      lambda: command(game, intruder, "attack", session_id=room["id"], revision=room["revision"])):
+    for operation in (
+        lambda: game.state(intruder, room["id"]),
+        lambda: command(
+            game, intruder, "attack", session_id=room["id"], revision=room["revision"]
+        ),
+    ):
         with pytest.raises(GameError) as error:
             operation()
         assert error.value.status == 404
     with pytest.raises(GameError):
-        command(game, first, "attack", session_id=room["id"], revision=room["revision"], actor_id=room["players"][0]["id"])
+        command(
+            game,
+            first,
+            "attack",
+            session_id=room["id"],
+            revision=room["revision"],
+            actor_id=room["players"][0]["id"],
+        )
 
 
 def test_lobby_permissions_and_unique_active_session(game):
@@ -217,7 +281,9 @@ def test_lobby_permissions_and_unique_active_session(game):
         command(game, first, "start", session_id=room["session"]["id"], revision=1)
     joined = command(game, second, "join", invite=room["invite"])["session"]
     with pytest.raises(GameError) as error:
-        command(game, second, "start", session_id=joined["id"], revision=joined["revision"])
+        command(
+            game, second, "start", session_id=joined["id"], revision=joined["revision"]
+        )
     assert error.value.status == 403
     with pytest.raises(GameError):
         command(game, player(game, "Troisième"), "join", invite=room["invite"])
@@ -237,7 +303,9 @@ def test_expiration_and_leave_release_players(game):
 def test_full_duel_finishes_and_persists_result(game):
     first, second, room = duel(game)
     while room["state"] == "running":
-        room = command(game, first, "attack", session_id=room["id"], revision=room["revision"])["session"]
+        room = command(
+            game, first, "attack", session_id=room["id"], revision=room["revision"]
+        )["session"]
         game.clock.advance(3)
     assert room["winner"] == room["me"]
     assert game.state(second, room["id"])["winner"] == room["winner"]
@@ -269,23 +337,32 @@ def test_invalid_auth_and_revision_do_not_mutate(game):
 
 
 def interaction(guild, user, request):
-    return SimpleNamespace(guild_id=guild, id=request,
-                           user=SimpleNamespace(id=user, display_name=f"Joueur {user}"))
+    return SimpleNamespace(
+        guild_id=guild,
+        id=request,
+        user=SimpleNamespace(id=user, display_name=f"Joueur {user}"),
+    )
 
 
 def test_discord_identity_and_guild_isolation(game):
     adapter = DiscordAdapter(game)
+
     async def scenario():
         room = await adapter.execute(interaction(1, 10, 100000001), "create")
-        joined = await adapter.execute(interaction(1, 20, 100000002), "join", {"invite": room["invite"]})
+        joined = await adapter.execute(
+            interaction(1, 20, 100000002), "join", {"invite": room["invite"]}
+        )
         with pytest.raises(GameError):
-            await adapter.execute(interaction(2, 20, 100000003), "join", {"invite": room["invite"]})
+            await adapter.execute(
+                interaction(2, 20, 100000003), "join", {"invite": room["invite"]}
+            )
         with pytest.raises(GameError):
             await adapter.execute(interaction(None, 20, 100000004), "state")
         assert joined["session"]["me"] != room["session"]["me"]
         with pytest.raises(GameError):
             command(game, player(game, "Local"), "join", invite=room["invite"])
         return room
+
     room = asyncio.run(scenario())
     replay = asyncio.run(adapter.execute(interaction(1, 10, 100000001), "create"))
     assert replay == room
@@ -308,7 +385,11 @@ def request(server, path, body=None, token=None, headers=None):
     if token:
         values["Authorization"] = f"Bearer {token}"
     values.update(headers or {})
-    req = Request(f"http://127.0.0.1:{server.server_address[1]}{path}", data=payload, headers=values)
+    req = Request(
+        f"http://127.0.0.1:{server.server_address[1]}{path}",
+        data=payload,
+        headers=values,
+    )
     try:
         # Allow CPU contention while coverage and browser scenarios run together.
         with urlopen(req, timeout=10) as response:
@@ -319,25 +400,82 @@ def request(server, path, body=None, token=None, headers=None):
 
 def test_http_auth_origin_host_and_payload_limits(http_server):
     assert request(http_server, "/api/state")[0] == 401
-    assert request(http_server, "/api/register", {"name": "Alice", "class_name": "Knight"}, headers={"Origin": "https://evil.example"})[0] == 403
-    assert request(http_server, "/api/state", headers={"Host": "evil.example"})[0] == 403
-    assert request(http_server, "/api/register", {"name": "a" * 5000, "class_name": "Knight"})[0] == 413
-    assert request(http_server, "/api/register", {"name": "Alice", "class_name": "Knight"}, headers={"Content-Type": "text/plain"})[0] == 415
-    assert request(http_server, "/api/register", {"name": "Alice", "class_name": "Knight", "player_id": "stolen"})[0] == 400
+    assert (
+        request(
+            http_server,
+            "/api/register",
+            {"name": "Alice", "class_name": "Knight"},
+            headers={"Origin": "https://evil.example"},
+        )[0]
+        == 403
+    )
+    assert (
+        request(http_server, "/api/state", headers={"Host": "evil.example"})[0] == 403
+    )
+    assert (
+        request(
+            http_server, "/api/register", {"name": "a" * 5000, "class_name": "Knight"}
+        )[0]
+        == 413
+    )
+    assert (
+        request(
+            http_server,
+            "/api/register",
+            {"name": "Alice", "class_name": "Knight"},
+            headers={"Content-Type": "text/plain"},
+        )[0]
+        == 415
+    )
+    assert (
+        request(
+            http_server,
+            "/api/register",
+            {"name": "Alice", "class_name": "Knight", "player_id": "stolen"},
+        )[0]
+        == 400
+    )
 
 
 def test_http_two_player_end_to_end(http_server):
-    _, first = request(http_server, "/api/register", {"name": "Alice", "class_name": "Knight"})
-    _, second = request(http_server, "/api/register", {"name": "Bob", "class_name": "Mage"})
+    _, first = request(
+        http_server, "/api/register", {"name": "Alice", "class_name": "Knight"}
+    )
+    _, second = request(
+        http_server, "/api/register", {"name": "Bob", "class_name": "Mage"}
+    )
+
     def send(token, identifier, action, **params):
-        status, data = request(http_server, "/api/commands", {"request_id": identifier, "action": action, "params": params}, token)
+        status, data = request(
+            http_server,
+            "/api/commands",
+            {"request_id": identifier, "action": action, "params": params},
+            token,
+        )
         assert status == 200, data
         return data
+
     room = send(first["token"], "http_create", "create")
-    joined = send(second["token"], "http_join", "join", invite=room["invite"])["session"]
-    started = send(first["token"], "http_start", "start", session_id=joined["id"], revision=joined["revision"])["session"]
-    action = send(first["token"], "http_attack", "attack", session_id=started["id"], revision=started["revision"])
-    status, other = request(http_server, f"/api/sessions/{started['id']}", token=second["token"])
+    joined = send(second["token"], "http_join", "join", invite=room["invite"])[
+        "session"
+    ]
+    started = send(
+        first["token"],
+        "http_start",
+        "start",
+        session_id=joined["id"],
+        revision=joined["revision"],
+    )["session"]
+    action = send(
+        first["token"],
+        "http_attack",
+        "attack",
+        session_id=started["id"],
+        revision=started["revision"],
+    )
+    status, other = request(
+        http_server, f"/api/sessions/{started['id']}", token=second["token"]
+    )
     assert status == 200
     assert other["players"] == action["session"]["players"]
     assert "token" not in json.dumps(other)
@@ -345,19 +483,37 @@ def test_http_two_player_end_to_end(http_server):
 
 def test_http_rate_limit(http_server):
     for i in range(10):
-        assert request(http_server, "/api/register", {"name": f"Joueur {i}", "class_name": "Knight"})[0] == 201
-    assert request(http_server, "/api/register", {"name": "Encore", "class_name": "Knight"})[0] == 429
+        assert (
+            request(
+                http_server,
+                "/api/register",
+                {"name": f"Joueur {i}", "class_name": "Knight"},
+            )[0]
+            == 201
+        )
+    assert (
+        request(
+            http_server, "/api/register", {"name": "Encore", "class_name": "Knight"}
+        )[0]
+        == 429
+    )
 
 
-@pytest.mark.parametrize("body", [
-    b'{"name":"Alice","name":"Bob","class_name":"Knight"}',
-    b'{"name":NaN,"class_name":"Knight"}',
-    b'[]',
-    b'not-json',
-])
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"name":"Alice","name":"Bob","class_name":"Knight"}',
+        b'{"name":NaN,"class_name":"Knight"}',
+        b"[]",
+        b"not-json",
+    ],
+)
 def test_http_rejects_ambiguous_or_invalid_json(http_server, body):
-    req = Request(f"http://127.0.0.1:{http_server.server_address[1]}/api/register", data=body,
-                  headers={"Content-Type": "application/json"})
+    req = Request(
+        f"http://127.0.0.1:{http_server.server_address[1]}/api/register",
+        data=body,
+        headers={"Content-Type": "application/json"},
+    )
     with pytest.raises(HTTPError) as error:
         urlopen(req, timeout=3)
     assert error.value.code == 400
@@ -365,15 +521,18 @@ def test_http_rejects_ambiguous_or_invalid_json(http_server, body):
 
 
 def test_static_page_security_headers(http_server):
-    with urlopen(f"http://127.0.0.1:{http_server.server_address[1]}/", timeout=3) as response:
+    with urlopen(
+        f"http://127.0.0.1:{http_server.server_address[1]}/", timeout=3
+    ) as response:
         assert response.status == 200
         assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
         assert response.headers["X-Content-Type-Options"] == "nosniff"
         assert b"app.js" in response.read()
 
 
-
-def test_ticker_logs_failure_keeps_http_alive_and_retries(game, http_server, caplog, monkeypatch):
+def test_ticker_logs_failure_keeps_http_alive_and_retries(
+    game, http_server, caplog, monkeypatch
+):
     succeeded = threading.Event()
     original = game.tick
     calls = []
@@ -389,7 +548,9 @@ def test_ticker_logs_failure_keeps_http_alive_and_retries(game, http_server, cap
     assert succeeded.wait(3)
     assert http_server._ticker.is_alive()
     assert not http_server._stop.is_set()
-    with urlopen(f"http://127.0.0.1:{http_server.server_address[1]}/", timeout=3) as response:
+    with urlopen(
+        f"http://127.0.0.1:{http_server.server_address[1]}/", timeout=3
+    ) as response:
         assert response.status == 200
     assert "simulation-test-failure" in caplog.text
 
@@ -399,13 +560,14 @@ def test_bad_saved_session_does_not_stop_other_sessions(game, caplog):
     good = player(game, "Sauvegarde saine")
     broken = command(game, bad, "tutorial")["session"]
     healthy = command(game, good, "tutorial")["session"]
-    game.db.execute("UPDATE tutorials SET data=? WHERE session_id=?", ("{", broken["id"]))
+    game.db.execute(
+        "UPDATE tutorials SET data=? WHERE session_id=?", ("{", broken["id"])
+    )
     game.clock.advance(2)
     game.tick()
     state = game.state(good)["session"]
     assert state["revision"] > healthy["revision"]
     assert "Simulation interrompue" in caplog.text
-
 
 
 def test_main_process_stays_alive_after_printing_address(tmp_path):
@@ -416,11 +578,29 @@ def test_main_process_stays_alive_after_printing_address(tmp_path):
     from pathlib import Path
 
     root = Path(__file__).resolve().parent.parent
-    environment = {**os.environ, "PYTHONPATH": str(root.parent) + os.pathsep + os.environ.get("PYTHONPATH", "")}
-    process = subprocess.Popen([sys.executable, str(root / "main.py"), "--database", str(tmp_path / "main.sqlite3"), "--port", "0"],
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment, cwd=root)
+    environment = {
+        **os.environ,
+        "PYTHONPATH": str(root.parent) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+    }
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            str(root / "main.py"),
+            "--database",
+            str(tmp_path / "main.sqlite3"),
+            "--port",
+            "0",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=environment,
+        cwd=root,
+    )
     lines = queue.Queue()
-    reader = threading.Thread(target=lambda: lines.put(process.stdout.readline()), daemon=True)
+    reader = threading.Thread(
+        target=lambda: lines.put(process.stdout.readline()), daemon=True
+    )
     reader.start()
     try:
         line = lines.get(timeout=5)
@@ -460,6 +640,7 @@ def test_expired_invitation_cannot_join_after_thirty_minutes(game):
 
 def test_network_logger_flat_lines_and_redacts_payload(tmp_path):
     from jeuxRPG.multiplayer.network_log import create_logger, write
+
     logger = create_logger(tmp_path / ".logs")
     write(logger, "ACTION_REQUESTED", action="explore\nFORGED", peer="127.0.0.1")
     for handler in logger.handlers:
@@ -472,15 +653,43 @@ def test_network_logger_flat_lines_and_redacts_payload(tmp_path):
 
 def test_http_network_logs_actions_failures_and_omits_combat_secrets(game, http_server):
     import uuid
+
     token = player(game)
-    status, created = request(http_server, "/api/commands", {"request_id": uuid.uuid4().hex, "action": "create", "params": {}}, token)
+    status, created = request(
+        http_server,
+        "/api/commands",
+        {"request_id": uuid.uuid4().hex, "action": "create", "params": {}},
+        token,
+    )
     assert status == 200
     game.command(token, uuid.uuid4().hex, "tutorial")
     state = game.state(token)["session"]
-    status, _ = request(http_server, "/api/commands", {"request_id": uuid.uuid4().hex, "action": "explore", "params": {"session_id": state["id"], "revision": state["revision"]}}, token)
+    status, _ = request(
+        http_server,
+        "/api/commands",
+        {
+            "request_id": uuid.uuid4().hex,
+            "action": "explore",
+            "params": {"session_id": state["id"], "revision": state["revision"]},
+        },
+        token,
+    )
     assert status == 200
     state = game.state(token)["session"]
-    request(http_server, "/api/commands", {"request_id": uuid.uuid4().hex, "action": "strike", "params": {"session_id": state["id"], "revision": state["revision"], "target": "invalid"}}, token)
+    request(
+        http_server,
+        "/api/commands",
+        {
+            "request_id": uuid.uuid4().hex,
+            "action": "strike",
+            "params": {
+                "session_id": state["id"],
+                "revision": state["revision"],
+                "target": "invalid",
+            },
+        },
+        token,
+    )
     assert request(http_server, "/api/state")[0] == 401
     contents = Path(http_server.network_log.handlers[0].baseFilename).read_text()
     assert "ACTION_REQUESTED action=create" in contents
@@ -520,8 +729,9 @@ def test_chat_global_presence_group_privacy_and_rate_limit(game):
 
 
 def test_prepared_views_remain_private_and_invalidate_on_action(game):
-    game.random = lambda: .5
+    game.random = lambda: 0.5
     import uuid
+
     alice, bob = player(game), player(game, "Bob")
     for token in (alice, bob):
         game.command(token, uuid.uuid4().hex, "tutorial")
@@ -534,7 +744,13 @@ def test_prepared_views_remain_private_and_invalidate_on_action(game):
     first["session"]["tutorial"]["players"][0]["name"] = "Corrupted"
     state = game.state(alice, prepared=True)["session"]
     assert state["tutorial"]["players"][0]["name"] == "Alice"
-    game.command(alice, uuid.uuid4().hex, "explore", session_id=state["id"], revision=state["revision"])
+    game.command(
+        alice,
+        uuid.uuid4().hex,
+        "explore",
+        session_id=state["id"],
+        revision=state["revision"],
+    )
     assert game.state(alice, prepared=True)["session"]["tutorial"]["battle"] is not None
 
 
@@ -553,7 +769,10 @@ def test_state_polling_does_not_write_disk_or_move_clock_backwards(game):
 
 def test_http_reuses_connection_and_closes_rejected_post(http_server):
     import http.client
-    connection = http.client.HTTPConnection("127.0.0.1", http_server.server_address[1], timeout=3)
+
+    connection = http.client.HTTPConnection(
+        "127.0.0.1", http_server.server_address[1], timeout=3
+    )
     try:
         connection.request("GET", "/")
         response = connection.getresponse()
@@ -566,7 +785,12 @@ def test_http_reuses_connection_and_closes_rejected_post(http_server):
         assert response.status == 200
         response.read()
         assert connection.sock is socket
-        connection.request("POST", "/api/commands", body=b'{"unconsumed":true}', headers={"Content-Type": "application/json"})
+        connection.request(
+            "POST",
+            "/api/commands",
+            body=b'{"unconsumed":true}',
+            headers={"Content-Type": "application/json"},
+        )
         response = connection.getresponse()
         assert response.status == 401
         assert response.getheader("Connection") == "close"
@@ -580,32 +804,45 @@ def test_prepared_view_failure_does_not_stop_other_sessions(game, monkeypatch):
     import uuid
 
     from jeuxRPG.multiplayer import tutorial
+
     alice, bob = player(game), player(game, "Bob")
     for token in (alice, bob):
         game.command(token, uuid.uuid4().hex, "tutorial")
     alice_id = game.state(alice)["player"]["id"]
     original = tutorial.view
+
     def broken(party, me, now):
         if me == alice_id:
             raise RuntimeError("Fixture view failure")
         return original(party, me, now)
+
     monkeypatch.setattr(tutorial, "view", broken)
     game.tick()
-    assert game.state(bob, prepared=True)["session"]["tutorial"]["players"][0]["name"] == "Bob"
+    assert (
+        game.state(bob, prepared=True)["session"]["tutorial"]["players"][0]["name"]
+        == "Bob"
+    )
     assert len(game._view_errors) == 1
     assert len(game._prepared_views) == 1
 
 
-def test_command_queue_rolls_back_rejected_action_and_preserves_receipts(game, monkeypatch):
+def test_command_queue_rolls_back_rejected_action_and_preserves_receipts(
+    game, monkeypatch
+):
     import uuid
 
     from jeuxRPG.multiplayer.command_queue import CommandQueue
+
     token = player(game)
     dispatcher = CommandQueue(game)
     original = game._execute
+
     def rejected(actor, action, params, now):
-        game.db.execute("UPDATE players SET name='Corrupted' WHERE id=?", (actor["id"],))
+        game.db.execute(
+            "UPDATE players SET name='Corrupted' WHERE id=?", (actor["id"],)
+        )
         raise GameError("fixture_rejection", "Rejected")
+
     try:
         monkeypatch.setattr(game, "_execute", rejected)
         with pytest.raises(GameError) as failure:
@@ -622,25 +859,45 @@ def test_command_queue_rolls_back_rejected_action_and_preserves_receipts(game, m
         dispatcher.close()
 
 
-def test_compact_confirmation_skips_rendering_and_keeps_action_validation(game, monkeypatch):
-    game.random = lambda: .5
+def test_compact_confirmation_skips_rendering_and_keeps_action_validation(
+    game, monkeypatch
+):
+    game.random = lambda: 0.5
     import uuid
 
     from jeuxRPG.multiplayer import tutorial
+
     token = player(game)
     state = game.command(token, uuid.uuid4().hex, "tutorial")["session"]
     original = tutorial.view
+
     def forbidden(*args):
         raise AssertionError("Confirmation must not render the entire state")
+
     monkeypatch.setattr(tutorial, "view", forbidden)
-    result = game.command(token, uuid.uuid4().hex, "explore", _compact=True, session_id=state["id"], revision=state["revision"])
+    result = game.command(
+        token,
+        uuid.uuid4().hex,
+        "explore",
+        _compact=True,
+        session_id=state["id"],
+        revision=state["revision"],
+    )
     assert result["session"]["acknowledged"]
     assert "tutorial" not in result["session"]
     monkeypatch.setattr(tutorial, "view", original)
     latest = game.state(token)["session"]
     assert latest["tutorial"]["battle"]
     with pytest.raises(GameError) as failure:
-        game.command(token, uuid.uuid4().hex, "travel", _compact=True, session_id=latest["id"], revision=latest["revision"], destination="rosee")
+        game.command(
+            token,
+            uuid.uuid4().hex,
+            "travel",
+            _compact=True,
+            session_id=latest["id"],
+            revision=latest["revision"],
+            destination="rosee",
+        )
     assert failure.value.code == "in_combat"
 
 
@@ -651,12 +908,28 @@ def test_global_chat_is_live_only_per_browser_connection_and_logged(game):
     text = "Bonjour <script>\n" + "x" * 360
     sent = game.send_chat(alice, "global", text, chat_connection="alice-browser")
     assert sent["global"][-1]["message"] == text
-    assert game.state(bob, chat_connection="bob-browser")["chat"]["global"][-1]["message"] == text
+    assert (
+        game.state(bob, chat_connection="bob-browser")["chat"]["global"][-1]["message"]
+        == text
+    )
     assert game.state(late, chat_connection="late-browser")["chat"]["global"] == []
     assert game.state(bob, chat_connection="bob-new-browser")["chat"]["global"] == []
-    assert game.state(bob, chat_connection="bob-browser")["chat"]["global"][-1]["message"] == text
-    assert game.db.execute("SELECT COUNT(*) FROM chat WHERE session_id IS NULL").fetchone()[0] == 0
-    rows = [json.loads(line) for line in Path(game.chat_log.handlers[0].baseFilename).read_text().splitlines()]
+    assert (
+        game.state(bob, chat_connection="bob-browser")["chat"]["global"][-1]["message"]
+        == text
+    )
+    assert (
+        game.db.execute(
+            "SELECT COUNT(*) FROM chat WHERE session_id IS NULL"
+        ).fetchone()[0]
+        == 0
+    )
+    rows = [
+        json.loads(line)
+        for line in Path(game.chat_log.handlers[0].baseFilename)
+        .read_text()
+        .splitlines()
+    ]
     assert rows[-1]["message"] == text
     assert rows[-1]["event"] == "global_chat"
     assert alice not in json.dumps(rows)
@@ -689,7 +962,13 @@ def test_global_chat_cannot_cross_scopes_and_its_buffers_are_bounded(game):
     assert history[0]["message"] == "10"
     for index in range(20):
         game.state(alice, chat_connection=f"alice-browser-{index}")
-    assert sum(key[0] == game.state(alice)["player"]["id"] for key in game._chat_connections) <= 8
+    assert (
+        sum(
+            key[0] == game.state(alice)["player"]["id"]
+            for key in game._chat_connections
+        )
+        <= 8
+    )
 
 
 def test_restart_archives_legacy_global_chat_and_never_replays_it(tmp_path):
@@ -699,13 +978,21 @@ def test_restart_archives_legacy_global_chat_and_never_replays_it(tmp_path):
     try:
         token = player(first)
         actor = first.state(token)["player"]
-        first.db.execute("INSERT INTO chat(scope,session_id,player_id,name,message,sent) VALUES('public',NULL,?,?,?,0)", (actor["id"], actor["name"], "Legacy"))
+        first.db.execute(
+            "INSERT INTO chat(scope,session_id,player_id,name,message,sent) VALUES('public',NULL,?,?,?,0)",
+            (actor["id"], actor["name"], "Legacy"),
+        )
     finally:
         first.close()
     second = GameService(database, clock)
     try:
         assert second.state(token)["chat"]["global"] == []
-        assert second.db.execute("SELECT COUNT(*) FROM chat WHERE session_id IS NULL").fetchone()[0] == 0
+        assert (
+            second.db.execute(
+                "SELECT COUNT(*) FROM chat WHERE session_id IS NULL"
+            ).fetchone()[0]
+            == 0
+        )
         second.send_chat(token, "global", "Live")
         assert second.state(token)["chat"]["global"][-1]["message"] == "Live"
     finally:
@@ -713,7 +1000,12 @@ def test_restart_archives_legacy_global_chat_and_never_replays_it(tmp_path):
     third = GameService(database, clock)
     try:
         assert third.state(token)["chat"]["global"] == []
-        logs = [json.loads(line) for line in Path(third.chat_log.handlers[0].baseFilename).read_text().splitlines()]
+        logs = [
+            json.loads(line)
+            for line in Path(third.chat_log.handlers[0].baseFilename)
+            .read_text()
+            .splitlines()
+        ]
         assert [row["message"] for row in logs] == ["Legacy", "Live"]
     finally:
         third.close()

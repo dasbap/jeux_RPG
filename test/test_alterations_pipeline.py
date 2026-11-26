@@ -1,11 +1,11 @@
 import pytest
 
 from jeuxRPG._class.character import Character
-from jeuxRPG._class.res.character.stats.basic_stat import Force, Aura
 from jeuxRPG._class.res.character.alteration.alteration import AlterationType, Dot
+from jeuxRPG._class.res.character.stats.basic_stat import Aura, Force
+from jeuxRPG._class.res.classType import SkillType
 from jeuxRPG._class.skills.skill import Skill
 from jeuxRPG._class.skills.skillEffect import SkillEffect
-from jeuxRPG._class.res.classType import SkillType
 
 
 @pytest.fixture()
@@ -37,7 +37,7 @@ def test_dot_pipeline_decrements_and_expires(duo):
 
     prev_hp = target.get_stat("HP").current_value
     any_drop = False
-    for i in range(3):
+    for _i in range(3):
         target._update_status()
         cur_hp = target.get_stat("HP").current_value
         # HP should not increase; track if it dropped at least once

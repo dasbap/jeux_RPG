@@ -9,9 +9,8 @@ Tests cover:
 - XP reward calculation
 """
 
-import pytest
-from jeuxRPG._class.mob.mob import Mob
 from jeuxRPG._class.character import Character
+from jeuxRPG._class.mob.mob import Mob
 
 
 class TestMobCreation:
@@ -120,12 +119,12 @@ class TestMobXpReward:
         """Boss mobs give double reduced XP."""
         mob = Mob("mob_001", "Goblin")
         boss = Mob("boss_001", "Dragon", is_boss=True)
-        
+
         mob.level = 5
         boss.level = 5
         mob.exp = 0
         boss.exp = 0
-        
+
         assert mob.get_xp_reward() == 125
         assert boss.get_xp_reward() == 250
 
@@ -156,7 +155,7 @@ class TestMobCombat:
         mob = Mob("mob_001", "Goblin")
         attacker = Character.create("Knight", "user1", "Hero")
         initial_hp = mob.hp.current_value
-        
+
         mob.lose_hp(attacker, 10)
         assert mob.hp.current_value < initial_hp
 
@@ -164,7 +163,7 @@ class TestMobCombat:
         """Mob can be killed."""
         mob = Mob("mob_001", "Goblin")
         attacker = Character.create("Knight", "user1", "Hero")
-        
+
         # Deal massive damage
         mob.lose_hp(attacker, mob.hp.current_value + 1000)
         assert mob.is_alive() is False
@@ -172,10 +171,10 @@ class TestMobCombat:
     def test_mob_can_attack(self):
         """Mob can attack a target."""
         mob = Mob("mob_001", "Goblin")
-        target = Character.create("Knight", "user1", "Hero")
-        
+        _target = Character.create("Knight", "user1", "Hero")
+
         # Mob should have attack capability
-        skills = mob.get_available_skills()
+        _skills = mob.get_available_skills()
         # May or may not have skills depending on mob_table configuration
 
 
@@ -207,7 +206,7 @@ class TestMobEdgeCases:
         """Multiple mobs are independent instances."""
         mob1 = Mob("mob_001", "Goblin1")
         mob2 = Mob("mob_002", "Goblin2")
-        
+
         mob1.level = 10
         assert mob2.level == 1
 
@@ -215,7 +214,7 @@ class TestMobEdgeCases:
         """Mobs can have different names."""
         goblin = Mob("mob_001", "Goblin")
         orc = Mob("mob_002", "Orc")
-        
+
         assert goblin.name == "Goblin"
         assert orc.name == "Orc"
 
@@ -223,17 +222,17 @@ class TestMobEdgeCases:
         """Each mob has unique ID."""
         mob1 = Mob("mob_001", "Goblin")
         mob2 = Mob("mob_002", "Goblin")
-        
+
         assert mob1.user_id != mob2.user_id
 
     def test_boss_vs_normal_same_level(self):
         """Boss and normal mob at same level have different rewards."""
         normal = Mob("mob_001", "Goblin")
         boss = Mob("boss_001", "Goblin Boss", is_boss=True)
-        
+
         normal.level = 5
         boss.level = 5
         normal.exp = 0
         boss.exp = 0
-        
+
         assert boss.get_xp_reward() == normal.get_xp_reward() * 2

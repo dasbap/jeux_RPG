@@ -48,7 +48,7 @@ def main(keyboard=False):
                 [{"id": player, "name": "Exploratrice", "class_name": "Knight"}]
             )
             fields.start(party, 0)
-            party['visited'] = list(fields.MAPS)
+            party["visited"] = list(fields.MAPS)
             snapshots = {}
             for map_id, point in (
                 ("cave_1", [11, 7]),
@@ -73,7 +73,18 @@ def main(keyboard=False):
             server = RPGServer(("127.0.0.1", 0), service, log_directory=logs)
             threading.Thread(target=server.serve_forever, daemon=True).start()
             result = subprocess.run(
-                ["node", str(root / "scripts" / ("verify_keybindings_browser.cjs" if keyboard else "verify_cave_browser.cjs"))],
+                [
+                    "node",
+                    str(
+                        root
+                        / "scripts"
+                        / (
+                            "verify_keybindings_browser.cjs"
+                            if keyboard
+                            else "verify_cave_browser.cjs"
+                        )
+                    ),
+                ],
                 input=json.dumps(
                     {
                         "url": f"http://127.0.0.1:{server.server_address[1]}",
@@ -104,5 +115,9 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--keyboard", action="store_true", help="Verify keyboard controls instead of the cave atlas.")
+    parser.add_argument(
+        "--keyboard",
+        action="store_true",
+        help="Verify keyboard controls instead of the cave atlas.",
+    )
     main(keyboard=parser.parse_args().keyboard)

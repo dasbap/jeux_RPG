@@ -4,9 +4,13 @@ from jeuxRPG.multiplayer.local_state import PresenceRegistry
 from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 
 
-def test_runtime_presence_and_ticks_never_use_redis_even_with_production_url(monkeypatch):
+def test_runtime_presence_and_ticks_never_use_redis_even_with_production_url(
+    monkeypatch,
+):
     monkeypatch.setenv("REDIS_URL", "redis://configured-production:6379")
-    store = RuntimeStore({"VERCEL": "1", "REDIS_URL": "redis://configured-production:6379"})
+    store = RuntimeStore(
+        {"VERCEL": "1", "REDIS_URL": "redis://configured-production:6379"}
+    )
     try:
         registry = store.service.runtime_presence
         assert isinstance(registry, PresenceRegistry)

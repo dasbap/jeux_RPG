@@ -15,10 +15,19 @@ from jeuxRPG.multiplayer.realtime_store import TABLES, RuntimeStore
 def normalized(rows):
     # D1's JSON transport represents SQLite REAL 0.0 as the JSON number 0.
     # Canonicalize integral reals without rounding fractional values or text.
-    return sorted(json.dumps({
-        key: int(value) if type(value) is float and value.is_integer() else value
-        for key, value in dict(row).items()
-    }, sort_keys=True, separators=(",", ":")) for row in rows)
+    return sorted(
+        json.dumps(
+            {
+                key: int(value)
+                if type(value) is float and value.is_integer()
+                else value
+                for key, value in dict(row).items()
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        for row in rows
+    )
 
 
 def verify(source, environment, reset_runtime_fence=False):
@@ -33,11 +42,20 @@ def verify(source, environment, reset_runtime_fence=False):
         for table in TABLES:
             rows = db.execute(f"SELECT * FROM {table}").fetchall()
             if reset_runtime_fence and table == "meta":
-                rows = [{**dict(row), "value": "0"} if row["key"] == "runtime_fence" else row for row in rows]
+                rows = [
+                    {**dict(row), "value": "0"}
+                    if row["key"] == "runtime_fence"
+                    else row
+                    for row in rows
+                ]
             if normalized(rows) != normalized(remote[table]):
                 raise RuntimeError("Données différentes après import : " + table)
             counts[table] = len(rows)
-        expected = {row["name"]: row["seq"] for row in db.execute("SELECT name,seq FROM sqlite_sequence") if row["name"] in TABLES}
+        expected = {
+            row["name"]: row["seq"]
+            for row in db.execute("SELECT name,seq FROM sqlite_sequence")
+            if row["name"] in TABLES
+        }
         actual = {row["name"]: row["seq"] for row in sequences if row["name"] in TABLES}
         if expected != actual:
             raise RuntimeError("Séquences différentes après import")
@@ -47,7 +65,12 @@ def verify(source, environment, reset_runtime_fence=False):
             raise RuntimeError("Relations invalides après import")
     finally:
         store.close()
-    return {"tables_match": True, "sequences_match": True, "engine_reopened": True, "rows": counts}
+    return {
+        "tables_match": True,
+        "sequences_match": True,
+        "engine_reopened": True,
+        "rows": counts,
+    }
 
 
 if __name__ == "__main__":
@@ -56,4 +79,8 @@ if __name__ == "__main__":
     parser.add_argument("--env-file", type=Path, required=True)
     parser.add_argument("--reset-runtime-fence", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(verify(args.source, dotenv_values(args.env_file), args.reset_runtime_fence)))
+    print(
+        json.dumps(
+            verify(args.source, dotenv_values(args.env_file), args.reset_runtime_fence)
+        )
+    )

@@ -21,7 +21,11 @@ def test_goblin_has_debuff_and_applies_it():
     ok, msg = gob.use_skill("Dirty Tricks", target)
     assert ok is True
     # Endurance should have at least one debuff with the matching name
-    debuffs = [d for d in target.get_stat("Endurance").debuffs if getattr(d, "name", None) == "Dirty Tricks"]
+    debuffs = [
+        d
+        for d in target.get_stat("Endurance").debuffs
+        if getattr(d, "name", None) == "Dirty Tricks"
+    ]
     assert len(debuffs) >= 1
 
 
@@ -47,7 +51,9 @@ def test_dragon_whelp_wing_buffet_stuns_target():
 
 def test_existing_generic_creatures_are_neutral():
     for class_name in ("Goblin", "Orc", "DragonWhelp"):
-        creature = Character.create(class_name, user_id=f"{class_name}_neutral", name=class_name)
+        creature = Character.create(
+            class_name, user_id=f"{class_name}_neutral", name=class_name
+        )
         advantage = creature.class_table["advantage"]
 
         assert advantage["weakness"] == []
@@ -55,7 +61,11 @@ def test_existing_generic_creatures_are_neutral():
 
 
 def test_resistant_mobs_are_registered_and_non_playable():
-    for class_name in ("PhysicalResistantMob", "MagicResistantMob", "SacredResistantMob"):
+    for class_name in (
+        "PhysicalResistantMob",
+        "MagicResistantMob",
+        "SacredResistantMob",
+    ):
         mob = Character.create(class_name, user_id=f"{class_name}_1", name=class_name)
 
         assert mob.is_playable is False
@@ -87,8 +97,12 @@ def test_resistant_mobs_reduce_matching_damage():
 
     for class_name, damage_type in cases:
         skill = _damage_probe(damage_type)
-        neutral_target = Character.create(class_name, user_id=f"{class_name}_neutral", name="Neutral")
-        resistant_target = Character.create(class_name, user_id=f"{class_name}_resist", name="Resistant")
+        neutral_target = Character.create(
+            class_name, user_id=f"{class_name}_neutral", name="Neutral"
+        )
+        resistant_target = Character.create(
+            class_name, user_id=f"{class_name}_resist", name="Resistant"
+        )
         neutral_target.class_table["advantage"] = {"weakness": [], "resilience": []}
 
         neutral_damage = skill.get_true_damage(caster, neutral_target)

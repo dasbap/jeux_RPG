@@ -1,9 +1,11 @@
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import pkgutil
 import importlib
+import pkgutil
+
 import pytest
 
 import jeuxRPG
@@ -17,7 +19,9 @@ def test_import_all_submodules():
     """
     package = jeuxRPG
     failures = []
-    for finder, name, ispkg in pkgutil.walk_packages(package.__path__, package.__name__ + '.'):
+    for _finder, name, _ispkg in pkgutil.walk_packages(
+        package.__path__, package.__name__ + "."
+    ):
         try:
             importlib.import_module(name)
         except Exception as e:
@@ -30,7 +34,18 @@ def test_import_all_submodules():
 
 def test_runtime_has_single_physical_source_tree():
     root = Path(__file__).parent.parent
-    for name in ('_balance', '_class', '_core', '_function', 'game_engine', 'i18n', 'maps', 'multiplayer'):
-        assert not (root / name).exists(), f'{name} doit exister uniquement sous jeuxRPG/'
-    assert Path(jeuxRPG.__file__).resolve().parent == (root / 'jeuxRPG').resolve()
-    assert list(jeuxRPG.__path__) == [str((root / 'jeuxRPG').resolve())]
+    for name in (
+        "_balance",
+        "_class",
+        "_core",
+        "_function",
+        "game_engine",
+        "i18n",
+        "maps",
+        "multiplayer",
+    ):
+        assert not (root / name).exists(), (
+            f"{name} doit exister uniquement sous jeuxRPG/"
+        )
+    assert Path(jeuxRPG.__file__).resolve().parent == (root / "jeuxRPG").resolve()
+    assert list(jeuxRPG.__path__) == [str((root / "jeuxRPG").resolve())]

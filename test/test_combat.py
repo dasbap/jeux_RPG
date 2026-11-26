@@ -26,7 +26,11 @@ def test_fight_1v1_round_progression(duo_knight_mage):
     assert len(f.log_message) > 0
     hp_a = a.get_stat("HP").current_value
     hp_b = b.get_stat("HP").current_value
-    assert (hp_a < hp_a0) or (hp_b < hp_b0) or any("ne peut rien faire" in m for m in f.log_message)
+    assert (
+        (hp_a < hp_a0)
+        or (hp_b < hp_b0)
+        or any("ne peut rien faire" in m for m in f.log_message)
+    )
 
 
 def test_fight_play_specific_skill_consumes_turn(duo_knight_mage):

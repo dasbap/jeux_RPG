@@ -96,7 +96,11 @@ def main(weapons=False):
             forge.migrate(party)
             if weapons:
                 assert forge.rosee_unlocked(party, player)
-                assert next(row for row in forge.catalogue(party, player) if row["recipe"] == "epee_lisiere")["affordable"]
+                assert next(
+                    row
+                    for row in forge.catalogue(party, player)
+                    if row["recipe"] == "epee_lisiere"
+                )["affordable"]
             service.db.execute(
                 "UPDATE tutorials SET data=? WHERE session_id=?",
                 (json.dumps(party), session["id"]),

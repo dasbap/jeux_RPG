@@ -1,4 +1,3 @@
-import math
 import json
 import os
 import subprocess
@@ -30,19 +29,28 @@ def test_skill_duel_balancing_knight_vs_mage():
         sys.executable,
         "-m",
         "jeuxRPG._balance.run_simulation",
-        "--mode","skill_duel",
-        "--class-a","Knight",
-        "--class-b","Mage",
-        "--skill","Sword Slash",
-        "--matches", str(matches),
-        "--adv", "all",
-        "--force","A",
-        "--seed","42",
-        "--out", str(out)
+        "--mode",
+        "skill_duel",
+        "--class-a",
+        "Knight",
+        "--class-b",
+        "Mage",
+        "--skill",
+        "Sword Slash",
+        "--matches",
+        str(matches),
+        "--adv",
+        "all",
+        "--force",
+        "A",
+        "--seed",
+        "42",
+        "--out",
+        str(out),
     ]
     env = os.environ.copy()
     env["PYTHONHASHSEED"] = "0"
-    result = subprocess.run(cmd, capture_output=True, text=True, check=True, env=env)
+    _result = subprocess.run(cmd, capture_output=True, text=True, check=True, env=env)
     with out.open("r", encoding="utf-8") as f:
         res = json.load(f)
 

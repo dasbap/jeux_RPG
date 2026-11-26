@@ -22,8 +22,11 @@ def test_twenty_identical_commands_are_idempotent(tmp_path):
         assert all(result == results[0] for result in results)
         assert game.db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 1
         assert game.db.execute("SELECT COUNT(*) FROM tutorials").fetchone()[0] == 1
-        assert game.db.execute(
-            "SELECT COUNT(*) FROM receipts WHERE request_id=?", (request_id,)
-        ).fetchone()[0] == 1
+        assert (
+            game.db.execute(
+                "SELECT COUNT(*) FROM receipts WHERE request_id=?", (request_id,)
+            ).fetchone()[0]
+            == 1
+        )
     finally:
         game.close()

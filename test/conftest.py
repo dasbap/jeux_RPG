@@ -1,16 +1,18 @@
 """Pytest configuration and fixtures."""
 
+import os
 import sys
 from pathlib import Path
+
+import pytest
 
 repo_root = Path(__file__).parent.parent
 sys.path.insert(0, str(repo_root))
 
-import os
 
-import pytest
-
-os.environ.setdefault("RPG_MAPS_FILE", str(Path(__file__).parent / "fixtures" / "reference_world"))
+os.environ.setdefault(
+    "RPG_MAPS_FILE", str(Path(__file__).parent / "fixtures" / "reference_world")
+)
 
 
 @pytest.fixture

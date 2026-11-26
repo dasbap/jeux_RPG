@@ -1,5 +1,4 @@
 from jeuxRPG._class.character import Character
-from jeuxRPG._class.res.advantage import Advantage
 from jeuxRPG._class.res.classType import DamageType, SkillType
 from jeuxRPG._class.skills.skill import Skill
 from jeuxRPG._class.skills.skillEffect import SkillEffect

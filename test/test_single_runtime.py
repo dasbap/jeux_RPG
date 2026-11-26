@@ -65,7 +65,6 @@ def d1(monkeypatch):
     return state
 
 
-
 @pytest.mark.parametrize(
     "extra",
     [{"VERCEL": "1"}, {"RPG_DATABASE_BACKEND": "turso"}, {"RPG_RUNTIME_MODE": "typo"}],

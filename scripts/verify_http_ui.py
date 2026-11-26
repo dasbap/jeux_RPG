@@ -1,24 +1,20 @@
-import os
 import json
-import sys
-from pathlib import Path
+import os
 import subprocess
+import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
-reference_world = Path(__file__).resolve().parent.parent / "test" / "fixtures" / "reference_world"
+reference_world = (
+    Path(__file__).resolve().parent.parent / "test" / "fixtures" / "reference_world"
+)
 if os.environ.get("RPG_REQUIRE_INSTALLED") != "1":
     sys.path.insert(0, str(reference_world.parents[2]))
 if reference_world.is_dir():
     os.environ.setdefault("RPG_MAPS_FILE", str(reference_world))
-
-import jeuxRPG
-from jeuxRPG.multiplayer import server as server_module, tutorial
-from jeuxRPG.multiplayer.service import GameService, GameError
-from jeuxRPG.multiplayer.clock import GameClock
-from jeuxRPG.multiplayer.server import RPGServer
 
 
 class TestClock:
@@ -30,6 +26,13 @@ class TestClock:
 
 
 def main():
+    import jeuxRPG
+    from jeuxRPG.multiplayer import server as server_module
+    from jeuxRPG.multiplayer import tutorial
+    from jeuxRPG.multiplayer.clock import GameClock
+    from jeuxRPG.multiplayer.server import RPGServer
+    from jeuxRPG.multiplayer.service import GameError, GameService
+
     if os.environ.get("RPG_REQUIRE_INSTALLED") == "1":
         assert "site-packages" in jeuxRPG.__file__, jeuxRPG.__file__
     root = Path(__file__).resolve().parent.parent
@@ -39,8 +42,12 @@ def main():
     server_module.time = SimpleNamespace(monotonic=lambda: time.monotonic() * 100)
     try:
         with tempfile.TemporaryDirectory() as directory:
-            draws = iter([.5, .2, .05, .04, 0, .25, .5])
-            service = GameService(Path(directory) / "test.sqlite3", TestClock(), random_source=lambda: next(draws, .5))
+            draws = iter([0.5, 0.2, 0.05, 0.04, 0, 0.25, 0.5])
+            service = GameService(
+                Path(directory) / "test.sqlite3",
+                TestClock(),
+                random_source=lambda: next(draws, 0.5),
+            )
             server = RPGServer(("127.0.0.1", 0), service)
             thread = threading.Thread(target=server.serve_forever)
             thread.start()
@@ -48,71 +55,181 @@ def main():
                 modules = str(root / ".ui-test" / "node_modules")
                 if os.environ.get("NODE_PATH"):
                     modules += os.pathsep + os.environ["NODE_PATH"]
-                fixture = tutorial.new_party([{"id": "p0", "name": "Test", "class_name": "Knight"}])
+                fixture = tutorial.new_party(
+                    [{"id": "p0", "name": "Test", "class_name": "Knight"}]
+                )
                 tutorial.migrate(fixture, 0)
                 tutorial.spawn(fixture, 0, lambda: 0, [], origin="explore")
                 fixture["mobs"] = fixture["mobs"][:3]
                 tutorial.sync_mobs(fixture)
                 fixture["battle"]["players"]["p0"].update(position=[9, 5], hidden=False)
-                for mob, position in zip(fixture["mobs"], ([9, 4], [10, 5], [12, 5])):
+                for mob, position in zip(
+                    fixture["mobs"], ([9, 4], [10, 5], [12, 5]), strict=False
+                ):
                     mob["position"] = position
                 fixture_path = Path(directory) / "ui-fixture.json"
-                necromancer = tutorial.new_party([{"id": "p0", "name": "Nécromancien", "class_name": "Necromancien"}])
+                necromancer = tutorial.new_party(
+                    [{"id": "p0", "name": "Nécromancien", "class_name": "Necromancien"}]
+                )
                 tutorial.migrate(necromancer, 0)
-                tutorial.spawn(necromancer, 0, lambda: .5, [], origin="explore")
+                tutorial.spawn(necromancer, 0, lambda: 0.5, [], origin="explore")
                 initial_necromancer = tutorial.view(necromancer, "p0", 0)
-                tutorial.execute(necromancer, "p0", "skill", {"skill_name": "Low Skull", "target": "p0"}, 0, GameError, lambda: .5)
-                tutorial.tactics.complete_casts(necromancer, 6, lambda: .5)
+                tutorial.execute(
+                    necromancer,
+                    "p0",
+                    "skill",
+                    {"skill_name": "Low Skull", "target": "p0"},
+                    0,
+                    GameError,
+                    lambda: 0.5,
+                )
+                tutorial.tactics.complete_casts(necromancer, 6, lambda: 0.5)
                 for energy in necromancer["characters"]["p0"]["energies"]:
                     energy["current"] = energy["max"]
                 necromancer["battle"]["players"]["p0"]["position"] = [0, 9]
                 necromancer["mobs"][0]["position"] = [12, 1]
-                next(iter(necromancer["battle"]["summons"].values()))["position"] = [10, 1]
-                field_village = tutorial.new_party([{ "id": "p0", "name": "Test", "class_name": "Knight"}])
-                next(site for site in tutorial.fields.MAPS["rosee"]["sites"] if site["id"] == "mira")["dialogue"] = "Bienvenue au village."
-                next(site for site in tutorial.world.WORLD_MAP_DATA["rosee"]["sites"] if site["id"] == "mira")["dialogue"] = "Bienvenue au village."
+                next(iter(necromancer["battle"]["summons"].values()))["position"] = [
+                    10,
+                    1,
+                ]
+                field_village = tutorial.new_party(
+                    [{"id": "p0", "name": "Test", "class_name": "Knight"}]
+                )
+                next(
+                    site
+                    for site in tutorial.fields.MAPS["rosee"]["sites"]
+                    if site["id"] == "mira"
+                )["dialogue"] = "Bienvenue au village."
+                next(
+                    site
+                    for site in tutorial.world.WORLD_MAP_DATA["rosee"]["sites"]
+                    if site["id"] == "mira"
+                )["dialogue"] = "Bienvenue au village."
                 from jeuxRPG.multiplayer.world_topology import compile_world
-                for name, value in zip(("PLACES", "VILLAGE_STREETS", "ROUTES", "LEVELS", "POINT_MAPS", "ZONE_ENTRIES", "EDGES"), compile_world(tutorial.world.WORLD_MAP_DATA), strict=True):
+
+                for name, value in zip(
+                    (
+                        "PLACES",
+                        "VILLAGE_STREETS",
+                        "ROUTES",
+                        "LEVELS",
+                        "POINT_MAPS",
+                        "ZONE_ENTRIES",
+                        "EDGES",
+                    ),
+                    compile_world(tutorial.world.WORLD_MAP_DATA),
+                    strict=True,
+                ):
                     setattr(tutorial.world, name, value)
                 tutorial.fields.start(field_village, 0)
                 field_village["step"] = "road"
                 tutorial.fields.enter(field_village, "rosee", [32, 20], 0)
-                fixture_path.write_text(json.dumps({"combat": tutorial.view(fixture, "p0", 0), "necromancer": initial_necromancer,
-                                                  "control": tutorial.view(necromancer, "p0", 6), "field_village": tutorial.view(field_village, "p0", 0)}), encoding="utf-8")
-                from jeuxRPG.multiplayer.map_preview import preview_html
-                from jeuxRPG.multiplayer.fields import MAPS
+                fixture_path.write_text(
+                    json.dumps(
+                        {
+                            "combat": tutorial.view(fixture, "p0", 0),
+                            "necromancer": initial_necromancer,
+                            "control": tutorial.view(necromancer, "p0", 6),
+                            "field_village": tutorial.view(field_village, "p0", 0),
+                        }
+                    ),
+                    encoding="utf-8",
+                )
                 from copy import deepcopy
+
+                from jeuxRPG.multiplayer.fields import MAPS
+                from jeuxRPG.multiplayer.map_preview import preview_html
+
                 preview_maps = deepcopy(MAPS)
-                preview_maps["clearing"]["bridge_rotations"] = [{"position": preview_maps["clearing"]["bridges"][0], "rotation": 90}]
+                preview_maps["clearing"]["bridge_rotations"] = [
+                    {"position": preview_maps["clearing"]["bridges"][0], "rotation": 90}
+                ]
                 preview_path = Path(directory) / "preview.html"
-                preview_path.write_text(preview_html(preview_maps, "clearing"), encoding="utf-8")
-                checked = subprocess.run(["node", str(root / "scripts" / "verify_map_preview.cjs"), str(preview_path)], env={**os.environ, "NODE_PATH": modules}, timeout=30)
+                preview_path.write_text(
+                    preview_html(preview_maps, "clearing"), encoding="utf-8"
+                )
+                checked = subprocess.run(
+                    [
+                        "node",
+                        str(root / "scripts" / "verify_map_preview.cjs"),
+                        str(preview_path),
+                    ],
+                    env={**os.environ, "NODE_PATH": modules},
+                    timeout=30,
+                )
                 if checked.returncode:
                     return checked.returncode
-                checked = subprocess.run(["node", str(root / "scripts" / "verify_tactical_ui.cjs"), str(fixture_path)],
-                                         env={**os.environ, "NODE_PATH": modules}, timeout=30)
+                checked = subprocess.run(
+                    [
+                        "node",
+                        str(root / "scripts" / "verify_tactical_ui.cjs"),
+                        str(fixture_path),
+                    ],
+                    env={**os.environ, "NODE_PATH": modules},
+                    timeout=30,
+                )
                 if checked.returncode:
                     return checked.returncode
-                checked = subprocess.run(["node", str(root / "scripts" / "verify_hud_updates.cjs"), str(fixture_path)], env={**os.environ, "NODE_PATH": modules}, timeout=30)
+                checked = subprocess.run(
+                    [
+                        "node",
+                        str(root / "scripts" / "verify_hud_updates.cjs"),
+                        str(fixture_path),
+                    ],
+                    env={**os.environ, "NODE_PATH": modules},
+                    timeout=30,
+                )
                 if checked.returncode:
                     return checked.returncode
                 if os.environ.get("RPG_VERIFY_HUD_LAYOUT") == "1":
-                    checked = subprocess.run(["node", str(root / "scripts" / "verify_hud_layout.cjs"), str(fixture_path)], env={**os.environ, "NODE_PATH": modules}, timeout=90)
+                    checked = subprocess.run(
+                        [
+                            "node",
+                            str(root / "scripts" / "verify_hud_layout.cjs"),
+                            str(fixture_path),
+                        ],
+                        env={**os.environ, "NODE_PATH": modules},
+                        timeout=90,
+                    )
                     if checked.returncode:
                         return checked.returncode
-                checked = subprocess.run(["node", str(root / "scripts" / "verify_demo_hunt.cjs")], env={**os.environ, "NODE_PATH": modules}, timeout=30)
+                checked = subprocess.run(
+                    ["node", str(root / "scripts" / "verify_demo_hunt.cjs")],
+                    env={**os.environ, "NODE_PATH": modules},
+                    timeout=30,
+                )
                 if checked.returncode:
                     return checked.returncode
-                checked = subprocess.run(["node", str(root / "scripts" / "verify_demo_driver.cjs"), str(fixture_path)], env={**os.environ, "NODE_PATH": modules}, timeout=30)
+                checked = subprocess.run(
+                    [
+                        "node",
+                        str(root / "scripts" / "verify_demo_driver.cjs"),
+                        str(fixture_path),
+                    ],
+                    env={**os.environ, "NODE_PATH": modules},
+                    timeout=30,
+                )
                 if checked.returncode:
                     return checked.returncode
-                result = subprocess.run(["node", str(root / "scripts" / "verify_ui.cjs")],
-                                        env={**os.environ, "NODE_PATH": modules,
-                                             "RPG_TEST_ORIGIN": f"http://127.0.0.1:{server.server_address[1]}"},
-                                        timeout=180)
+                result = subprocess.run(
+                    ["node", str(root / "scripts" / "verify_ui.cjs")],
+                    env={
+                        **os.environ,
+                        "NODE_PATH": modules,
+                        "RPG_TEST_ORIGIN": f"http://127.0.0.1:{server.server_address[1]}",
+                    },
+                    timeout=180,
+                )
                 if result.returncode == 0:
-                    result = subprocess.run(["node", str(root / "scripts" / "verify_social_ui.cjs")],
-                                            env={**os.environ, "NODE_PATH": modules, "RPG_TEST_ORIGIN": f"http://127.0.0.1:{server.server_address[1]}"}, timeout=60)
+                    result = subprocess.run(
+                        ["node", str(root / "scripts" / "verify_social_ui.cjs")],
+                        env={
+                            **os.environ,
+                            "NODE_PATH": modules,
+                            "RPG_TEST_ORIGIN": f"http://127.0.0.1:{server.server_address[1]}",
+                        },
+                        timeout=60,
+                    )
             finally:
                 server.shutdown()
                 thread.join()

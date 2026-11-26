@@ -242,6 +242,147 @@ def status_view(party, key, effects, now):
     ]
 
 
+def _players_view(party, result, now):
+    players = []
+    characters = {key: unpack(value) for key, value in party["characters"].items()}
+    enemies = {m["combat_id"]: unpack(m) for m in result["mobs"]}
+    if not enemies and result["mob"]:
+        enemies = {"mob": unpack(result["mob"])}
+    mob = next(iter(enemies.values()), None)
+    targets = {**characters, **enemies}
+    for player_id, data in party["characters"].items():
+        character = characters[player_id]
+        for name, skill in character.skills.items():
+            skill.current_cooldown = max(
+                0,
+                (party["skill_ready"].get(player_id, {}).get(name, 0) - now)
+                / progression.RATIO,
+            )
+        actionable = bool(
+            party["mobs"]
+            and character.is_alive()
+            and not character.is_stunned()
+            and party["ready"][player_id] <= now
+            and not party["battle"]["players"][player_id].get("casting")
+        )
+        players.append(
+            {
+                "id": player_id,
+                "name": character.name,
+                "class_name": character.char_class,
+                "level": character.level,
+                "exp": character.exp,
+                "next_level_exp": progression.required(character.level),
+                "hp": character.hp.current_value,
+                "max_hp": character.hp.value,
+                "stats": {
+                    key: getattr(character, key).current_value
+                    for key in ("force", "endurance", "intelligence", "sagesse")
+                },
+                "effects": status_view(party, player_id, data["effects"], now),
+                "stunned": character.is_stunned(),
+                "invocation_limit": character.invocations.get_limit(),
+                "can_attack": actionable
+                and not party["battle"]["players"][player_id].get("casting")
+                if party["battle"]
+                else False,
+                "casting": tactics.cast_view(party, player_id, now),
+                "energies": data["energies"],
+                "inventory": party["inventory"][player_id],
+                "gold": party["gold"][player_id],
+                "market": economy.catalogue(),
+                "equipment": " · ".join(
+                    f"{v['name']} +{v['level']}"
+                    for v in party["equipment"].get(player_id, {}).values()
+                )
+                or None,
+                "gear": list(party["equipment"].get(player_id, {}).values()),
+                "stored_gear": list(
+                    party.get("stored_equipment", {}).get(player_id, {}).values()
+                ),
+                "equipment_locked_reason": forge.equipment_lock_reason(
+                    party, player_id
+                ),
+                "equipment_sets": forge.set_catalogue(
+                    party["equipment"].get(player_id, {}), include_inactive=True
+                ),
+                "forge": forge.catalogue(party, player_id),
+                "attack_range": progression.attack_range(character),
+                "cooldown_real_seconds": max(0, party["ready"][player_id] - now)
+                / progression.RATIO,
+                "skills": [
+                    {
+                        "name": s.name,
+                        "description": s.description,
+                        "type": s.skill_type.name,
+                        "range": progression.attack_range(character, s),
+                        "cast_seconds": progression.casting(s)["seconds"],
+                        "concentration": progression.casting(s)["concentration"],
+                        "cost": s.energie_cost,
+                        "energy": s.energie_target.__name__,
+                        "cooldown": max(
+                            0,
+                            party["skill_ready"].get(player_id, {}).get(s.name, 0)
+                            - now,
+                        )
+                        / progression.RATIO,
+                        "can_target_others": s.can_target_others,
+                        "targets": [
+                            key
+                            for key, target in targets.items()
+                            if actionable
+                            and can_target(
+                                character, s, target, target if key in enemies else mob
+                            )
+                            and tactics.allowed(
+                                party,
+                                player_id,
+                                key,
+                                progression.attack_range(character, s),
+                            )
+                        ],
+                        "available": party["skill_ready"]
+                        .get(player_id, {})
+                        .get(s.name, 0)
+                        <= now
+                        and s.can_afford(character),
+                    }
+                    for s in character.skills.values()
+                ],
+                "upcoming_skills": [
+                    {"level": int(level.split()[1]), "name": s.name}
+                    for level, skills in character.class_skills_dict.items()
+                    if level.startswith("level ")
+                    and int(level.split()[1]) > character.level
+                    for s in skills.values()
+                ],
+                "invocations": [
+                    {
+                        "id": i.user_id,
+                        "name": i.name,
+                        "hp": i.hp.current_value,
+                        "max_hp": i.hp.value,
+                        "stats": {
+                            key: getattr(i, key).current_value
+                            for key in ("force", "endurance", "intelligence", "sagesse")
+                        },
+                        "effects": status_view(
+                            party, i.user_id, pack(i)["effects"], now
+                        ),
+                        "energies": pack(i)["energies"],
+                        "control_cost": deepcopy(
+                            tactics.CONTROL_RULES.get(
+                                i.char_class, {"energy": None, "per_second": 0}
+                            )
+                        ),
+                    }
+                    for i in character.invocations.get_all()
+                ],
+            }
+        )
+    return players
+
+
 def view(party, me, now, traveller=None):
     party = json.loads(json.dumps(party, ensure_ascii=False, separators=(",", ":")))
     migrate(party, now)
@@ -392,143 +533,7 @@ def view(party, me, now, traveller=None):
         ) + bleeding.status(enemy, now)
         enemy["stunned"] = enemy.get("stunned_until", 0) > now
     result["mob"] = result["mobs"][0] if result["mobs"] else None
-    result["players"] = []
-    characters = {key: unpack(value) for key, value in party["characters"].items()}
-    enemies = {m["combat_id"]: unpack(m) for m in result["mobs"]}
-    if not enemies and result["mob"]:
-        enemies = {"mob": unpack(result["mob"])}
-    mob = next(iter(enemies.values()), None)
-    targets = {**characters, **enemies}
-    for player_id, data in party["characters"].items():
-        character = characters[player_id]
-        for name, skill in character.skills.items():
-            skill.current_cooldown = max(
-                0,
-                (party["skill_ready"].get(player_id, {}).get(name, 0) - now)
-                / progression.RATIO,
-            )
-        actionable = bool(
-            party["mobs"]
-            and character.is_alive()
-            and not character.is_stunned()
-            and party["ready"][player_id] <= now
-            and not party["battle"]["players"][player_id].get("casting")
-        )
-        result["players"].append(
-            {
-                "id": player_id,
-                "name": character.name,
-                "class_name": character.char_class,
-                "level": character.level,
-                "exp": character.exp,
-                "next_level_exp": progression.required(character.level),
-                "hp": character.hp.current_value,
-                "max_hp": character.hp.value,
-                "stats": {
-                    key: getattr(character, key).current_value
-                    for key in ("force", "endurance", "intelligence", "sagesse")
-                },
-                "effects": status_view(party, player_id, data["effects"], now),
-                "stunned": character.is_stunned(),
-                "invocation_limit": character.invocations.get_limit(),
-                "can_attack": actionable
-                and not party["battle"]["players"][player_id].get("casting")
-                if party["battle"]
-                else False,
-                "casting": tactics.cast_view(party, player_id, now),
-                "energies": data["energies"],
-                "inventory": party["inventory"][player_id],
-                "gold": party["gold"][player_id],
-                "market": economy.catalogue(),
-                "equipment": " · ".join(
-                    f"{v['name']} +{v['level']}"
-                    for v in party["equipment"].get(player_id, {}).values()
-                )
-                or None,
-                "gear": list(party["equipment"].get(player_id, {}).values()),
-                "stored_gear": list(
-                    party.get("stored_equipment", {}).get(player_id, {}).values()
-                ),
-                "equipment_locked_reason": forge.equipment_lock_reason(
-                    party, player_id
-                ),
-                "equipment_sets": forge.set_catalogue(
-                    party["equipment"].get(player_id, {}), include_inactive=True
-                ),
-                "forge": forge.catalogue(party, player_id),
-                "attack_range": progression.attack_range(character),
-                "cooldown_real_seconds": max(0, party["ready"][player_id] - now)
-                / progression.RATIO,
-                "skills": [
-                    {
-                        "name": s.name,
-                        "description": s.description,
-                        "type": s.skill_type.name,
-                        "range": progression.attack_range(character, s),
-                        "cast_seconds": progression.casting(s)["seconds"],
-                        "concentration": progression.casting(s)["concentration"],
-                        "cost": s.energie_cost,
-                        "energy": s.energie_target.__name__,
-                        "cooldown": max(
-                            0,
-                            party["skill_ready"].get(player_id, {}).get(s.name, 0)
-                            - now,
-                        )
-                        / progression.RATIO,
-                        "can_target_others": s.can_target_others,
-                        "targets": [
-                            key
-                            for key, target in targets.items()
-                            if actionable
-                            and can_target(
-                                character, s, target, target if key in enemies else mob
-                            )
-                            and tactics.allowed(
-                                party,
-                                player_id,
-                                key,
-                                progression.attack_range(character, s),
-                            )
-                        ],
-                        "available": party["skill_ready"]
-                        .get(player_id, {})
-                        .get(s.name, 0)
-                        <= now
-                        and s.can_afford(character),
-                    }
-                    for s in character.skills.values()
-                ],
-                "upcoming_skills": [
-                    {"level": int(level.split()[1]), "name": s.name}
-                    for level, skills in character.class_skills_dict.items()
-                    if level.startswith("level ")
-                    and int(level.split()[1]) > character.level
-                    for s in skills.values()
-                ],
-                "invocations": [
-                    {
-                        "id": i.user_id,
-                        "name": i.name,
-                        "hp": i.hp.current_value,
-                        "max_hp": i.hp.value,
-                        "stats": {
-                            key: getattr(i, key).current_value
-                            for key in ("force", "endurance", "intelligence", "sagesse")
-                        },
-                        "effects": status_view(
-                            party, i.user_id, pack(i)["effects"], now
-                        ),
-                        "energies": pack(i)["energies"],
-                        "control_cost": deepcopy(
-                            tactics.CONTROL_RULES.get(
-                                i.char_class, {"energy": None, "per_second": 0}
-                            )
-                        ),
-                    }
-                    for i in character.invocations.get_all()
-                ],
-            }
-        )
+    result["players"] = _players_view(party, result, now)
     if result["battle"]:
         for key, unit in result["battle"]["summons"].items():
             unit["effects"] = status_view(party, key, unit.get("effects", []), now)

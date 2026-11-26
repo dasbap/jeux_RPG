@@ -50,10 +50,10 @@ def test_visual_queue_is_bounded_and_public_data_is_not_a_mutable_world_referenc
 
 
 def test_effects_outside_the_observers_vision_do_not_reveal_positions():
-    data=party(count=2)
-    far=[tactics.PLAYER_VISION*3+1,1]
-    data["battle"]["players"]["p1"]["position"]=far
-    data["mobs"][0]["position"]=far[:]
-    combat_visuals.emit(data,"p1","mob",0)
+    data = party(count=2)
+    far = [tactics.PLAYER_VISION * 3 + 1, 1]
+    data["battle"]["players"]["p1"]["position"] = far
+    data["mobs"][0]["position"] = far[:]
+    combat_visuals.emit(data, "p1", "mob", 0)
     assert data["battle"]["visual_events"]
-    assert combat_visuals.public(data,"p0",0)==[]
+    assert combat_visuals.public(data, "p0", 0) == []

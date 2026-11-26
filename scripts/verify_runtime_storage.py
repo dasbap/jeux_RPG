@@ -34,8 +34,10 @@ def main():
     except Exception as error:
         print("Stockage du moteur indisponible : " + failure_code(error))
         if isinstance(error, D1WorkerUpgradeRequired):
-            print("Mettre a jour le Worker cible avec cloudflare/d1-worker.mjs "
-                  "avant de relancer la publication ; consulter docs/VERCEL.md.")
+            print(
+                "Mettre a jour le Worker cible avec cloudflare/d1-worker.mjs "
+                "avant de relancer la publication ; consulter docs/VERCEL.md."
+            )
         return 1
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:

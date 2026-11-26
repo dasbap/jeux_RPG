@@ -1,15 +1,12 @@
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import threading
 import time
+from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-os.environ['RPG_MAPS_FILE'] = str(root / 'jeuxRPG' / 'maps')
-
-from jeuxRPG.multiplayer.server import RPGServer
-from jeuxRPG.multiplayer.service import GameService
+os.environ["RPG_MAPS_FILE"] = str(root / "jeuxRPG" / "maps")
 
 
 class DemoClock:
@@ -22,13 +19,23 @@ class DemoClock:
 
 
 def main():
+    from jeuxRPG.multiplayer.server import RPGServer
+    from jeuxRPG.multiplayer.service import GameService
+
     with tempfile.TemporaryDirectory() as directory:
-        service = GameService(Path(directory) / 'demo.sqlite3', clock=DemoClock())
-        server = RPGServer(('127.0.0.1', 0), service)
+        service = GameService(Path(directory) / "demo.sqlite3", clock=DemoClock())
+        server = RPGServer(("127.0.0.1", 0), service)
         worker = threading.Thread(target=server.serve_forever)
         worker.start()
         try:
-            return subprocess.run(['node', str(root / 'scripts' / 'demo_authored_ui.cjs')], env={**os.environ, 'RPG_TEST_ORIGIN': f'http://127.0.0.1:{server.server_address[1]}'}, timeout=1800).returncode
+            return subprocess.run(
+                ["node", str(root / "scripts" / "demo_authored_ui.cjs")],
+                env={
+                    **os.environ,
+                    "RPG_TEST_ORIGIN": f"http://127.0.0.1:{server.server_address[1]}",
+                },
+                timeout=1800,
+            ).returncode
         finally:
             server.shutdown()
             worker.join()
@@ -36,5 +43,5 @@ def main():
             service.close()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())

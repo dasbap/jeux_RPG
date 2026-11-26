@@ -4,7 +4,11 @@ from types import SimpleNamespace
 import pytest
 
 from jeuxRPG.multiplayer import fields
-from jeuxRPG.multiplayer.map_world_editor import WorldEditor, add_travel_door, world_metadata
+from jeuxRPG.multiplayer.map_world_editor import (
+    WorldEditor,
+    add_travel_door,
+    world_metadata,
+)
 
 
 def empty_maps():
@@ -43,7 +47,19 @@ def test_click_cannot_replace_obstacle_npc_or_existing_passage(field):
 def test_route_editor_stages_graphically_created_doors_until_apply():
     maps = empty_maps()
     before = deepcopy(maps)
-    values = {"route_id": "new_trip", "name": "Voyage", "from_map": "clearing", "to_map": "rosee", "from_entry": "2,2", "to_entry": "2,2", "from_create_door": True, "to_create_door": True, "combat_map": "", "distance_km": "0.1", "travel_minutes": "1"}
+    values = {
+        "route_id": "new_trip",
+        "name": "Voyage",
+        "from_map": "clearing",
+        "to_map": "rosee",
+        "from_entry": "2,2",
+        "to_entry": "2,2",
+        "from_create_door": True,
+        "to_create_door": True,
+        "combat_map": "",
+        "distance_km": "0.1",
+        "travel_minutes": "1",
+    }
     editor = WorldEditor.__new__(WorldEditor)
     editor.editor = SimpleNamespace(maps=maps, form=lambda *args: values)
     editor.roads = SimpleNamespace(curselection=lambda: ())

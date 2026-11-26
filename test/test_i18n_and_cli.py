@@ -21,8 +21,12 @@ def test_language_roundtrip(lang):
 def test_player_translation_without_bot():
     assert i18n.get_player_language("unknown") == "en"
     assert i18n.t_player("class.Knight", "unknown") == i18n.t("class.Knight")
-    assert i18n.translate_class_name_player("Knight", "unknown") == i18n.translate_class_name("Knight")
-    assert i18n.translate_class_list_player(["Knight"], "unknown") == i18n.translate_class_list(["Knight"])
+    assert i18n.translate_class_name_player(
+        "Knight", "unknown"
+    ) == i18n.translate_class_name("Knight")
+    assert i18n.translate_class_list_player(
+        ["Knight"], "unknown"
+    ) == i18n.translate_class_list(["Knight"])
     assert i18n.get_internal_class_name("KNIGHT", ["Knight"]) == "Knight"
     assert i18n.get_internal_class_name("missing", ["Knight"]) is None
     assert not i18n.is_supported_language("missing")
@@ -48,7 +52,9 @@ def test_overrides_and_report(tmp_path, monkeypatch):
     assert table == {"base_stats": {"hp": 20, "force": 5}}
     with pytest.raises(TypeError):
         loader._read_json(12)
-    report = simulator.simulate_matrix(["Knight", "Goblin"], matches_per_pair=2, seed=42)
+    report = simulator.simulate_matrix(
+        ["Knight", "Goblin"], matches_per_pair=2, seed=42
+    )
     assert report["summary"]["Knight"]["total_matches"] == 4
     report["analysis"] = simulator.analyze_summary(report["summary"])
     output = tmp_path / "nested" / "report.json"

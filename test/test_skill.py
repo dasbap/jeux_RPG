@@ -2,14 +2,19 @@
 
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import pytest
+
+from jeuxRPG._class.character import Character
+from jeuxRPG._class.res.character.stats.basic_stat import (
+    Aura,
+    Force,
+)
+from jeuxRPG._class.res.classType import DamageType, SkillType
 from jeuxRPG._class.skills.skill import Skill
 from jeuxRPG._class.skills.skillEffect import SkillEffect
-from jeuxRPG._class.res.classType import SkillType, DamageType
-from jeuxRPG._class.res.character.stats.basic_stat import Mana, Force, Intelligence, Aura
-from jeuxRPG._class.character import Character
 
 
 @pytest.fixture(autouse=True)
@@ -33,7 +38,7 @@ def test_skill():
                 alterationtype=None,
                 stat_target=Force,
                 duration=0,
-                invocation=None
+                invocation=None,
             )
         },
         require_target=True,
@@ -42,7 +47,7 @@ def test_skill():
         damage_type=DamageType.PHYSICAL,
         energie_target=Aura,
         cooldown=0,
-        description="A test attack skill"
+        description="A test attack skill",
     )
 
 
@@ -65,7 +70,7 @@ class TestSkillCreation:
                 skill_type=SkillType.DAMAGE,
                 effects={},
                 energie_cost=-10,
-                energie_target=Aura
+                energie_target=Aura,
             )
 
     def test_skill_negative_cooldown_raises(self):
@@ -76,7 +81,7 @@ class TestSkillCreation:
                 skill_type=SkillType.DAMAGE,
                 effects={},
                 cooldown=-5,
-                energie_target=Aura
+                energie_target=Aura,
             )
 
 

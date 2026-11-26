@@ -1,24 +1,23 @@
 from copy import deepcopy
-import json
 from types import SimpleNamespace
 
 import pytest
 
 from jeuxRPG.multiplayer import (
-    controller_project,
-    content,
-    tutorial,
-    progression,
     achievements,
+    content,
     controller,
+    controller_project,
     map_building,
     map_editor,
+    progression,
+    tutorial,
 )
 
 
 def project(tmp_path):
-    from pathlib import Path
     import shutil
+    from pathlib import Path
 
     directory = tmp_path / "maps"
     directory.mkdir(exist_ok=True)

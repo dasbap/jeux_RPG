@@ -15,7 +15,9 @@ from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 
 
 def verify(environment):
-    if not urlsplit(environment["RPG_D1_WORKER_URL"]).hostname.startswith("jeux-rpg-d1-preview."):
+    if not urlsplit(environment["RPG_D1_WORKER_URL"]).hostname.startswith(
+        "jeux-rpg-d1-preview."
+    ):
         raise ValueError("Recette réservée au Worker de préproduction")
     client = D1Client(environment)
     client.health()
@@ -29,7 +31,9 @@ def verify(environment):
         password = secrets.token_urlsafe(24)
         account = store.service.account_login("D1Preview", password, signup=True)
         token = account["token"]
-        store.service.account_character(token, "create", name="D1Preview", class_name="Knight")
+        store.service.account_character(
+            token, "create", name="D1Preview", class_name="Knight"
+        )
         store.service.command(token, "preview-tutorial", "tutorial")
         store.capture()
         batch = store.pending_batch()
@@ -55,7 +59,10 @@ def verify(environment):
         player = before["players"][0]
         invalid = {
             ("players", (player["id"],)): {**player, "hp": 1},
-            ("account_status", ("nonexistent",)): {"player_id": "nonexistent", "suspended": 0},
+            ("account_status", ("nonexistent",)): {
+                "player_id": "nonexistent",
+                "suspended": 0,
+            },
         }
         try:
             client.persist_checkpoint(fence + 3, invalid)
@@ -64,7 +71,13 @@ def verify(environment):
         else:
             raise AssertionError("Le lot invalide a été accepté")
         assert client.read_snapshot() == before
-        return {"health": "ok", "accounts": "ok", "resume": "ok", "fencing": "ok", "atomic_rollback": "ok"}
+        return {
+            "health": "ok",
+            "accounts": "ok",
+            "resume": "ok",
+            "fencing": "ok",
+            "atomic_rollback": "ok",
+        }
     finally:
         if resumed is not None:
             resumed.close()
@@ -74,11 +87,14 @@ def verify(environment):
 
         cleanup = {
             (table, tuple(row[key] for key in KEYS[table])): None
-            for table, rows in current.items() if table != "meta"
+            for table, rows in current.items()
+            if table != "meta"
             for row in rows
         }
         client.persist_checkpoint(fence + 10, cleanup)
-        assert not any(rows for table, rows in client.read_snapshot().items() if table != "meta")
+        assert not any(
+            rows for table, rows in client.read_snapshot().items() if table != "meta"
+        )
 
 
 if __name__ == "__main__":

@@ -2,10 +2,15 @@ import importlib
 from pathlib import Path
 
 import pytest
+
 import jeuxRPG
 
 root = Path(jeuxRPG.__file__).parent
-modules = sorted("jeuxRPG." + ".".join(path.relative_to(root).with_suffix("").parts) for path in root.rglob("*.py") if path.name not in {"__init__.py", "__main__.py"})
+modules = sorted(
+    "jeuxRPG." + ".".join(path.relative_to(root).with_suffix("").parts)
+    for path in root.rglob("*.py")
+    if path.name not in {"__init__.py", "__main__.py"}
+)
 
 
 @pytest.mark.parametrize("module", modules)

@@ -11,14 +11,23 @@ from jeuxRPG.multiplayer.content import DATA
 from jeuxRPG.multiplayer.gameplay_catalog import validate_references
 
 ROOT = Path(__file__).resolve().parents[1]
-EQUIPMENT_SPECIES = {"gardien_de_schiste", "luciole_cuirassee", "sanglier_roncier", "veilleur_des_brumes"}
+EQUIPMENT_SPECIES = {
+    "gardien_de_schiste",
+    "luciole_cuirassee",
+    "sanglier_roncier",
+    "veilleur_des_brumes",
+}
 
 
 @pytest.fixture(autouse=True)
 def packaged_bestiary(monkeypatch):
-    mobs = json.loads((ROOT / "jeuxRPG/maps/mobs.json").read_text(encoding="utf-8"))["maps"]
+    mobs = json.loads((ROOT / "jeuxRPG/maps/mobs.json").read_text(encoding="utf-8"))[
+        "maps"
+    ]
     monkeypatch.setattr(map_building, "MOBS", mob_rules.validate_mobs(mobs))
-    gameplay = json.loads((ROOT / "jeuxRPG/maps/content.json").read_text(encoding="utf-8"))["content"]["gameplay"]
+    gameplay = json.loads(
+        (ROOT / "jeuxRPG/maps/content.json").read_text(encoding="utf-8")
+    )["content"]["gameplay"]
     monkeypatch.setitem(DATA, "gameplay", deepcopy(gameplay))
     map_building.species_details.cache_clear()
     yield
@@ -44,11 +53,12 @@ def test_bestiary_rounds_decimal_bases_like_level_one_combat(base):
 
 def test_bestiary_covers_ten_levels_and_all_categories():
     mobs = map_building.MOBS
-    assert EQUIPMENT_SPECIES <= mobs.keys()
+    assert mobs.keys() >= EQUIPMENT_SPECIES
     added = {
         key: value
         for key, value in mobs.items()
-        if key not in {"goblin", "orc", "dragon_whelp", "gobelin_boss"} | EQUIPMENT_SPECIES
+        if key
+        not in {"goblin", "orc", "dragon_whelp", "gobelin_boss"} | EQUIPMENT_SPECIES
     }
     assert len(added) == 50
     assert Counter(mob["level"] for mob in added.values()) == dict.fromkeys(
@@ -80,7 +90,9 @@ def test_bestiary_covers_ten_levels_and_all_categories():
 
 def test_packaged_and_authored_catalogs_match():
     for filename in ["mobs.json"]:
-        assert json.loads((ROOT / "jeuxRPG/maps" / filename).read_text(encoding="utf-8")) == json.loads(
+        assert json.loads(
+            (ROOT / "jeuxRPG/maps" / filename).read_text(encoding="utf-8")
+        ) == json.loads(
             (ROOT / "projects/authored" / filename).read_text(encoding="utf-8")
         )
 

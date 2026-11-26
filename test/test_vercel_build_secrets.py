@@ -4,10 +4,18 @@ from dotenv import dotenv_values
 from scripts.prepare_vercel_environment import prepare
 
 
-def test_prebuilt_environment_replaces_secret_placeholders_and_drops_legacy_redis(tmp_path):
+def test_prebuilt_environment_replaces_secret_placeholders_and_drops_legacy_redis(
+    tmp_path,
+):
     path = tmp_path / "production.local"
-    path.write_text("TURSO_AUTH_TOKEN='[SENSITIVE]'\nRPG_RUNTIME_REALMS='[SENSITIVE]'\nREDIS_URL='redis://fixture'\nOTHER_SECRET='[SENSITIVE]'\n")
-    secrets = {"TURSO_DATABASE_URL": "libsql://fixture", "TURSO_AUTH_TOKEN": "fixture-token", "RPG_ADMIN_TOKEN": "fixture-admin"}
+    path.write_text(
+        "TURSO_AUTH_TOKEN='[SENSITIVE]'\nRPG_RUNTIME_REALMS='[SENSITIVE]'\nREDIS_URL='redis://fixture'\nOTHER_SECRET='[SENSITIVE]'\n"
+    )
+    secrets = {
+        "TURSO_DATABASE_URL": "libsql://fixture",
+        "TURSO_AUTH_TOKEN": "fixture-token",
+        "RPG_ADMIN_TOKEN": "fixture-admin",
+    }
     prepare(path, secrets)
     values = dotenv_values(path)
     assert all(values[key] == value for key, value in secrets.items())

@@ -24,12 +24,21 @@ def test_d1_backup_preserves_game_and_sequences_without_turso(monkeypatch, tmp_p
     sequences = [{"name": "events", "seq": 900}]
     monkeypatch.setattr(D1Client, "health", lambda self: {"ok": True})
     monkeypatch.setattr(D1Client, "backup_snapshot", lambda self: (snapshot, sequences))
-    env = {"RPG_DATABASE_BACKEND": "d1", "RPG_D1_WORKER_URL": "https://example.workers.dev", "RPG_D1_SERVICE_TOKEN": "x" * 40}
+    env = {
+        "RPG_DATABASE_BACKEND": "d1",
+        "RPG_D1_WORKER_URL": "https://example.workers.dev",
+        "RPG_D1_SERVICE_TOKEN": "x" * 40,
+    }
     destination = tmp_path / "backup.sqlite3"
     report = export_backup(env, destination)
     assert report["backend"] == "d1" and report["engine_reopened"]
     with closing(sqlite3.connect(destination)) as db:
-        assert db.execute("SELECT seq FROM sqlite_sequence WHERE name='events'").fetchone()[0] == 900
+        assert (
+            db.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name='events'"
+            ).fetchone()[0]
+            == 900
+        )
     resumed = GameService(destination, log_directory="-")
     try:
         assert resumed.state(player["token"])["player"]["name"] == "D1Backup"
@@ -46,7 +55,11 @@ def test_d1_backup_removes_partial_output_on_invalid_columns(monkeypatch, tmp_pa
     data["players"] = [{"id": "p", "unknown_column": "invalid"}]
     monkeypatch.setattr(D1Client, "health", lambda self: {})
     monkeypatch.setattr(D1Client, "backup_snapshot", lambda self: (data, []))
-    env = {"RPG_DATABASE_BACKEND": "d1", "RPG_D1_WORKER_URL": "https://example.workers.dev", "RPG_D1_SERVICE_TOKEN": "x" * 40}
+    env = {
+        "RPG_DATABASE_BACKEND": "d1",
+        "RPG_D1_WORKER_URL": "https://example.workers.dev",
+        "RPG_D1_SERVICE_TOKEN": "x" * 40,
+    }
     destination = tmp_path / "backup.sqlite3"
     with pytest.raises(ValueError, match="Colonnes"):
         export_backup(env, destination)

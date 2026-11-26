@@ -92,7 +92,9 @@ def test_signal_waits_for_d1_and_blocks_new_mutations(d1, monkeypatch):  # noqa:
 
 
 @pytest.mark.parametrize("domain", [None, "engine.example.org"])
-@pytest.mark.skipif(not ASSETS.exists(), reason="Kit Oracle retiré : migration Northflank")
+@pytest.mark.skipif(
+    not ASSETS.exists(), reason="Kit Oracle retiré : migration Northflank"
+)
 def test_cloud_init_contains_pinned_code_without_runtime_secrets(domain):
     data = json.loads(render("a" * 40, domain).split("\n", 1)[1])
     assert data["runcmd"] == [

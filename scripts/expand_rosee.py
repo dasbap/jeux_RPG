@@ -9,7 +9,10 @@ sys.path.insert(0, str(ROOT))
 
 from jeuxRPG.multiplayer.controller_project import Project  # noqa: E402
 from jeuxRPG.multiplayer.entity_sprite_art import populate  # noqa: E402
-from jeuxRPG.multiplayer.living_world_catalog import build_catalog, fingerprint  # noqa: E402
+from jeuxRPG.multiplayer.living_world_catalog import (  # noqa: E402
+    build_catalog,
+    fingerprint,
+)
 
 
 def room(key, name, zone, width=48, height=32, biome="village", level=1):

@@ -21,6 +21,14 @@ Le repos du personnage, le limiteur réseau local, les champs décimaux du contr
 
 L’initialisation du personnage ne masque plus une erreur du sous-système de navigation. Les tests contrôlent cette propagation, les commandes interactives, les décimaux, les sauvegardes, les autorisations, les combats et les pannes de transport.
 
+Les vues des personnages et du bestiaire ont des fonctions dédiées dans
+`tutorial.py` et `world.py`. Leur extraction conserve les contrats des réponses
+et la séparation entre données visibles et état autoritaire.
+
+Le lint et le formatage couvrent aussi tous les scripts Python et tests, sans
+diagnostic accepté. La CI contrôle `jeuxRPG scripts test` pour empêcher le
+retour de la dette de ces répertoires.
+
 ## Réduction des dégâts
 
 Les compétences appliquent les faiblesses (×1,8) et résistances (×0,6) du type
@@ -39,8 +47,8 @@ buffs d'Endurance et l'absence de soin produit par une réduction excessive.
 ## Vérification
 
 ```bash
-python -m ruff check jeuxRPG
-python -m ruff format --check jeuxRPG
+python -m ruff check jeuxRPG scripts test
+python -m ruff format --check jeuxRPG scripts test
 python -m compileall -q jeuxRPG main.py app.py scripts
 python -m pytest -q --cov=jeuxRPG --cov-branch --cov-report=json:coverage.json
 python scripts/quality_budget.py --coverage coverage.json
