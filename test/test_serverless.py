@@ -51,7 +51,7 @@ def web(tmp_path):
     return app, database
 
 
-@pytest.mark.parametrize("name", ["audio.js"])
+@pytest.mark.parametrize("name", ["audio.js", "tutorial_guide.js"])
 def test_audio_and_adaptive_guide_are_served_with_the_client(web, name):
     app, _ = web
     index = request(app, "/")

@@ -1,6 +1,7 @@
 "use strict";
 function renderCharacters() {
   globalThis.RPGAudio?.sync(null);
+  globalThis.RPGTutorialGuide?.update(null);
   if (!accountState) return;
   toggleGameMenu(false);
   document.body.classList.add("character-select");

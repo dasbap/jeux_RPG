@@ -42,6 +42,7 @@ async function launch() {
     await page.click("#tutorial");
     await page.waitForFunction(() => Boolean(session?.tutorial), null, {timeout: 30000});
     assert.equal(await page.locator("#audio-settings input").count(),5,"Les réglages audio sont embarqués hors ligne");
+    assert(await page.evaluate(()=>{const me=session.tutorial.players.find(p=>p.id===session.me),guide=RPGTutorialGuide.state();return typeof RPGAudio.sync==="function"&&me.skills.every(skill=>guide.steps.some(step=>step.id==="skill:"+skill.name));}),"Le guide embarqué reprend les compétences réelles de la classe");
     const world = await page.evaluate(() => session.tutorial.world);
     const livingWorld = await page.evaluate(() => session.tutorial.living_world);
     await page.waitForFunction(()=>document.querySelector(".rpg-canvas3d")?.scene3D.stats.frames>2).catch(async error=>{

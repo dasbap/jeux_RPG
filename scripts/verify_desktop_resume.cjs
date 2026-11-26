@@ -40,7 +40,7 @@ async function launch(){
  await page.waitForFunction(()=>!!session?.tutorial,null,{timeout:60000});
  await page.locator("#loading-screen").waitFor({state:"hidden"});
  assert(await page.locator("#battle").isVisible());
- assert(await page.evaluate(()=>typeof RPGAudio?.sync==="function"),"The portable client must include zone music");
+ assert(await page.evaluate(()=>typeof RPGAudio?.sync==="function"&&RPGTutorialGuide.state().steps.length>0),"The portable client must include zone music and the adaptive class guide");
  if(await page.evaluate(()=>!!session.tutorial.battle))await page.waitForFunction(()=>document.querySelector(".rpg-canvas3d")?.scene3D.stats.frames>2);
  assert(await page.evaluate(()=>document.querySelector(".rpg-canvas3d")?.scene3D.stats.blenderModels>0),"The delivered adventure must render the reworked Blender models");
  assert(await page.evaluate(()=>{const hero=document.querySelector(".rpg-canvas3d").scene3D.items.find(a=>a.hero),model=RPGModels3D.resolve(hero.look);return typeof RPGModels3D.attachment==="function"&&(!hero.look.weapon||!!model.sockets?.["hand.R"]);}),"The delivered equipment must use the corrected palm attachments");

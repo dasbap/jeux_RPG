@@ -1,6 +1,9 @@
 "use strict";
 globalThis.RPGAudio=globalThis.createRpgAudio?.({storage:rpgLocalStorage});
+globalThis.RPGTutorialGuide=globalThis.createRpgGuide?.({storage:rpgLocalStorage,classLabel:id=>classes[id]||id,labels:()=>Object.fromEntries(["target","attack","stats","harvest","inventory","talk","quest","equipment"].map(id=>[id,globalThis.RPGKeybindings?.label(id)]))});
 RPGAudio?.mount($("options-view"));
+RPGTutorialGuide?.mount($("battle"));
+if(RPGTutorialGuide){const reopen=document.createElement("button");reopen.id="reopen-tutorial-guide";reopen.type="button";reopen.textContent="Reprendre le guide de ma classe";reopen.onclick=()=>{RPGTutorialGuide.reopen();showView("options");};$("options-view").append(reopen);}
 initAtlasMenus();
 for (const id of ["bestiary-map", "bestiary-search", "bestiary-sort"]) $(id).addEventListener(id === "bestiary-search" ? "input" : "change", () => { if (session?.tutorial) renderBestiary(session.tutorial); });
 for(const id of ["equipment-slot","equipment-search"])$(id).addEventListener(id==="equipment-search"?"input":"change",()=>{const adventure=session?.tutorial,me=adventure?.players.find(player=>player.id===session.me);if(me)renderEquipment(adventure,me);});

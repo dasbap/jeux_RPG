@@ -941,6 +941,7 @@ function openForge() {
   if (!$("craft-view").open) $("craft-view").showModal();
 }
 function showView(view, {toggle = true} = {}) {
+  globalThis.RPGTutorialGuide?.record("view",{view});
   if (view === "craft") return tutorialCommand("talk", {npc: "forge"});
   toggleGameMenu(false);
   if (toggle && currentView === view && document.body.classList.contains("hud-menu-open")) {document.body.classList.remove("hud-menu-open");currentView = "map";if(session?.tutorial) renderGame(session.tutorial);return;}

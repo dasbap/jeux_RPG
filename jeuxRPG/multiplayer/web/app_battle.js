@@ -19,6 +19,7 @@ function selectEntity(id) {
   focusedMob = focusedMob === id ? "" : id;
   combatTarget = focusedMob;
   focusedEnemy = session.tutorial.mobs?.some(mob => mob.combat_id === focusedMob && mob.stats.hp.current > 0) ? focusedMob : "";
+  if(focusedEnemy)globalThis.RPGTutorialGuide?.record("target");
   const adventure = session.tutorial, position = entityPosition(adventure, id);
   inspectedCell = position ? [...position] : null;
   const summon = alliedUnits(adventure)[id], actor = adventure.players.find(p => p.id === session.me);
