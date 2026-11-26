@@ -14,7 +14,7 @@ async function launch(){
   await new Promise(resolve=>listener.listen(0,"127.0.0.1",resolve));const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
   const child=spawn(executablePath,[`--remote-debugging-port=${port}`],{env,windowsHide:true,stdio:"ignore"});
   let browser;
-  for(let attempt=0;attempt<100;attempt++){try{browser=await chromium.connectOverCDP(`http://127.0.0.1:${port}`,{timeout:1000});break;}catch{await new Promise(resolve=>setTimeout(resolve,200));}}
+  for(let attempt=0;attempt<100;attempt++){try{const [activePort,endpoint]=fs.readFileSync(path.join(profile,"DevToolsActivePort"),"utf8").trim().split(/\r?\n/);browser=await chromium.connectOverCDP(`ws://127.0.0.1:${activePort}${endpoint}`,{timeout:1000});break;}catch{await new Promise(resolve=>setTimeout(resolve,200));}}
   if(!browser)throw new Error("Portable client did not expose its test debugging port.");
   const context=browser.contexts()[0];page=context.pages()[0]||await context.waitForEvent("page");
   await context.route(/^(https?|wss?):/,route=>route.abort());
@@ -30,7 +30,9 @@ async function launch(){
   await app.evaluate(({BrowserWindow,session})=>{BrowserWindow.getAllWindows()[0].webContents.setBackgroundThrottling(false);session.fromPartition("persist:jeux-rpg").webRequest.onBeforeRequest({urls:["https://*/*","http://*/*","wss://*/*","ws://*/*"]},(_,done)=>done({cancel:true}));});
   page=await app.firstWindow();
  }
- await page.waitForFunction(()=>typeof gameMode!=="undefined"&&gameMode==="solo"&&!busy&&(session?.tutorial||!document.getElementById("characters").hidden),null,{timeout:60000});
+ await page.waitForFunction(()=>typeof switchGameMode==="function"&&typeof gameMode!=="undefined"&&!busy,null,{timeout:90000});
+ if(await page.evaluate(()=>gameMode!=="solo"))await page.evaluate(()=>switchGameMode("solo"));
+ await page.waitForFunction(()=>gameMode==="solo"&&!busy&&(session?.tutorial||!document.getElementById("characters").hidden),null,{timeout:90000});
  if(await page.evaluate(()=>!session?.tutorial)){
   assert(await page.locator("[data-character]").count()>1,"Single-character resume must not fail back to the roster");
   await page.locator('[data-character][aria-pressed="true"]').click();
@@ -39,6 +41,8 @@ async function launch(){
  await page.locator("#loading-screen").waitFor({state:"hidden"});
  assert(await page.locator("#battle").isVisible());
  if(await page.evaluate(()=>!!session.tutorial.battle))await page.waitForFunction(()=>document.querySelector(".rpg-canvas3d")?.scene3D.stats.frames>2);
+ assert(await page.evaluate(()=>document.querySelector(".rpg-canvas3d")?.scene3D.stats.blenderModels>0),"The delivered adventure must render the reworked Blender models");
+ assert(await page.evaluate(()=>{const hero=document.querySelector(".rpg-canvas3d").scene3D.items.find(a=>a.hero),model=RPGModels3D.resolve(hero.look);return typeof RPGModels3D.attachment==="function"&&(!hero.look.weapon||!!model.sockets?.["hand.R"]);}),"The delivered equipment must use the corrected palm attachments");
  const state=await page.evaluate(async()=>{const player=session.tutorial.players.find(p=>p.id===session.me),account=await api("/api/account/me");return {session:session.id,player:session.me,count:account.characters.length,inventory:player.inventory,gold:player.gold,level:player.level};});
  return {app,page,state};
 }

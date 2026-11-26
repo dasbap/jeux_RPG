@@ -11,7 +11,7 @@ const root=path.resolve(__dirname,".."),output=path.join(root,".data/projectiles
   page.on("pageerror",error=>errors.push(error.message));
   await page.route("**/*",route=>{requests.push(route.request().url());return route.abort();});
   await page.setContent('<style>body{margin:0;background:#14212b;color:#f4edcf;font:18px system-ui}header{padding:12px 22px}#world-map{height:640px;position:relative}.rpg-scene3d{width:100%;height:100%;position:relative}.rpg-canvas3d{width:100%;height:100%;display:block}.scene3d-labels{position:absolute;inset:0;pointer-events:none}.scene3d-label{position:absolute;font-size:13px;background:#14212baa;padding:2px 5px;white-space:nowrap}.scene3d-help{position:absolute;bottom:8px;left:15px;font-size:12px}p{margin:8px 0;font-size:14px}</style><header><strong id="title">Projectiles et effets ciblés</strong><p>Rouge : position initiale de la cible. Vert : sa position affichée. Déplacement pendant le vol.</p></header><div id="world-map"></div>');
-  for(const file of ["sprites.js","scene_3d.js"])await page.addScriptTag({content:fs.readFileSync(path.join(root,"jeuxRPG/multiplayer/web",file),"utf8")});
+  for(const file of ["sprites.js","models_3d_data.js","models_3d.js","scene_3d.js"])await page.addScriptTag({content:fs.readFileSync(path.join(root,"jeuxRPG/multiplayer/web",file),"utf8")});
   const sprites=JSON.parse(fs.readFileSync(path.join(root,"projects/authored/content.json"),"utf8")).content.sprites;
   await page.evaluate(sprites=>{
    window.fieldCamera={x:4,y:4,span:12,follow:false};

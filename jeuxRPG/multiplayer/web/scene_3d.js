@@ -5,7 +5,7 @@
   const rgb = hex => [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
   function environment(map){
     const cave=map.biome==="cave";
-    return {cave,ground:cave?"#465260":"#7ea969",path:cave?"#6d6861":"#ddcba0",water:cave?"#285264":"#5caebc",unknown:cave?"#101722":"#152b31",fog:rgb(cave?"#0c1420":"#14262b")};
+    return {cave,ground:cave?"#465260":"#b9bf72",path:cave?"#6d6861":"#d9c292",water:cave?"#285264":"#6bb9c3",unknown:cave?"#101722":"#152b31",fog:rgb(cave?"#0c1420":"#14262b")};
   }
   function caveLights(map,seen,origin){
     return (map.decorations||[]).filter(item=>["crystal","camp"].includes(item.kind)&&(!seen||seen.has(item.position.join())))
@@ -46,6 +46,7 @@
     }
   }
   function building(mesh,x,z,w,d){
+    if(globalThis.RPGModels3D?.scenery(mesh,"house",x,z,{scale:Math.max(.5,Math.min(w/1.8,d/1.6))}))return;
     mesh.box(x,0,z,w,1.05,d,rgb("#decba3"));
     mesh.box(x,.0,z+d/2+.015,.48,.70,.04,rgb("#785039"));
     for(const offset of [-.30,.30])mesh.box(x+offset*w,.43,z+d/2+.025,.3,.35,.05,rgb("#97ccdd"));
@@ -92,8 +93,10 @@
       if(known&&sets.bridges.has(key)){
         const rotation=(map.bridge_rotations||[]).find(item=>item.position.join()===key)?.rotation||0;
         const turned=rotation===90||rotation===270;
-        mesh.box(x,-.13,z,1,.12,1,rgb("#795c3e"));
-        for(const offset of [-.38,-.13,.13,.38])mesh.box(x+(turned?offset:0),-.012,z+(turned?0:offset),turned?.018:.98,.012,turned?.98:.018,rgb("#745437"));
+        if(!globalThis.RPGModels3D?.scenery(mesh,"bridge",x,z,{scale:[1/3,1,1/1.3],yaw:turned?0:Math.PI/2,y:-.30})){
+          mesh.box(x,-.13,z,1,.12,1,rgb("#795c3e"));
+          for(const offset of [-.38,-.13,.13,.38])mesh.box(x+(turned?offset:0),-.012,z+(turned?0:offset),turned?.018:.98,.012,turned?.98:.018,rgb("#745437"));
+        }
       }
       // Expose the earth along the map edge, giving the landscape thickness.
       for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(x+dx<0||x+dx>=map.width||z+dz<0||z+dz>=map.height){
@@ -123,9 +126,11 @@
         continue;
       }
       if(["tree","house","rock","camp"].includes(item.kind))mesh.ball(x+.12,.012,z+.12,.48,.012,.34,rgb(theme.cave?"#1b2331":"#53724c"));
-      const rockHeight=item.kind==="rock"?.12+(Math.sin(x*1.7+z*2.1)+1)*.12:0;
+      const rockHeight=item.kind==="rock"&&!globalThis.RPGModels3D ? .12+(Math.sin(x*1.7+z*2.1)+1)*.12:0;
       if(rockHeight)mesh.box(x,0,z,.86,rockHeight,.82,rgb("#6f7d6b"));
       const raisedStart=mesh.data.length;
+      const blenderKind=item.kind==="tree"?((x*13+z*7)%9===0?"cypress":"tree"):item.kind;
+      if(!theme.cave&&["tree","rock","flowers","house","tower"].includes(item.kind)&&globalThis.RPGModels3D?.scenery(mesh,blenderKind,x,z,{scale:item.kind==="house"?.58:item.kind==="tree"?.85:1,y:rockHeight,yaw:((x*7+z*11)%8)*Math.PI/4}))continue;
       if(item.kind==="tree"){
         mesh.box(x,0,z,.18,.75,.18,rgb("#8c684b"));
         mesh.ball(x,1.0,z,.60,.65,.53,rgb("#4e8262"));mesh.ball(x-.18,1.25,z-.1,.42,.42,.4,rgb("#8bbf79"));
@@ -159,7 +164,7 @@
     const id=catalog.bindings?.[target]||"chevalier_original";
     const weapon=catalog.equipment?.[target]||"";
     const color=catalog.colors?.[target]||catalog.assets?.[id]?.palette?.[3]||"#718ea1";
-    return {id,weapon,color};
+    return {id,weapon,color,target};
   }
   function effectStyle(cue,look={}){
     if(cue.kind==="cast")return {kind:"cast",color:rgb("#d5c8f3"),duration:Math.max(.15,Math.min(12,cue.duration||.5))};
@@ -270,6 +275,7 @@
     }
   }
   function model(mesh,actor,time){
+    if(!actor.site?.coach_stop&&globalThis.RPGModels3D?.draw(mesh,actor,time))return;
     const start=mesh.data.length,[x,z]=actor.display||actor.position,angle=actor.yaw||0,c=Math.cos(angle),s=Math.sin(angle);
     bodyModel(mesh,actor,time);
     for(let i=start;i<mesh.data.length;i+=6){const dx=mesh.data[i]-x,dz=mesh.data[i+2]-z;mesh.data[i]=x+dx*c+dz*s;mesh.data[i+2]=z-dx*s+dz*c;}
@@ -339,7 +345,7 @@
     const left=1;
     if(actor.site?.coach_stop){
       const wood=rgb("#89563c"),gold=rgb("#dab879");
-      mesh.box(x,0,z,.10,1.65,.10,wood);mesh.box(x,1.25,z,.85,.38,.10,gold);
+      if(!globalThis.RPGModels3D?.scenery(mesh,"sign",x,z,{scale:1.5})){mesh.box(x,0,z,.10,1.65,.10,wood);mesh.box(x,1.25,z,.85,.38,.10,gold);}
       if(actor.site.coach_boarding){
         mesh.box(x+.85,.40,z,.85,.80,1.35,rgb("#6b3b36"));mesh.box(x+.85,1.20,z,1,.14,1.55,wood);
         mesh.box(x+.85,.84,z+.68,.50,.40,.025,rgb("#a7ccd0"));
@@ -387,7 +393,14 @@
     for(const mob of adventure.mobs)add(mob.combat_id,mob.position,mob.name,[`mob:${mob.mob_id}`],{hp:mob.stats.hp.current,max_hp:mob.stats.hp.max,enemy:true,unit:mob});
     for(const [id,s] of Object.entries({...battle.summons,...battle.companions}))add(id,s.position,s.name,[`mob:${s.mob_id}`,`class:${s.class_name}`],{hp:s.hp,max_hp:s.max_hp,unit:s});
     for(const site of battle.map.sites||[])add(`site:${site.id}`,site.position,site.name,[`npc:${site.id}`],{site});
-    for(const corpse of battle.corpses||[]){add(corpse.id,corpse.position,corpse.name,[],{corpse:true});result.at(-1).look={id:"objet_cargo",weapon:"",color:"#a88861"};}
+    for(const corpse of battle.corpses||[]){
+      const dead=result.find(a=>a.id===corpse.id);
+      if(dead){dead.corpse=true;dead.hp=0;continue;}
+      const matches=(adventure.world?.bestiary||[]).filter(entry=>corpse.name===entry.name||corpse.name?.startsWith(entry.name+" ")&&/^\d+$/.test(corpse.name.slice(entry.name.length+1)));
+      const species=corpse.mob_id||(matches.length===1?matches[0].id:null),key=species&&`mob:${species}`;
+      add(corpse.id,corpse.position,corpse.name,key?[key]:[],{corpse:true,hp:0});
+      if(!key||!adventure.sprites?.assets?.[adventure.sprites?.bindings?.[key]])result.at(-1).look={id:"objet_cargo",weapon:"",color:"#a88861"};
+    }
     for(const a of adventure.living_world?.nearby||[])if(a.map===battle.map.id&&!["monsters","raiders"].includes(a.kind)&&!(a.kind==="guards"&&!a.role))add(`world:${a.id}`,a.position,a.name,[`npc:${a.id}`,`ambient:guard_${a.role}`,`ambient:${a.kind}`],{hp:a.hp,max_hp:a.max_hp,unit:a});
     for(const p of typeof presenceState!=="undefined"?presenceState?.nearby||[]:[])if(p.position&&(p.map===adventure.field_map||p.map===battle.map.id)&&!result.some(a=>a.id===p.id))add(p.id,p.position,p.name,["class:Knight"]);
     return result;
@@ -513,6 +526,8 @@
         a.moving=delta>.005||(prev?.display&&Math.hypot(...a.position.map((v,i)=>v-prev.display[i]))>.005)||a.unit?.route?.length||(a.unit?.motion_until>adventure.battle.visual_now&&Math.hypot(...(a.unit?.motion_axis||[0,0]))>0);
         const dx=a.position[0]-(prev?.position[0]??a.position[0]),dz=a.position[1]-(prev?.position[1]??a.position[1]);
         a.targetYaw=changed?Math.atan2(dx,dz):(prev?.targetYaw||0);a.yaw=prev?.yaw??a.targetYaw;
+        a.animation=prev?.animation;
+        if(a.corpse&&prev?.look&&prev.look.id!=="objet_cargo")a.look=prev.look;
         a.received=now;this.previous.set(a.id,a);return a;
       });
       this.effects.ingest(adventure,this.items,now);
@@ -574,8 +589,8 @@
       for(const a of this.items){
         if(Math.abs(a.display[0]-this.camera.x)>this.camera.halfW+2||Math.abs(a.display[1]-this.camera.z)>this.camera.halfH/TILT+3)continue;
         if(this.seen&&!this.seen.has(a.position.map(Math.round).join()))continue;
-        if(a.hp!==undefined&&a.hp<=0)continue;
-        a.swing=this.effects.pose(a.id,t);model(mesh,a,t);visible.push(a);
+        if(a.hp!==undefined&&a.hp<=0&&!globalThis.RPGModels3D)continue;
+        a.swing=this.effects.pose(a.id,t);globalThis.RPGModels3D?.animate(a,t);model(mesh,a,t);visible.push(a);
       }
       this.effects.draw(mesh,t,this.items);
       this.stats.effects=this.effects.events.length;
@@ -600,12 +615,12 @@
       if(theme.cave)gl.clearColor(...theme.fog,1);else gl.clearColor(.08,.15,.17,1);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);this.stats.biome=this.root.dataset.biome;this.stats.lights=lights.length/3;
       this.buffer(this.staticBuffer,this.staticCount);this.buffer(this.dynamicBuffer,mesh.data.length/6);
-      this.stats.vertices=this.staticCount+mesh.data.length/6;this.stats.models=visible.length;this.stats.frames=(this.stats.frames||0)+1;
+      this.stats.vertices=this.staticCount+mesh.data.length/6;this.stats.models=visible.length;this.stats.blenderModels=visible.filter(a=>a.blenderModel).length;this.stats.blenderAssets=globalThis.RPGModels3D?.assetCount||0;this.stats.frames=(this.stats.frames||0)+1;
       const used=new Set(),occupied=[];
       for(const a of visible){
         used.add(a.id);let node=this.nodes.get(a.id);
         if(!node){node=document.createElement("button");node.type="button";node.className="scene3d-label";node.dataset.entity=a.id;this.labels.append(node);this.nodes.set(a.id,node);}
-        const [x,y]=this.project(a.display,1.48);
+        const [x,y]=this.project(a.display,a.corpse||a.hp<=0?.85:1.48);
         node.classList.toggle("scene3d-enemy",Boolean(a.enemy));
         const caption=a.unit?.kind==="guards"?(a.unit.role==="archer"?"Archer":"Chevalier"):a.name;
         node.title=a.name;node.textContent=caption+(a.max_hp?` · ${Math.max(0,Math.ceil(a.hp))}/${a.max_hp}`:"");

@@ -19,6 +19,8 @@ from .service import GameError, GameService, digest
 from .state_bundles import encode
 
 CLIENT_MODULES = (
+    "models_3d_data.js",
+    "models_3d.js",
     "scene_3d.js",
     "free_controls.js",
     "motion_client.js",
