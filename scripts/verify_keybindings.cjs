@@ -31,6 +31,9 @@ test("target cycling starts near, wraps, reverses and ignores dead or friendly e
   s.key("Tab","Tab");assert.equal(s.w.focusedMob,"far");
  }finally{s.close();}
 });
+test("the bottom harvest hint uses scissors and preserves custom keys",()=>{
+ const s=setup();try{assert(s.w.RPGKeybindings.hint().includes("G : ✂"));assert(s.w.RPGKeybindings.bind("harvest","v"));assert(s.w.RPGKeybindings.hint().includes("V : ✂"));}finally{s.close();}
+});
 
 test("attack runs once, respects rebinding, rejects conflicts and persists changes",()=>{
  const s=setup();let saved;try{

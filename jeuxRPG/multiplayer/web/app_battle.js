@@ -587,7 +587,7 @@ function renderBattle(adventure, me) {
     if(distance>harvestRange&&focusedMob!==corpse.id)continue;
     const button=document.createElement("button");button.type="button";button.dataset.harvest=corpse.id;
     button.classList.toggle("selected",focusedMob===corpse.id);
-    button.textContent=`${globalThis.RPGKeybindings?.label("harvest")||"G"} · Dépecer ${corpse.name}${distance>harvestRange?" · approcher":""}`;
+    button.textContent=`${globalThis.RPGKeybindings?.label("harvest")||"G"} · ✂ Dépecer ${corpse.name}${distance>harvestRange?" · approcher":""}`;
     button.disabled=disabled;button.onclick=()=>{if(focusedMob!==corpse.id)selectEntity(corpse.id);harvestSelectedCorpse(adventure,me);};
     $("corpse-actions").append(button);
   }

@@ -13,6 +13,8 @@ Les touches de déplacement et Échap/Entrée restent réservées.
 | Espace | Attaque simple |
 | Tab / Maj + Tab | Cible ennemie suivante / précédente |
 | F | Parler au PNJ proche ou examiner un objet |
+| G | ✂ Dépecer le corps ciblé ou le plus proche |
+| X / Maj + X | Corps dépeçable suivant / précédent |
 | I | Inventaire |
 | E | Équipement |
 | J | Journal de quêtes |

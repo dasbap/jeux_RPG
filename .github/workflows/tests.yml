@@ -87,6 +87,7 @@ jobs:
         run: node --test scripts/verify_scene3d.cjs scripts/verify_projectile_effects.cjs scripts/verify_motion_client.cjs scripts/verify_blender_runtime.cjs
       - run: node scripts/verify_projectile_browser.cjs
       - run: node scripts/verify_blender_browser.cjs
+      - run: node --test scripts/verify_keybindings.cjs
       - name: Verifier les erreurs de sauvegarde et de transport
         run: node --test scripts/verify_solo_transport.cjs scripts/verify_storage_fallback.cjs scripts/verify_loading_characters.cjs scripts/verify_mobile_exit.cjs desktop/test/close.test.cjs
       - run: node scripts/verify_zone_exit.cjs

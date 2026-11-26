@@ -43,6 +43,7 @@ async function launch(){
  if(await page.evaluate(()=>!!session.tutorial.battle))await page.waitForFunction(()=>document.querySelector(".rpg-canvas3d")?.scene3D.stats.frames>2);
  assert(await page.evaluate(()=>document.querySelector(".rpg-canvas3d")?.scene3D.stats.blenderModels>0),"The delivered adventure must render the reworked Blender models");
  assert(await page.evaluate(()=>{const hero=document.querySelector(".rpg-canvas3d").scene3D.items.find(a=>a.hero),model=RPGModels3D.resolve(hero.look);return typeof RPGModels3D.attachment==="function"&&(!hero.look.weapon||!!model.sockets?.["hand.R"]);}),"The delivered equipment must use the corrected palm attachments");
+ assert(await page.evaluate(()=>document.querySelector(".scene3d-help")?.textContent.includes("✂")),"The delivered harvest hint must display scissors");
  const state=await page.evaluate(async()=>{const player=session.tutorial.players.find(p=>p.id===session.me),account=await api("/api/account/me");return {session:session.id,player:session.me,count:account.characters.length,inventory:player.inventory,gold:player.gold,level:player.level};});
  return {app,page,state};
 }
