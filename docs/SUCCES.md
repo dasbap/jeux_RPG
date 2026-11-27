@@ -1,6 +1,7 @@
 # Portée des succès
 
-Les succès appartiennent à l’aventure partagée du groupe, comme ses quêtes.
+Les succès appartiennent à l’aventure partagée du groupe. Les conversations et
+les quêtes narratives restent personnelles.
 En solo, le groupe contient un seul personnage. Une mort de créature créditée
 au groupe produit un seul événement, y compris si une invocation porte le coup.
 Une victoire des gardes sans participation du groupe et l’entraînement n’ajoutent

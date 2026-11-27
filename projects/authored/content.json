@@ -2690,8 +2690,8 @@
             },
             {
               "id": "routes",
-              "label": "Connais-tu les environs ?",
-              "text": "Rosée se trouve après la forêt. Le camp gobelin est du côté de la lisière. Brume est plus loin sur la Route des Deux Villages. On peut y aller sans passer par la grotte."
+              "label": "Comment rejoindre Rosée ?",
+              "text": "Depuis Forêt des Éveillés · sentier oublié, prends la sortie est « chemin vers la foret de Rosee ». Suis ensuite les panneaux : Rosée · place et portes. Suis le chemin jusqu’aux maisons. La route de Brume commence ensuite au sud de Rosée, dans le quartier des maisons."
             },
             {
               "id": "apres",
@@ -2716,13 +2716,13 @@
           "topics": [
             {
               "id": "routes",
-              "label": "Comment rejoindre Brume ?",
-              "text": "Prends la Route des Deux Villages depuis la carte globale. Aucun service à me rendre pour avoir le droit de passer. Fais attention aux rencontres."
+              "label": "Comment rejoindre le port de Brume ?",
+              "text": "Depuis Rosée · place et portes, prends la sortie sud « Rosée · quartier des maisons ». Suis ensuite les panneaux : Lisière méridionale → Grand Bois des Hêtres → Clairière des Haltes → Rives de l’Aulne → Bois des Hautes Racines → Ravin des Cascades · corniche → Passerelle des Vents → Forêt des Embruns → Estuaire de la Rivière Grise → Dunes de Brume → Brume · port des Marées. Le trajet traverse dix grandes cartes entre nos villes. Au Ravin des Cascades, reste sur la corniche pour continuer ; l’escalier permet une exploration facultative du fond et de sa grotte. Aucun contrat n’est nécessaire pour passer."
             },
             {
               "id": "forge",
               "label": "Pourquoi la forge est-elle réservée ?",
-              "text": "Nous réservons son charbon aux réparations des patrouilles. Aide-nous à dégager la lisière, puis rends-moi la quête « Protéger la lisière ». Garrik pourra alors travailler pour toi."
+              "text": "Garrik travaille au nord-est de cette place, dans la forge. Son charbon sert d’abord aux réparations des patrouilles. Pour utiliser l’atelier, termine puis rends-moi « Protéger la lisière ». Ce contrat ouvre la forge, pas les routes du monde."
             },
             {
               "id": "rusk",
@@ -2745,6 +2745,16 @@
               "facts": [
                 "avis_mira"
               ]
+            },
+            {
+              "id": "camp",
+              "label": "Où est le campement gobelin ?",
+              "text": "Depuis Rosée · place et portes, prends la sortie nord « Rosée · remparts et porte du Nord ». Suis ensuite les panneaux : Entrée de la lisière → Campement gobelin. Le camp est après l’Entrée de la lisière. Il ne se trouve pas sur la route côtière de Brume."
+            },
+            {
+              "id": "auberge",
+              "label": "Où trouver une chambre ?",
+              "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Repère sa lune sur la carte. La chambre coûte 15 bronze pour sept jours du monde ; l’aubergiste peut aussi fixer ton unique point de réapparition."
             }
           ],
           "greetings": [
@@ -2835,6 +2845,11 @@
               "facts": [
                 "avis_garrik"
               ]
+            },
+            {
+              "id": "carriere",
+              "label": "Où trouver Néran et la carrière ?",
+              "text": "Depuis Rosée · place et portes, prends la sortie nord « Rosée · remparts et porte du Nord ». Suis ensuite les panneaux : Contreforts de Rosée → Carrière des Échos. Néran se tient près de l’abri du chantier. Le trajet reste accessible sans accepter son enquête."
             }
           ],
           "service": "forge",
@@ -2868,6 +2883,11 @@
               "requires": [
                 "accord_vivants"
               ]
+            },
+            {
+              "id": "verger",
+              "label": "Où sont le verger et les prairies ?",
+              "text": "Depuis Rosée · place et portes, prends la sortie est « Rosée · quartier des artisans ». Suis ensuite les panneaux : Prairies des Lucioles → Verger des Ronces. Traverse les Prairies des Lucioles avant d’entrer dans le verger. Les panneaux des sorties reprennent ces noms."
             }
           ],
           "greetings": [
@@ -2894,6 +2914,11 @@
               "requires_facts": [
                 "inscription_lue"
               ]
+            },
+            {
+              "id": "rosee",
+              "label": "Comment revenir à Rosée ?",
+              "text": "Depuis Carrière des Échos, prends la sortie nord « Contreforts de Rosée ». Suis ensuite les panneaux : Rosée · remparts et porte du Nord → Rosée · place et portes. Mira est sur la place, à l’intérieur des remparts. Garrik travaille à la forge de cette même carte."
             }
           ],
           "greetings": [
@@ -2923,6 +2948,11 @@
               "requires": [
                 "rusk_rencontre"
               ]
+            },
+            {
+              "id": "rosee",
+              "label": "Comment rejoindre Mira ?",
+              "text": "Depuis Forêt des Éveillés · sentier oublié, prends la sortie est « chemin vers la foret de Rosee ». Suis ensuite les panneaux : Rosée · place et portes. Parle à Mira sur la place. Tu n’as pas besoin de traverser la Grotte des Oubliés pour atteindre le village."
             }
           ],
           "greetings": [
@@ -3015,6 +3045,26 @@
               "facts": [
                 "brume_rapport_littoral"
               ]
+            },
+            {
+              "id": "lac",
+              "label": "Comment rejoindre le lac et le delta ?",
+              "text": "Depuis Brume · port des Marées, prends la sortie nord « Lac des Reflets Salés ». Sur le lac, la sortie est mène au Delta des Roseaux. Les repères portent les noms de leurs cartes."
+            },
+            {
+              "id": "plage",
+              "label": "Où est la plage ?",
+              "text": "Depuis Brume · port des Marées, prends la sortie sud « Plage des Coquillages ». La plage donne ensuite accès à l’Océan de Brume. Suis les pontons et les embarcadères indiqués sur la carte."
+            },
+            {
+              "id": "phare",
+              "label": "Comment rejoindre l’île du Phare ?",
+              "text": "Depuis Brume · port des Marées, prends la sortie sud « Plage des Coquillages ». Suis ensuite les panneaux : Océan de Brume · archipel des Marées → Île du Phare. Sur l’archipel, reste sur les passages praticables entre les îles. Le carnet et la balise sont sur l’Île du Phare."
+            },
+            {
+              "id": "auberge",
+              "label": "Où se reposer au port ?",
+              "text": "Tu es déjà à Brume · port des Marées. L’Auberge de l’Ancre Dorée se trouve au sud du Relais de Brume. Sa lune sur la carte distingue l’auberge du cheval des diligences. Une chambre coûte 15 bronze pour sept jours du monde."
             }
           ],
           "greetings": [
@@ -3052,6 +3102,16 @@
               "facts": [
                 "avis_elyne"
               ]
+            },
+            {
+              "id": "chemin_sanctuaire",
+              "label": "Quel chemin mène au Sanctuaire ?",
+              "text": "Depuis Brume · port des Marées, prends la sortie est « Marais des Feux Follets ». Suis ensuite les panneaux : Ruines de la Veille → Ravin des Cendres → Sanctuaire des Racines. Le Ravin des Cendres est après les ruines. Ne le confonds pas avec le Ravin des Cascades sur la route de Rosée."
+            },
+            {
+              "id": "descente_ravin",
+              "label": "Comment explorer le Ravin des Cascades ?",
+              "text": "Depuis Brume · port des Marées, prends la sortie ouest « Dunes de Brume ». Suis ensuite les panneaux : Estuaire de la Rivière Grise → Forêt des Embruns → Passerelle des Vents → Ravin des Cascades · corniche → Ravin des Cascades · fond et escalier. Sur la corniche, prends l’escalier vers le fond. En bas, le passage est mène à la Grotte de la Cascade, puis à la Galerie des Sources. Reviens par l’escalier pour reprendre la route des villes."
             }
           ],
           "greetings": [

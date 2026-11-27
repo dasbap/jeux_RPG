@@ -44,8 +44,8 @@ Pour chaque lot : test de régression, correction, contrôle du parcours réel, 
 
 - [x] Mesurer les pas des villageois ; corriger les déplacements faibles et saccadés.
 - [x] Garder les trajectoires praticables et une interpolation continue sans traverser les obstacles.
-- [ ] Revoir Mira et les villageois qui donnent des directions, avec les noms actuels et des indications utilisables.
-- [ ] Tester les dialogues, les destinations, la présentation et les sauvegardes.
+- [x] Revoir Mira et les villageois qui donnent des directions, avec les noms actuels et des indications utilisables.
+- [x] Tester les dialogues, les destinations, la présentation et les sauvegardes.
 
 ## Vérifications déjà obtenues au début du chantier
 
