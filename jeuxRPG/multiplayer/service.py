@@ -23,6 +23,7 @@ from .accounts import AccountMixin
 from .clock import GameClock
 from .command_journal import (
     RETENTION_SECONDS,
+    compact_receipt,
     decode_receipt,
     encode_receipt,
     prune_receipts,
@@ -79,6 +80,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         living_world=None,
         world_speed=1,
         world_seed="jeux-rpg-living-world-v1",
+        compact_receipts=False,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -89,6 +91,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         extra_classes = install(DATA, MOBS)
         self.classes = (*playable(DATA.get("templates")), *extra_classes)
         self._tick_errors = {}
+        self.compact_receipts = compact_receipts
         self._prepared_views = OrderedDict()
         self._view_errors = {}
         self.random = random_source or secrets.SystemRandom().random
@@ -936,7 +939,14 @@ class GameService(AccountMixin, LivingWorldMixin):
             self.dirty_sessions.add(result["session"]["id"])
             self.db.execute(
                 "INSERT INTO receipts VALUES (?, ?, ?, ?)",
-                (player["id"], request_id, fingerprint, encode_receipt(result)),
+                (
+                    player["id"],
+                    request_id,
+                    fingerprint,
+                    encode_receipt(
+                        compact_receipt(result) if self.compact_receipts else result
+                    ),
+                ),
             )
             self.db.execute(
                 "INSERT INTO receipt_expiry VALUES(?,?,?)",

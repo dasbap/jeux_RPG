@@ -1,9 +1,12 @@
 import json
 import sqlite3
+import time
 from urllib.parse import urlsplit
 
 from .catalogue import catalogue
+from .command_journal import compact_solo_receipts, prune_receipts
 from .local_state import PresenceRegistry
+from .schema import initialize as initialize_schema
 from .service import GameError, GameService
 
 MAX_SAVE_BYTES = 32 * 1024 * 1024
@@ -37,6 +40,7 @@ class SoloGame:
                 raise ValueError("Ce fichier n'est pas une sauvegarde solo.")
             if self.db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                 raise ValueError("Relations de sauvegarde solo invalides.")
+            initialize_schema(self.db)
             self._compact()
             if self._database_bytes() > MAX_SAVE_BYTES:
                 raise ValueError(
@@ -47,6 +51,7 @@ class SoloGame:
             log_directory="-",
             presence_registry=PresenceRegistry(),
             living_world=True,
+            compact_receipts=True,
         )
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS browser_characters(player_id TEXT PRIMARY KEY, token TEXT NOT NULL)"
@@ -139,12 +144,22 @@ class SoloGame:
                 raise GameError(
                     "online_required", "Cette action est disponible en mode en ligne."
                 )
-            return self.service.command(
+            result = self.service.command(
                 token,
                 body.get("request_id"),
                 body.get("action"),
                 **body.get("params", {}),
             )
+            if result.get("session", {}).get("acknowledged"):
+                # A replay must not repeat the command. Rehydrate its public view
+                # from the current authoritative state rather than persisting it.
+                result = {
+                    **result,
+                    "session": self.service.state(
+                        token, session_id=result["session"]["id"]
+                    ),
+                }
+            return result
         raise GameError(
             "online_required", "Cette fonction est disponible en mode en ligne.", 404
         )
@@ -170,6 +185,8 @@ class SoloGame:
         return pages * page_size
 
     def _compact(self):
+        prune_receipts(self.db, time.time())
+        compact_solo_receipts(self.db)
         free = self.db.execute("PRAGMA freelist_count").fetchone()[0]
         pages = self.db.execute("PRAGMA page_count").fetchone()[0]
         if free and (
