@@ -25,6 +25,7 @@ const root=path.resolve(__dirname,".."),output=path.join(root,".data/blender-run
    const adventure={encounter_number:1,players,sprites,mobs,battle:{map,visual_now:0,visual_events:[],players:Object.fromEntries(players.map((p,i)=>[p.id,{position:[2.4+i*1.4,3],route:[]}])),summons:{},companions:{},corpses:[]}};
    if(!renderRpgScene3D(adventure,me))throw Error("WebGL unavailable");
    window.scene=document.querySelector("canvas").scene3D;
+   window.skinActors=scene.items.filter(a=>a.look.target?.startsWith("class:"));
    window.sampleClip="Idle";window.sampleTime=.25;
    RPGModels3D.animate=(a,_now)=>{a.animation={clip:sampleClip,time:sampleTime};};
    window.showClip=(clip,time)=>{sampleClip=clip;sampleTime=time;document.getElementById("clip").textContent=clip;};
@@ -46,6 +47,18 @@ const root=path.resolve(__dirname,".."),output=path.join(root,".data/blender-run
   for(const weapon of ["arme_sword","arme_staff","arme_bow"]){
    await page.evaluate(weapon=>{scene.items[0].look.weapon=weapon;scene.items[0].yaw=scene.items[0].targetYaw=Math.PI/4;showClip("Attack",.3);},weapon);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    await page.screenshot({path:path.join(output,weapon+"-grip.png")});
+  }
+  for(const target of ["Knight","Archer","Priest","Necromancien","Mage"]){
+   await page.evaluate(target=>{
+    const actor=skinActors.find(a=>a.look.target==="class:"+target);
+    scene.items=[actor];scene.camera.span=4;scene.camera.x=actor.position[0];scene.camera.z=actor.position[1]-.25;
+    showClip("Idle",.25);
+   },target);
+   for(const [name,yaw] of [["front",0],["side",Math.PI/2],["back",Math.PI],["diagonal",Math.PI/4]]){
+    await page.evaluate(yaw=>{scene.items[0].yaw=scene.items[0].targetYaw=yaw;},yaw);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    await page.screenshot({path:path.join(output,"skin-"+target.toLowerCase()+"-"+name+".png")});
+   }
   }
   assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
   fs.writeFileSync(path.join(output,"verification.json"),JSON.stringify({passed:true,stats,timing,hashes,errors,networkRequests:requests},null,2));

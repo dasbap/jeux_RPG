@@ -304,6 +304,33 @@ def humanoid(s, kind):
         s.ball((0, -0.253, 0.90), (0.035, 0.02, 0.035), 15, sides=6, rings=4)
         for sign, side in ((-1, "R"), (1, "L")):
             s.ball((sign * 0.30, 0, 1.0), (0.15, 0.19, 0.10), 9, "arm." + side, 8, 4)
+            s.rod(
+                (sign * 0.145, -0.015, 0.39),
+                (sign * 0.145, -0.025, 0.17),
+                0.095,
+                9,
+                "leg." + side,
+                tip=0.08,
+            )
+            s.ball(
+                (sign * 0.145, -0.08, 0.41),
+                (0.10, 0.065, 0.095),
+                9,
+                "leg." + side,
+                8,
+                4,
+            )
+            s.rod(
+                (sign * (width + 0.15), -0.02, 0.79),
+                (sign * (width + 0.19), -0.025, 0.69),
+                0.10,
+                9,
+                "arm." + side,
+                tip=0.08,
+            )
+            s.ball(
+                (sign * 0.145, -0.09, 0.59), (0.12, 0.16, 0.105), 9, sides=8, rings=4
+            )
     if robe or kind == "archer":
         for sign in (-1, 1):
             s.rod((sign * 0.14, 0.10, 1.02), (sign * 0.22, 0.23, 1.04), 0.026, 14)
@@ -360,12 +387,49 @@ def humanoid(s, kind):
     humanoid_headwear(s, kind)
 
 
+def head_shell(s, color):
+    """Enclose the scalp and nape, leaving a forward opening for the face."""
+    profiles = (
+        (1.70, 0.04),
+        (1.64, 0.58),
+        (1.51, 0.92),
+        (1.40, 1.02),
+        (1.26, 0.99),
+        (1.10, 0.80),
+    )
+    sides = 16
+    vertices = [
+        (
+            math.sin(i * 2 * math.pi / sides) * 0.38 * radius,
+            -math.cos(i * 2 * math.pi / sides) * 0.325 * radius,
+            z,
+        )
+        for z, radius in profiles
+        for i in range(sides)
+    ]
+    faces = [tuple(reversed(range(sides)))]
+    for row in range(len(profiles) - 1):
+        for i in range(sides):
+            angle = (i + 0.5) * 2 * math.pi / sides
+            if row >= 2 and math.cos(angle) > math.cos(math.radians(55)):
+                continue
+            a, b = row * sides + i, row * sides + (i + 1) % sides
+            faces.append((a, b, b + sides, a + sides))
+    s.poly(vertices, faces, color, "head")
+
+
 def humanoid_headwear(s, kind):
     if kind in {"knight", "guard"}:
-        s.ball((0, 0.01, 1.55), (0.36, 0.29, 0.16), 9, "head", 12, 4)
-        s.box((0, -0.265, 1.49), (0.59, 0.055, 0.065), 11, "head")
+        head_shell(s, 9)
+        s.box((0, -0.302, 1.49), (0.56, 0.05, 0.055), 11, "head")
+        # Raised eye opening, nose guard and lower visor keep the helmet readable.
+        s.box((0, -0.316, 1.25), (0.40, 0.065, 0.19), 9, "head")
+        s.box((0, -0.352, 1.37), (0.045, 0.045, 0.24), 11, "head")
         for sign in (-1, 1):
-            s.box((sign * 0.30, -0.06, 1.30), (0.065, 0.30, 0.24), 9, "head")
+            s.ball((sign * 0.277, -0.215, 1.28), (0.075, 0.085, 0.17), 9, "head", 6, 4)
+            s.ball((sign * 0.31, -0.19, 1.46), (0.026, 0.025, 0.026), 11, "head", 6, 4)
+            for x in (0.09, 0.15):
+                s.box((sign * x, -0.352, 1.24), (0.015, 0.012, 0.06), 2, "head")
         s.rod((0, 0.07, 1.62), (0, 0.16, 1.83), 0.055, 12, "head", tip=0.015)
     elif kind == "mage":
         s.rod((0, 0.015, 1.57), (0, 0.015, 1.62), 0.43, 3, "head", sides=12)
@@ -374,9 +438,7 @@ def humanoid_headwear(s, kind):
         )
         s.rod((0, 0.015, 1.62), (0, 0.025, 1.68), 0.26, 11, "head", tip=0.23, sides=10)
     elif kind in {"priest", "necromancer", "liche", "archer"}:
-        s.ball((0, 0.07, 1.54), (0.36, 0.28, 0.17), 3, "head", 10, 4)
-        for sign in (-1, 1):
-            s.ball((sign * 0.295, 0.015, 1.28), (0.09, 0.21, 0.28), 3, "head", 8, 4)
+        head_shell(s, 3)
         if kind == "priest":
             s.box((0, -0.215, 0.91), (0.065, 0.025, 0.18), 11)
             s.box((0, -0.22, 0.94), (0.18, 0.025, 0.05), 11)

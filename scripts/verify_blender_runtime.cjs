@@ -1,6 +1,28 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),{test}=require("node:test");
 function setup(){const c=vm.createContext({atob:s=>Buffer.from(s,"base64").toString("binary")});for(const f of ["models_3d_data.js","models_3d.js","sprites.js","scene_3d.js"])vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/"+f,"utf8"),c);return c;}
+test("helmets and hoods cover the scalp and nape rather than exposing skin from behind",()=>{
+ const c=setup();
+ for(const [body,color] of [["chevalier_original",9],["garde_original",9],["corps_archer",3],["corps_pretre",3],["corps_necromancer",3],["corps_liche",3]]){
+  const model=c.RPGModels3D.resolve({id:body,weapon:""}),v=model.vertices,indices=model.indices;
+  const hex=c.RPGModelData.palettes[body][color],expected=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+  for(const x of [-.12,0,.12])for(const height of [1.18,1.32,1.46,1.59]){
+   const y=height-.1612;let hit=null;
+   for(let i=0;i<indices.length;i+=3){
+    const ids=[indices[i],indices[i+1],indices[i+2]],p=ids.map(n=>Array.from(v.slice(n*9,n*9+3)));
+    const [a,b,d]=p,den=(b[1]-d[1])*(a[0]-d[0])+(d[0]-b[0])*(a[1]-d[1]);
+    if(Math.abs(den)<1e-9)continue;
+    const u=((b[1]-d[1])*(x-d[0])+(d[0]-b[0])*(y-d[1]))/den;
+    const w=((d[1]-a[1])*(x-d[0])+(a[0]-d[0])*(y-d[1]))/den,t=1-u-w;
+    if(Math.min(u,w,t)<-1e-6)continue;
+    const z=u*a[2]+w*b[2]+t*d[2];
+    if(hit===null||z<hit.z)hit={z,color:Array.from(v.slice(ids[0]*9+6,ids[0]*9+9))};
+   }
+   assert(hit,body+" missing scalp geometry");
+   assert(hit.color.every((n,i)=>Math.abs(n-expected[i])<.005),body+" uncovered head at "+[x,height]);
+  }
+ }
+});
 test("the playable catalogue resolves to the actual Blender assets and clips",()=>{
  const c=setup(),api=c.RPGModels3D,catalogue=JSON.parse(fs.readFileSync("projects/authored/content.json","utf8")).content.sprites;
  for(const [key,id] of Object.entries(catalogue.bindings)){

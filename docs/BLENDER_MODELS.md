@@ -95,7 +95,7 @@ conformité glTF. Les exports utilisent des meshes racines pour éviter de faire
 dépendre le skinning d'une transformation de parent ignorée par glTF.
 
 Résultat du pack livré, vérifié le 27 novembre : **162 GLB, 620 clips d'animation**, zéro erreur et zéro
-avertissement Khronos. Le plus grand mesh exporté compte **1 496 triangles**.
+avertissement Khronos. Le plus grand mesh exporté compte **2 026 triangles**.
 Les contrôles Python passent sur les 154 personnages et objets du manifeste ; les huit décors complètent les 162 GLB. Quatre tests de
 régression vérifient notamment qu'une boucle rompue, des poids incorrects ou un
 fichier tronqué sont refusés. Les cinq clips du chevalier équipé ont été rendus
@@ -117,6 +117,14 @@ et constantes, et les rotations quaternioniques. `scene_3d.js` sélectionne les
 clips Idle, Walk, Attack, Hit et Death depuis les états visuels du moteur.
 Les associations corps/arme/teinte restent celles du catalogue. Une arme
 remplacée en jeu est attachée à la main du modèle de corps correspondant.
+Les casques du chevalier et des gardes enveloppent le crâne, les tempes et la
+nuque. Une ouverture laisse les yeux visibles au-dessus de la visière ; les
+joues et le nez sont protégés. Leurs armures comprennent aussi des protections
+d'avant-bras, de hanches, de genoux et de tibias. Les capuches de l'archer, du
+prêtre, du nécromancien et de la liche couvrent également l'arrière de la tête.
+Le test WebGL vérifie la couverture du crâne et de la nuque par intersection
+avec les triangles livrés ; le contrôle navigateur produit les vues de face,
+de profil, de dos et de trois quarts des cinq classes jouables.
 Les GLB portent un point de prise d'arme et les positions des paumes ; le client
 utilise ces mêmes points pour les changements d'équipement. L'arc est dans le
 plan vertical avant/arrière du personnage, corde vers lui et flèche vers l'avant.
