@@ -25,6 +25,7 @@ def split(state):
                 "hunt_name",
                 "hunt_description",
                 "coaches",
+                "inns",
                 "field_map",
                 "field_interactions",
                 "merchant",

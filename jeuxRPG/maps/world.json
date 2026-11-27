@@ -9757,7 +9757,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 1,
-    "terrain_version": 3,
+    "terrain_version": 4,
     "cover": [
       [
         12,
@@ -25794,6 +25794,17 @@
         "interaction": "talk",
         "coach_stop": true,
         "coach_boarding": true
+      },
+      {
+        "id": "inn_rosee",
+        "name": "Auberge des Premières Lueurs",
+        "position": [
+          35,
+          35
+        ],
+        "inn": true,
+        "interaction": "talk",
+        "dialogue": "Bienvenue. Une chambre coûte 15 bronze pour sept jours du monde. Vous pouvez vous reposer ici et choisir votre point de réapparition."
       }
     ],
     "spawns": [],
@@ -43938,7 +43949,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 5,
-    "terrain_version": 4,
+    "terrain_version": 5,
     "cover": [
       [
         10,
@@ -51337,6 +51348,17 @@
         "interaction": "talk",
         "coach_stop": true,
         "coach_boarding": true
+      },
+      {
+        "id": "inn_brume",
+        "name": "Auberge de l’Ancre Dorée",
+        "position": [
+          25,
+          24
+        ],
+        "inn": true,
+        "interaction": "talk",
+        "dialogue": "Bienvenue. Une chambre coûte 15 bronze pour sept jours du monde. Vous pouvez vous reposer ici et choisir votre point de réapparition."
       }
     ],
     "spawns": [],

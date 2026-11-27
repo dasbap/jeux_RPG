@@ -277,6 +277,9 @@ def _bestiary_view(party, visited, mobs):
 
 
 def view(party, me, traveller=None):
+    from . import inns
+
+    inn_services = inns.catalogue()
     visited, mobs = discovery(party)
     visited = {zone_of(point) for point in visited} - {None}
     step = party["step"]
@@ -330,6 +333,8 @@ def view(party, me, traveller=None):
         for point in place["points"]:
             if point["id"] in content.DATA["gameplay"].get("coach_stations", {}):
                 point["service"] = "coach"
+            elif point["id"] in inn_services:
+                point["service"] = "inn"
             point["action"] = None
             point["locked_reason"] = None
             current_zone = zone_of(party.get("position", CURRENT[step]))

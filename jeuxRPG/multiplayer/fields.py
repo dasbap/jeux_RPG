@@ -362,6 +362,16 @@ def execute(party, player, action, params, now, error, random):
     from . import economy, forge, tutorial
 
     nearby = interactions(party, player)
+    if action == "talk" and any(
+        site.get("inn") and site["id"] == params.get("npc") for site in nearby
+    ):
+        from . import inns
+
+        inn = inns.visit(party, player, params["npc"], error)
+        return [
+            inn["name"]
+            + " : une chambre coûte 15 bronze pour 7 jours du monde. Votre premier point d’auberge est automatiquement enregistré."
+        ], False
     from . import coaches
 
     if action == "talk" and params.get("npc") in coaches.settings().get(
@@ -391,7 +401,8 @@ def execute(party, player, action, params, now, error, random):
         raise error("wrong_location", "Approchez-vous du lieu pour interagir.", 409)
     unit = party["battle"]["players"][player]
     if any(
-        mob_rules.is_hostile(mob) and tactics.sees(MAPS[party["field_map"]], mob, unit, party)
+        mob_rules.is_hostile(mob)
+        and tactics.sees(MAPS[party["field_map"]], mob, unit, party)
         for mob in party["mobs"]
     ):
         raise error(

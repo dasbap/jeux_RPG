@@ -3,6 +3,8 @@
 import json
 from copy import deepcopy
 
+from . import money
+
 
 class LivingWorldMixin:
     def _advance_world(self, now):
@@ -106,7 +108,7 @@ class LivingWorldMixin:
             )
         town = state["towns"][town_id]
         if party["gold"][player_id] < 10:
-            raise GameError("missing_gold", "Cette aide coûte 10 or.", 409)
+            raise GameError("missing_gold", "Cette aide coûte 10 bronze.", 409)
         if kind == "defend":
             if not town["raid"] or town["raid"]["support"] >= 100:
                 raise GameError(
@@ -136,7 +138,7 @@ class LivingWorldMixin:
             town["wood"] = min(500, town["wood"] + 3)
         party["gold"][player_id] -= 10
         name = self.world_life.simulation.catalog["towns"][town_id]["name"]
-        return f"Votre aide à {name} a été prise en compte (10 or)."
+        return f"Votre aide à {name} a été prise en compte (10 bronze)."
 
     def _buy_caravan(self, state, map_id, party, player_id, params, now):
         from .service import GameError
@@ -190,10 +192,10 @@ class LivingWorldMixin:
             )
         total = quoted * quantity
         if party["gold"][player_id] < total:
-            raise GameError("missing_gold", "Or insuffisant.", 409)
+            raise GameError("missing_gold", "Monnaie insuffisante.", 409)
         party["gold"][player_id] -= total
         inventory = party["inventory"][player_id]
         inventory[item] = inventory.get(item, 0) + quantity
         merchant["stock"][item] -= quantity
         merchant["gold"] += total
-        return f"Caravane : achat de {quantity} {offer['name']} pour {total} or."
+        return f"Caravane : achat de {quantity} {offer['name']} pour {money.label(total)}."

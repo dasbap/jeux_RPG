@@ -1,6 +1,6 @@
 from copy import deepcopy
 
-from . import content
+from . import content, money
 
 
 def catalogue():
@@ -32,15 +32,15 @@ def execute(party, player, merchant, action, item, quantity, error):
     if action == "buy":
         total = definition["buy"] * quantity
         if party["gold"][player] < total:
-            raise error("missing_gold", "Or insuffisant.", 409)
+            raise error("missing_gold", "Monnaie insuffisante.", 409)
         party["gold"][player] -= total
         inventory[item] = inventory.get(item, 0) + quantity
-        return [f"Achat : {quantity} {definition['name']} pour {total} or."]
+        return [f"Achat : {quantity} {definition['name']} pour {money.label(total)}."]
     if action == "sell":
         if inventory.get(item, 0) < quantity:
             raise error("missing_materials", "Matériaux insuffisants.", 409)
         total = definition["sell"] * quantity
         inventory[item] -= quantity
         party["gold"][player] += total
-        return [f"Vente : {quantity} {definition['name']} pour {total} or."]
+        return [f"Vente : {quantity} {definition['name']} pour {money.label(total)}."]
     raise error("invalid_command", "Action économique inconnue.")

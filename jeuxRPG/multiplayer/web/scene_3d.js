@@ -442,7 +442,7 @@
     for(const p of adventure.players){const unit=battle.players[p.id];add(p.id,unit.position,p.id===me.id?"Vous":p.name,[`class:${p.class_name}`],{hp:p.hp,max_hp:p.max_hp,unit,hero:p.id===me.id});const weapon=typeof equippedWeaponSprite==="function"?equippedWeaponSprite(p):"";if(weapon)result.at(-1).look.weapon=weapon;}
     for(const mob of adventure.mobs){add(mob.combat_id,mob.position,mob.name,[`mob:${mob.mob_id}`],{hp:mob.stats.hp.current,max_hp:mob.stats.hp.max,enemy:true,unit:mob});if((battle.light_sources||[]).some(light=>light.carrier===mob.combat_id))result.at(-1).look.weapon=result.at(-1).look.weapon.replace("_shield","");}
     for(const [id,s] of Object.entries({...battle.summons,...battle.companions}))add(id,s.position,s.name,[`mob:${s.mob_id}`,`class:${s.class_name}`],{hp:s.hp,max_hp:s.max_hp,unit:s});
-    for(const site of battle.map.sites||[])add(`site:${site.id}`,site.position,site.name,[`npc:${site.id}`],{site});
+    for(const site of battle.map.sites||[])add(`site:${site.id}`,site.position,site.name,[`npc:${site.id}`,...(site.inn?["ambient:merchant"]:[])],{site});
     for(const corpse of battle.corpses||[]){
       const dead=result.find(a=>a.id===corpse.id);
       if(dead){dead.corpse=true;dead.hp=0;continue;}

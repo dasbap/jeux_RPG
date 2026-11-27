@@ -110,6 +110,8 @@ def _validate_map_objects(key, definition, width, height, point):
             if not isinstance(item, dict):
                 raise ValueError(f"{key} : objet invalide.")
             point(item.get("position"))
+            if field == "sites" and type(item.get("inn", False)) is not bool:
+                raise ValueError(f"{key} : service d’auberge invalide.")
             if field == "decorations" and item.get("kind") not in {
                 "tree",
                 "rock",

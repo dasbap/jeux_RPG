@@ -3,6 +3,15 @@ import json
 from jeuxRPG.multiplayer.state_bundles import encode
 
 
+def test_inn_quotes_and_personal_respawn_survive_bundle_transport():
+    inn = {
+        "nearby": [{"id": "inn_rosee", "quote": {"cost_bronze": 15}}],
+        "respawn": {"kind": "inn", "inn": "inn_rosee"},
+    }
+    result = encode({"session": {"tutorial": {"inns": inn}}})
+    assert result["bundles"]["session/tutorial/inns"] == inn
+
+
 def test_initial_delta_and_session_removal():
     state = {
         "player": {"id": "one"},

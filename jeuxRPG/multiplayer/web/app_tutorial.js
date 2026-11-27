@@ -118,6 +118,7 @@ function renderGame(adventure, preserveBattle = false) {
   globalThis.RPGAudio?.sync(adventure,session.me,gameMode);
   globalThis.RPGTutorialGuide?.update(adventure,session.me,gameMode);
   renderCoachStations(adventure);
+  renderInnServices(adventure);
   const vest = me.gear.find(piece => piece.slot === "torso");
   const fieldInteractions = adventure.field_interactions || [];
   const fieldSites = new Set(fieldInteractions.map(site => site.id));

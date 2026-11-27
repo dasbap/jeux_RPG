@@ -368,7 +368,7 @@ function renderBattleMapSvg(adventure, me) {
   for (const site of map.sites || []) {
     if (!inView(site.position) || explored && !explored.has(site.position.join(","))) continue;
     const node = element("g", {class: "battle-unit field-site", "data-site": site.id, role: "button", tabindex: "0", "aria-label": site.id === "forge" ? "Parler à Garrik · ouvrir la forge" : site.name});
-    const siteSprite=adventure.sprites&&entitySprite(adventure,[`npc:${site.id}`],element,site.position);
+    const siteSprite=adventure.sprites&&entitySprite(adventure,[`npc:${site.id}`,...(site.inn?["ambient:merchant"]:[])],element,site.position);
     if(siteSprite) node.append(siteSprite);
     else if(site.interaction==="inspect") {
       const x=site.position[0]*40+20,y=site.position[1]*40+20;

@@ -18,7 +18,7 @@ from pathlib import Path
 from jeuxRPG._class.character import Character
 from jeuxRPG._class.res.character.class_models import playable
 
-from . import tutorial
+from . import money, tutorial
 from .accounts import AccountMixin
 from .clock import GameClock
 from .command_journal import (
@@ -794,6 +794,14 @@ class GameService(AccountMixin, LivingWorldMixin):
             "rest": {"session_id", "revision"},
             "skill": {"session_id", "revision", "skill_name", "target"},
             "coach": {"session_id", "revision", "station", "destination"},
+            "inn": {
+                "session_id",
+                "revision",
+                "inn",
+                "operation",
+                "payment",
+                "expected_cost",
+            },
             "travel": {"session_id", "revision", "destination", "world_context"},
             "move": {"session_id", "revision", "destination", "world_context"},
             "talk": {"session_id", "revision", "npc", "world_context"},
@@ -835,6 +843,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             "leave_battle": {"session_id", "revision"},
         }
         tactical_actions = {
+            "inn",
             "walk",
             "move_axis",
             "battle_move",
@@ -860,7 +869,8 @@ class GameService(AccountMixin, LivingWorldMixin):
                     and set(params) == allowed[action] - {"encounter"}
                 )
                 and not (
-                    action in ("move_axis", "stop_move", "strike", "skill", "harvest")
+                    action
+                    in ("move_axis", "stop_move", "strike", "skill", "harvest", "inn")
                     and set(params)
                     in (
                         allowed[action] | {"position"},
@@ -1003,6 +1013,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             return self._execute_living_world(player, action, params, now, compact)
         if action in (
             "coach",
+            "inn",
             "enter_zone",
             "explore",
             "strike",
@@ -1198,7 +1209,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             target_inventory[item] = target_inventory.get(item, 0) + quantity
         if gold:
             if source_party["gold"][player_id] < gold:
-                raise GameError("missing_gold", "Or insuffisant.", 409)
+                raise GameError("missing_gold", "Monnaie insuffisante.", 409)
             source_party["gold"][player_id] -= gold
             target_party["gold"][target_id] += gold
         self.db.execute(
@@ -1219,7 +1230,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             session["id"],
             now,
             f"Échange vers un allié : {quantity} {label}".strip()
-            + (f" · {gold} or" if gold else ""),
+            + (f" · {money.label(gold)}" if gold else ""),
         )
         return {
             "session": self._snapshot(

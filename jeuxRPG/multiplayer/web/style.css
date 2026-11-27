@@ -821,6 +821,17 @@ svg.zone-map[hidden]{display:none!important}
 .atlas-map-legend{display:flex;flex-wrap:wrap;gap:8px 12px;border-block:1px solid #63746b66;padding:12px 0;margin:12px 0;font-size:.78rem}
 [data-map-kind=pnj]{--map-color:#7dc9ff}
 [data-map-kind=coach]{--map-color:#f5ce78}
+[data-map-kind=inn]{--map-color:#d5b7ff}
+.mini-inn circle{fill:#d5b7ff}
+#inn-services{border-top:1px solid #93816666;margin-top:12px;padding-top:10px;max-height:46vh;overflow:auto}
+#inn-services h4{margin:0 0 10px;color:#ead3a0}
+#inn-services label{display:grid;gap:6px;margin-block:10px}
+#inn-services select{max-width:100%;min-height:44px}
+#inn-services .actions{display:flex;flex-wrap:wrap;gap:8px}
+.combat-active .combat-mode > #npc-view:has(#inn-services:not([hidden])){max-height:70dvh;overflow:auto}
+#npc-view:has(#inn-services:not([hidden])) > :is(#npc-title,#npc-dialogue,#npc-actions){display:none}
+#npc-view #inn-services{flex:none;max-height:none;margin:0;padding:0;border:0}
+#inn-services .actions button{min-height:44px}
 .mini-coach circle,.map-node[data-service=coach]>circle{fill:#f5ce78}
 .legend-coach{background:#f5ce78}
 .bestiary-preview-modes{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}

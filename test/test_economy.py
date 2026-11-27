@@ -75,12 +75,12 @@ def test_merchant_buy_sell_is_conservative(monkeypatch):
     economy.migrate(party)
     merchant = {"id": "shop", "name": "Marchand", "merchant": True}
     assert economy.execute(party, "p", merchant, "buy", "peau", 2, GameError) == [
-        "Achat : 2 Peau pour 16 or."
+        "Achat : 2 Peau pour 16 bronze."
     ]
     assert party["gold"]["p"] == 84
     assert party["inventory"]["p"]["peau"] == 2
     assert economy.execute(party, "p", merchant, "sell", "peau", 1, GameError) == [
-        "Vente : 1 Peau pour 4 or."
+        "Vente : 1 Peau pour 4 bronze."
     ]
     assert party["gold"]["p"] == 88
     assert party["inventory"]["p"]["peau"] == 1

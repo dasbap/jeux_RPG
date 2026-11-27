@@ -17,6 +17,8 @@ from . import (
     encounters,
     fields,
     forge,
+    inns,
+    money,
     progression,
     tactics,
     world,
@@ -291,6 +293,7 @@ def _players_view(party, result, now):
                 "energies": data["energies"],
                 "inventory": party["inventory"][player_id],
                 "gold": party["gold"][player_id],
+                "coins": money.coins(party["gold"][player_id]),
                 "market": economy.catalogue(),
                 "equipment": " · ".join(
                     f"{v['name']} +{v['level']}"
@@ -504,6 +507,8 @@ def view(party, me, now, traveller=None):
     from . import coaches
 
     result["coaches"] = coaches.view(party, me)
+    if inns.catalogue():
+        result["inns"] = inns.view(party, me, now)
     result.pop("spawn_timers", None)
     result.pop("fields", None)
     fields.reveal(party)
@@ -811,6 +816,8 @@ def migrate(party, now):
     party.setdefault("effect_at", {})
     forge.migrate(party)
     economy.migrate(party)
+    if inns.catalogue():
+        inns.migrate(party)
     if "mobs" not in party or party["mob"] and not party["mobs"]:
         party["mobs"] = (
             [{**party["mob"], "combat_id": "mob", "next_attack": now + 40}]
@@ -1186,6 +1193,8 @@ def execute(party, player_id, action, params, now, error, random):
     messages = []
     from . import narrative
 
+    if action == "inn":
+        return inns.command(party, player_id, params, now, error)
     if narrative.enabled() and (
         action == "story"
         or action == "talk"

@@ -9,6 +9,7 @@ from . import (
     content,
     day_night,
     forge,
+    inns,
     lighting,
     mob_abilities,
     mob_rules,
@@ -1725,8 +1726,38 @@ def _advance_mob(party, mob, characters, units, preset, now, random, messages):
     )
 
 
+def recover_defeat(party, characters, now, messages):
+    from .tutorial import pack, recover
+
+    if party.get("field_map"):
+        from . import fields
+
+        party["fields"][party["field_map"]] = fields.snapshot(party, now)
+        party.pop("field_map", None)
+    party.update(
+        mobs=[],
+        mob=None,
+        battle=None,
+        journey=[],
+        transit=None,
+        position="rosee" if "rosee" in party["visited"] else "clearing",
+    )
+    if party["step"] == "first_fight":
+        party["step"] = "clearing"
+    for key in party["characters"]:
+        character = characters[key]
+        recover(character)
+        party["characters"][key] = pack(character)
+    if inns.return_after_defeat(party, now):
+        messages.append(
+            "Le groupe est secouru et rejoint son point de réapparition actif."
+        )
+    else:
+        messages.append("Le groupe est secouru et quitte le champ de bataille.")
+
+
 def advance(party, now, random):
-    from .tutorial import pack, recover, unpack
+    from .tutorial import pack, unpack
 
     battle = party.get("battle")
     if not battle or now < battle.get("next_brain", 0):
@@ -1828,24 +1859,5 @@ def advance(party, now, random):
     party["characters"] = {key: pack(characters[key]) for key in party["characters"]}
     sync_summons(party, now)
     if not any(characters[key].is_alive() for key in party["characters"]):
-        if party.get("field_map"):
-            from . import fields
-
-            party["fields"][party["field_map"]] = fields.snapshot(party, now)
-            party.pop("field_map", None)
-        party.update(
-            mobs=[],
-            mob=None,
-            battle=None,
-            journey=[],
-            transit=None,
-            position="rosee" if "rosee" in party["visited"] else "clearing",
-        )
-        if party["step"] == "first_fight":
-            party["step"] = "clearing"
-        for key in party["characters"]:
-            character = characters[key]
-            recover(character)
-            party["characters"][key] = pack(character)
-        messages.append("Le groupe est secouru et quitte le champ de bataille.")
+        recover_defeat(party, characters, now, messages)
     return messages

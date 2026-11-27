@@ -24,14 +24,14 @@ Pour chaque lot : test de régression, correction, contrôle du parcours réel, 
 
 ## 3. Monnaie, auberges et réapparition
 
-- [ ] Conserver un solde entier en unités de bronze ; 1 argent = 20 bronze, 1 or = 100 argent.
-- [ ] Migrer/présenter les anciens soldes et adapter achats, ventes, récompenses, échanges et affichages.
-- [ ] Ajouter une auberge utilisable dans chaque ville, avec un emplacement accessible.
-- [ ] Louer une chambre 15 bronze pour 7 jours du monde, avec repos et date de fin persistée.
+- [x] Conserver un solde entier en unités de bronze ; 1 argent = 20 bronze, 1 or = 100 argent.
+- [x] Migrer/présenter les anciens soldes et adapter achats, ventes, récompenses, échanges et affichages.
+- [x] Ajouter une auberge utilisable dans chaque ville, avec un emplacement accessible.
+- [x] Louer une chambre 15 bronze pour 7 jours du monde, avec repos et date de fin persistée.
 - [x] Clarifier le rendu : paiement en argent → 5 bronze rendus ; paiement en or → 1 argent rendu. Afficher le paiement et le rendu avant location. Appliquer une réduction si le joueur est pauvre.
-- [ ] Initialiser la réapparition au spawn ; conserver un seul point actif par personnage.
-- [ ] Activer une auberge comme point de réapparition ; interdire de réactiver le spawn après la première auberge.
-- [ ] Tester mort/reprise, changement d’auberge, expiration de chambre, paiements et refus sans perte de monnaie.
+- [x] Initialiser la réapparition au spawn ; conserver un seul point actif par personnage.
+- [x] Activer une auberge comme point de réapparition ; interdire de réactiver le spawn après la première auberge.
+- [x] Tester mort/reprise, changement d’auberge, expiration de chambre, paiements et refus sans perte de monnaie.
 
 ## 4. Bestiaire et succès
 

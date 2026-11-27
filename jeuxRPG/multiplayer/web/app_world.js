@@ -3,6 +3,7 @@ const equipmentMenuState = {recipe:""};
 let questJournalStatus="all";
 const bestiarySelection={session:"",id:""};
 let bestiaryDisplay="2d";try{bestiaryDisplay=localStorage.getItem("rpg-bestiary-display")==="3d"?"3d":"2d";}catch(_error){}
+function moneyText(amount){const value=Math.max(0,Math.trunc(Number(amount)||0)),parts=[[Math.floor(value/2000),"or"],[Math.floor(value%2000/20),"argent"],[value%20,"bronze"]];return parts.filter(([n])=>n).map(([n,label])=>`${n} ${label}`).join(" · ")||"0 bronze";}
 function menuNode(tag, className, text) {
   const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;
 }
@@ -173,7 +174,7 @@ function renderLivingWorld(adventure) {
       row.innerHTML = '<h4></h4><p class="life-reserves"></p><progress max="100" aria-label="État de la ville"></progress><div class="actions"></div>';
       for (const [kind, label] of [["defend","Renforcer la garde"],["rebuild","Reconstruire"],["supply","Ravitailler"]]) {
         const button = document.createElement("button"); button.type = "button"; button.dataset.kind = kind;
-        button.textContent = `${label} · 10 or`;
+        button.textContent = `${label} · ${moneyText(10)}`;
         button.onclick = () => tutorialCommand("world_help", {town:town.id,kind});
         row.querySelector(".actions").append(button);
       }
@@ -184,7 +185,7 @@ function renderLivingWorld(adventure) {
     row.querySelector("progress").value = town.integrity;
     for (const button of row.querySelectorAll("button")) {
       button.disabled = busy || life.catching_up || life.local_town !== town.id || (button.dataset.kind === "defend" && !town.raid) || (button.dataset.kind === "rebuild" && (town.raid || town.integrity === 100));
-      button.title = life.local_town === town.id ? "Cette aide coûte 10 or." : "Rejoignez cette ville pour lui apporter votre aide.";
+      button.title = life.local_town === town.id ? "Cette aide coûte 10 bronze." : "Rejoignez cette ville pour lui apporter votre aide.";
     }
   }
   for (const child of [...root.children]) if (!retained.has(child.dataset.town)) child.remove();
@@ -195,7 +196,7 @@ function renderLivingWorld(adventure) {
     offers.add(offer.id);
     let button = [...market.children].find(child => child.dataset.item === offer.id);
     if (!button) { button = document.createElement("button");button.type="button";button.dataset.item=offer.id;market.append(button); }
-    button.textContent = `${offer.name} · ${offer.unit_price} or · stock ${offer.quantity}`;
+    button.textContent = `${offer.name} · ${moneyText(offer.unit_price)} · stock ${offer.quantity}`;
     button.disabled = busy || life.catching_up || !life.can_trade || offer.quantity < 1;
     button.onclick = () => tutorialCommand("world_buy",{item:offer.id,quantity:1,unit_price:offer.unit_price});
   }
@@ -400,7 +401,7 @@ function tutorialCommand(action, params = {}) {
     const paths = worldPaths(session.tutorial, params.destination);
     if (paths) params = {...params, paths};
   }
-  if (session) return command(action, {session_id: session.id, revision: session.revision, ...(["walk", "move_axis", "battle_move", "stop_move", "unit_order", "strike", "skill", "hide", "harvest", "control_units", "unit_skill", "leave_battle"].includes(action) ? {encounter: session.tutorial.encounter_number} : {}), ...(["move", "travel", "explore", "talk"].includes(action) && session.tutorial.world_context ? {world_context: session.tutorial.world_context} : {}), ...params});
+  if (session) return command(action, {session_id: session.id, revision: session.revision, ...(["walk", "move_axis", "battle_move", "stop_move", "unit_order", "strike", "skill", "hide", "harvest", "control_units", "unit_skill", "leave_battle", "inn"].includes(action) ? {encounter: session.tutorial.encounter_number} : {}), ...(["move", "travel", "explore", "talk"].includes(action) && session.tutorial.world_context ? {world_context: session.tutorial.world_context} : {}), ...params});
 }
 function paragraphs(container, texts) {
   $(container).replaceChildren();
@@ -483,11 +484,12 @@ function atlasBranchSegments(branch,positions){
   return [[a.x+18,a.y],[a.x+145,a.y],[a.x+145,b.y],[b.x-18,b.y]];
 }
 function atlasPointKind(point){
+  if(point.service==="inn"||point.inn)return "inn";
   if(point.service==="coach"||point.coach_stop||point.id?.startsWith("coach_"))return "coach";
   return ({pnj:"pnj",carte:"carte",atelier:"atelier",rencontre:"rencontre",indice:"repère",repère:"repère"})[point.type]||"repère";
 }
 function atlasPointIcon(point){
-  return ({pnj:"P",coach:"♞",carte:"▤",atelier:"⚒",rencontre:"⚔",repère:"◆"})[atlasPointKind(point)];
+  return ({pnj:"P",inn:"☾",coach:"♞",carte:"▤",atelier:"⚒",rencontre:"⚔",repère:"◆"})[atlasPointKind(point)];
 }
 function focusAtlasLocation(container,id){
   const svg=[...container.querySelectorAll("svg[data-map]")].find(node=>node.dataset.map===activeWorldMap),camera=svg&&worldCameras.get(activeWorldMap),rect=svg?.getBoundingClientRect();
@@ -507,9 +509,9 @@ function atlasNavigation(container,adventure,place,overview,controls={}){
     nav.innerHTML=`<p class="atlas-eyebrow">Atlas et navigation</p>
       <div class="atlas-levels"><button type="button" data-atlas-world>Monde</button><button type="button" data-atlas-detail>Détail de la zone</button></div>
       <label class="atlas-zone-picker">Zone à consulter<select data-atlas-zone></select></label><button type="button" data-atlas-current>Revenir à ma zone</button><p data-atlas-location></p>
-      <div class="atlas-map-legend" aria-label="Légende"><span data-map-kind="pnj">P · PNJ</span><span data-map-kind="coach">♞ · Relais</span><span data-map-kind="carte">▤ · Carte</span><span data-map-kind="atelier">⚒ · Atelier</span><span data-map-kind="rencontre">⚔ · Rencontre</span><span data-map-kind="repère">◆ · Indice / repère</span><span class="atlas-exit-key">↗ · Autre zone</span><span class="atlas-reference-key">↪ · Renvoi</span></div>
+      <div class="atlas-map-legend" aria-label="Légende"><span data-map-kind="pnj">P · PNJ</span><span data-map-kind="coach">♞ · Relais</span><span data-map-kind="inn">☾ · Auberge</span><span data-map-kind="carte">▤ · Carte</span><span data-map-kind="atelier">⚒ · Atelier</span><span data-map-kind="rencontre">⚔ · Rencontre</span><span data-map-kind="repère">◆ · Indice / repère</span><span class="atlas-exit-key">↗ · Autre zone</span><span class="atlas-reference-key">↪ · Renvoi</span></div>
       <section data-atlas-selection aria-live="polite"></section>
-      <details class="atlas-directory" open><summary>Points de la zone <span data-atlas-count></span></summary><label>Rechercher un lieu<input type="search" data-atlas-search placeholder="PNJ, carte, atelier…"></label><label>Filtrer la liste<select data-atlas-filter><option value="">Tous les points</option><option value="pnj">Personnages</option><option value="coach">Relais de diligence</option><option value="carte">Cartes</option><option value="atelier">Ateliers</option><option value="rencontre">Rencontres</option><option value="repère">Indices et repères</option></select></label><div data-atlas-points></div></details>
+      <details class="atlas-directory" open><summary>Points de la zone <span data-atlas-count></span></summary><label>Rechercher un lieu<input type="search" data-atlas-search placeholder="PNJ, carte, atelier…"></label><label>Filtrer la liste<select data-atlas-filter><option value="">Tous les points</option><option value="pnj">Personnages</option><option value="coach">Relais de diligence</option><option value="inn">Auberges</option><option value="carte">Cartes</option><option value="atelier">Ateliers</option><option value="rencontre">Rencontres</option><option value="repère">Indices et repères</option></select></label><div data-atlas-points></div></details>
       <p class="atlas-map-instructions">Plan en branches, sans croisement. « Accès vers » est un renvoi cliquable vers un lieu déjà affiché. Les flèches indiquent un sens unique. Glissez et zoomez pour explorer. Sélectionnez pour consulter ; « Rejoindre » lance la marche.</p>`;container.prepend(nav);
   }
   const focus=(key,moveFocus=true)=>{const maps=[...container.querySelectorAll("svg[data-map]")],node=maps.find(node=>node.dataset.map===key);if(node){activeWorldMap=key;for(const map of maps)map.toggleAttribute("hidden",map!==node);nav.querySelector("[data-atlas-world]").setAttribute("aria-pressed",String(key==="general"));nav.querySelector("[data-atlas-detail]").setAttribute("aria-pressed",String(key!=="general"));if(!worldCameras.get(key)?.atlasReadable)focusAtlasLocation(container,mapPoint||adventure.position);node.setAttribute("tabindex","0");if(moveFocus)node.focus?.({preventScroll:true});}};
@@ -598,7 +600,7 @@ function renderHudNavigation(adventure) {
   const questHere = quest && (!quest.map || quest.map === adventure.field_map) && (!quest.zone || [adventure.world.current,adventure.field_map,adventure.position].includes(quest.zone));
   const objective = node => {node.classList.add("mini-objective");node.dataset.miniObjective="true";};
   for (const site of map.sites || []) if (discovered(site.position)) {
-    const coach=site.coach_stop||site.service==="coach",node=mark(site.position,"site",site.name,site.id,coach?"♞":"P");if(coach)node.classList.add("mini-coach");
+    const coach=site.coach_stop||site.service==="coach",node=mark(site.position,"site",site.name,site.id,site.inn?"☾":coach?"♞":"P");if(coach)node.classList.add("mini-coach");if(site.inn)node.classList.add("mini-inn");
     if (ready && site.id === quest.npc) objective(node);
   }
   for (const mob of adventure.mobs || []) if (mob.stats.hp.current > 0) {
@@ -747,7 +749,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     setPanel.append(card);
   }
   renderInventory(adventure,me);
-  $("gold-balance").textContent = `Or : ${me.gold ?? 0}`;
+  $("gold-balance").textContent = `Monnaie : ${moneyText(me.gold)}`;$("gold-balance").title="1 argent = 20 bronze · 1 or = 100 argent";
   $("market-panel").hidden = !adventure.merchant;
   $("market-details").replaceChildren();
   if (adventure.merchant) {
@@ -755,7 +757,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     for (const price of me.market || []) {
       const row = document.createElement("article"); row.className = "codex-card";
       const title = document.createElement("strong"); title.textContent = price.name; row.append(title);
-      const info = document.createElement("span"); info.textContent = ` · achat ${price.buy} or · vente ${price.sell} or`; row.append(info);
+      const info = document.createElement("span"); info.textContent = ` · achat ${moneyText(price.buy)} · vente ${moneyText(price.sell)}`; row.append(info);
       const buy = document.createElement("button"); buy.textContent = "Acheter 1"; buy.disabled = busy || (me.gold ?? 0) < price.buy; buy.onclick = () => tutorialCommand("buy", {npc: adventure.merchant.id, item: price.id, quantity: 1}); row.append(buy);
       const sell = document.createElement("button"); sell.textContent = "Vendre 1"; sell.disabled = busy || (me.inventory[price.id] || 0) < 1; sell.onclick = () => tutorialCommand("sell", {npc: adventure.merchant.id, item: price.id, quantity: 1}); row.append(sell);
       $("market-details").append(row);
@@ -1103,4 +1105,21 @@ function navigateZonePassage(adventure,me,passage) {
   if(me.hp<=0||me.stunned||me.casting)return message("Vous ne pouvez pas marcher pour le moment.");
   document.body.classList.remove("hud-menu-open");toggleGameMenu(false);
   moveControlled(adventure,me,passage.position);
+}
+
+function renderInnServices(adventure){
+  let panel=$("inn-services");if(!panel){panel=document.createElement("section");panel.id="inn-services";$("npc-view").append(panel);}
+  const data=adventure.inns,inn=data?.nearby?.[0];panel.hidden=!inn;if(!inn)return;
+  const days=Math.ceil(inn.remaining_game_seconds/data.day_game_seconds),choices=inn.payments||[inn.quote],previous=panel.querySelector("select")?.value;
+  if(!sectionChanged("inn-services",[session.id,inn.id,days,choices,inn.active_respawn,inn.locked_reason,busy]))return;
+  panel.replaceChildren();const heading=menuNode("h4","",inn.name),wallet=menuNode("p","",`Chambre : ${data.price_bronze} bronze pour ${data.days} jours en jeu.`),status=menuNode("p","",days?`Votre chambre reste disponible ${days} jour(s).`:"Aucune chambre active ici.");panel.append(heading,wallet,status);
+  const label=menuNode("label","","Paiement et monnaie rendue"),select=document.createElement("select");select.id="inn-payment";
+  for(const quote of choices){const option=document.createElement("option");option.value=quote.payment;option.textContent=`Payer ${moneyText(quote.paid_bronze)} → rendu ${moneyText(quote.change_bronze)}${quote.reduced?" · tarif réduit":""}`;select.append(option);}select.value=choices.some(q=>q.payment===previous)?previous:inn.quote.payment;label.append(select);panel.append(label);
+  const actions=menuNode("div","actions");
+  const act=(operation,quote=null)=>{globalThis.RPGMotion?.set([0,0]);return tutorialCommand("inn",{inn:inn.id,operation,payment:quote?.payment||"auto",expected_cost:quote?.cost_bronze||0});};
+  const rent=menuNode("button","",days?`Prolonger de ${data.days} jours`:`Louer pour ${data.days} jours`);rent.type="button";rent.dataset.innAction="rent";rent.disabled=busy||Boolean(inn.locked_reason);rent.onclick=()=>act("rent",choices.find(q=>q.payment===select.value));actions.append(rent);
+  const rest=menuNode("button","","Se reposer dans sa chambre");rest.type="button";rest.dataset.innAction="rest";rest.disabled=busy||!days||Boolean(inn.locked_reason);rest.onclick=()=>act("rest");actions.append(rest);
+  const bind=menuNode("button","",inn.active_respawn?"Point de réapparition actif":"Choisir ce point de réapparition");bind.type="button";bind.dataset.innAction="bind";bind.disabled=busy||inn.active_respawn||Boolean(inn.locked_reason);bind.onclick=()=>act("bind");actions.append(bind);panel.append(actions);
+  panel.append(menuNode("p","muted","Un seul point de réapparition reste actif. Après la première auberge, le spawn de départ ne peut plus être sélectionné."));
+  if(inn.locked_reason)panel.append(menuNode("p","",inn.locked_reason));
 }

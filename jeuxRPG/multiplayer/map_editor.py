@@ -915,6 +915,7 @@ class MapEditor:
                 "dialogue": "Bonjour !",
                 "owner": "",
                 "merchant": False,
+                "inn": False,
                 "interaction": "talk",
                 **(existing or {}),
             }
@@ -1072,6 +1073,7 @@ class MapEditor:
                 "dialogue": "Dialogue",
                 "owner": "Joueur lié (leader ou ID, vide = fixe)",
                 "merchant": "Marchand",
+                "inn": "Auberge : chambres et point de réapparition",
                 "zone_id": "Zone de rattachement (ID)",
                 "level": "Niveau local (vide = héritage)",
                 "dungeon_id": "Donjon (ID, vide = aucun)",
