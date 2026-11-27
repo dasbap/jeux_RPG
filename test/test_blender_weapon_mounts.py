@@ -10,9 +10,11 @@ import pytest
 class RecordingSculpt:
     def __init__(self):
         self.rods = []
+        self.vertices = []
 
     def rod(self, a, b, radius, color, bone, **kwargs):
         self.rods.append((a, b, radius, bone))
+        self.vertices.extend((a, b))
 
     def __getattr__(self, name):
         return lambda *args, **kwargs: None
@@ -24,7 +26,8 @@ def weapon_functions():
     functions = [
         node
         for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name in {"weapon", "weapon_grip"}
+        if isinstance(node, ast.FunctionDef)
+        and node.name in {"weapon", "weapon_grip", "weapon_mount_point"}
     ]
     namespace = {"math": math}
     exec(
@@ -74,3 +77,34 @@ def test_weapon_shaft_encloses_the_declared_palm_grip(kind):
     assert a[0] == b[0] == palm[0]
     assert a[1] == b[1] == palm[1]
     assert a[2] < palm[2] < b[2]
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "sword",
+        "dagger",
+        "staff",
+        "wand",
+        "skull_staff",
+        "spear",
+        "axe",
+        "hammer",
+        "pick",
+    ],
+)
+def test_held_weapons_clear_the_forearm_while_the_grip_stays_in_the_palm(kind):
+    mount = weapon_functions()["weapon_mount_point"]
+    palm = (-0.45, -0.025, 0.63)
+    assert mount(palm, kind, palm) == pytest.approx(palm)
+    # A shaft extending up from the palm must project forwards and outwards.
+    tip = mount((palm[0], palm[1], palm[2] + 0.6), kind, palm)
+    assert tip[1] < palm[1] - 0.15
+    assert tip[0] < palm[0] - 0.05
+    assert tip[2] > palm[2] + 0.4
+
+
+def test_bow_mount_preserves_its_existing_forward_arrow_and_vertical_limbs():
+    mount = weapon_functions()["weapon_mount_point"]
+    point, palm = (0.45, -0.4, 0.9), (0.45, -0.025, 0.63)
+    assert mount(point, "bow", palm) == point

@@ -106,6 +106,27 @@ test("the shield rear grip reaches the left palm and its supports join the shiel
  const palm=model.sockets["hand.L"].position;assert(Math.min(...points.map(p=>p[2]))<=palm[2]&&Math.max(...points.map(p=>p[2]))>.15);
  assert(Math.min(...points.map(p=>p[1]))<palm[1]-.1612&&Math.max(...points.map(p=>p[1]))>palm[1]-.1612);
 });
+test("every armed entity has a forward-clearing shaft and usable animation clips",()=>{
+ const c=setup(),api=c.RPGModels3D,catalogue=JSON.parse(fs.readFileSync("projects/authored/content.json","utf8")).content.sprites;
+ let checked=0;
+ for(const [target,weapon] of Object.entries(catalogue.equipment)){
+  const id=catalogue.bindings[target];if(!weapon||!id)continue;
+  const model=api.resolve({id,weapon,target,color:catalogue.colors[target]});
+  assert.equal(model.key,c.RPGModelData.entities[target].model,target+" must use its equipped model");
+  const hand=model.joints.findIndex(([n])=>model.nodes[n].name==="hand.R");assert(hand>=0,target+" hand");
+  if(weapon!=="arme_bow"){
+   let tip=null;const points=[];for(let i=0;i<model.bones.length;i++)if(model.bones[i]===hand){const p=Array.from(model.vertices.slice(i*9,i*9+3));points.push(p);if(!tip||p[1]>tip[1])tip=p;}
+   const palm=model.sockets["hand.R"].position;
+   assert(tip[2]>palm[2]+.12,target+" weapon must project in front of the forearm");
+   assert(points.some(p=>p[1]>palm[1]-.1612+.18&&p[0]<palm[0]-.04&&p[2]>palm[2]+.1),target+" shaft must angle outwards, allowing asymmetric axe heads");
+  }
+  for(const clip of ["Idle","Walk","Attack","Hit","Death"])for(const fraction of [0,.25,.5,.75,1]){
+   const mesh=new c.RPGScene3D.Mesh();assert(api.draw(mesh,{look:{id,weapon,target,color:catalogue.colors[target]},position:[0,0],animation:{clip,time:model.clips[clip].duration*fraction}},0));assert(mesh.data.every(Number.isFinite),target+" "+clip);
+  }
+  checked++;
+ }
+ assert(checked>=46,"All armed catalogue bindings must be checked");
+});
 test("dead creatures lie horizontally on the ground instead of rearing towards the sky",()=>{
  const c=setup(),api=c.RPGModels3D;
  for(const [id,maxHeight] of [["corps_beetle",.65],["corps_rat",.7],["corps_wolf",.85],["chevalier_original",1.0]]){

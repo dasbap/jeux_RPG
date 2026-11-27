@@ -788,7 +788,27 @@ def weapon_grip(kind):
     return 0.32 if kind == "bow" else 0.095
 
 
+def weapon_mount_point(point, kind, anchor):
+    """Keep the grip fixed while clearing the forearm in front and to the right."""
+    if kind == "bow":
+        return point
+    forward = math.radians(20 if kind in {"staff", "skull_staff", "spear"} else 30)
+    outward = math.radians(12)
+    x, y, z = (point[i] - anchor[i] for i in range(3))
+    x, z = (
+        x * math.cos(outward) - z * math.sin(outward),
+        x * math.sin(outward) + z * math.cos(outward),
+    )
+    y, z = (
+        y * math.cos(forward) - z * math.sin(forward),
+        y * math.sin(forward) + z * math.cos(forward),
+    )
+    return (anchor[0] + x, anchor[1] + y, anchor[2] + z)
+
+
 def weapon(s, kind, bone="spine", anchor=(0, 0, 0.12)):
+    start = len(s.vertices)
+    weapon_end = None
     x, y, z = anchor
     z -= weapon_grip(kind)
 
@@ -817,6 +837,7 @@ def weapon(s, kind, bone="spine", anchor=(0, 0, 0.12)):
             0.045,
         )
         if kind == "sword_shield":
+            weapon_end = len(s.vertices)
             s.fin(
                 [
                     (x + 0.36, y, z + 0.45),
@@ -884,6 +905,8 @@ def weapon(s, kind, bone="spine", anchor=(0, 0, 0.12)):
                 bone,
                 0.08,
             )
+    for i in range(start, weapon_end if weapon_end is not None else len(s.vertices)):
+        s.vertices[i] = weapon_mount_point(s.vertices[i], kind, anchor)
 
 
 def build_sprite(

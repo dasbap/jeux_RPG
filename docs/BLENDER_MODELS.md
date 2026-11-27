@@ -131,6 +131,13 @@ plan vertical avant/arrière du personnage, corde vers lui et flèche vers l'ava
 Son poignet compense la rotation du bras pour garder l'arc vertical au repos,
 en marche et pendant le tir. Le bouclier dispose d'une poignée derrière sa face,
 pondérée sur la main gauche. Les autres manches traversent le centre de la paume.
+Les lames et outils sont inclinés de 30° vers l'avant et de 12° vers l'extérieur ;
+les longs bâtons et lances utilisent 20° vers l'avant. La transformation pivote
+sur la prise et précède le compactage chibi, dans les modèles équipés comme dans
+les armes isolées utilisées pour un remplacement. L'arc et le bouclier gardent
+leurs montages spécifiques. `node scripts/verify_weapon_placements.cjs` contrôle
+les 46 associations armées du catalogue et produit les vues des cinq animations
+de face et de profil dans `.data/weapon-audit/index.html`.
 La mort couche les humanoïdes sur le dos et retourne les animaux/insectes ventre
 vers le haut ; le rendu aligne le bas du corps sur le sol pendant la chute.
 Le scarabée garde six pattes compactes. La luciole cuirassée possède une variante
