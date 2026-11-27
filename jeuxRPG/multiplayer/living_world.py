@@ -556,22 +556,32 @@ class WorldSimulation:
 def resident_position(path, elapsed, seed, identity, npc_cycle):
     """Pace follows street length, with short stops instead of microscopic steps."""
     speed = 0.8 / progression.RATIO
-    walking = (len(path) - 1) / speed
+    walking = sum(math.dist(a, b) for a, b in zip(path, path[1:], strict=False)) / speed
     pause = min(npc_cycle / 4, 10 * progression.RATIO)
     period = 2 * (walking + pause)
     phase = (elapsed + roll(seed, identity, max(1, math.ceil(period)))) % period
     if phase < walking:
-        return route_position(path, phase * speed, loop=False), "rejoint son travail"
+        return street_position(path, phase * speed), "rejoint son travail"
     if phase < walking + pause:
         return list(path[-1]), "travaille"
     if phase < 2 * walking + pause:
         return (
-            route_position(
-                list(reversed(path)), (phase - walking - pause) * speed, loop=False
-            ),
+            street_position(list(reversed(path)), (phase - walking - pause) * speed),
             "rentre chez lui",
         )
     return list(path[0]), "se repose"
+
+
+def street_position(path, distance):
+    for start, end in zip(path, path[1:], strict=False):
+        length = math.dist(start, end)
+        if distance <= length and length:
+            return [
+                round(a + (b - a) * max(0, distance) / length, 3)
+                for a, b in zip(start, end, strict=True)
+            ]
+        distance -= length
+    return list(path[-1])
 
 
 def route_position(path, distance, loop=True):

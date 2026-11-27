@@ -127,7 +127,7 @@ def test_residents_walk_at_a_visible_pace_on_short_routes(catalog):
         positions.append(
             next(a["position"] for a in actors if a["id"] == "resident:a:0")
         )
-    steps = [abs(b[0] - a[0]) for a, b in zip(positions, positions[1:])]
+    steps = [abs(b[0] - a[0]) for a, b in zip(positions, positions[1:], strict=False)]
     moving = [step for step in steps if step > 0]
     assert moving and min(moving) >= 0.02
     assert 0.2 <= max(moving) <= 0.3  # 0.8 cells per real second / game ratio 3.
@@ -145,6 +145,16 @@ def test_resident_snapshots_are_not_rounded_to_whole_real_seconds(catalog, monke
             next(a["position"] for a in scene["nearby"] if a["id"] == "resident:a:0")
         )
     assert len({tuple(p) for p in samples}) > 10
+
+
+def test_residents_keep_the_same_speed_on_diagonal_streets(monkeypatch):
+    import math
+
+    from jeuxRPG.multiplayer.living_world import resident_position
+
+    monkeypatch.setattr("jeuxRPG.multiplayer.living_world.roll", lambda *args: 0)
+    position, _ = resident_position([[0, 0], [1, 1], [2, 2]], 3, "s", "resident", 3600)
+    assert math.dist([0, 0], position) == pytest.approx(0.8, abs=0.001)
 
 
 def test_catchup_matches_continuous_simulation_across_multiple_restarts(catalog):
