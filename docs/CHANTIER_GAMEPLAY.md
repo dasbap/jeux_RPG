@@ -19,8 +19,8 @@ Pour chaque lot : test de régression, correction, contrôle du parcours réel, 
 
 ## 2. Cartes et relais
 
-- [ ] Utiliser un symbole spécifique aux relais sur la mini-carte, l’atlas et le détail.
-- [ ] Reprendre ce symbole dans les légendes et descriptions accessibles.
+- [x] Utiliser un symbole spécifique aux relais sur la mini-carte, l’atlas et le détail.
+- [x] Reprendre ce symbole dans les légendes et descriptions accessibles.
 
 ## 3. Monnaie, auberges et réapparition
 

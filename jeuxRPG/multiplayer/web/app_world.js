@@ -482,10 +482,11 @@ function atlasBranchSegments(branch,positions){
   return [[a.x+18,a.y],[a.x+145,a.y],[a.x+145,b.y],[b.x-18,b.y]];
 }
 function atlasPointKind(point){
+  if(point.service==="coach"||point.coach_stop||point.id?.startsWith("coach_"))return "coach";
   return ({pnj:"pnj",carte:"carte",atelier:"atelier",rencontre:"rencontre",indice:"repère",repère:"repère"})[point.type]||"repère";
 }
 function atlasPointIcon(point){
-  return ({pnj:"P",carte:"▤",atelier:"⚒",rencontre:"⚔",repère:"◆"})[atlasPointKind(point)];
+  return ({pnj:"P",coach:"♞",carte:"▤",atelier:"⚒",rencontre:"⚔",repère:"◆"})[atlasPointKind(point)];
 }
 function focusAtlasLocation(container,id){
   const svg=[...container.querySelectorAll("svg[data-map]")].find(node=>node.dataset.map===activeWorldMap),camera=svg&&worldCameras.get(activeWorldMap),rect=svg?.getBoundingClientRect();
@@ -505,9 +506,9 @@ function atlasNavigation(container,adventure,place,overview,controls={}){
     nav.innerHTML=`<p class="atlas-eyebrow">Atlas et navigation</p>
       <div class="atlas-levels"><button type="button" data-atlas-world>Monde</button><button type="button" data-atlas-detail>Détail de la zone</button></div>
       <label class="atlas-zone-picker">Zone à consulter<select data-atlas-zone></select></label><button type="button" data-atlas-current>Revenir à ma zone</button><p data-atlas-location></p>
-      <div class="atlas-map-legend" aria-label="Légende"><span data-map-kind="pnj">P · PNJ</span><span data-map-kind="carte">▤ · Carte</span><span data-map-kind="atelier">⚒ · Atelier</span><span data-map-kind="rencontre">⚔ · Rencontre</span><span data-map-kind="repère">◆ · Indice / repère</span><span class="atlas-exit-key">↗ · Autre zone</span><span class="atlas-reference-key">↪ · Renvoi</span></div>
+      <div class="atlas-map-legend" aria-label="Légende"><span data-map-kind="pnj">P · PNJ</span><span data-map-kind="coach">♞ · Relais</span><span data-map-kind="carte">▤ · Carte</span><span data-map-kind="atelier">⚒ · Atelier</span><span data-map-kind="rencontre">⚔ · Rencontre</span><span data-map-kind="repère">◆ · Indice / repère</span><span class="atlas-exit-key">↗ · Autre zone</span><span class="atlas-reference-key">↪ · Renvoi</span></div>
       <section data-atlas-selection aria-live="polite"></section>
-      <details class="atlas-directory" open><summary>Points de la zone <span data-atlas-count></span></summary><label>Rechercher un lieu<input type="search" data-atlas-search placeholder="PNJ, carte, atelier…"></label><label>Filtrer la liste<select data-atlas-filter><option value="">Tous les points</option><option value="pnj">Personnages</option><option value="carte">Cartes</option><option value="atelier">Ateliers</option><option value="rencontre">Rencontres</option><option value="repère">Indices et repères</option></select></label><div data-atlas-points></div></details>
+      <details class="atlas-directory" open><summary>Points de la zone <span data-atlas-count></span></summary><label>Rechercher un lieu<input type="search" data-atlas-search placeholder="PNJ, carte, atelier…"></label><label>Filtrer la liste<select data-atlas-filter><option value="">Tous les points</option><option value="pnj">Personnages</option><option value="coach">Relais de diligence</option><option value="carte">Cartes</option><option value="atelier">Ateliers</option><option value="rencontre">Rencontres</option><option value="repère">Indices et repères</option></select></label><div data-atlas-points></div></details>
       <p class="atlas-map-instructions">Plan en branches, sans croisement. « Accès vers » est un renvoi cliquable vers un lieu déjà affiché. Les flèches indiquent un sens unique. Glissez et zoomez pour explorer. Sélectionnez pour consulter ; « Rejoindre » lance la marche.</p>`;container.prepend(nav);
   }
   const focus=(key,moveFocus=true)=>{const maps=[...container.querySelectorAll("svg[data-map]")],node=maps.find(node=>node.dataset.map===key);if(node){activeWorldMap=key;for(const map of maps)map.toggleAttribute("hidden",map!==node);nav.querySelector("[data-atlas-world]").setAttribute("aria-pressed",String(key==="general"));nav.querySelector("[data-atlas-detail]").setAttribute("aria-pressed",String(key!=="general"));if(!worldCameras.get(key)?.atlasReadable)focusAtlasLocation(container,mapPoint||adventure.position);node.setAttribute("tabindex","0");if(moveFocus)node.focus?.({preventScroll:true});}};
@@ -539,6 +540,8 @@ function atlasNavigation(container,adventure,place,overview,controls={}){
 function renderHudNavigation(adventure) {
   const svg = $("hud-minimap");
   if (!svg) return;
+  const miniLegend=$("hud-navigation").querySelector(".minimap-legend");
+  if(!miniLegend.querySelector(".legend-coach")){const label=document.createElement("span"),key=document.createElement("i");key.className="legend-coach";label.append(key,document.createTextNode("♞ Relais"));miniLegend.append(label);}
   const ns = "http://www.w3.org/2000/svg", target = hudQuestTarget(adventure), battle = adventure.battle, map = battle?.map;
   $("hud-objective").textContent = target.label;
   $("hud-objective").title = target.label;
@@ -594,7 +597,7 @@ function renderHudNavigation(adventure) {
   const questHere = quest && (!quest.map || quest.map === adventure.field_map) && (!quest.zone || [adventure.world.current,adventure.field_map,adventure.position].includes(quest.zone));
   const objective = node => {node.classList.add("mini-objective");node.dataset.miniObjective="true";};
   for (const site of map.sites || []) if (discovered(site.position)) {
-    const node=mark(site.position,"site",site.name,site.id,"P");
+    const coach=site.coach_stop||site.service==="coach",node=mark(site.position,"site",site.name,site.id,coach?"♞":"P");if(coach)node.classList.add("mini-coach");
     if (ready && site.id === quest.npc) objective(node);
   }
   for (const mob of adventure.mobs || []) if (mob.stats.hp.current > 0) {
@@ -833,6 +836,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     const p={...original,...generalPositions.get(original.id)};
     const group = svgElement("g", {role: "button", tabindex: "0", "aria-label": `${p.name}, ${p.visited ? "visité" : "non visité"}`, "aria-pressed": String(p.id === mapPlace), class: "map-node", "data-destination": p.id});
     group.append(svgElement("circle", {cx: p.x, cy: p.y, r: p.id === world.current ? 15 : 11, class: p.visited ? "visited-node" : "unknown-node"}));
+    if(p.points.some(point=>atlasPointKind(point)==="coach")){group.dataset.service="coach";group.append(svgElement("text",{x:p.x,y:p.y+5,class:"point-icon"},"♞"));}
     mapLabel(group,p.x,p.y+29,p.name);
     if (p.id === world.current && !world.routes.some(r => r.id === adventure.position)) group.append(svgElement("text", {x: p.x, y: p.y - 24, class: "place-label"}, "Vous êtes ici"));
     const choose = () => chooseZone(p);

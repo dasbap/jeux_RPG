@@ -328,6 +328,8 @@ def view(party, me, traveller=None):
                 }
             )
         for point in place["points"]:
+            if point["id"] in content.DATA["gameplay"].get("coach_stations", {}):
+                point["service"] = "coach"
             point["action"] = None
             point["locked_reason"] = None
             current_zone = zone_of(party.get("position", CURRENT[step]))

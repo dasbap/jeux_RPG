@@ -57,3 +57,6 @@ test("a reference selects its actual destination without ordering movement",()=>
 test("clicking a world node keeps the detail level active on the next refresh",()=>{
  const s=setup();try{const a=fixture();s.w.drawAtlas(a);s.d.querySelector('#region-map [data-atlas-world]').click();s.d.querySelector('#region-map [data-destination]').dispatchEvent(new s.w.MouseEvent('click',{bubbles:true}));a.world.auditTick=1;s.w.drawAtlas(a);assert(s.d.querySelector('#region-map svg[data-map^="detail:"]:not([hidden])'));assert.equal(s.w.atlasCalls.length,0);}finally{s.close();}
 });
+test("coach stops have their own horse icon and directory category",()=>{
+ const s=setup();try{const a=fixture(),place=a.world.places.find(p=>p.points.some(q=>q.id.startsWith('coach_')));assert(place);s.w.drawAtlas(a);const nav=s.d.querySelector('#region-map [data-atlas-navigation]'),zone=nav.querySelector('[data-atlas-zone]');zone.value=place.id;zone.dispatchEvent(new s.w.Event('change'));const filter=nav.querySelector('[data-atlas-filter]');filter.value='coach';filter.dispatchEvent(new s.w.Event('change'));assert(nav.querySelector('[data-atlas-point][data-map-kind="coach"]'));assert.equal(s.d.querySelector('#region-map [data-point][data-map-kind="coach"] .point-icon').textContent,'♞');assert(s.d.querySelector('#region-map [data-service="coach"] .point-icon'));}finally{s.close();}
+});
