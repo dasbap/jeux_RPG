@@ -3,11 +3,11 @@ const {test}=require("node:test"),assert=require("node:assert/strict"),fs=requir
 function setup(){
  const saved=new Map(),listeners=new Map(),doc={hidden:false,addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k)},context={state:"suspended",currentTime:10,destination:{},nodes:[],resume:async()=>{context.state="running";},suspend:async()=>{context.state="suspended";},close:async()=>{context.state="closed";}};
  const param=()=>({value:1,events:[],setTargetAtTime(v){this.value=v;},setValueAtTime(v,at){this.value=v;this.events.push([v,at]);},cancelScheduledValues(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
- const node=()=>({connect(target){this.output=target;},disconnect(){},gain:param(),frequency:param(),start(){},stop(){}});
+ const node=()=>({connect(target){this.output=target;},disconnect(){},gain:param(),frequency:param(),playbackRate:param(),start(){},stop(){}});
  context.createGain=node;context.createOscillator=()=>{const n=node();context.nodes.push(n);return n;};context.createDynamicsCompressor=()=>({connect(){},threshold:{},knee:{},ratio:{},attack:{},release:{}});
  context.sampleRate=22050;context.createBuffer=(_channels,length)=>({getChannelData:()=>new Float32Array(length)});context.createBufferSource=()=>{const n=node();context.nodes.push(n);return n;};context.createBiquadFilter=()=>({...node(),Q:param()});
  let scheduler=()=>{};
- const c=vm.createContext({setInterval:()=>1,clearInterval:()=>{}});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
+ const c=vm.createContext({setInterval:()=>1,clearInterval:()=>{},atob:s=>Buffer.from(s,"base64").toString("binary")});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
  return {context,doc,listeners,api:c.createRpgAudio({storage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},document:doc,contextFactory:()=>context,random:()=>.5,setTimer:callback=>{scheduler=callback;return 1;},clearTimer:()=>{scheduler=()=>{};}}),saved,soundscape:c.RPGSoundscape,scores:c.RPGChiptuneScores.scores,tick:()=>scheduler()};
 }
 test("audio waits for a gesture, uses squared bus volumes, persists mute and bounds voices",async()=>{
@@ -103,4 +103,14 @@ test("background and newly entered scenes do not replay animal motion, injury or
  doc.hidden=true;listeners.get("visibilitychange")();a.mobs[0].hp=10;a.mobs[0].position=[2,1];api.sync(a,"hero");assert.equal(api.inspect().effects,0);
  doc.hidden=false;await api.unlock();api.sync(a,"hero");assert.equal(api.inspect().effects,0);
  a.battle.map.id="two";a.mobs[0].position=[3,1];a.mobs[0].calling_until=5;context.currentTime+=1;api.sync(a,"hero");assert.equal(api.inspect().effects,0);api.destroy();
+});
+test("all 47 recomposed effects play real PCM recordings and retain their own source family",async()=>{
+ const {api,context}=setup(),recipes=JSON.parse(fs.readFileSync("projects/audio/foley/recipes.json","utf8"));
+ assert.equal(Object.keys(recipes).length,47);await api.unlock();
+ for(const [kind,layers] of Object.entries(recipes)){
+  context.currentTime+=5;assert(api.effect(kind));const event=api.inspect().recentEffects.at(-1);
+  assert.equal(event.sample,kind,"An effect must not silently fall back to a generic beep or hit");
+  if(!kind.startsWith("wolf_"))assert(layers.every(layer=>layer.source!=="wolf"),kind+" must not use a wolf voice");
+ }
+ api.destroy();
 });

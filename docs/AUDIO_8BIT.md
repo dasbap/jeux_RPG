@@ -1,9 +1,10 @@
 # Musique 8 bits et effets
 
-Le client utilise un synthétiseur Web Audio local. Les mélodies et effets sont
-originaux, générés avec des ondes carrées et triangulaires ; aucun abonnement,
-fichier distant ou téléchargement sonore n'est nécessaire. Le style est
-chiptune : « 8 bits » décrit le timbre, pas la résolution PCM des aperçus WAV.
+Le client utilise Web Audio localement. Les mélodies originales conservent leur
+style chiptune ; les effets utilisent des prises CC0 recomposées et des textures
+physiques originales pour un rendu plus naturel. Aucun abonnement ni chargement
+sonore distant n'est nécessaire pendant la partie. « 8 bits » décrit le timbre
+musical, pas la résolution PCM des aperçus WAV.
 
 ## Ambiance des zones
 
@@ -52,7 +53,11 @@ Le mixage limite le nombre de voix à 24 et s'arrête lorsque le client est cach
 L'arme réellement équipée choisit l'attaque : frappe et frottement métalliques
 pour l'épée, tension de corde et souffle pour l'arc, incantation ascendante et
 résonance pour la magie. La portée seule ne transforme pas une attaque à distance
-en tir de flèche. Les effets combinent des oscillateurs et du bruit filtré local.
+en tir de flèche. Les effets combinent des prises de lames, de frottements,
+d'impacts et de voix animales découpées, filtrées et superposées. Les cris du
+rat et du sanglier ont leurs propres sources ; aucun son du loup n'est réutilisé
+pour les autres espèces. La banque et ses crédits sont dans
+[projects/audio/foley](../projects/audio/foley/README.md).
 
 Le son d'impact dépend de la cible blessée. L'identité vient d'abord du corps
 associé à `mob:`, puis de sa classe ; le nom affiché ne choisit jamais l'espèce.
@@ -73,11 +78,16 @@ d'appel ne joue qu'une fois. Les déplacements des créatures ont un délai par
 acteur et un budget par mise à jour ; leur volume baisse avec la distance.
 Une entrée de carte ou une reprise d'onglet ne rejoue pas l'historique des sons.
 
-`node scripts/preview_entity_audio.cjs` produit quarante exemples WAV et un
+`node scripts/preview_entity_audio.cjs` produit quarante-sept exemples WAV et un
 lecteur dans `.data/entity-audio/index.html`. Le rendu utilise le véritable
 graphe Web Audio, sans périphérique sonore ni build. Il vérifie que chaque effet
 est non silencieux, sans écrêtage, et que le golem et le loup sont distincts.
-L'écoute permet ensuite de juger les timbres synthétiques sur le poste joueur.
+Les 23 extraits de référence, les recettes, auteurs, licences et empreintes
+sont conservés dans `projects/audio/foley/`. `python -m scripts.compose_foley`
+recompose les prises et actualise les PCM intégrés à `audio.js`, sans build.
+Le jeu les décode en mémoire et les fait varier légèrement en vitesse ; aucune
+bibliothèque de traitement audio n'est nécessaire sur le poste joueur.
+L'écoute permet ensuite de juger le caractère naturel des nouveaux timbres.
 
 ## Vérifier et écouter
 

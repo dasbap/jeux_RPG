@@ -1,0 +1,1053 @@
+{
+  "strike": [
+    {
+      "source": "knifeSlice",
+      "gain": 0.8,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactMetal_light_000",
+      "gain": 0.2,
+      "speed": 1.1,
+      "offset": 0.07,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "sword_ready": [
+    {
+      "source": "drawKnife1",
+      "gain": 0.75,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth1",
+      "gain": 0.15,
+      "speed": 1.1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "bow_draw": [
+    {
+      "source": "creak1",
+      "gain": 0.65,
+      "speed": 1.4,
+      "offset": 0,
+      "low": 30,
+      "high": 4500,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth2",
+      "gain": 0.2,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "arrow": [
+    {
+      "source": "knifeSlice2",
+      "gain": 0.7,
+      "speed": 1.5,
+      "offset": 0,
+      "low": 30,
+      "high": 9000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "creak1",
+      "gain": 0.3,
+      "speed": 2,
+      "offset": 0,
+      "low": 30,
+      "high": 5000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "cast": [
+    {
+      "source": "cloth3",
+      "gain": 0.45,
+      "speed": 0.7,
+      "offset": 0,
+      "low": 30,
+      "high": 3500,
+      "reverse": true,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactBell_heavy_000",
+      "gain": 0.35,
+      "speed": 0.7,
+      "offset": 0.18,
+      "low": 30,
+      "high": 6000,
+      "reverse": true,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "magic": [
+    {
+      "source": "impactBell_heavy_000",
+      "gain": 0.5,
+      "speed": 1.4,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth1",
+      "gain": 0.5,
+      "speed": 0.6,
+      "offset": 0,
+      "low": 30,
+      "high": 5500,
+      "reverse": true,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "horn": [
+    {
+      "source": "horn",
+      "gain": 1,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 5000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "stone_move": [
+    {
+      "source": "impactMining_000",
+      "gain": 0.7,
+      "speed": 0.65,
+      "offset": 0,
+      "low": 30,
+      "high": 1700,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "footstep00",
+      "gain": 0.5,
+      "speed": 0.8,
+      "offset": 0.05,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "stone_hit": [
+    {
+      "source": "impactMining_000",
+      "gain": 1,
+      "speed": 0.9,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactWood_heavy_000",
+      "gain": 0.45,
+      "speed": 0.6,
+      "offset": 0.035,
+      "low": 30,
+      "high": 1800,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "stone_call": [
+    {
+      "source": "impactMining_000",
+      "gain": 0.7,
+      "speed": 0.4,
+      "offset": 0,
+      "low": 30,
+      "high": 1500,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "original:rumble",
+      "gain": 0.5,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "wolf_move": [
+    {
+      "source": "footstep_grass_000",
+      "gain": 0.7,
+      "speed": 1.3,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth1",
+      "gain": 0.15,
+      "speed": 1.3,
+      "offset": 0.1,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "wolf_hit": [
+    {
+      "source": "wolf",
+      "gain": 1,
+      "speed": 1.12,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0.35,
+      "seconds": 0.65
+    },
+    {
+      "source": "impactPunch_medium_000",
+      "gain": 0.15,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "wolf_bite": [
+    {
+      "source": "wolf",
+      "gain": 0.65,
+      "speed": 1.25,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0.3,
+      "seconds": 0.45
+    },
+    {
+      "source": "cloth2",
+      "gain": 0.4,
+      "speed": 1.4,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "wolf_call": [
+    {
+      "source": "wolf",
+      "gain": 1,
+      "speed": 0.78,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "boar_move": [
+    {
+      "source": "footstep00",
+      "gain": 0.7,
+      "speed": 1.25,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "boar",
+      "gain": 0.18,
+      "speed": 1.1,
+      "offset": 0.08,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "boar_hit": [
+    {
+      "source": "boar",
+      "gain": 1,
+      "speed": 1.15,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactPunch_medium_000",
+      "gain": 0.2,
+      "speed": 0.8,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "boar_call": [
+    {
+      "source": "boar",
+      "gain": 1,
+      "speed": 0.8,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "rat_move": [
+    {
+      "source": "cloth2",
+      "gain": 0.55,
+      "speed": 1.8,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "rat_attack",
+      "gain": 0.16,
+      "speed": 1.1,
+      "offset": 0.04,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "rat_hit": [
+    {
+      "source": "rat_pain",
+      "gain": 1,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "rat_call": [
+    {
+      "source": "rat_attack",
+      "gain": 1,
+      "speed": 0.95,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "bone_move": [
+    {
+      "source": "impactWood_light_000",
+      "gain": 0.6,
+      "speed": 1.5,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "metalClick",
+      "gain": 0.25,
+      "speed": 1.1,
+      "offset": 0.08,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "bone_hit": [
+    {
+      "source": "impactWood_light_000",
+      "gain": 0.7,
+      "speed": 1.3,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactWood_heavy_000",
+      "gain": 0.5,
+      "speed": 1,
+      "offset": 0.04,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "metalClick",
+      "gain": 0.2,
+      "speed": 1.2,
+      "offset": 0.08,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "bone_call": [
+    {
+      "source": "creak1",
+      "gain": 0.7,
+      "speed": 0.55,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactWood_light_000",
+      "gain": 0.25,
+      "speed": 0.65,
+      "offset": 0.25,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "insect_move": [
+    {
+      "source": "cloth1",
+      "gain": 0.5,
+      "speed": 2.1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "original:wingbeat",
+      "gain": 0.4,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "insect_hit": [
+    {
+      "source": "cloth2",
+      "gain": 0.5,
+      "speed": 1.7,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactWood_light_000",
+      "gain": 0.7,
+      "speed": 1.9,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "insect_call": [
+    {
+      "source": "original:wingbeat",
+      "gain": 0.8,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth2",
+      "gain": 0.35,
+      "speed": 0.9,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "wing_move": [
+    {
+      "source": "cloth1",
+      "gain": 0.7,
+      "speed": 0.7,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth2",
+      "gain": 0.5,
+      "speed": 0.8,
+      "offset": 0.13,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "wing_hit": [
+    {
+      "source": "bird",
+      "gain": 0.8,
+      "speed": 0.85,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth1",
+      "gain": 0.25,
+      "speed": 0.7,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "wing_call": [
+    {
+      "source": "bird",
+      "gain": 1,
+      "speed": 0.8,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "reptile_move": [
+    {
+      "source": "cloth3",
+      "gain": 0.6,
+      "speed": 0.8,
+      "offset": 0,
+      "low": 30,
+      "high": 5000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "footstep_grass_000",
+      "gain": 0.3,
+      "speed": 0.8,
+      "offset": 0.07,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "reptile_hit": [
+    {
+      "source": "boar",
+      "gain": 0.5,
+      "speed": 0.6,
+      "offset": 0,
+      "low": 30,
+      "high": 2500,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth2",
+      "gain": 0.6,
+      "speed": 0.6,
+      "offset": 0,
+      "low": 500,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "reptile_call": [
+    {
+      "source": "boar",
+      "gain": 0.8,
+      "speed": 0.5,
+      "offset": 0,
+      "low": 30,
+      "high": 2000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "original:rumble",
+      "gain": 0.3,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "slime_move": [
+    {
+      "source": "original:water",
+      "gain": 0.9,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "slime_hit": [
+    {
+      "source": "original:water",
+      "gain": 1,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactPunch_medium_000",
+      "gain": 0.3,
+      "speed": 0.75,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "slime_call": [
+    {
+      "source": "original:water",
+      "gain": 0.8,
+      "speed": 0.65,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "original:water",
+      "gain": 0.4,
+      "speed": 1.15,
+      "offset": 0.2,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "plant_move": [
+    {
+      "source": "cloth1",
+      "gain": 0.65,
+      "speed": 0.9,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "footstep_grass_000",
+      "gain": 0.4,
+      "speed": 0.8,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "plant_hit": [
+    {
+      "source": "chop",
+      "gain": 0.8,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth3",
+      "gain": 0.5,
+      "speed": 0.7,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "plant_call": [
+    {
+      "source": "creak1",
+      "gain": 0.65,
+      "speed": 0.7,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth3",
+      "gain": 0.5,
+      "speed": 0.6,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "hit": [
+    {
+      "source": "impactPunch_medium_000",
+      "gain": 0.8,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth1",
+      "gain": 0.2,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "step": [
+    {
+      "source": "footstep_grass_000",
+      "gain": 0.8,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "heal": [
+    {
+      "source": "impactBell_heavy_000",
+      "gain": 0.7,
+      "speed": 1.15,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "cloth1",
+      "gain": 0.15,
+      "speed": 0.6,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": true,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "buff": [
+    {
+      "source": "impactBell_heavy_000",
+      "gain": 0.6,
+      "speed": 0.8,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "metalClick",
+      "gain": 0.15,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "debuff": [
+    {
+      "source": "creak1",
+      "gain": 0.65,
+      "speed": 0.6,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactBell_heavy_000",
+      "gain": 0.25,
+      "speed": 0.55,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": true,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "summon": [
+    {
+      "source": "cloth3",
+      "gain": 0.6,
+      "speed": 0.5,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": true,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "original:rumble",
+      "gain": 0.4,
+      "speed": 1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactBell_heavy_000",
+      "gain": 0.35,
+      "speed": 0.6,
+      "offset": 0.2,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "loot": [
+    {
+      "source": "metalClick",
+      "gain": 0.65,
+      "speed": 1.35,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactMetal_light_000",
+      "gain": 0.15,
+      "speed": 1.4,
+      "offset": 0.07,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "craft": [
+    {
+      "source": "impactMining_000",
+      "gain": 0.7,
+      "speed": 1.1,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    },
+    {
+      "source": "impactMetal_light_000",
+      "gain": 0.5,
+      "speed": 1.2,
+      "offset": 0.12,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": null
+    }
+  ],
+  "ui": [
+    {
+      "source": "metalClick",
+      "gain": 0.4,
+      "speed": 1.7,
+      "offset": 0,
+      "low": 30,
+      "high": 10000,
+      "reverse": false,
+      "start": 0,
+      "seconds": 0.13
+    }
+  ]
+}
