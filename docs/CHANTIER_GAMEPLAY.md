@@ -55,3 +55,41 @@ Pour chaque lot : test de régression, correction, contrôle du parcours réel, 
 - Pyodide : torches, visibilité et sauvegarde/reprise vérifiés sans build.
 - Suite générale : 2 323 tests réussis, huit ignorés, quatre échecs dans `test_skin_clearance.py` à reprendre.
 - Dernière validation du lot torches/obstacles : 179 tests Python ciblés et 33 tests JavaScript réussis ; contrôles navigateur ordinateur/mobile et moteur Pyodide réussis. Les quatre tests de cape sont corrigés.
+
+## Livraison locale et validation finale — 27 novembre 2026
+
+Tous les points de cette checklist sont traités. Aucun build, push ou déploiement.
+
+| Lot | Commit local principal |
+| --- | --- |
+| Torches, patrouilles et premiers obstacles | `8765cd7` |
+| Icônes des relais | `449fdfe` |
+| Bestiaire 2D / aperçu 3D animé | `a974355` |
+| Bronze / argent / or, auberges et réapparition | `9ba9c36` |
+| Succès cohérents et vingt nouveaux objectifs | `7d31083` |
+| Villageois fluides et allure constante en diagonale | `c547ca5`, `7bb2bd5` |
+| Directions des PNJ depuis les passages physiques | `9e9f948` |
+| Silhouette entière des bâtiments en tuiles | `bffef0a` |
+| Coût net des chambres, accessibilité et légende | `a962857` |
+| Repères d’auberge et indices sans superposition | `37f4f10` |
+
+- Suite Python complète : 2 357 tests réussis, huit ignorés ; onze échecs/erreurs
+  initiaux ont ensuite tous repassé dans la relance ciblée (11 réussis).
+  Neuf venaient de la fixture qui retirait les quêtes du littoral en conservant
+  leur nouveau succès ; un révélait les repères trop proches ; un était une
+  interruption TCP Windows 10053, également passée isolément.
+- Deux régressions ajoutées pendant cette validation passent aussi : auberge
+  obstruée sans prélèvement et espacement des repères des villes.
+- 56 tests JavaScript réussis : atlas, bestiaire, rendu, monde vivant, entrées et
+  synchronisation des déplacements. Lint sans diagnostic et budgets respectés.
+- Parcours navigateur validés sur ordinateur et mobile : location par l’API
+  réelle, monnaie annoncée, coût net, repos, reprise, torches, ciblage, habitants,
+  dialogues et choix 2D/3D du bestiaire. Captures dans `.data/`.
+- Pyodide : paiement en argent, rejeu sans double prélèvement, retour à l’auberge
+  après défaite et sauvegarde/reprise solo validés sans construire le client.
+- Les cinq catalogues source/export sont identiques ; projet Builder valide et
+  placement des repères idempotent.
+
+Règles détaillées : [auberges et monnaie](AUBERGES_MONNAIE.md),
+[succès](SUCCES.md), [habitants](VILLAGEOIS.md),
+[directions](DIRECTIONS_PNJ.md), [jour/nuit](JOUR_NUIT.md).
