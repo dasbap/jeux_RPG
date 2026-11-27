@@ -196,7 +196,7 @@ class MapEditor:
         groups = [
             (decoration, "Végétaux", ("Arbre", "Fleurs", "Herbe")),
             (decoration, "Minéraux", ("Rocher", "Cristal")),
-            (decoration, "Constructions", ("Maison", "Camp", "Rempart X", "Mur M")),
+            (decoration, "Constructions", ("Maison", "Camp", "Torche", "Rempart X", "Mur M")),
             (decoration, "Port et littoral", ("Barque à voile", "Phare")),
             (
                 tools,
@@ -285,6 +285,7 @@ class MapEditor:
             "Fleurs",
             "Herbe",
             "Cristal",
+            "Torche",
             "Camp",
             "Rempart X",
             "Mur M",
@@ -546,6 +547,7 @@ class MapEditor:
             "wall": "M",
             "boat": "⚓",
             "lighthouse": "◉",
+            "torch": "♨",
         }
         for decoration in (
             data.get("decorations", []) if self.visible_layer("Décor") else []
@@ -881,6 +883,7 @@ class MapEditor:
                     "Rempart X": "barricade",
                     "Barque à voile": "boat",
                     "Phare": "lighthouse",
+                    "Torche": "torch",
                     "Mur M": "wall",
                 }
                 data["decorations"].append({"position": point, "kind": kinds[tool]})

@@ -1,0 +1,56 @@
+# Checklist du chantier gameplay
+
+Conserver le moteur Python / client JavaScript-WebGL et les sauvegardes existantes.
+Pas de build, de publication ni de push sans demande. Commits locaux par fonctionnalité.
+Pour chaque lot : test de régression, correction, contrôle du parcours réel, puis commit.
+
+## 1. Terminer les torches et la visibilité
+
+- [x] Ajouter 39 torches dans les villes et le camp gobelin ; export du Builder.
+- [x] Faire approcher les gardes pour allumer à la tombée du jour et éteindre au matin.
+- [x] Donner une torche aux gardes, éclaireurs et archers gobelins configurés.
+- [x] Révéler les ennemis éclairés avec une ligne de vue correcte ; limiter la perception nocturne des porteurs sous la portée diurne.
+- [x] Ajouter les flammes animées et halos WebGL, ainsi que les flammes SVG.
+- [x] Vérifier le moteur solo Pyodide et une sauvegarde/reprise isolée.
+- [x] Terminer les captures et le ciblage sur ordinateur/mobile ; corriger le scénario de clic masqué par le HUD.
+- [x] Afficher les maisons et les premiers obstacles qui arrêtent la vision, tout en gardant les ennemis cachés derrière.
+- [x] Résoudre les quatre tests de cape signalés par la suite générale ; relancer les contrôles concernés.
+- [x] Documenter, valider et committer ce lot.
+
+## 2. Cartes et relais
+
+- [ ] Utiliser un symbole spécifique aux relais sur la mini-carte, l’atlas et le détail.
+- [ ] Reprendre ce symbole dans les légendes et descriptions accessibles.
+
+## 3. Monnaie, auberges et réapparition
+
+- [ ] Conserver un solde entier en unités de bronze ; 1 argent = 20 bronze, 1 or = 100 argent.
+- [ ] Migrer/présenter les anciens soldes et adapter achats, ventes, récompenses, échanges et affichages.
+- [ ] Ajouter une auberge utilisable dans chaque ville, avec un emplacement accessible.
+- [ ] Louer une chambre 15 bronze pour 7 jours du monde, avec repos et date de fin persistée.
+- [x] Clarifier le rendu : paiement en argent → 5 bronze rendus ; paiement en or → 1 argent rendu. Afficher le paiement et le rendu avant location. Appliquer une réduction si le joueur est pauvre.
+- [ ] Initialiser la réapparition au spawn ; conserver un seul point actif par personnage.
+- [ ] Activer une auberge comme point de réapparition ; interdire de réactiver le spawn après la première auberge.
+- [ ] Tester mort/reprise, changement d’auberge, expiration de chambre, paiements et refus sans perte de monnaie.
+
+## 4. Bestiaire et succès
+
+- [ ] Ajouter un choix sprite 2D / modèle 3D dans le bestiaire, avec préférence conservée.
+- [ ] Auditer les compteurs de victoires par espèce, famille, personnage et groupe.
+- [ ] Corriger les compteurs partagés à tort, sans fabriquer de statistiques historiques manquantes.
+- [ ] Ajouter de nouveaux succès cohérents avec les compteurs et les activités existantes.
+
+## 5. Villageois et dialogues
+
+- [ ] Mesurer les pas des villageois ; corriger les déplacements faibles et saccadés.
+- [ ] Garder les trajectoires praticables et une interpolation continue sans traverser les obstacles.
+- [ ] Revoir Mira et les villageois qui donnent des directions, avec les noms actuels et des indications utilisables.
+- [ ] Tester les dialogues, les destinations, la présentation et les sauvegardes.
+
+## Vérifications déjà obtenues au début du chantier
+
+- Tests ciblés moteur/combat/patrouilles : 184 réussis avant les derniers ajouts.
+- Rendu et modèles : 33 tests JavaScript réussis.
+- Pyodide : torches, visibilité et sauvegarde/reprise vérifiés sans build.
+- Suite générale : 2 323 tests réussis, huit ignorés, quatre échecs dans `test_skin_clearance.py` à reprendre.
+- Dernière validation du lot torches/obstacles : 179 tests Python ciblés et 33 tests JavaScript réussis ; contrôles navigateur ordinateur/mobile et moteur Pyodide réussis. Les quatre tests de cape sont corrigés.

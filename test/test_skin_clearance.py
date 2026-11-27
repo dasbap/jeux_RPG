@@ -26,7 +26,7 @@ def test_cape_sits_outside_torso_belt_and_robe(kind):
         node
         for node in tree.body
         if isinstance(node, ast.FunctionDef)
-        and node.name in {"humanoid", "humanoid_headwear"}
+        and node.name in {"humanoid", "humanoid_headwear", "head_shell"}
     ]
     scope = {"math": math}
     exec(

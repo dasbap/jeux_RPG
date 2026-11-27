@@ -827,6 +827,9 @@ svg.zone-map[hidden]{display:none!important}
 .atlas-map-legend [data-map-kind]{color:var(--map-color)}
 .atlas-exit-key{color:#ff9fa7}
 .atlas-reference-key{color:#e1c695}
+.torch-flame{transform-box:fill-box;transform-origin:50% 100%;animation:torch-flicker .38s ease-in-out infinite alternate;filter:brightness(2)}
+@keyframes torch-flicker{from{transform:scale(.9,1.05) rotate(-4deg)}to{transform:scale(1.08,.9) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.torch-flame{animation:none}}
 .atlas-directory{margin:12px 0}
 .atlas-directory summary{cursor:pointer;min-height:32px;font-size:.9rem;color:#f0ddb7}
 [data-atlas-points]{display:grid;gap:6px;max-height:200px;overflow:auto;overscroll-behavior:contain}

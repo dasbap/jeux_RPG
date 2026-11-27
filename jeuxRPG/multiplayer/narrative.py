@@ -225,7 +225,7 @@ def accessible(party, player, npc):
             site["id"] for site in fields.interactions(party, player)
         } and not any(
             mob_rules.is_hostile(mob)
-            and tactics.sees(fields.MAPS[party["field_map"]], mob, unit)
+            and tactics.sees(fields.MAPS[party["field_map"]], mob, unit, party)
             for mob in party["mobs"]
         )
     return (

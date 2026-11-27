@@ -19,6 +19,32 @@ progressivement pendant les transitions. Les souterrains conservent leur
 Les alliés vivants et les invocations de propriétaires vivants conservent leur
 vision partagée, avec les mêmes réductions de portée.
 
+Les lumières peuvent révéler une cible au-delà de ce rayon nocturne, jusqu’à la
+portée diurne habituelle, si la cible est éclairée et si aucun obstacle ne coupe
+la vue depuis l’observateur ni depuis la lumière. Le premier obstacle rencontré
+reste visible comme décor : maisons, murs et rochers ne disparaissent pas avec
+les ennemis cachés derrière eux.
+
+## Torches et patrouilles
+
+Les rues de Rosée et de Brume et le camp gobelin possèdent 39 torches fixes.
+Les gardes commencent leur tournée d’allumage au crépuscule et leur tournée
+d’extinction à l’aube. Ils doivent atteindre chaque torche ; les combats et
+les blessures gardent la priorité. Les flammes et les halos sont animés en 3D,
+avec un rendu SVG de secours. En plein jour, aucune torche n’émet de lumière.
+
+L’état des torches est sauvegardé avec la carte et partagé avec la patrouille
+persistante quand celle-ci est attachée. Les anciens mondes commencent avec
+des torches éteintes. Le Builder propose le décor « Torche » et le réglage
+booléen `torch_bearer` des espèces. Les gardes, éclaireurs et archers gobelins
+livrés l’utilisent : leur lumière suit leur déplacement, leur détection est
+supérieure à celle d’une nuit sans torche, et reste inférieure à celle du jour.
+Leur torche occupe la main libre ; un bouclier est rangé pendant son port.
+
+Vérifications sans build : `python -m scripts.verify_torches`,
+`node scripts/verify_torches_browser.cjs` et
+`node scripts/verify_torches_pyodide.cjs`. Captures : `.data/torches/`.
+
 Le moteur utilise ce rayon pour révéler le terrain et filtrer les ennemis,
 leurs intentions, les événements de combat et les corps accessibles au ciblage.
 Les obstacles continuent de bloquer la ligne de vue. Une attaque, compétence

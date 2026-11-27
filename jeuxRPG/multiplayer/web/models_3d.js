@@ -93,5 +93,12 @@
   actor.blenderModel=model.key;return true;
  }
  function scenery(mesh,kind,x,z,{scale=1,yaw=0,y=0}={}){const model=get(data.aliases["env:"+kind]);if(!model)return false;geometry(mesh,model,pose(model,"Idle",0),x,z,yaw,scale,y);return true;}
- globalThis.RPGModels3D={resolve,pose,animate,attachment,draw,scenery,source:data.source_sha256,assetCount:Object.keys(data.aliases).length};
+ function torchPosition(actor){
+  const model=resolve(actor.look),socket=model?.sockets?.["hand.L"],bone=model?.joints.findIndex(([n])=>model.nodes[n].name==="hand.L");
+  if(!socket||bone<0)return null;
+  const p=[...socket.position];if(model.compact)p[1]=p[1]<=.62?p[1]*.74:p[1]-.1612;
+  const m=pose(model,actor.animation?.clip||"Idle",actor.animation?.time||0),k=bone*16,v=[0,1,2].map(i=>m[k+i]*p[0]+m[k+4+i]*p[1]+m[k+8+i]*p[2]+m[k+12+i]),[x,z]=actor.display||actor.position,c=Math.cos(actor.yaw||0),s=Math.sin(actor.yaw||0);
+  return [x+v[0]*c+v[2]*s,v[1],z-v[0]*s+v[2]*c];
+ }
+ globalThis.RPGModels3D={resolve,pose,animate,attachment,torchPosition,draw,scenery,source:data.source_sha256,assetCount:Object.keys(data.aliases).length};
 })();

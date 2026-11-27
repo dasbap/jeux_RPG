@@ -156,6 +156,8 @@
         const stone=rgb("#eee4cb"),red=rgb("#ae6657");mesh.box(x,0,z,.7,2.15,.7,stone);
         for(const y of [.45,1.25])mesh.box(x,y,z,.72,.22,.72,red);
         mesh.box(x,2.15,z,.85,.1,.85,rgb("#424f58"));mesh.ball(x,2.45,z,.28,.28,.28,rgb("#f4db88"));mesh.cone(x,2.7,z,.55,.32,red,8);
+      }else if(item.kind==="torch"){
+        mesh.box(x,0,z,.30,.10,.30,rgb("#68665b"));mesh.box(x,.10,z,.09,.96,.09,rgb("#76523d"));mesh.ball(x,1.06,z,.14,.10,.14,rgb("#3e4549"));
       }else if(item.kind==="tree"){
         mesh.box(x,0,z,.18,.75,.18,rgb("#8c684b"));
         mesh.ball(x,1.0,z,.60,.65,.53,rgb("#4e8262"));mesh.ball(x-.18,1.25,z-.1,.42,.42,.4,rgb("#8bbf79"));
@@ -190,6 +192,29 @@
     const weapon=catalog.equipment?.[target]||"";
     const color=catalog.colors?.[target]||catalog.assets?.[id]?.palette?.[3]||"#718ea1";
     return {id,weapon,color,target};
+  }
+  function torchFlame(mesh,position,now,phase=0){
+    const [x,y,z]=position,wave=Math.sin(now*11+phase),sway=Math.sin(now*7+phase)*.035;
+    mesh.cone(x+sway,y,z,.12,.32+wave*.055,rgb("#ff962f"),5);
+    mesh.cone(x-sway*.5,y+.01,z,.065,.22-wave*.025,rgb("#ffe89b"),5);
+    const ember=(now*.7+phase)%1;mesh.ball(x+sway,y+.22+ember*.32,z,.018*(1-ember),.025,.018,rgb("#ffd167"));
+  }
+  function torchLights(battle,items,now){
+    return (battle.light_sources||[]).map((source,index)=>{
+      const actor=source.carrier&&items.find(a=>a.id===source.carrier),position=actor?.display||source.position;
+      return {...source,position,phase:index*1.71,flame:source.kind==="torch"?(actor?(globalThis.RPGModels3D?.torchPosition(actor)||[position[0]+.4,.55,position[1]]).map((v,i)=>v+(i===1?.5:0)):[position[0],1.12,position[1]]):null};
+    });
+  }
+  function visibilityPixels(map,vision){
+    const pixels=new Uint8Array(map.width*map.height),show=(x,y)=>{if(x>=0&&y>=0&&x<map.width&&y<map.height)pixels[y*map.width+x]=255;};
+    if(!vision){pixels.fill(255);return pixels;}
+    for(const key of vision){const [x,y]=key.split(",").map(Number);show(x,y);}
+    // Roofs and canopies span several cells. Reveal their visible silhouette;
+    // actor selection still uses the original authoritative visibility set.
+    for(const item of map.decorations||[])if(["house","roof","tree","lighthouse"].includes(item.kind)&&vision.has(item.position.join())){
+      const [x,y]=item.position;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)show(x+dx,y+dy);
+    }
+    return pixels;
   }
   function effectStyle(cue,look={}){
     if(cue.kind==="cast")return {kind:"cast",color:rgb("#d5c8f3"),duration:Math.max(.15,Math.min(12,cue.duration||.5))};
@@ -415,7 +440,7 @@
     const result=[],battle=adventure.battle;
     const add=(id,p,name,keys,extra={})=>result.push({id,position:p,name,look:appearance(adventure,keys),phase:result.length*.7,...extra});
     for(const p of adventure.players){const unit=battle.players[p.id];add(p.id,unit.position,p.id===me.id?"Vous":p.name,[`class:${p.class_name}`],{hp:p.hp,max_hp:p.max_hp,unit,hero:p.id===me.id});const weapon=typeof equippedWeaponSprite==="function"?equippedWeaponSprite(p):"";if(weapon)result.at(-1).look.weapon=weapon;}
-    for(const mob of adventure.mobs)add(mob.combat_id,mob.position,mob.name,[`mob:${mob.mob_id}`],{hp:mob.stats.hp.current,max_hp:mob.stats.hp.max,enemy:true,unit:mob});
+    for(const mob of adventure.mobs){add(mob.combat_id,mob.position,mob.name,[`mob:${mob.mob_id}`],{hp:mob.stats.hp.current,max_hp:mob.stats.hp.max,enemy:true,unit:mob});if((battle.light_sources||[]).some(light=>light.carrier===mob.combat_id))result.at(-1).look.weapon=result.at(-1).look.weapon.replace("_shield","");}
     for(const [id,s] of Object.entries({...battle.summons,...battle.companions}))add(id,s.position,s.name,[`mob:${s.mob_id}`,`class:${s.class_name}`],{hp:s.hp,max_hp:s.max_hp,unit:s});
     for(const site of battle.map.sites||[])add(`site:${site.id}`,site.position,site.name,[`npc:${site.id}`],{site});
     for(const corpse of battle.corpses||[]){
@@ -505,7 +530,7 @@
       const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
       this.program=gl.createProgram();
       gl.attachShader(this.program,compile(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 c;uniform vec4 camera;varying vec3 color;varying vec3 world;void main(){vec3 v=p-vec3(camera.x,0.0,camera.y);gl_Position=vec4(v.x/camera.z,(-v.z*0.72+v.y*0.78)/camera.w,-(v.z*0.78+v.y*0.72)/128.0,1.0);color=c;world=p;}`));
-      gl.attachShader(this.program,compile(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 color;varying vec3 world;uniform float underground;uniform vec2 observer;uniform vec3 mist;uniform vec3 lightSources[8];uniform float daylight;uniform float hasVisibility;uniform sampler2D visibilityMap;uniform vec2 mapSize;void main(){vec3 result=color;if(underground>0.5){float lantern=1.0-smoothstep(1.5,8.0,distance(world.xz,observer));vec3 illumination=vec3(0.42,0.49,0.58)+lantern*vec3(0.60,0.51,0.36);for(int i=0;i<8;i++){float halo=max(0.0,1.0-distance(world.xz,lightSources[i].xy)/3.6);vec3 glow=mix(vec3(0.85,0.35,0.12),vec3(0.18,0.46,0.65),lightSources[i].z);illumination+=halo*halo*glow;}float haze=smoothstep(4.0,18.0,distance(world.xz,observer))*0.65;result=mix(color*min(illumination,vec3(1.4)),mist,haze);}else{result=color*mix(vec3(0.28,0.36,0.58),vec3(1.0),daylight);}if(hasVisibility>0.5){float visible=texture2D(visibilityMap,(floor(world.xz+0.5)+0.5)/mapSize).r;result=mix(result*0.10+mist*0.08,result,visible);}gl_FragColor=vec4(result,1.0);}`));
+      gl.attachShader(this.program,compile(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 color;varying vec3 world;uniform float underground;uniform vec2 observer;uniform vec3 mist;uniform vec3 lightSources[8];uniform float daylight;uniform float hasVisibility;uniform sampler2D visibilityMap;uniform vec2 mapSize;void main(){vec3 result=color;if(underground>0.5){float lantern=1.0-smoothstep(1.5,8.0,distance(world.xz,observer));vec3 illumination=vec3(0.42,0.49,0.58)+lantern*vec3(0.60,0.51,0.36);for(int i=0;i<8;i++){float halo=max(0.0,1.0-distance(world.xz,lightSources[i].xy)/3.6);vec3 glow=mix(vec3(0.85,0.35,0.12),vec3(0.18,0.46,0.65),lightSources[i].z);illumination+=halo*halo*glow;}float haze=smoothstep(4.0,18.0,distance(world.xz,observer))*0.65;result=mix(color*min(illumination,vec3(1.4)),mist,haze);}else{vec3 illumination=mix(vec3(0.28,0.36,0.58),vec3(1.0),daylight);for(int i=0;i<8;i++){float halo=1.0-smoothstep(0.0,max(0.1,lightSources[i].z),distance(world.xz,lightSources[i].xy));illumination+=halo*halo*vec3(1.1,0.72,0.32)*(1.0-daylight);}result=color*min(illumination,vec3(1.35));}if(hasVisibility>0.5){float visible=texture2D(visibilityMap,(floor(world.xz+0.5)+0.5)/mapSize).r;result=mix(result*0.10+mist*0.08,result,visible);}gl_FragColor=vec4(result,1.0);}`));
       gl.linkProgram(this.program);if(!gl.getProgramParameter(this.program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(this.program));
       this.visibilityTexture=gl.createTexture();this.staticBuffer=gl.createBuffer();this.dynamicBuffer=gl.createBuffer();this.cameraUniform=gl.getUniformLocation(this.program,"camera");
       this.environmentUniforms=Object.fromEntries(["underground","observer","mist","lightSources[0]","daylight","hasVisibility","visibilityMap","mapSize"].map(key=>[key,gl.getUniformLocation(this.program,key)]));
@@ -565,9 +590,9 @@
       const seen=adventure.field_map?new Set((adventure.battle.explored||[]).map(p=>p.join())):null;
       if(!sameExploration(this.seen,seen)){this.seen=seen;this.terrainKey=null;}
       const map=adventure.battle.map,vision=adventure.battle.environment?.enabled&&Array.isArray(adventure.battle.visible_cells)?new Set(adventure.battle.visible_cells.map(p=>p.join())):null;
-      if(!sameExploration(this.visibleNow,vision)||this.visionWidth!==map.width||this.visionHeight!==map.height){
+      if(!sameExploration(this.visibleNow,vision)||this.visionWidth!==map.width||this.visionHeight!==map.height||this.visionTerrain!==map.terrain_version){
         this.visibleNow=vision;this.visionWidth=map.width;this.visionHeight=map.height;
-        const pixels=new Uint8Array(map.width*map.height);if(!vision)pixels.fill(255);else for(const cell of vision){const [x,y]=cell.split(',').map(Number);if(x>=0&&y>=0&&x<map.width&&y<map.height)pixels[y*map.width+x]=255;}
+        this.visionTerrain=map.terrain_version;const pixels=visibilityPixels(map,vision);
         const gl=this.gl;gl.bindTexture(gl.TEXTURE_2D,this.visibilityTexture);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,map.width,map.height,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,pixels);
       }
       this.root.dataset.biome=adventure.battle.map.biome||"forest";
@@ -624,6 +649,12 @@
         if(a.hp!==undefined&&a.hp<=0&&!globalThis.RPGModels3D)continue;
         a.swing=this.effects.pose(a.id,t);globalThis.RPGModels3D?.animate(a,t);model(mesh,a,t);visible.push(a);
       }
+      const lit=torchLights(this.adventure.battle,this.items,t).filter(light=>!this.visibleNow||this.visibleNow.has(light.position.map(Math.round).join()));
+      for(const light of lit){
+        if(light.carrier){const actor=this.items.find(a=>a.id===light.carrier),grip=actor&&globalThis.RPGModels3D?.torchPosition(actor);if(grip)mesh.box(grip[0],grip[1]-.12,grip[2],.06,.62,.06,rgb("#76523d"));}
+        if(light.flame)torchFlame(mesh,light.flame,t,light.phase);
+      }
+      this.stats.torches=lit.filter(light=>light.flame).length;
       this.effects.draw(mesh,t,this.items);
       this.stats.effects=this.effects.events.length;
       const hero=visible.find(a=>a.hero);
@@ -641,7 +672,7 @@
       this.upload(this.dynamicBuffer,mesh);
       gl.viewport(0,0,this.canvas.width,this.canvas.height);
       gl.enable(gl.DEPTH_TEST);gl.useProgram(this.program);gl.uniform4f(this.cameraUniform,this.camera.x,this.camera.z,this.camera.halfW,this.camera.halfH);
-      const theme=environment(this.adventure.battle.map),observer=hero?.display||[this.camera.x,this.camera.z],lights=theme.cave?caveLights(this.adventure.battle.map,this.seen,observer):[],sources=new Float32Array(24);
+      const theme=environment(this.adventure.battle.map),observer=hero?.display||[this.camera.x,this.camera.z],lights=theme.cave?(lit.length?lit.slice(0,8).flatMap(light=>[...light.position,light.kind==="crystal"?1:0]):caveLights(this.adventure.battle.map,this.seen,observer)):lit.sort((a,b)=>Math.hypot(a.position[0]-observer[0],a.position[1]-observer[1])-Math.hypot(b.position[0]-observer[0],b.position[1]-observer[1])).slice(0,8).flatMap(light=>[...light.position,light.radius*(.98+.02*Math.sin(t*8+light.phase))]),sources=new Float32Array(24);
       for(let i=0;i<8;i++){sources[i*3]=10000;sources[i*3+1]=10000;}sources.set(lights);
       gl.uniform1f(this.environmentUniforms.underground,theme.cave?1:0);gl.uniform2f(this.environmentUniforms.observer,...observer);gl.uniform3fv(this.environmentUniforms.mist,theme.fog);gl.uniform3fv(this.environmentUniforms["lightSources[0]"],sources);
       const light=this.adventure.battle.environment;gl.uniform1f(this.environmentUniforms.daylight,light?.enabled?light.daylight:1);gl.uniform1f(this.environmentUniforms.hasVisibility,this.visibleNow?1:0);gl.uniform2f(this.environmentUniforms.mapSize,this.visionWidth,this.visionHeight);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.visibilityTexture);gl.uniform1i(this.environmentUniforms.visibilityMap,0);
@@ -687,5 +718,5 @@
       return true;
     }catch(error){scene?.dispose();parent.classList.remove("has-scene3d");parent.dataset.renderer="svg";return false;}
   };
-  globalThis.RPGScene3D={Mesh,scenery,terrainWindow,sameExploration,environment,caveLights,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
+  globalThis.RPGScene3D={Mesh,scenery,terrainWindow,sameExploration,environment,caveLights,torchFlame,torchLights,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
 })();

@@ -9757,7 +9757,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 1,
-    "terrain_version": 2,
+    "terrain_version": 3,
     "cover": [
       [
         12,
@@ -25688,6 +25688,70 @@
           36
         ],
         "kind": "flowers"
+      },
+      {
+        "kind": "torch",
+        "position": [
+          2,
+          27
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          13,
+          27
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          24,
+          27
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          35,
+          27
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          44,
+          34
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          52,
+          42
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          63,
+          44
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          74,
+          44
+        ],
+        "patrol_torch": true
       }
     ],
     "sites": [
@@ -34053,6 +34117,70 @@
           7
         ],
         "kind": "tree"
+      },
+      {
+        "kind": "torch",
+        "position": [
+          25,
+          19
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          26,
+          8
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          36,
+          8
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          16,
+          8
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          26,
+          33
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          16,
+          33
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          39,
+          20
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          39,
+          30
+        ],
+        "patrol_torch": true
       }
     ],
     "zone_id": "zone_lisiere",
@@ -34399,7 +34527,8 @@
     "world_origin": [
       244,
       8
-    ]
+    ],
+    "terrain_version": 1
   },
   "forest": {
     "id": "field_forest",
@@ -43809,7 +43938,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 5,
-    "terrain_version": 3,
+    "terrain_version": 4,
     "cover": [
       [
         10,
@@ -51136,6 +51265,46 @@
           30,
           3
         ]
+      },
+      {
+        "kind": "torch",
+        "position": [
+          2,
+          15
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          13,
+          17
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          24,
+          18
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          34,
+          23
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          45,
+          24
+        ],
+        "patrol_torch": true
       }
     ],
     "sites": [
@@ -78902,7 +79071,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 1,
-    "terrain_version": 2,
+    "terrain_version": 3,
     "cover": [
       [
         7,
@@ -83811,6 +83980,30 @@
           25
         ],
         "kind": "flowers"
+      },
+      {
+        "kind": "torch",
+        "position": [
+          24,
+          1
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          30,
+          11
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          41,
+          11
+        ],
+        "patrol_torch": true
       }
     ],
     "sites": [],
@@ -83863,7 +84056,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 1,
-    "terrain_version": 2,
+    "terrain_version": 3,
     "cover": [
       [
         7,
@@ -88651,6 +88844,46 @@
           25
         ],
         "kind": "flowers"
+      },
+      {
+        "kind": "torch",
+        "position": [
+          2,
+          15
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          13,
+          15
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          24,
+          15
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          35,
+          15
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          46,
+          16
+        ],
+        "patrol_torch": true
       }
     ],
     "sites": [],
@@ -88701,7 +88934,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 1,
-    "terrain_version": 2,
+    "terrain_version": 3,
     "cover": [
       [
         7,
@@ -93572,6 +93805,30 @@
           20
         ],
         "kind": "rack"
+      },
+      {
+        "kind": "torch",
+        "position": [
+          24,
+          1
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          30,
+          10
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          41,
+          11
+        ],
+        "patrol_torch": true
       }
     ],
     "sites": [
@@ -93664,7 +93921,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 1,
-    "terrain_version": 2,
+    "terrain_version": 3,
     "cover": [
       [
         0,
@@ -95219,6 +95476,22 @@
           4
         ],
         "kind": "bed"
+      },
+      {
+        "kind": "torch",
+        "position": [
+          14,
+          1
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          24,
+          7
+        ],
+        "patrol_torch": true
       }
     ],
     "sites": [
@@ -95266,7 +95539,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 1,
-    "terrain_version": 2,
+    "terrain_version": 3,
     "cover": [
       [
         0,
@@ -96821,6 +97094,22 @@
           4
         ],
         "kind": "rack"
+      },
+      {
+        "kind": "torch",
+        "position": [
+          14,
+          1
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          6,
+          6
+        ],
+        "patrol_torch": true
       }
     ],
     "sites": [
@@ -96868,7 +97157,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 1,
-    "terrain_version": 2,
+    "terrain_version": 3,
     "cover": [
       [
         0,
@@ -99134,6 +99423,30 @@
           22
         ],
         "kind": "wall"
+      },
+      {
+        "kind": "torch",
+        "position": [
+          24,
+          1
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          35,
+          3
+        ],
+        "patrol_torch": true
+      },
+      {
+        "kind": "torch",
+        "position": [
+          44,
+          9
+        ],
+        "patrol_torch": true
       }
     ],
     "sites": [

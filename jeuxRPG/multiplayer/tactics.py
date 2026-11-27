@@ -9,6 +9,7 @@ from . import (
     content,
     day_night,
     forge,
+    lighting,
     mob_abilities,
     mob_rules,
     progression,
@@ -124,7 +125,7 @@ def cached_path(width, height, cover, source, destination):
     return None
 
 
-def sight(preset, source, target):
+def sight(preset, source, target, target_obstacle=False):
     from .free_movement import cell
 
     x, y = cell(source)
@@ -140,17 +141,22 @@ def sight(preset, source, target):
         if twice < dx:
             error += dx
             y += sy
-        if [x, y] in preset["cover"]:
+        if [x, y] in preset["cover"] and not (target_obstacle and (x, y) == (tx, ty)):
             return False
     return True
 
 
-def sees(preset, mob, unit):
-    return distance(mob["position"], unit["position"]) <= (
+def sees(preset, mob, unit, party=None):
+    base = (
         AI_RULES["hidden_detection_range"]
         if unit.get("hidden")
         else AI_RULES["detection_range"]
-    ) and sight(preset, mob["position"], unit["position"])
+    )
+    if party is not None:
+        return lighting.can_see(party, preset, mob, unit, base, limited=True)
+    return distance(mob["position"], unit["position"]) <= base and sight(
+        preset, mob["position"], unit["position"]
+    )
 
 
 def begin(party, now, origin):
@@ -960,19 +966,45 @@ def vision_cells(party):
     battle = party["battle"]
     preset = PRESETS[battle["preset"]]
     positions = [
-        [cell(unit["position"]), radius] for unit, radius in vision_observers(party)
+        [
+            cell(unit["position"]),
+            radius,
+            PLAYER_VISION if unit in battle["players"].values() else SUMMON_VISION,
+        ]
+        for unit, radius in vision_observers(party)
     ]
-    signature = [preset["id"], preset["width"], preset["height"], positions]
+    lights = lighting.sources(party, preset)
+    signature = [
+        preset["id"],
+        preset["width"],
+        preset["height"],
+        positions,
+        lights,
+        [point[:] for point in preset["cover"]],
+    ]
     if battle.get("vision_positions") == signature:
         return battle["visible_cells"]
     cells = set()
-    for (x, y), radius in positions:
+    for (x, y), normal, base in positions:
+        radius = max(normal, base) if lights else normal
         for dx in range(-radius, radius + 1):
             for dy in range(-radius, radius + 1):
                 if (
                     dx * dx + dy * dy <= radius * radius
                     and 0 <= x + dx < preset["width"]
                     and 0 <= y + dy < preset["height"]
+                    and (
+                        not party.get("environment", {}).get("enabled")
+                        or lighting.can_see(
+                            party,
+                            preset,
+                            {"position": [x, y]},
+                            {"position": [x + dx, y + dy]},
+                            base,
+                            lights,
+                            terrain=True,
+                        )
+                    )
                 ):
                     cells.add((x + dx, y + dy))
     battle["visible_cells"] = [list(p) for p in sorted(cells)]
@@ -985,8 +1017,13 @@ def visible(party, player, mob):
     if not battle or player not in battle["players"]:
         return False
     return any(
-        distance(unit["position"], mob["position"]) <= radius
-        and sight(PRESETS[battle["preset"]], unit["position"], mob["position"])
+        lighting.can_see(
+            party,
+            PRESETS[battle["preset"]],
+            unit,
+            mob,
+            PLAYER_VISION if unit in battle["players"].values() else SUMMON_VISION,
+        )
         for unit, radius in vision_observers(party)
     )
 
@@ -1053,6 +1090,17 @@ def view(party, now, player=None):
                 if crossing:
                     gate["destination_zone_name"] = crossing["zone_name"]
     result["corpse_interact_range"] = AI_RULES["corpse_interact_range"]
+    result["light_sources"] = [
+        light
+        for light in lighting.sources(party, preset)
+        if player is None or visible(party, player, light)
+    ]
+    result["torches"] = deepcopy(lighting.states(party, preset))
+    result["map"]["lit_torches"] = [
+        light["position"]
+        for light in result["light_sources"]
+        if light["kind"] == "torch" and not light.get("carrier")
+    ]
     result["movement_model"] = "continuous-v1"
     from .free_movement import ATTACK_SLOW_FACTOR
 
@@ -1133,15 +1181,7 @@ def can_hide(party, player, position=None, retaining=False):
     ):
         return False
     return not any(
-        (
-            distance(mob["position"], unit["position"])
-            <= (
-                AI_RULES["hidden_detection_range"]
-                if retaining
-                else AI_RULES["detection_range"]
-            )
-            and sight(preset, mob["position"], unit["position"])
-        )
+        (sees(preset, mob, {**unit, "hidden": retaining}, party))
         or (
             mob.get("state") in ("chase", "search")
             and mob.get("last_known") == unit["position"]
@@ -1350,7 +1390,7 @@ def damaged(party, mob, actor, now):
         battle["enemy_alerted"] = True
     mob["alerted"] = True
     mob["needs_call"] = True
-    if sees(PRESETS[battle["preset"]], mob, unit):
+    if sees(PRESETS[battle["preset"]], mob, unit, party):
         mob["target"] = actor
         mob["last_known"] = unit["position"][:]
         mob["state"] = "chase"
@@ -1554,6 +1594,15 @@ def _resolve_mob_intent(
             if candidates:
                 destination = candidates[int(now / 6) % len(candidates)]
         if destination is None:
+            if lighting.bearer(mob) and lighting.tend(
+                party,
+                preset,
+                mob,
+                now,
+                lambda point: _move_hostile(party, mob, point, preset, now),
+            ):
+                mob["intent"] = "Entretient les torches"
+                return
             if "patrol_route" not in mob:
                 mob["patrol_route"] = patrol_route(preset, 0)
             patrol = mob["patrol_route"]
@@ -1587,7 +1636,7 @@ def _advance_mob(party, mob, characters, units, preset, now, random, messages):
         mob["stunned_until"] = 0
         mob["effects"] = [e for e in mob["effects"] if e["group"] != "stun"]
         if not any(
-            c.is_alive() and sees(preset, mob, units[key])
+            c.is_alive() and sees(preset, mob, units[key], party)
             for key, c in characters.items()
         ):
             mob.update(
@@ -1610,7 +1659,7 @@ def _advance_mob(party, mob, characters, units, preset, now, random, messages):
         for key, unit in units.items()
         if characters[key].is_alive()
         and mob_rules.is_hostile(mob)
-        and sees(preset, mob, unit)
+        and sees(preset, mob, unit, party)
         and path(preset, mob["position"], unit["position"]) is not None
     ]
     visible.sort()
@@ -1767,7 +1816,7 @@ def advance(party, now, random):
         if any(
             mob_rules.is_hostile(mob)
             and characters[key].is_alive()
-            and sees(preset, mob, unit)
+            and sees(preset, mob, unit, party)
             for key, unit in units.items()
         ):
             battle["enemy_alerted"] = True

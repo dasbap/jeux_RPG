@@ -119,6 +119,7 @@ def public_members(group, display_id):
             "max_hp": health(member)["max"],
             "role": member.get("role", "knight"),
             "aim": member.get("aim"),
+            "torch_action": member.get("torch_action"),
         }
         for member in squad["members"].values()
     ]
@@ -159,7 +160,7 @@ def react(squad, actors, now, messages):
 
 
 def _visible_hostiles(party, squad, preset, actors):
-    from . import mob_rules, tactics
+    from . import lighting, mob_rules, tactics
 
     result = []
     for mob in party["mobs"]:
@@ -169,7 +170,7 @@ def _visible_hostiles(party, squad, preset, actors):
             tactics.distance(member["position"], mob["position"])
             for key, member in squad["members"].items()
             if actors[key].is_alive()
-            and tactics.sight(preset, member["position"], mob["position"])
+            and lighting.can_see(party, preset, member, mob, DETECTION, limited=True)
         ]
         if distances and min(distances) <= DETECTION:
             result.append((min(distances), mob["combat_id"], mob))
@@ -178,7 +179,7 @@ def _visible_hostiles(party, squad, preset, actors):
 
 
 def has_threat(party, squad, preset):
-    from . import mob_rules, tactics
+    from . import lighting, mob_rules, tactics
 
     return any(
         mob_rules.is_hostile(mob)
@@ -186,7 +187,7 @@ def has_threat(party, squad, preset):
         and any(
             health(member)["current"] > 0
             and tactics.distance(member["position"], mob["position"]) <= DETECTION
-            and tactics.sight(preset, member["position"], mob["position"])
+            and lighting.can_see(party, preset, member, mob, DETECTION, limited=True)
             for member in squad["members"].values()
         )
         for mob in party["mobs"]
@@ -364,8 +365,8 @@ def _withdraw(squad, actors, enemies, preset, now, messages):
             )
 
 
-def _patrol(squad, definition, actors, preset, now):
-    from . import tactics
+def _patrol(squad, definition, actors, preset, now, party=None):
+    from . import lighting, tactics
 
     route = definition["route"]
     index = min(squad["route_index"], len(route) - 1)
@@ -377,6 +378,18 @@ def _patrol(squad, definition, actors, preset, now):
         squad["route_index"] = index
     occupied = []
     for offset, member in enumerate(squad["members"].values()):
+        if not actors[member["id"]].is_alive() or actors[member["id"]].is_stunned():
+            continue
+        if party is not None and lighting.tend(
+            party,
+            preset,
+            member,
+            now,
+            lambda point, member=member: _move(
+                member, point, squad, actors, preset, now
+            ),
+        ):
+            continue
         point = tactics.free_position(
             preset, [route[index][0] + offset - 1, route[index][1]], occupied
         )
@@ -391,6 +404,10 @@ def prepare(party, players, preset, now, random, messages):
     squad = party["battle"].get("guard_patrol")
     if not squad:
         return {}, {}
+    from . import lighting
+
+    squad.setdefault("torches", lighting.states(party, preset))
+    party["battle"]["torches"] = squad["torches"]
     actors = {
         key: tutorial.unpack(member["character"])
         for key, member in squad["members"].items()
@@ -420,7 +437,7 @@ def prepare(party, players, preset, now, random, messages):
                 party, squad, actors, players, enemies, preset, now, random, messages
             )
             if squad["mode"] == "patrol":
-                _patrol(squad, squad["route_definition"], actors, preset, now)
+                _patrol(squad, squad["route_definition"], actors, preset, now, party)
     return actors, squad["members"]
 
 

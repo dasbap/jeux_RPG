@@ -275,7 +275,7 @@ def transition(party, gate, player, now):
             for mob in party["mobs"]
             if mob.get("alerted")
             and not mob.get("stunned_until", 0) > now
-            and tactics.sees(definition, mob, unit)
+            and tactics.sees(definition, mob, unit, party)
             and tactics.path(definition, mob["position"], unit["position"]) is not None
         ]
         if destination and (seamless or not gate.get("travel_minutes", 0))
@@ -391,7 +391,7 @@ def execute(party, player, action, params, now, error, random):
         raise error("wrong_location", "Approchez-vous du lieu pour interagir.", 409)
     unit = party["battle"]["players"][player]
     if any(
-        mob_rules.is_hostile(mob) and tactics.sees(MAPS[party["field_map"]], mob, unit)
+        mob_rules.is_hostile(mob) and tactics.sees(MAPS[party["field_map"]], mob, unit, party)
         for mob in party["mobs"]
     ):
         raise error(

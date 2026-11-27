@@ -2,6 +2,12 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const {test}=require("node:test");
 function setup(){const context=vm.createContext({});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/sprites.js","utf8")+"\n"+fs.readFileSync("jeuxRPG/multiplayer/web/scene_3d.js","utf8"),context);return context.RPGScene3D;}
+
+test("torch flames animate, remain finite and carried lights follow displayed guards",()=>{
+ const api=setup(),first=new api.Mesh(),second=new api.Mesh();api.torchFlame(first,[2,1,3],1);api.torchFlame(second,[2,1,3],1.2);assert(first.data.length>0&&first.data.every(Number.isFinite));assert.notDeepEqual(first.data,second.data);
+ const battle={light_sources:[{id:"guard-light",kind:"torch",carrier:"guard",position:[1,1],radius:4}]},items=[{id:"guard",display:[2.3,4.5]}];
+ const light=api.torchLights(battle,items,1)[0];assert.deepEqual(Array.from(light.position),[2.3,4.5]);assert(light.flame.every(Number.isFinite));assert.equal(api.torchLights({light_sources:[]},items,1).length,0);
+});
 test("coast and ocean have their own terrain palette and port props render real geometry",()=>{
  const api=setup();assert.notEqual(api.environment({biome:"ocean"}).water,api.environment({biome:"forest"}).water);assert.notEqual(api.environment({biome:"beach"}).ground,api.environment({biome:"forest"}).ground);
  const map={biome:"village",name:"Brume · port des Marées",width:6,height:6,cover:[],water:[[3,3]],decorations:[]},camera={x:3,z:3,span:12},base=new api.Mesh();api.scenery(base,map,null,camera);

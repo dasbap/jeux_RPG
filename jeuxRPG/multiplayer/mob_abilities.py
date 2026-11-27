@@ -43,7 +43,7 @@ def advance(party, mob, target, characters, units, preset, now, messages):
             ability["range"] == 0
             or key not in units
             or not characters[key].is_alive()
-            or not tactics.sees(preset, mob, units[key])
+            or not tactics.sees(preset, mob, units[key], party)
             or tactics.distance(mob["position"], units[key]["position"])
             > ability["range"]
         ):
@@ -161,7 +161,7 @@ def advance(party, mob, target, characters, units, preset, now, messages):
             if (
                 ability["range"] == 0
                 or not target
-                or not tactics.sees(preset, mob, units[target])
+                or not tactics.sees(preset, mob, units[target], party)
                 or tactics.distance(mob["position"], units[target]["position"])
                 > ability["range"]
             ):

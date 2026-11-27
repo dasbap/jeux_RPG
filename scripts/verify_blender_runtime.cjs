@@ -1,6 +1,14 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),{test}=require("node:test");
 function setup(){const c=vm.createContext({atob:s=>Buffer.from(s,"base64").toString("binary")});for(const f of ["models_3d_data.js","models_3d.js","sprites.js","scene_3d.js"])vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/"+f,"utf8"),c);return c;}
+
+test("a goblin torch uses the animated free hand while the sword keeps its own grip",()=>{
+ const c=setup(),sprites=JSON.parse(fs.readFileSync("projects/authored/content.json","utf8")).content.sprites,mob={combat_id:"goblin",mob_id:"garde_gobelin",position:[2,3],name:"Garde",stats:{hp:{current:20,max:20}}};
+ const adventure={sprites,players:[],mobs:[mob],battle:{players:{},summons:{},companions:{},map:{sites:[]},light_sources:[{carrier:"goblin"}]}};
+ const actor=c.RPGScene3D.actors(adventure,{id:"hero"})[0];assert.equal(actor.look.weapon,"arme_sword");
+ for(const clip of ["Idle","Walk","Attack"]){actor.animation={clip,time:.2};const p=c.RPGModels3D.torchPosition(actor);assert(p.every(Number.isFinite));assert(p[0]>actor.position[0],"The left-hand torch must stay opposite the right-hand sword");}
+ adventure.battle.light_sources=[];assert.equal(c.RPGScene3D.actors(adventure,{id:"hero"})[0].look.weapon,"arme_sword_shield");
+});
 test("helmets and hoods cover the scalp and nape rather than exposing skin from behind",()=>{
  const c=setup();
  for(const [body,color] of [["chevalier_original",9],["garde_original",9],["corps_archer",3],["corps_pretre",3],["corps_necromancer",3],["corps_liche",3]]){

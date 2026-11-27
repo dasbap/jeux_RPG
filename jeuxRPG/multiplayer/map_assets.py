@@ -125,6 +125,7 @@ def _validate_map_objects(key, definition, width, height, point):
                 "wall",
                 "boat",
                 "lighthouse",
+                "torch",
             }:
                 raise ValueError(f"{key} : décor inconnu.")
             if (
