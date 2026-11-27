@@ -14,6 +14,7 @@ Pour chaque lot : test de régression, correction, contrôle du parcours réel, 
 - [x] Vérifier le moteur solo Pyodide et une sauvegarde/reprise isolée.
 - [x] Terminer les captures et le ciblage sur ordinateur/mobile ; corriger le scénario de clic masqué par le HUD.
 - [x] Afficher les maisons et les premiers obstacles qui arrêtent la vision, tout en gardant les ennemis cachés derrière.
+- [x] Vérifier aussi les bâtiments assemblés en tuiles de toit : silhouette complète dès le premier mur visible, sans élargir le ciblage des entités.
 - [x] Résoudre les quatre tests de cape signalés par la suite générale ; relancer les contrôles concernés.
 - [x] Documenter, valider et committer ce lot.
 

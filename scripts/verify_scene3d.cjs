@@ -3,6 +3,18 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 const {test}=require("node:test");
 function setup(){const context=vm.createContext({});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/sprites.js","utf8")+"\n"+fs.readFileSync("jeuxRPG/multiplayer/web/scene_3d.js","utf8"),context);return context.RPGScene3D;}
 
+test("a first visible wall reveals the whole roof silhouette without exposing actors",()=>{
+ const api=setup(),decorations=[{kind:"wall",position:[3,6]}];
+ for(let x=3;x<=9;x++)for(let z=2;z<=5;z++)decorations.push({kind:"roof",position:[x,z]});
+ const map={width:14,height:10,biome:"village",cover:decorations.map(d=>d.position),decorations},vision=new Set(["3,6"]);
+ const pixels=api.visibilityPixels(map,vision);
+ for(const d of decorations)assert.equal(pixels[d.position[1]*map.width+d.position[0]],255,d.position.join());
+ assert.equal(pixels[0],0);assert(!vision.has("8,4"));assert.equal(vision.size,1);
+ const hidden=new api.Mesh(),shown=new api.Mesh(),camera={x:6,z:4,span:20};
+ api.scenery(hidden,map,new Set(),camera);api.scenery(shown,map,vision,camera);
+ assert(shown.data.length>hidden.data.length+300);assert(shown.data.some((v,i)=>i%6===1&&v>1.5));
+});
+
 test("torch flames animate, remain finite and carried lights follow displayed guards",()=>{
  const api=setup(),first=new api.Mesh(),second=new api.Mesh();api.torchFlame(first,[2,1,3],1);api.torchFlame(second,[2,1,3],1.2);assert(first.data.length>0&&first.data.every(Number.isFinite));assert.notDeepEqual(first.data,second.data);
  const battle={light_sources:[{id:"guard-light",kind:"torch",carrier:"guard",position:[1,1],radius:4}]},items=[{id:"guard",display:[2.3,4.5]}];

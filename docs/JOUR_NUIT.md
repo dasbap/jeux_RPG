@@ -25,6 +25,13 @@ la vue depuis l’observateur ni depuis la lumière. Le premier obstacle rencont
 reste visible comme décor : maisons, murs et rochers ne disparaissent pas avec
 les ennemis cachés derrière eux.
 
+Les maisons faites de plusieurs tuiles de toit s’affichent comme un bâtiment
+entier dès qu’un morceau du toit ou un mur adjacent devient visible. Le masque
+visuel conserve leur silhouette complète au lieu de couper la façade. Cette
+extension reste graphique : les cellules de visibilité autoritaires, les clics
+sur les entités et la validation des attaques ne révèlent pas les occupants
+cachés derrière le bâtiment.
+
 ## Torches et patrouilles
 
 Les rues de Rosée et de Brume et le camp gobelin possèdent 39 torches fixes.

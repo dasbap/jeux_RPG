@@ -86,6 +86,21 @@
       }
     }
   }
+  function roofGroups(map){
+    const remaining=new Set((map.decorations||[]).filter(d=>d.kind==="roof").map(d=>d.position.join())),groups=[];
+    while(remaining.size){
+      const first=remaining.values().next().value,queue=[first],cells=[];remaining.delete(first);
+      for(let i=0;i<queue.length;i++){
+        const p=queue[i].split(",").map(Number);cells.push(p);
+        for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const key=`${p[0]+dx},${p[1]+dz}`;if(remaining.delete(key))queue.push(key);}
+      }
+      groups.push(cells);
+    }
+    return groups;
+  }
+  function roofSeen(cells,seen,walls){
+    return !seen||cells.some(([x,z])=>seen.has(`${x},${z}`)||[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>{const key=`${x+dx},${z+dz}`;return walls.has(key)&&seen.has(key);}));
+  }
   function scenery(mesh,map,seen,camera){
     const theme=environment(map);
     const radiusX=camera.radiusX??camera.span*.65+5,radiusZ=camera.radiusZ??camera.span*.65+5;
@@ -121,15 +136,10 @@
       }
     }
     const decorations=new Set((map.decorations||[]).map(d=>d.position.join()));
-    const roofs=new Set((map.decorations||[]).filter(d=>d.kind==="roof").map(d=>d.position.join()));
-    while(roofs.size){
-      const first=roofs.values().next().value,queue=[first],cells=[];roofs.delete(first);
-      for(let i=0;i<queue.length;i++){
-        const p=queue[i].split(",").map(Number);cells.push(p);
-        for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const key=`${p[0]+dx},${p[1]+dz}`;if(roofs.delete(key))queue.push(key);}
-      }
+    const walls=new Set((map.decorations||[]).filter(d=>d.kind==="wall").map(d=>d.position.join()));
+    for(const cells of roofGroups(map)){
       const xs=cells.map(p=>p[0]),zs=cells.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;
-      if(visible(x,z)&&(!seen||cells.some(p=>seen.has(p.join()))))building(mesh,x,z,Math.max(...xs)-Math.min(...xs)+1,Math.max(...zs)-Math.min(...zs)+1);
+      if(visible(x,z)&&roofSeen(cells,seen,walls))building(mesh,x,z,Math.max(...xs)-Math.min(...xs)+1,Math.max(...zs)-Math.min(...zs)+1);
     }
     for(const item of map.decorations||[]){
       const [x,z]=item.position;
@@ -209,6 +219,10 @@
     const pixels=new Uint8Array(map.width*map.height),show=(x,y)=>{if(x>=0&&y>=0&&x<map.width&&y<map.height)pixels[y*map.width+x]=255;};
     if(!vision){pixels.fill(255);return pixels;}
     for(const key of vision){const [x,y]=key.split(",").map(Number);show(x,y);}
+    const walls=new Set((map.decorations||[]).filter(d=>d.kind==="wall").map(d=>d.position.join()));
+    for(const cells of roofGroups(map))if(roofSeen(cells,vision,walls)){
+      for(const [x,y] of cells)for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)show(x+dx,y+dy);
+    }
     // Roofs and canopies span several cells. Reveal their visible silhouette;
     // actor selection still uses the original authoritative visibility set.
     for(const item of map.decorations||[])if(["house","roof","tree","lighthouse"].includes(item.kind)&&vision.has(item.position.join())){
@@ -736,5 +750,5 @@
     };
     canvas.preview3D={stats,dispose};parent.append(canvas);frame=requestAnimationFrame(draw);return canvas;
   }
-  globalThis.RPGScene3D={Mesh,scenery,terrainWindow,sameExploration,environment,caveLights,torchFlame,torchLights,preview,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
+  globalThis.RPGScene3D={Mesh,scenery,visibilityPixels,terrainWindow,sameExploration,environment,caveLights,torchFlame,torchLights,preview,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
 })();
