@@ -138,9 +138,20 @@ allongée avec un abdomen clair, tout en conservant son association de catalogue
 Au chargement d'un ancien corps sans identifiant d'espèce, le client récupère
 son visuel si le nom enregistré correspond à une seule entrée du bestiaire.
 Une correspondance ambiguë conserve le marqueur de butin générique.
-Les arbres, cyprès, rochers, fleurs, maisons, tours, panneaux et ponts utilisent
+Les arbres, cyprès, rochers, fleurs, maisons, tours et panneaux utilisent
 les décors du pack ; murs, grottes et éléments spécifiques gardent leurs
-géométries locales. La palette extérieure reprend celle du diorama.
+géométries locales. Les ponts joués sont assemblés à partir de leurs cases :
+le tablier est continu, les rambardes des côtés communs sont supprimées et les
+poteaux de bord sont partagés. Les rotations 0/180 gardent les entrées nord/sud,
+90/270 les entrées est/ouest. Le voisinage est calculé sur la carte entière,
+indépendamment du cadrage et de l'exploration. Le modèle de pont isolé du pack
+reste disponible pour les aperçus Blender. La palette extérieure reprend celle
+du diorama.
+
+`node --test scripts/verify_bridge_groups.cjs` contrôle les ponts larges,
+tournés, irréguliers et partiellement visibles, ainsi que la hauteur du sol
+sous les planches. `node scripts/verify_bridge_browser.cjs` produit leurs
+captures WebGL dans `.data/bridge-groups/`, sans build du jeu.
 
 Après une nouvelle génération des GLB, compiler puis vérifier :
 

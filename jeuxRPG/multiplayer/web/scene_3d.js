@@ -69,17 +69,35 @@
       radiusX:Math.ceil(camera.halfW)+5,radiusZ:Math.ceil(camera.halfH/TILT)+5,
     };
   }
+  function bridgeTile(mesh,x,z,turned,bridges,posts){
+    mesh.box(x,-.13,z,1,.12,1,rgb("#b39365"));
+    for(const offset of [-.38,-.13,.13,.38])mesh.box(x+(turned?offset:0),-.012,z+(turned?0:offset),turned?.018:1,.012,turned?1:.018,rgb("#80613f"));
+    // Adjacent tiles share their deck. Rails belong only to exposed side edges;
+    // the crossing direction stays open at both riverbanks.
+    for(const sign of [-1,1]){
+      const dx=turned?0:sign,dz=turned?sign:0;
+      if(bridges.has(`${x+dx},${z+dz}`))continue;
+      const a=x+dx*.5,b=z+dz*.5;
+      for(const y of [.15,.32])mesh.box(a,y,b,turned?1:.055,.055,turned?.055:1,rgb("#927044"));
+      for(const end of [-.5,.5]){
+        const px=a+(turned?end:0),pz=b+(turned?0:end),key=`${px},${pz}`;
+        if(posts.has(key))continue;
+        posts.add(key);mesh.box(px,-.10,pz,.08,.53,.08,rgb("#80613f"));
+      }
+    }
+  }
   function scenery(mesh,map,seen,camera){
     const theme=environment(map);
     const radiusX=camera.radiusX??camera.span*.65+5,radiusZ=camera.radiusZ??camera.span*.65+5;
     const visible=(x,z)=>Math.abs(x-camera.x)<=radiusX&&Math.abs(z-camera.z)<=radiusZ;
     const sets=Object.fromEntries(["cover","blocked","paths","water","bridges"].map(key=>[key,new Set((map[key]||[]).map(p=>p.join()))]));
+    const bridgeRotations=new Map((map.bridge_rotations||[]).map(item=>[item.position.join(),item.rotation])),bridgePosts=new Set();
     for(let z=Math.max(0,Math.floor(camera.z-radiusZ));z<Math.min(map.height,camera.z+radiusZ+1);z++)for(let x=Math.max(0,Math.floor(camera.x-radiusX));x<Math.min(map.width,camera.x+radiusX+1);x++){
       if(!visible(x,z))continue;
       const key=`${x},${z}`, known=!seen||seen.has(key),road=sets.paths.has(key),water=sets.water.has(key)&&!sets.bridges.has(key);
       let color=!known?theme.unknown:water?theme.water:sets.bridges.has(key)?"#bb9464":road?theme.path:map.biome==="mountain"?"#87938a":theme.ground;
       const shade=road?1:1+Math.sin((theme.cave?x:Math.floor(x/4))*7+(theme.cave?z:Math.floor(z/4))*3)*(theme.cave?.055:.009),c=rgb(color).map(v=>v*shade);
-      const level=known&&water?-.22:0;
+      const level=known?(water?-.22:sets.bridges.has(key)?-.13:0):0;
       mesh.quad([x-.5,level,z-.5],[x+.5,level,z-.5],[x+.5,level,z+.5],[x-.5,level,z+.5],c);
       if(known&&water){
         for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
@@ -92,12 +110,9 @@
         mesh.box(x+.18,-.215,z+.22,.26,.006,.018,rgb("#75bbc6"));
       }
       if(known&&sets.bridges.has(key)){
-        const rotation=(map.bridge_rotations||[]).find(item=>item.position.join()===key)?.rotation||0;
+        const rotation=bridgeRotations.get(key)||0;
         const turned=rotation===90||rotation===270;
-        if(!globalThis.RPGModels3D?.scenery(mesh,"bridge",x,z,{scale:[1/3,1,1/1.3],yaw:turned?0:Math.PI/2,y:-.30})){
-          mesh.box(x,-.13,z,1,.12,1,rgb("#795c3e"));
-          for(const offset of [-.38,-.13,.13,.38])mesh.box(x+(turned?offset:0),-.012,z+(turned?0:offset),turned?.018:.98,.012,turned?.98:.018,rgb("#745437"));
-        }
+        bridgeTile(mesh,x,z,turned,sets.bridges,bridgePosts);
       }
       // Expose the earth along the map edge, giving the landscape thickness.
       for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(x+dx<0||x+dx>=map.width||z+dz<0||z+dz>=map.height){
