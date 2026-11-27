@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const {chromium}=require("../.ui-test/node_modules/playwright");
-const root=path.resolve(__dirname,".."),output=path.join(root,".data/brume-coast-preview"),web=path.join(root,"jeuxRPG/multiplayer/web");
+const root=path.resolve(__dirname,".."),output=path.resolve(root,process.argv[3]||".data/brume-coast-preview"),web=path.join(root,"jeuxRPG/multiplayer/web");
 (async()=>{
  fs.mkdirSync(output,{recursive:true});const fixtures=JSON.parse(fs.readFileSync(process.argv[2]||".data/brume-coast-fixtures.json","utf8"));
  const browser=await chromium.launch({headless:true,...(process.env.RPG_BROWSER_EXECUTABLE?{executablePath:process.env.RPG_BROWSER_EXECUTABLE}:{})});

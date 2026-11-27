@@ -18,6 +18,23 @@ def expanded(tmp_path):
     shutil.copytree(source, target)
     project = Project(target)
     # Exercise generation even after the delivered project contains the expansion.
+    # Isolate this older author from later expeditions anchored on its road maps.
+    expeditions = {
+        key
+        for key, data in project.maps.items()
+        if data.get("zone_id", "").startswith("expedition_")
+    }
+    for key in expeditions:
+        del project.maps[key]
+    for data in project.maps.values():
+        data["exits"] = [
+            g for g in data["exits"] if g["destination"] not in expeditions
+        ]
+    root = project.maps["clearing"]
+    root.pop("world_expansion_revision", None)
+    for zone in list(root["logical_zones"]):
+        if zone.startswith("expedition_"):
+            del root["logical_zones"][zone]
     for key in (*MAIN, *SIDE):
         project.maps.pop(key, None)
     project.maps["clearing"].pop("brume_coast_revision", None)

@@ -131,6 +131,7 @@ def connect(maps, source, point, target, target_point):
                 "entry": inside,
                 "name": other["name"],
                 "travel_minutes": 0,
+                "world_exit": False,
             }
         )
         carve(data, line(position, (data["width"] // 2, data["height"] // 2)))

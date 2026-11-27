@@ -98,6 +98,8 @@ jobs:
       - run: python -m scripts.audit_map_links --output .data/map-links.json
       - run: python -m scripts.verify_brume_coast --output .data/brume-coast-fixtures.json
       - run: node scripts/preview_brume_coast.cjs .data/brume-coast-fixtures.json
+      - run: python -m scripts.verify_world_expansion --output .data/world-expansion-fixtures.json
+      - run: node scripts/preview_brume_coast.cjs .data/world-expansion-fixtures.json .data/world-expansion-preview
       - run: python -m scripts.verify_onboarding --output .data/onboarding-profiles.json
       - run: node scripts/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
       - run: node scripts/preview_zone_audio.cjs
