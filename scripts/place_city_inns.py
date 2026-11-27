@@ -4,6 +4,7 @@ from pathlib import Path
 
 from jeuxRPG.multiplayer import tactics
 from jeuxRPG.multiplayer.controller_project import Project
+from jeuxRPG.multiplayer.world_topology import compile_world
 
 
 def place(project):
@@ -75,8 +76,62 @@ def place(project):
     return added
 
 
+def place_markers(project):
+    sites = {
+        site["id"]: key
+        for key, data in project.maps.items()
+        for site in data.get("sites", [])
+    }
+    inns = {
+        site["id"]
+        for data in project.maps.values()
+        for site in data.get("sites", [])
+        if site.get("inn")
+    }
+    places, *_ = compile_world(project.maps)
+    zones = project.maps["clearing"]["logical_zones"]
+    changed = 0
+    for zone, place in places.items():
+        if not any(point["id"] in inns for point in place["points"]):
+            continue
+        points = zones[zone]["world_view"].setdefault("points", {})
+        positions = {p["id"]: [p["x"], p["y"]] for p in place["points"]}
+        occupied = [positions[key] for key in positions if key in points]
+        for point in place["points"]:
+            key = point["id"]
+            if key in points:
+                continue
+            position = positions[key]
+
+            def available(p, occupied=occupied):
+                return (
+                    p[0] >= 80
+                    and p[1] >= 80
+                    and all(
+                        abs(p[0] - other[0]) >= 80 or abs(p[1] - other[1]) >= 70
+                        for other in occupied
+                    )
+                )
+
+            if not available(position):
+                anchor = positions.get(sites.get(key), position)
+                candidates = (
+                    [anchor[0] + dx * 220, anchor[1] + dy * 140]
+                    for radius in range(1, 30)
+                    for dy in range(-radius, radius + 1)
+                    for dx in range(-radius, radius + 1)
+                    if max(abs(dx), abs(dy)) == radius
+                )
+                position = next(p for p in candidates if available(p))
+            points[key] = {"position": position}
+            occupied.append(position)
+            changed += 1
+    return changed
+
+
 if __name__ == "__main__":
     project = Project(Path(__file__).resolve().parents[1] / "projects/authored")
     print("Auberges :", place(project))
+    print("Repères de services stabilisés :", place_markers(project))
     project.validate()
     project.save()

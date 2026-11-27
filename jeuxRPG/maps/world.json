@@ -8911,6 +8911,18 @@
                 400,
                 180
               ]
+            },
+            "coach_rosee": {
+              "position": [
+                170,
+                1210
+              ]
+            },
+            "inn_rosee": {
+              "position": [
+                350,
+                1210
+              ]
             }
           }
         }
@@ -9080,6 +9092,42 @@
               "position": [
                 1060,
                 540
+              ]
+            },
+            "inn_brume": {
+              "position": [
+                440,
+                180
+              ]
+            },
+            "brume_repere_lac": {
+              "position": [
+                530,
+                870
+              ]
+            },
+            "brume_releve_lac": {
+              "position": [
+                170,
+                970
+              ]
+            },
+            "brume_repere_plage": {
+              "position": [
+                350,
+                970
+              ]
+            },
+            "brume_caisse_plage": {
+              "position": [
+                530,
+                970
+              ]
+            },
+            "brume_repere_delta": {
+              "position": [
+                1260,
+                220
               ]
             }
           }

@@ -7,6 +7,9 @@ gardent leur valeur numérique en bronze : soldes et prix restent comparables.
 L’inventaire, les marchands, les échanges et les messages présentent les unités.
 
 Chaque ville dispose d’un aubergiste accessible, marqué par une lune sur les cartes.
+Les positions des nouveaux repères de ville sont enregistrées dans le Builder
+avec un espacement suffisant ; ajouter l’auberge ne décale plus les indices du
+littoral sur des points déjà occupés.
 La chambre coûte normalement 15 bronze pour sept cycles jour/nuit du monde.
 La durée ne dépend pas du nombre de connexions. Prolonger ajoute sept jours à
 la fin du séjour en cours. Se reposer pendant le séjour restaure les points de vie,
