@@ -32,6 +32,11 @@ def without_port_quests():
         project.content["quests"] = [
             q for q in project.content["quests"] if q["id"] not in ids
         ]
+        project.content["achievements"] = [
+            goal
+            for goal in project.content["achievements"]
+            if not (goal["condition"] == "quests" and goal.get("target") in ids)
+        ]
         clues = {row[0] for row in CLUES}
         story = project.content["narrative"]
         for key in clues | {"brume_rapport_littoral"}:
