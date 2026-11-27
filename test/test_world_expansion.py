@@ -16,10 +16,11 @@ from scripts.author_world_expansion import REGIONS, author
 
 
 @pytest.fixture(scope="module")
-def expanded(tmp_path_factory):
+def expanded(tmp_path_factory, without_port_quests):
     target = tmp_path_factory.mktemp("world") / "project"
     shutil.copytree(Path(__file__).resolve().parents[1] / "projects/authored", target)
     project = Project(target)
+    without_port_quests(project)
     added = {
         key
         for key, data in project.maps.items()

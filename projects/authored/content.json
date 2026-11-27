@@ -637,6 +637,210 @@
         "repeatable": true,
         "previous_contract": "veteran_hunt",
         "quest_type": "side"
+      },
+      {
+        "id": "brume_reperes_marees",
+        "name": "Les repères des marées",
+        "npc": "oriel",
+        "kind": "story",
+        "target": "brume_repere_lac",
+        "objectives": [
+          "brume_repere_lac",
+          "brume_repere_delta",
+          "brume_repere_plage"
+        ],
+        "count": 3,
+        "zone": "",
+        "category": "exploration",
+        "quest_type": "side",
+        "reward_xp": 250,
+        "recommended_level": 3,
+        "description": "Relevez les trois repères du Lac des Reflets Salés, du Delta des Roseaux et de la Plage des Coquillages, puis revenez voir Oriel au port de Brume.",
+        "dialogue": {
+          "accept": "Relevez les trois repères du Lac des Reflets Salés, du Delta des Roseaux et de la Plage des Coquillages, puis revenez voir Oriel au port de Brume.",
+          "active": "Relevez les indices indiqués dans votre journal, puis revenez me voir.",
+          "complete": "Avec ces trois hauteurs, je peux prévenir les porteurs avant que les pontons soient glissants."
+        }
+      },
+      {
+        "id": "brume_caisses_derive",
+        "name": "Les marques des cargaisons",
+        "npc": "oriel",
+        "kind": "story",
+        "target": "brume_caisse_plage",
+        "objectives": [
+          "brume_caisse_plage",
+          "brume_caisse_ile"
+        ],
+        "count": 2,
+        "zone": "",
+        "category": "exploration",
+        "quest_type": "side",
+        "reward_xp": 300,
+        "recommended_level": 4,
+        "description": "Examinez les caisses de la Plage des Coquillages et de l’Île des Coquillages. Relevez leurs marques et leurs emplacements, puis rapportez-les à Oriel. Il n’est pas nécessaire de transporter les caisses.",
+        "dialogue": {
+          "accept": "Examinez les caisses de la Plage des Coquillages et de l’Île des Coquillages. Relevez leurs marques et leurs emplacements, puis rapportez-les à Oriel. Il n’est pas nécessaire de transporter les caisses.",
+          "active": "Relevez les indices indiqués dans votre journal, puis revenez me voir.",
+          "complete": "Même numéro, même chargement. Je vais envoyer les porteurs avec une barque à marée calme."
+        },
+        "requirements": {
+          "quests": [
+            "brume_reperes_marees"
+          ]
+        }
+      },
+      {
+        "id": "brume_carnet_lumiere",
+        "name": "Le carnet et les reflets",
+        "npc": "oriel",
+        "kind": "story",
+        "target": "brume_carnet_phare",
+        "objectives": [
+          "brume_carnet_phare",
+          "brume_releve_lac"
+        ],
+        "count": 2,
+        "zone": "",
+        "category": "exploration",
+        "quest_type": "side",
+        "reward_xp": 350,
+        "recommended_level": 4,
+        "description": "Comparez le carnet du gardien sur l’Île du Phare et la tablette des reflets du Lac des Reflets Salés, puis revenez voir Oriel.",
+        "dialogue": {
+          "accept": "Comparez le carnet du gardien sur l’Île du Phare et la tablette des reflets du Lac des Reflets Salés, puis revenez voir Oriel.",
+          "active": "Relevez les indices indiqués dans votre journal, puis revenez me voir.",
+          "complete": "La lampe fonctionne. Nous adapterons les heures de départ à la brume plutôt que de remplacer un feu intact."
+        },
+        "requirements": {
+          "quests": [
+            "brume_reperes_marees"
+          ]
+        }
+      },
+      {
+        "id": "brume_balises_large",
+        "name": "D’une balise à l’autre",
+        "npc": "oriel",
+        "kind": "story",
+        "target": "brume_balise_phare",
+        "objectives": [
+          "brume_balise_phare",
+          "brume_balise_large"
+        ],
+        "count": 2,
+        "zone": "",
+        "category": "exploration",
+        "quest_type": "side",
+        "reward_xp": 450,
+        "recommended_level": 5,
+        "description": "Contrôlez la balise de l’Île du Phare, puis le registre de l’Île de la Lanterne dans les Îles du Large. Suivez les pontons et revenez voir Oriel.",
+        "dialogue": {
+          "accept": "Contrôlez la balise de l’Île du Phare, puis le registre de l’Île de la Lanterne dans les Îles du Large. Suivez les pontons et revenez voir Oriel.",
+          "active": "Relevez les indices indiqués dans votre journal, puis revenez me voir.",
+          "complete": "Le relevé est complet. Les voyageurs auront des repères même lorsque le port disparaît dans la brume."
+        },
+        "requirements": {
+          "quests": [
+            "brume_carnet_lumiere"
+          ]
+        },
+        "reward_title": "Éclaireur des Marées"
+      },
+      {
+        "id": "brume_slimes_delta",
+        "name": "Un chenal encombré",
+        "npc": "elyne",
+        "kind": "kill",
+        "target": "slime_bleu",
+        "map": "brume_delta",
+        "zone": "zone_brume",
+        "count": 3,
+        "reward_xp": 350,
+        "category": "hunt",
+        "quest_type": "side",
+        "recommended_level": 3,
+        "description": "Vainquez 3 slimes bleus dans le Delta des Roseaux, puis revenez voir Élyne au port de Brume. Les slimes des autres cartes ne comptent pas.",
+        "dialogue": {
+          "accept": "Vainquez 3 slimes bleus dans le Delta des Roseaux, puis revenez voir Élyne au port de Brume. Les slimes des autres cartes ne comptent pas.",
+          "active": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+          "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
+        }
+      },
+      {
+        "id": "brume_scarabees_plage",
+        "name": "Les chemins du sable",
+        "npc": "elyne",
+        "kind": "kill",
+        "target": "scarabee_des_pres",
+        "map": "brume_plage",
+        "zone": "zone_brume",
+        "count": 3,
+        "reward_xp": 350,
+        "category": "hunt",
+        "quest_type": "side",
+        "recommended_level": 4,
+        "description": "Vainquez 3 Scarabées des prés sur la Plage des Coquillages, puis revenez voir Élyne. Ils encombrent les passages utilisés par les porteurs.",
+        "dialogue": {
+          "accept": "Vainquez 3 Scarabées des prés sur la Plage des Coquillages, puis revenez voir Élyne. Ils encombrent les passages utilisés par les porteurs.",
+          "active": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+          "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
+        }
+      },
+      {
+        "id": "brume_slimes_lagune",
+        "name": "Les eaux de la lagune",
+        "npc": "elyne",
+        "kind": "kill",
+        "target": "slime_bleu",
+        "map": "expedition_lagune",
+        "zone": "expedition_rivages",
+        "count": 2,
+        "reward_xp": 450,
+        "category": "hunt",
+        "quest_type": "side",
+        "recommended_level": 5,
+        "description": "Vainquez 2 slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud, puis revenez voir Élyne. Les créatures du delta ne comptent pas pour cette mission.",
+        "dialogue": {
+          "accept": "Vainquez 2 slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud, puis revenez voir Élyne. Les créatures du delta ne comptent pas pour cette mission.",
+          "active": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+          "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
+        },
+        "requirements": {
+          "quests": [
+            "brume_slimes_delta"
+          ]
+        }
+      },
+      {
+        "id": "brume_bilan_littoral",
+        "name": "La relève du littoral",
+        "npc": "elyne",
+        "kind": "story",
+        "target": "brume_rapport_littoral",
+        "objectives": [
+          "brume_rapport_littoral"
+        ],
+        "count": 1,
+        "zone": "",
+        "category": "exploration",
+        "quest_type": "side",
+        "reward_xp": 500,
+        "recommended_level": 5,
+        "description": "Après avoir sécurisé le delta et la plage et contrôlé les balises du large, faites le point avec Oriel sur le littoral, puis revenez voir Élyne.",
+        "dialogue": {
+          "accept": "Après avoir sécurisé le delta et la plage et contrôlé les balises du large, faites le point avec Oriel sur le littoral, puis revenez voir Élyne.",
+          "active": "Relevez les indices indiqués dans votre journal, puis revenez me voir.",
+          "complete": "Des chemins dégagés et des repères fiables : voilà une relève sur laquelle le port peut compter."
+        },
+        "requirements": {
+          "quests": [
+            "brume_slimes_delta",
+            "brume_scarabees_plage",
+            "brume_balises_large"
+          ]
+        },
+        "reward_title": "Veilleur du Littoral"
       }
     ],
     "achievements": [
@@ -2156,6 +2360,66 @@
           "description": "Après avoir écouté les trois responsables, vous avez proposé aux villages un avenir commun pour la cloche.",
           "map": "brume",
           "npc": "oriel"
+        },
+        "brume_repere_lac": {
+          "name": "Relever l’échelle du Lac des Reflets Salés",
+          "description": "La marque haute du lac correspond aux marées du port. Vous notez le niveau sur votre relevé.",
+          "map": "brume_lac",
+          "npc": "brume_repere_lac"
+        },
+        "brume_repere_delta": {
+          "name": "Relever la borne du Delta des Roseaux",
+          "description": "Le chenal reste ouvert à l’ouest des roseaux. Une flèche gravée indique le passage praticable.",
+          "map": "brume_delta",
+          "npc": "brume_repere_delta"
+        },
+        "brume_repere_plage": {
+          "name": "Relever le repère de la Plage des Coquillages",
+          "description": "Le sable humide s’arrête sous ce repère. Vous recopiez la hauteur pour Oriel.",
+          "map": "brume_plage",
+          "npc": "brume_repere_plage"
+        },
+        "brume_caisse_plage": {
+          "name": "Examiner la caisse de la plage",
+          "description": "Une caisse échouée porte le numéro B-17. Ses attaches sont intactes : il faudra des porteurs, pas un aventurier chargé seul.",
+          "map": "brume_plage",
+          "npc": "brume_caisse_plage"
+        },
+        "brume_caisse_ile": {
+          "name": "Relever la marque de la cargaison sur l’Île des Coquillages",
+          "description": "La seconde caisse porte la même marque B-17. Vous relevez son emplacement pour que le port organise la récupération.",
+          "map": "brume_ile_coquillages",
+          "npc": "brume_caisse_ile"
+        },
+        "brume_carnet_phare": {
+          "name": "Lire le carnet sur l’Île du Phare",
+          "description": "Le gardien a noté les heures où le faisceau disparaît dans la brume. Il faut comparer ce relevé à celui du lac.",
+          "map": "brume_ile_phare",
+          "npc": "brume_carnet_phare"
+        },
+        "brume_releve_lac": {
+          "name": "Lire la tablette des reflets au lac",
+          "description": "La tablette indique un décalage régulier entre le reflet du phare et le niveau du lac. Rien ne signale une panne : la brume dévie la lumière.",
+          "map": "brume_lac",
+          "npc": "brume_releve_lac"
+        },
+        "brume_balise_phare": {
+          "name": "Contrôler la balise de l’Île du Phare",
+          "description": "La balise pointe vers les pontons des îles du large. Son numéro et sa direction sont encore lisibles.",
+          "map": "brume_ile_phare",
+          "npc": "brume_balise_phare"
+        },
+        "brume_balise_large": {
+          "name": "Contrôler le registre sur l’Île de la Lanterne",
+          "description": "Le registre confirme la continuité des balises depuis Brume. Vous notez les points de passage pour Oriel.",
+          "map": "expedition_ile_lanterne",
+          "npc": "brume_balise_large"
+        },
+        "brume_rapport_littoral": {
+          "name": "Faire le point avec Oriel sur le littoral",
+          "description": "Le delta et la plage sont dégagés. Les balises du large sont lisibles. Je rassemble vos relevés pour Élyne et les équipages de Brume.",
+          "map": "brume",
+          "npc": "oriel"
         }
       },
       "npcs": {
@@ -2578,6 +2842,19 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "rapport_littoral",
+              "label": "Faire le point sur la relève du littoral",
+              "text": "Le delta et la plage sont dégagés. Les balises du large sont lisibles. Je rassemble vos relevés pour Élyne et les équipages de Brume.",
+              "requires": [
+                "brume_slimes_delta",
+                "brume_scarabees_plage",
+                "brume_balises_large"
+              ],
+              "facts": [
+                "brume_rapport_littoral"
+              ]
             }
           ],
           "greetings": [
@@ -2623,6 +2900,123 @@
                 "accord_vivants"
               ],
               "text": "Les villages ont un nouvel accord. Les routes ne sont pas devenues sans danger, mais nous savons désormais pourquoi nous prenons la relève. Merci d’y avoir pris part."
+            }
+          ]
+        },
+        "brume_repere_lac": {
+          "greeting": "La marque haute du lac correspond aux marées du port. Vous notez le niveau sur votre relevé.",
+          "topics": [
+            {
+              "id": "relever",
+              "label": "Examiner et noter le relevé",
+              "text": "La marque haute du lac correspond aux marées du port. Vous notez le niveau sur votre relevé.",
+              "facts": [
+                "brume_repere_lac"
+              ]
+            }
+          ]
+        },
+        "brume_repere_delta": {
+          "greeting": "Le chenal reste ouvert à l’ouest des roseaux. Une flèche gravée indique le passage praticable.",
+          "topics": [
+            {
+              "id": "relever",
+              "label": "Examiner et noter le relevé",
+              "text": "Le chenal reste ouvert à l’ouest des roseaux. Une flèche gravée indique le passage praticable.",
+              "facts": [
+                "brume_repere_delta"
+              ]
+            }
+          ]
+        },
+        "brume_repere_plage": {
+          "greeting": "Le sable humide s’arrête sous ce repère. Vous recopiez la hauteur pour Oriel.",
+          "topics": [
+            {
+              "id": "relever",
+              "label": "Examiner et noter le relevé",
+              "text": "Le sable humide s’arrête sous ce repère. Vous recopiez la hauteur pour Oriel.",
+              "facts": [
+                "brume_repere_plage"
+              ]
+            }
+          ]
+        },
+        "brume_caisse_plage": {
+          "greeting": "Une caisse échouée porte le numéro B-17. Ses attaches sont intactes : il faudra des porteurs, pas un aventurier chargé seul.",
+          "topics": [
+            {
+              "id": "relever",
+              "label": "Examiner et noter le relevé",
+              "text": "Une caisse échouée porte le numéro B-17. Ses attaches sont intactes : il faudra des porteurs, pas un aventurier chargé seul.",
+              "facts": [
+                "brume_caisse_plage"
+              ]
+            }
+          ]
+        },
+        "brume_caisse_ile": {
+          "greeting": "La seconde caisse porte la même marque B-17. Vous relevez son emplacement pour que le port organise la récupération.",
+          "topics": [
+            {
+              "id": "relever",
+              "label": "Examiner et noter le relevé",
+              "text": "La seconde caisse porte la même marque B-17. Vous relevez son emplacement pour que le port organise la récupération.",
+              "facts": [
+                "brume_caisse_ile"
+              ]
+            }
+          ]
+        },
+        "brume_carnet_phare": {
+          "greeting": "Le gardien a noté les heures où le faisceau disparaît dans la brume. Il faut comparer ce relevé à celui du lac.",
+          "topics": [
+            {
+              "id": "relever",
+              "label": "Examiner et noter le relevé",
+              "text": "Le gardien a noté les heures où le faisceau disparaît dans la brume. Il faut comparer ce relevé à celui du lac.",
+              "facts": [
+                "brume_carnet_phare"
+              ]
+            }
+          ]
+        },
+        "brume_releve_lac": {
+          "greeting": "La tablette indique un décalage régulier entre le reflet du phare et le niveau du lac. Rien ne signale une panne : la brume dévie la lumière.",
+          "topics": [
+            {
+              "id": "relever",
+              "label": "Examiner et noter le relevé",
+              "text": "La tablette indique un décalage régulier entre le reflet du phare et le niveau du lac. Rien ne signale une panne : la brume dévie la lumière.",
+              "facts": [
+                "brume_releve_lac"
+              ]
+            }
+          ]
+        },
+        "brume_balise_phare": {
+          "greeting": "La balise pointe vers les pontons des îles du large. Son numéro et sa direction sont encore lisibles.",
+          "topics": [
+            {
+              "id": "relever",
+              "label": "Examiner et noter le relevé",
+              "text": "La balise pointe vers les pontons des îles du large. Son numéro et sa direction sont encore lisibles.",
+              "facts": [
+                "brume_balise_phare"
+              ]
+            }
+          ]
+        },
+        "brume_balise_large": {
+          "greeting": "Le registre confirme la continuité des balises depuis Brume. Vous notez les points de passage pour Oriel.",
+          "topics": [
+            {
+              "id": "relever",
+              "label": "Examiner et noter le relevé",
+              "text": "Le registre confirme la continuité des balises depuis Brume. Vous notez les points de passage pour Oriel.",
+              "facts": [
+                "brume_balise_large"
+              ]
             }
           ]
         }
@@ -9042,7 +9436,16 @@
         "npc:armurier_rosee": "marchand_original",
         "npc:guetteur_rosee": "corps_archer",
         "ambient:guard_knight": "chevalier_original",
-        "ambient:guard_archer": "corps_archer"
+        "ambient:guard_archer": "corps_archer",
+        "npc:brume_repere_lac": "objet_stone",
+        "npc:brume_repere_delta": "objet_stone",
+        "npc:brume_repere_plage": "objet_stone",
+        "npc:brume_caisse_plage": "objet_cargo",
+        "npc:brume_caisse_ile": "objet_cargo",
+        "npc:brume_carnet_phare": "objet_book",
+        "npc:brume_releve_lac": "objet_stone",
+        "npc:brume_balise_phare": "objet_stone",
+        "npc:brume_balise_large": "objet_book"
       },
       "equipment": {
         "class:Knight": "arme_sword_shield",

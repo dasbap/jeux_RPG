@@ -12,11 +12,12 @@ from scripts.author_brume_coast import MAIN, SIDE, author
 
 
 @pytest.fixture
-def expanded(tmp_path):
+def expanded(tmp_path, without_port_quests):
     source = Path(__file__).resolve().parents[1] / "projects/authored"
     target = tmp_path / "project"
     shutil.copytree(source, target)
     project = Project(target)
+    without_port_quests(project)
     # Exercise generation even after the delivered project contains the expansion.
     # Isolate this older author from later expeditions anchored on its road maps.
     expeditions = {
