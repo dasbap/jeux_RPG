@@ -43,7 +43,7 @@ function initAtlasMenus() {
     "options-view":["Votre aventure, vos choix","Options","Gérez vos personnages et votre connexion."],
     "stats-view":["Le carnet du héros","Personnage","Caractéristiques, progression et compétences acquises."],
     "inventory-view":["Dans votre sac","Inventaire","Votre matériel et vos ressources, réunis au même endroit."],
-    "achievements-view":["Les traces de votre passage","Succès & titres","Vos accomplissements au fil de l’aventure."],
+    "achievements-view":["Les traces de votre passage","Succès & titres","Les éliminations du groupe comptent une fois. Les objectifs généraux cumulent toutes les créatures ; les objectifs nommant une espèce ne comptent que cette espèce."],
     "characters":["Autour du feu","Mes personnages","Choisissez le héros de votre prochaine aventure."],
     "registration":["Bienvenue sur les terres de Rosée","Votre compte","Commencez une aventure ou retrouvez vos compagnons."],
     "chat-panel":["Le feu de camp","Discussion","Échangez avec le monde ou votre groupe."],

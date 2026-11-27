@@ -911,7 +911,7 @@
       },
       {
         "id": "kills_1",
-        "name": "Vaincre 1 créatures",
+        "name": "Vaincre une créature",
         "condition": "kills",
         "threshold": 1,
         "title": "Première victoire"
@@ -928,7 +928,7 @@
         "name": "Vaincre 50 créatures",
         "condition": "kills",
         "threshold": 50,
-        "title": "Fléau des gobelins"
+        "title": "Chasseur aguerri"
       },
       {
         "id": "kills_100",
@@ -936,6 +936,164 @@
         "condition": "kills",
         "threshold": 100,
         "title": "Gardien des chemins"
+      },
+      {
+        "id": "species_rat_des_champs_5",
+        "name": "Vaincre 5 rats des champs",
+        "condition": "kills",
+        "target": "rat_des_champs",
+        "threshold": 5,
+        "title": "Veilleur des greniers novice"
+      },
+      {
+        "id": "species_rat_des_champs_25",
+        "name": "Vaincre 25 rats des champs",
+        "condition": "kills",
+        "target": "rat_des_champs",
+        "threshold": 25,
+        "title": "Veilleur des greniers confirmé"
+      },
+      {
+        "id": "species_loup_gris_5",
+        "name": "Vaincre 5 loups gris",
+        "condition": "kills",
+        "target": "loup_gris",
+        "threshold": 5,
+        "title": "Pisteur des loups novice"
+      },
+      {
+        "id": "species_loup_gris_25",
+        "name": "Vaincre 25 loups gris",
+        "condition": "kills",
+        "target": "loup_gris",
+        "threshold": 25,
+        "title": "Pisteur des loups confirmé"
+      },
+      {
+        "id": "species_scarabee_des_pres_5",
+        "name": "Vaincre 5 scarabées des prés",
+        "condition": "kills",
+        "target": "scarabee_des_pres",
+        "threshold": 5,
+        "title": "Sentinelle des prairies novice"
+      },
+      {
+        "id": "species_scarabee_des_pres_25",
+        "name": "Vaincre 25 scarabées des prés",
+        "condition": "kills",
+        "target": "scarabee_des_pres",
+        "threshold": 25,
+        "title": "Sentinelle des prairies confirmé"
+      },
+      {
+        "id": "species_slime_bleu_5",
+        "name": "Vaincre 5 slimes bleus",
+        "condition": "kills",
+        "target": "slime_bleu",
+        "threshold": 5,
+        "title": "Gardien des eaux novice"
+      },
+      {
+        "id": "species_slime_bleu_25",
+        "name": "Vaincre 25 slimes bleus",
+        "condition": "kills",
+        "target": "slime_bleu",
+        "threshold": 25,
+        "title": "Gardien des eaux confirmé"
+      },
+      {
+        "id": "species_garde_gobelin_5",
+        "name": "Vaincre 5 gardes gobelins",
+        "condition": "kills",
+        "target": "garde_gobelin",
+        "threshold": 5,
+        "title": "Briseur des patrouilles gobelines novice"
+      },
+      {
+        "id": "species_garde_gobelin_25",
+        "name": "Vaincre 25 gardes gobelins",
+        "condition": "kills",
+        "target": "garde_gobelin",
+        "threshold": 25,
+        "title": "Briseur des patrouilles gobelines confirmé"
+      },
+      {
+        "id": "species_golem_de_pierre_5",
+        "name": "Vaincre 5 golems de pierre",
+        "condition": "kills",
+        "target": "golem_de_pierre",
+        "threshold": 5,
+        "title": "Tailleur de pierre novice"
+      },
+      {
+        "id": "species_golem_de_pierre_25",
+        "name": "Vaincre 25 golems de pierre",
+        "condition": "kills",
+        "target": "golem_de_pierre",
+        "threshold": 25,
+        "title": "Tailleur de pierre confirmé"
+      },
+      {
+        "id": "goblin_woods_50",
+        "name": "Vaincre 50 gobelins des bois",
+        "condition": "kills",
+        "target": "goblin",
+        "threshold": 50,
+        "title": "Fléau des gobelins des bois"
+      },
+      {
+        "id": "discover_brume",
+        "name": "Découvrir Brume · port des Marées",
+        "condition": "discover",
+        "map": "brume",
+        "threshold": 1,
+        "title": "Hôte du port des Marées"
+      },
+      {
+        "id": "discover_ravin_brume_grotte",
+        "name": "Découvrir Grotte de la Cascade",
+        "condition": "discover",
+        "map": "ravin_brume_grotte",
+        "threshold": 1,
+        "title": "Explorateur de la Cascade"
+      },
+      {
+        "id": "discover_brume_lac",
+        "name": "Découvrir Lac des Reflets Salés",
+        "condition": "discover",
+        "map": "brume_lac",
+        "threshold": 1,
+        "title": "Promeneur des Reflets Salés"
+      },
+      {
+        "id": "discover_brume_ile_phare",
+        "name": "Découvrir Île du Phare",
+        "condition": "discover",
+        "map": "brume_ile_phare",
+        "threshold": 1,
+        "title": "Visiteur du Phare"
+      },
+      {
+        "id": "brume_relief",
+        "condition": "quests",
+        "threshold": 1,
+        "name": "Achever La relève du littoral",
+        "title": "Compagnon du littoral",
+        "target": "brume_bilan_littoral"
+      },
+      {
+        "id": "craft_10",
+        "condition": "craft",
+        "threshold": 10,
+        "name": "Fabriquer dix objets",
+        "title": "Artisan patient"
+      },
+      {
+        "id": "quests_5",
+        "condition": "quests",
+        "threshold": 5,
+        "name": "Terminer cinq quêtes différentes",
+        "title": "Voisin serviable"
       }
     ],
     "economy": [
