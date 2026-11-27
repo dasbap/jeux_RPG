@@ -63,6 +63,26 @@ test("idle and walk loop, death stays down, and rebuilt actors keep animation st
  const mesh=new c.RPGScene3D.Mesh();api.draw(mesh,rebuilt,20);assert(mesh.data.every(Number.isFinite));
  for(const clip of ["Idle","Walk"]){const model=api.resolve(a.look),duration=model.clips[clip].duration;const x=api.pose(model,clip,0),y=api.pose(model,clip,duration);assert.deepEqual(Array.from(x),Array.from(y));}
 });
+
+test("a corpse first seen dead starts in its final pose, including after visibility removes its actor",()=>{
+ const c=setup(),api=c.RPGModels3D;
+ for(const id of ["corps_rat","corps_beetle","corps_wolf","chevalier_original"]){
+  const look={id,weapon:""},duration=api.resolve(look).clips.Death.duration;
+  const before={id:"corpse",look,position:[2,3],hp:0,corpse:true};api.animate(before,2);
+  assert.equal(before.animation.clip,"Death");assert(before.animation.time>=duration,id+" first sighting must already be lying down");
+  const returned={id:before.id,look,position:[2,3],hp:0,corpse:true};api.animate(returned,20);
+  assert(returned.animation.time>=duration,id+" must not replay death when its actor is reconstructed");
+  const originalMesh=new c.RPGScene3D.Mesh(),returnedMesh=new c.RPGScene3D.Mesh();api.draw(originalMesh,before,2);api.draw(returnedMesh,returned,20);
+  assert.deepEqual(returnedMesh.data,originalMesh.data,id+" corpse pose must remain unchanged");
+ }
+});
+
+test("a witnessed death still animates and a revived entity can die again",()=>{
+ const c=setup(),api=c.RPGModels3D,actor={look:{id:"corps_rat",weapon:""},position:[2,3],hp:12};
+ api.animate(actor,1);actor.hp=0;api.animate(actor,2);assert.equal(actor.animation.clip,"Death");assert.equal(actor.animation.time,0);
+ api.animate(actor,2.2);assert(actor.animation.time>0);api.animate(actor,10);assert(actor.animation.time>=api.resolve(actor.look).clips.Death.duration);
+ actor.hp=12;api.animate(actor,11);assert.equal(actor.animation.clip,"Idle");actor.hp=0;api.animate(actor,12);assert.equal(actor.animation.clip,"Death");assert.equal(actor.animation.time,0);
+});
 test("retravailed scenery is rendered from the exported environment assets",()=>{
  const c=setup();for(const kind of ["tree","cypress","rock","flowers","house","tower","sign","bridge"]){const m=new c.RPGScene3D.Mesh();assert(c.RPGModels3D.scenery(m,kind,2,3,{scale:.8,yaw:.4}));assert(m.data.length>100);assert(m.data.every(Number.isFinite));}
 });

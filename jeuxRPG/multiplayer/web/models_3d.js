@@ -44,7 +44,9 @@
   if(actor.swing>0&&!previous?.swing)clip="Attack";
   if(previous&&actor.hp<previous.hp)clip="Hit";
   if(dead)clip="Death";
-  const start=previous?.clip===clip?previous.start:now;
+  // An actor already dead on arrival is a resting body, not a newly witnessed death.
+  const initialTime=dead&&!(previous?.hp>0)?(model?.clips.Death?.duration||1):0;
+  const start=previous?.clip===clip?previous.start:now-initialTime;
   actor.animation={clip,start,time:now-start,hp:actor.hp,swing:actor.swing>0};
  }
  function geometry(mesh,model,matrices,x,z,yaw=0,scale=1,y=0,tint=null,override=null,ground=false){

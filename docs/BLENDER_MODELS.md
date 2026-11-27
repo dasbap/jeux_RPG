@@ -140,6 +140,12 @@ les 46 associations armées du catalogue et produit les vues des cinq animations
 de face et de profil dans `.data/weapon-audit/index.html`.
 La mort couche les humanoïdes sur le dos et retourne les animaux/insectes ventre
 vers le haut ; le rendu aligne le bas du corps sur le sol pendant la chute.
+La chute démarre lorsque le client observe le passage de vivant à mort. Un corps
+déjà mort à son premier affichage utilise la pose finale : sortir de la portée
+de vision puis revenir, ou recréer la scène, ne rejoue pas sa mort. Une entité
+ressuscitée peut de nouveau jouer sa chute lors d'une nouvelle mort.
+`node scripts/verify_corpse_visibility_browser.cjs` vérifie ce parcours dans le
+rendu WebGL et capture les poses avant/après dans `.data/corpse-visibility/`.
 Le scarabée garde six pattes compactes. La luciole cuirassée possède une variante
 allongée avec un abdomen clair, tout en conservant son association de catalogue.
 Au chargement d'un ancien corps sans identifiant d'espèce, le client récupère
