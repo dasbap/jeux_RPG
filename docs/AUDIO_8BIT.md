@@ -24,11 +24,13 @@ chiptune : « 8 bits » décrit le timbre, pas la résolution PCM des aperçus W
 
 Le thème se déduit du biome et du nom transmis par le Builder. Cela distingue
 notamment les Prairies des Lucioles, pourtant classées `forest`. Une nouvelle
-carte d'un biome existant hérite de son ambiance ; son identifiant fournit une
-variation déterministe du motif. Un biome et un nom inconnus utilisent la forêt
+carte d'un biome existant hérite de son ambiance et poursuit sa partition.
+Un biome et un nom inconnus utilisent la forêt
 par défaut. Les catégories sont dans `RPGSoundscape.theme` de `audio.js`.
-Le changement se fait à la prochaine phrase musicale, jusqu'à huit pulsations
-après l'arrivée. Le combat ajoute une couche rythmique après une action observée,
+Le changement se fait à la prochaine fin de phrase de quatre mesures, puis le
+nouveau thème démarre sur son premier accord. Cela représente au maximum environ
+17 secondes pour les morceaux les plus lents. Le combat ajoute une pulsation
+sur la fondamentale de l'accord après une action observée,
 puis revient au calme après sept secondes sans action observée. Le motif de la
 zone est conservé. Le dialogue atténue la musique sans modifier le volume choisi.
 
@@ -51,19 +53,51 @@ Le skill externe [audio-design](../.agents/skills/audio-design/SKILL.md) est
 installé à la même révision amont que les autres skills du projet. Ses concepts
 sont adaptés à Web Audio, sans changement de moteur.
 
+Le skill [chiptune](../.agents/skills/chiptune/SKILL.md), importé depuis l'archive
+fournie, a servi à réécrire les douze thèmes. Les partitions modifiables sont
+dans `projects/audio/`. Chaque thème possède seize mesures : exposition A,
+variation, réponse B et cadence de retour. Deux pistes à impulsions douces et
+une basse triangulaire suivent une harmonie écrite. Les notes ne sont plus
+mélangées selon l'identifiant de carte.
+
+Les régions terrestres déclinent un motif ascendant commun. Brume et les zones
+aquatiques partagent un second motif en forme de vague. Port et océan emploient
+deux grandes pulsations subdivisées par trois ; les autres thèmes emploient
+quatre temps. Tempo, harmonie, registre, rythme et densité distinguent les zones.
+Les boucles durent environ 23 à 66 secondes. Aucun extrait de BO n'est utilisé.
+
+```powershell
+# Actualiser les sources après une retouche de partition, sans build du jeu.
+.venv-reprise/Scripts/python.exe -m scripts.compile_zone_music
+.venv-reprise/Scripts/python.exe -m scripts.compile_zone_music --check
+.venv-reprise/Scripts/python.exe -m pytest -q test/test_zone_music.py
+
+# Export WAV/MIDI avec le moteur du skill.
+.venv-reprise/Scripts/python.exe .agents/skills/chiptune/scripts/render.py projects/audio/port.json .data/chiptune-skill
+```
+
+Les données sont intégrées dans `audio.js`, déjà embarqué par les clients web,
+solo, Electron et Android. La lecture ne dépend ni du skill ni de ses WAV/MIDI.
+Un exécutable déjà construit reste inchangé jusqu'au prochain build demandé.
+
 ```powershell
 node --test scripts/verify_audio.cjs
 node scripts/preview_zone_audio.cjs
 ```
 
-Le second contrôle produit `.data/audio-preview/index.html`, douze ambiances et
-un aperçu des effets de douze secondes chacun. Il utilise le synthétiseur de
+Le second contrôle produit `.data/audio-preview/index.html`, deux passages
+complets de chaque ambiance et un aperçu des effets de douze secondes. Il utilise le synthétiseur de
 production dans `OfflineAudioContext`, puis vérifie le PCM non silencieux et
-l'absence d'écrêtage des échantillons. Le rapport contient crête et RMS ; ce
-court aperçu ne constitue pas une mesure LUFS/true-peak d'une partie complète.
+l'absence d'écrêtage, les raccords, les pauses et la continuité des voix sur le
+second passage. Le rapport contient crête et RMS ; ce rendu ne constitue pas
+une mesure LUFS/true-peak d'une partie complète.
 Il permet une écoute locale au casque et sur haut-parleurs avant d'affiner le mix.
 
 Le test Chromium du client complet vérifie les réglages et la création des voix.
 Le poste de test sans périphérique audio n'avance pas son horloge de sortie
 temps réel ; le rendu PCM est donc vérifié séparément hors ligne. L'audibilité
 sur les haut-parleurs d'un poste joueur n'est pas déduite de cet essai.
+
+Les rendus de cette révision sont dans `.data/chiptune-preview/index.html`
+(synthétiseur du jeu) et `.data/chiptune-skill/` (partitions, WAV et MIDI du skill).
+L'appréciation musicale au casque ou sur haut-parleurs reste à faire à l'écoute.

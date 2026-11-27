@@ -2,11 +2,12 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 function setup(){
  const saved=new Map(),listeners=new Map(),doc={hidden:false,addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k)},context={state:"suspended",currentTime:10,destination:{},nodes:[],resume:async()=>{context.state="running";},suspend:async()=>{context.state="suspended";},close:async()=>{context.state="closed";}};
- const param=()=>({value:1,setTargetAtTime(v){this.value=v;},setValueAtTime(v){this.value=v;},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
+ const param=()=>({value:1,events:[],setTargetAtTime(v){this.value=v;},setValueAtTime(v,at){this.value=v;this.events.push([v,at]);},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
  const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),start(){},stop(){}});
  context.createGain=node;context.createOscillator=()=>{const n=node();context.nodes.push(n);return n;};context.createDynamicsCompressor=()=>({connect(){},threshold:{},knee:{},ratio:{},attack:{},release:{}});
+ let scheduler=()=>{};
  const c=vm.createContext({setInterval:()=>1,clearInterval:()=>{}});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
- return {context,doc,listeners,api:c.createRpgAudio({storage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},document:doc,contextFactory:()=>context,random:()=>.5}),saved};
+ return {context,doc,listeners,api:c.createRpgAudio({storage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},document:doc,contextFactory:()=>context,random:()=>.5,setTimer:callback=>{scheduler=callback;return 1;},clearTimer:()=>{scheduler=()=>{};}}),saved,scores:c.RPGChiptuneScores.scores,tick:()=>scheduler()};
 }
 test("audio waits for a gesture, uses squared bus volumes, persists mute and bounds voices",async()=>{
  const {api,context,saved}=setup();assert.equal(api.inspect().state,"locked");assert.equal(context.nodes.length,0);await api.unlock();api.set("music",.5);assert.equal(api.inspect().gains.music,.25);assert.equal(api.inspect().gains.master,.5625);
@@ -27,4 +28,30 @@ test("calm chiptune themes follow zone ambience, including future zones",()=>{
 test("Brume port, sea, beach, lake and river have distinct calm soundscapes",()=>{
  const c=vm.createContext({setInterval,clearInterval});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
  for(const [name,biome,wanted] of [["Brume · port des Marées","village","port"],["Océan de Brume","ocean","ocean"],["Plage des Coquillages","beach","coast"],["Lac des Reflets","lake","lake"],["Rives de l’Aulne","river","river"],["Grotte de la Cascade","cave","cave"]])assert.equal(c.RPGSoundscape.theme({battle:{map:{name,biome}}}),wanted,name);
+});
+test("authored phrases loop without exhaustion and zone changes wait for a phrase boundary",async()=>{
+ const {api,context,scores,tick}=setup();
+ const adventure=biome=>({players:[{id:"hero"}],battle:{map:{id:biome,biome},players:{},visual_events:[]}});
+ api.sync(adventure("forest"),"hero");await api.unlock();await Promise.resolve();
+ const start=context.currentTime,phraseSeconds=scores.forest.phraseBeats*60/scores.forest.bpm;
+ for(let i=1;i<=10;i++){context.currentTime=start+i/10;tick();}
+ api.sync(adventure("ocean"),"hero");assert.equal(api.inspect().mode,"forest");
+ for(let i=11;i<Math.floor((phraseSeconds-.5)*10);i++){context.currentTime=start+i/10;tick();}
+ assert.equal(api.inspect().mode,"forest");
+ for(let i=Math.floor((phraseSeconds-.5)*10);i<Math.ceil((phraseSeconds+1)*10);i++){context.currentTime=start+i/10;tick();}
+ assert.equal(api.inspect().mode,"ocean");
+ const before=api.inspect().played;
+ for(let i=1;i<=800;i++){context.currentTime+=.1;tick();assert(api.inspect().voices<=24);}
+ assert(api.inspect().played>before+150,"Music must keep playing over multiple complete loops");
+ api.destroy();
+});
+test("changing map IDs does not rotate notes away from their authored harmony",async()=>{
+ const {api,context,tick}=setup(),reference=setup(),adventure={players:[{id:"hero"}],battle:{map:{id:"forest-a",biome:"forest"},players:{},visual_events:[]}};
+ reference.api.sync(adventure,"hero");await reference.api.unlock();await Promise.resolve();
+ api.sync(adventure,"hero");await api.unlock();await Promise.resolve();
+ adventure.battle.map.id="forest-b";api.sync(adventure,"hero");
+ for(let i=0;i<600;i++){context.currentTime+=.1;reference.context.currentTime=context.currentTime;tick();reference.tick();}
+ assert.equal(api.inspect().mode,"forest");
+ assert.deepEqual(context.nodes.map(n=>n.frequency.events),reference.context.nodes.map(n=>n.frequency.events));
+ api.destroy();reference.api.destroy();
 });
