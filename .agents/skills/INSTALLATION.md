@@ -28,6 +28,12 @@ Les scripts fournis ne sont pas executes a l'installation.
 | create-game-assets | Coherence artistique, sprites, icones et verification des assets |
 | game-docs | Specifications de gameplay et documentation de conception lorsqu'elles sont demandees |
 | audio-design | Ajoute le 26 novembre 2026 : mixage Web Audio, musique 8 bits selon les zones et effets sonores |
+| chiptune | Ajoute le 27 novembre 2026 depuis l'archive locale fournie : partitions originales, rendu WAV et MIDI |
+
+Le skill `chiptune` provient de l'archive `chiptune.zip` fournie par l'utilisateur.
+SHA-256 : `fb2fe92490ff848f4a54b7d8fa4ebae67b74d824ac3042a79ec82376fe65e842`.
+Les six fichiers du skill sont importes sans retouche. Ses concepts sont adaptes
+au synthetiseur Web Audio du jeu, sans installation de moteur supplementaire.
 
 ## Perimetre et integration
 
