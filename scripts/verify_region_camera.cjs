@@ -7,7 +7,7 @@ const files=["map_artwork.js","mobile_controls.js",...require("./client_source.c
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.RPG_BROWSER_EXECUTABLE});
  try{
-  for(const [width,height] of [[1440,900],[390,844]]){
+  for(const [width,height] of [[1440,900],[844,390]]){
    const context=await browser.newContext({viewport:{width,height},hasTouch:true});
    const page=await context.newPage(),errors=[];
    page.on("pageerror",error=>errors.push(error.message));
@@ -29,6 +29,8 @@ const files=["map_artwork.js","mobile_controls.js",...require("./client_source.c
     refresh=async()=>{};scheduleRefresh=()=>{};window.sentTravel=0;tutorialCommand=()=>{window.sentTravel++;};
     renderGame(adventure);showView("map",{toggle:false});
    },structuredClone(fixture));
+   await page.locator('#region-map [data-atlas-detail]').click();
+   await page.locator('#region-center').click();
    const map=page.locator('#region-map > svg[data-map^="detail:"]');
    const box=()=>map.getAttribute("viewBox");
    const initial=await box();
@@ -39,8 +41,9 @@ const files=["map_artwork.js","mobile_controls.js",...require("./client_source.c
      return x>=bounds.x&&y>=bounds.y&&x<=bounds.x+bounds.width&&y<=bounds.y+bounds.height;
     });
    });
-   assert(fits,"Le cadrage initial inclut même les coordonnées négatives du Builder");
-   const rect=await map.boundingBox(),x=rect.x+rect.width*.55,y=rect.y+rect.height*.55;
+   assert(fits,"La vue d’ensemble inclut tous les lieux du plan en branches");
+   const pointerPosition=async()=>{await map.scrollIntoViewIfNeeded();const rect=await map.boundingBox();return {x:rect.x+rect.width*.55,y:Math.min(height-95,rect.y+rect.height*.55)};};
+   let {x,y}=await pointerPosition();
    await page.mouse.move(x,y);await page.mouse.down();
    await page.mouse.move(x-35,y-20,{steps:4});
    const during=await box();assert.notEqual(during,initial,"La carte se déplace sans zoom préalable");
@@ -55,20 +58,21 @@ const files=["map_artwork.js","mobile_controls.js",...require("./client_source.c
    await page.locator("#region-center").click();assert.equal(await box(),initial);
    await map.focus();await page.keyboard.press("ArrowRight");assert.notEqual(await box(),initial);
    await page.keyboard.press("Home");assert.equal(await box(),initial);
-   await page.mouse.move(x,y);await page.mouse.wheel(0,-100);assert.notEqual(await box(),initial);
+   ({x,y}=await pointerPosition());await page.mouse.move(x,y);await page.mouse.wheel(0,-100);assert.notEqual(await box(),initial);
    await page.locator("#region-center").click();
    // Actual touch events, rather than synthesized mouse events.
    const cdp=await context.newCDPSession(page);
+   ({x,y}=await pointerPosition());
    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
    await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x-40,y:y-25}]});
    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
    assert.notEqual(await box(),initial,"Le glisser fonctionne au doigt");
    await page.locator("#region-center").click();
-   const point=map.locator("[data-point]").first(),pointRect=await point.locator("circle").boundingBox();
+   const point=map.locator("[data-point]").first();await point.scrollIntoViewIfNeeded();const pointRect=await point.locator("circle").boundingBox();
    await page.waitForTimeout(510);
    await page.mouse.move(pointRect.x+pointRect.width/2,pointRect.y+pointRect.height/2);
    await page.mouse.down();await page.mouse.move(pointRect.x+pointRect.width/2+45,pointRect.y+pointRect.height/2+20,{steps:5});await page.mouse.up();
-   assert.equal(await point.getAttribute("aria-pressed"),null,"Glisser depuis un point ne le sélectionne pas");
+   assert.equal(await point.getAttribute("aria-pressed"),"false","Glisser depuis un point ne le sélectionne pas");
    assert.equal(await page.evaluate(()=>window.sentTravel),0);
    await page.locator("#region-center").click();
    await page.waitForTimeout(510);await point.click();

@@ -452,38 +452,88 @@ function hudQuestTarget(adventure) {
   if (contract) return {zone: contract.zone || adventure.world.current, point: null, label: `${contract.name} · ${contract.progress}/${contract.count}`};
   return {zone: adventure.world.current, point: null, label: adventure.objective || "Explorer"};
 }
-function localMapPositions(place) {
-  const entry = place.entry || [70, 110];
-  const positions = new Map([[place.id, {x: entry[0], y: entry[1]}]]);
-  const preferred = place.points.map((point, index) => ({id: point.id, x: point.x ?? (index % 2 ? 450 : 270), y: point.y ?? 65 + Math.floor(index / 2) * 110}));
-  const overlaps = (point, others) => [...others].some(other => Math.abs(point.x - other.x) < 80 && Math.abs(point.y - other.y) < 42);
-  for (const point of preferred) {
-    let position = {x: point.x, y: point.y};
-    let attempt = 0;
-    while (overlaps(position, positions.values())) {
-      do {
-        position = {x: point.x + attempt % 3 * 180, y: point.y + (Math.floor(attempt / 3) + 1) * 90};
-        attempt++;
-      } while (overlaps(position, preferred));
-    }
-    positions.set(point.id, position);
+function atlasBranchLayout(nodes,links,rootId){
+  const points=new Map(nodes.map(point=>[point.id,point])),edges=new Map(),adjacency=new Map(nodes.map(point=>[point.id,[]]));
+  for(const link of links){
+    if(link.from===link.to||!points.has(link.from)||!points.has(link.to))continue;
+    const key=JSON.stringify([link.from,link.to].sort());let edge=edges.get(key);
+    if(!edge){edge={from:link.from,to:link.to,forward:false,backward:false,links:[]};edges.set(key,edge);adjacency.get(link.from).push(edge);adjacency.get(link.to).push(edge);}
+    edge[link.from===edge.from?"forward":"backward"]=true;if(link.bidirectional!==false)edge.forward=edge.backward=true;edge.links.push(link);
   }
-  return positions;
+  const positions=new Map(),seen=new Set(),used=new Set(),roots=[],branches=[],references=[];let ref=0;
+  for(const id of [rootId,...points.keys()]){
+    if(!points.has(id)||seen.has(id))continue;
+    const root={id,children:[]};roots.push(root);seen.add(id);const queue=[root];
+    for(let i=0;i<queue.length;i++)for(const edge of adjacency.get(queue[i].id)){
+      if(used.has(edge))continue;used.add(edge);
+      const parent=queue[i],target=edge.from===parent.id?edge.to:edge.from;
+      const child={id:seen.has(target)?`atlas-reference-${ref++}`:target,children:[]};
+      if(seen.has(target))references.push({id:child.id,target,source:parent.id});else{seen.add(target);queue.push(child);}
+      parent.children.push(child);branches.push({from:parent.id,to:child.id,target,edge,forward:edge.from===parent.id?edge.forward:edge.backward,backward:edge.from===parent.id?edge.backward:edge.forward});
+    }
+  }
+  let cursor=90;
+  const arrange=(node,depth)=>{for(const child of node.children)arrange(child,depth+1);const y=node.children.length?(positions.get(node.children[0].id).y+positions.get(node.children.at(-1).id).y)/2:cursor;if(!node.children.length)cursor+=115;positions.set(node.id,{x:90+depth*360,y});};
+  for(const root of roots){arrange(root,0);cursor+=80;}
+  return {positions,branches,references};
 }
-function atlasNavigation(container,adventure,place,overview){
+function atlasBranchSegments(branch,positions){
+  const a=positions.get(branch.from),b=positions.get(branch.to);
+  return [[a.x+18,a.y],[a.x+145,a.y],[a.x+145,b.y],[b.x-18,b.y]];
+}
+function atlasPointKind(point){
+  return ({pnj:"pnj",carte:"carte",atelier:"atelier",rencontre:"rencontre",indice:"repère",repère:"repère"})[point.type]||"repère";
+}
+function atlasPointIcon(point){
+  return ({pnj:"P",carte:"▤",atelier:"⚒",rencontre:"⚔",repère:"◆"})[atlasPointKind(point)];
+}
+function focusAtlasLocation(container,id){
+  const svg=[...container.querySelectorAll("svg[data-map]")].find(node=>node.dataset.map===activeWorldMap),camera=svg&&worldCameras.get(activeWorldMap),rect=svg?.getBoundingClientRect();
+  if(!camera||!rect.width||!rect.height)return;
+  const point=[...svg.querySelectorAll("[data-point],[data-destination]")].find(node=>(node.dataset.point||node.dataset.destination)===id);
+  const circle=point?.querySelector("circle")||svg.querySelector('[aria-current="location"] circle')||svg.querySelector('[data-atlas-entry]')||svg.querySelector("circle");
+  if(!circle)return;
+  camera.zoom=Math.max(camera.zoom,Math.min(6,Math.max(camera.width/rect.width,camera.height/rect.height)*.82));
+  const center=(value,start,size,span)=>span>=size?start+size/2:Math.max(start+span/2,Math.min(start+size-span/2,value));
+  camera.x=center(+circle.getAttribute("cx"),camera.left,camera.width,camera.width/camera.zoom);
+  camera.y=center(+circle.getAttribute("cy"),camera.top,camera.height,camera.height/camera.zoom);
+  camera.atlasReadable=true;installWorldCamera(svg);
+}
+function atlasNavigation(container,adventure,place,overview,controls={}){
   let nav=container.querySelector("[data-atlas-navigation]");
   if(!nav){nav=document.createElement("nav");nav.dataset.atlasNavigation="true";nav.className="atlas-navigation";nav.setAttribute("aria-label","Niveaux de carte");
-    nav.innerHTML='<div class="actions"><button type="button" data-atlas-world>Carte générale</button><button type="button" data-atlas-detail>Carte détaillée</button><button type="button" data-atlas-current>Ma zone</button></div><p data-atlas-location></p><p class="muted">Cliquez ou appuyez sur Entrée pour consulter. Double clic ou action dédiée pour marcher. Flèche : sens unique ; rouge : sortie vers une autre zone.</p>';container.prepend(nav);
+    nav.innerHTML=`<p class="atlas-eyebrow">Atlas et navigation</p>
+      <div class="atlas-levels"><button type="button" data-atlas-world>Monde</button><button type="button" data-atlas-detail>Détail de la zone</button></div>
+      <label class="atlas-zone-picker">Zone à consulter<select data-atlas-zone></select></label><button type="button" data-atlas-current>Revenir à ma zone</button><p data-atlas-location></p>
+      <div class="atlas-map-legend" aria-label="Légende"><span data-map-kind="pnj">P · PNJ</span><span data-map-kind="carte">▤ · Carte</span><span data-map-kind="atelier">⚒ · Atelier</span><span data-map-kind="rencontre">⚔ · Rencontre</span><span data-map-kind="repère">◆ · Indice / repère</span><span class="atlas-exit-key">↗ · Autre zone</span><span class="atlas-reference-key">↪ · Renvoi</span></div>
+      <section data-atlas-selection aria-live="polite"></section>
+      <details class="atlas-directory" open><summary>Points de la zone <span data-atlas-count></span></summary><label>Rechercher un lieu<input type="search" data-atlas-search placeholder="PNJ, carte, atelier…"></label><label>Filtrer la liste<select data-atlas-filter><option value="">Tous les points</option><option value="pnj">Personnages</option><option value="carte">Cartes</option><option value="atelier">Ateliers</option><option value="rencontre">Rencontres</option><option value="repère">Indices et repères</option></select></label><div data-atlas-points></div></details>
+      <p class="atlas-map-instructions">Plan en branches, sans croisement. « Accès vers » est un renvoi cliquable vers un lieu déjà affiché. Les flèches indiquent un sens unique. Glissez et zoomez pour explorer. Sélectionnez pour consulter ; « Rejoindre » lance la marche.</p>`;container.prepend(nav);
   }
-  const focus=key=>{const node=[...container.querySelectorAll("svg[data-map]")].find(node=>node.dataset.map===key);if(node){activeWorldMap=key;node.scrollIntoView?.({block:"nearest",behavior:"auto"});node.focus?.({preventScroll:true});}};
+  const focus=(key,moveFocus=true)=>{const maps=[...container.querySelectorAll("svg[data-map]")],node=maps.find(node=>node.dataset.map===key);if(node){activeWorldMap=key;for(const map of maps)map.toggleAttribute("hidden",map!==node);nav.querySelector("[data-atlas-world]").setAttribute("aria-pressed",String(key==="general"));nav.querySelector("[data-atlas-detail]").setAttribute("aria-pressed",String(key!=="general"));if(!worldCameras.get(key)?.atlasReadable)focusAtlasLocation(container,mapPoint||adventure.position);node.setAttribute("tabindex","0");if(moveFocus)node.focus?.({preventScroll:true});}};
+  nav.applyMapLevel=()=>focus(activeWorldMap==="general"&&overview?"general":"detail:"+place.id,false);
   nav.querySelector("[data-atlas-world]").disabled=!overview;
   nav.querySelector("[data-atlas-world]").onclick=()=>focus("general");
-  nav.querySelector("[data-atlas-detail]").disabled=!place.points.length;
+  nav.querySelector("[data-atlas-detail]").disabled=false;
   nav.querySelector("[data-atlas-detail]").onclick=()=>focus("detail:"+place.id);
   nav.querySelector("[data-atlas-current]").onclick=()=>{mapPlace=adventure.world.current;mapPoint="";if(session?.tutorial)renderGame(session.tutorial);focus("detail:"+mapPlace);};
   const current=adventure.world.places.find(p=>p.id===adventure.world.current);
   nav.querySelector("[data-atlas-current]").disabled=!current;
-  nav.querySelector("[data-atlas-location]").textContent=`Monde › ${place.name} · Vous êtes dans ${current?.name||adventure.location}${adventure.battle?.map?.name?" · "+adventure.battle.map.name:""}`;
+  nav.querySelector("[data-atlas-location]").textContent=`Vous êtes dans ${current?.name||adventure.location}. Zone consultée : ${place.name}.`;
+  const zones=nav.querySelector("[data-atlas-zone]");zones.replaceChildren();
+  for(const p of [...adventure.world.places].sort((a,b)=>a.name.localeCompare(b.name,"fr"))){const option=document.createElement("option");option.value=p.id;option.textContent=`${p.id===adventure.world.current?"⌖ ":""}${p.name}${p.visited?"":" · non visitée"}`;zones.append(option);}zones.value=place.id;
+  zones.onchange=()=>{mapPlace=zones.value;mapPoint="";activeWorldMap="detail:"+mapPlace;if(session?.tutorial)renderGame(session.tutorial);};
+  const list=nav.querySelector("[data-atlas-points]"),search=nav.querySelector("[data-atlas-search]"),filter=nav.querySelector("[data-atlas-filter]");
+  if(nav.dataset.place!==place.id){search.value="";filter.value="";nav.dataset.place=place.id;}
+  const paint=()=>{list.replaceChildren();const query=search.value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();let count=0;
+    for(const point of place.points){if(filter.value&&filter.value!==atlasPointKind(point)||!point.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(query))continue;
+      const button=document.createElement("button");button.type="button";button.dataset.atlasPoint=point.id;button.dataset.mapKind=atlasPointKind(point);button.setAttribute("aria-pressed",String(mapPoint===point.id));button.textContent=`${atlasPointIcon(point)} · ${point.name}`;
+      button.onclick=()=>{activeWorldMap="detail:"+place.id;controls.selectPoint?.(point);focusAtlasLocation(container,point.id);};list.append(button);count++;
+    }
+    nav.querySelector("[data-atlas-count]").textContent=`(${count}/${place.points.length})`;if(!count){const empty=document.createElement("p");empty.textContent=place.points.length?"Aucun point ne correspond à votre recherche.":"Les lieux de cette zone seront révélés lors de votre visite.";list.append(empty);}
+  };search.oninput=paint;filter.onchange=paint;paint();
+  const selected=place.points.find(point=>point.id===mapPoint),details=nav.querySelector("[data-atlas-selection]");details.replaceChildren();
+  if(selected){const title=document.createElement("h4"),description=document.createElement("p"),move=document.createElement("button");title.textContent=selected.name;description.textContent=selected.description||"Point connu de cette zone.";move.type="button";move.textContent="Rejoindre ce point";move.disabled=Boolean(controls.locked);move.onclick=()=>controls.visitPoint?.(selected);details.append(title,description,move);}
   return nav;
 }
 function renderHudNavigation(adventure) {
@@ -544,7 +594,7 @@ function renderHudNavigation(adventure) {
   const questHere = quest && (!quest.map || quest.map === adventure.field_map) && (!quest.zone || [adventure.world.current,adventure.field_map,adventure.position].includes(quest.zone));
   const objective = node => {node.classList.add("mini-objective");node.dataset.miniObjective="true";};
   for (const site of map.sites || []) if (discovered(site.position)) {
-    const node=mark(site.position,"site",site.name,site.id);
+    const node=mark(site.position,"site",site.name,site.id,"P");
     if (ready && site.id === quest.npc) objective(node);
   }
   for (const mob of adventure.mobs || []) if (mob.stats.hp.current > 0) {
@@ -739,51 +789,54 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     if (text) element.textContent = text;
     return element;
   }
-  function routeLine(canvas,attrs,oneWay,scope){
+  function routeBranch(canvas,branch,positions,scope){
+    const oneWay=!(branch.forward&&branch.backward),points=atlasBranchSegments(branch,positions);
+    if(!branch.forward)points.reverse();
+    const attrs={d:points.map((p,i)=>(i?"L":"M")+p.join(" ")).join(" "),class:"known-route atlas-branch","data-route-from":branch.from,"data-route-to":branch.target,"data-branch-parent":branch.from};
+    if(branch.edge.links.some(link=>link.passage))attrs.class+=" zone-passage-link";
     if(oneWay){const id=`atlas-arrow-${mapContainer.id||"map"}-${scope}`;
       if(!canvas.querySelector("defs")){const defs=svgElement("defs"),marker=svgElement("marker",{id,viewBox:"0 0 8 8",refX:8,refY:4,markerWidth:6,markerHeight:6,orient:"auto"});marker.append(svgElement("path",{d:"M0 0L8 4L0 8z",class:"atlas-direction-arrow"}));defs.append(marker);canvas.append(defs);}
-      const dx=attrs.x2-attrs.x1,dy=attrs.y2-attrs.y1,length=Math.hypot(dx,dy);if(length>32){attrs.x2-=dx/length*17;attrs.y2-=dy/length*17;}
       attrs["marker-end"]=`url(#${id})`;attrs.class+=" one-way-route";
     }
-    const line=svgElement("line",attrs);if(oneWay)line.append(svgElement("title",{},"Sens unique"));canvas.append(line);
+    const line=svgElement("path",attrs);line.append(svgElement("title",{},branch.edge.links.map(link=>link.name).filter(Boolean).join(" · ")+(oneWay?" · Sens unique":"")));canvas.append(line);
   }
-  const generalWidth = Math.max(610, ...places.map(p => p.x + 130)), generalHeight = Math.max(260, ...places.map(p => p.y + 70));
-  const svg = svgElement("svg", {viewBox: `0 0 ${generalWidth} ${generalHeight}`, role: "group", "aria-label": "Carte des lieux et chemins découverts", class: "zone-map"});
-  const routeGroups = worldRouteGroups(world.routes);
-  const drawnRoutes = new Set();
-  for (const route of world.routes) {
-    const from = places.find(p => p.id === route.from);
-    const to = places.find(p => p.id === route.to);
-    const group = routeGroups.find(group=>group.routes.includes(route));
-    if (!drawnRoutes.has(group.key)) {
-      drawnRoutes.add(group.key);
-      const twoWay=group.routes.some(r=>r.bidirectional!==false||r.from===route.to&&r.to===route.from);
-      routeLine(svg,{x1:from.x,y1:from.y,x2:to.x,y2:to.y,class:route.destination?"known-route accessible-route":"known-route","data-route-from":route.from,"data-route-to":route.to},!twoWay,"general");
+  function mapLabel(canvas,x,y,name,extraClass=""){
+    const text=svgElement("text",{x,y,class:"place-label "+extraClass}),lines=[""];
+    for(const word of name.split(/\s+/)){if(lines.at(-1).length+word.length>26&&lines.at(-1))lines.push("");lines[lines.length-1]+=(lines.at(-1)?" ":"")+word;}
+    lines.forEach((line,index)=>text.append(svgElement("tspan",{x,dy:index?21:0},line)));canvas.append(text);
+  }
+  function references(canvas,layout,items,onChoose){
+    for(const reference of layout.references){const target=items.find(point=>point.id===reference.target);if(!target)continue;const {x,y}=layout.positions.get(reference.id);
+      const node=svgElement("g",{class:"map-node atlas-reference",role:"button",tabindex:0,"data-map-reference":reference.target,"aria-label":"Accès vers "+target.name});
+      node.append(svgElement("circle",{cx:x,cy:y,r:14}),svgElement("text",{x,y:y+5,class:"point-icon"},"↪"));mapLabel(node,x,y+27,"Accès vers "+target.name);
+      const choose=()=>{onChoose(target);focusAtlasLocation(mapContainer,target.id);};node.onclick=event=>{event.stopPropagation();choose();};node.onkeydown=event=>{if(["Enter"," "].includes(event.key)){event.preventDefault();choose();}};canvas.append(node);
     }
+  }
+  const generalLayout=atlasBranchLayout(places,world.routes,world.current),generalPositions=generalLayout.positions;
+  const generalWidth = Math.max(610, ...[...generalPositions.values()].map(p => p.x + 170)), generalHeight = Math.max(260, ...[...generalPositions.values()].map(p => p.y + 100));
+  const svg = svgElement("svg", {viewBox: `0 0 ${generalWidth} ${generalHeight}`, role: "group", "aria-label": "Carte des lieux et chemins découverts", class: "zone-map"});
+  for(const branch of generalLayout.branches)routeBranch(svg,branch,generalPositions,"general");
+  for (const route of world.routes) {
     if (adventure.position === route.id) {
-      const proportion = worldRoutePosition(adventure,route);
-      const x = from.x + (to.x - from.x) * proportion;
-      const y = from.y + (to.y - from.y) * proportion;
+      const branch=generalLayout.branches.find(branch=>branch.edge.links.includes(route)),segments=atlasBranchSegments(branch,generalPositions);
+      const lengths=segments.slice(1).map((p,i)=>Math.hypot(p[0]-segments[i][0],p[1]-segments[i][1]));
+      let remaining=lengths.reduce((a,b)=>a+b,0)*(route.from===branch.from?worldRoutePosition(adventure,route):1-worldRoutePosition(adventure,route)),index=0;
+      while(index<lengths.length-1&&remaining>lengths[index])remaining-=lengths[index++];
+      const fraction=lengths[index]?remaining/lengths[index]:0,x=segments[index][0]+(segments[index+1][0]-segments[index][0])*fraction,y=segments[index][1]+(segments[index+1][1]-segments[index][1])*fraction;
       svg.append(svgElement("circle", {cx: x, cy: y, r: 8, class: "visited-node world-traveller", "data-route":route.id}));
       svg.append(svgElement("text", {x, y: y - 20, class: "place-label"}, "Vous êtes ici"));
     }
   }
-  const context = typeof CanvasRenderingContext2D !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
-  if(context) context.font="600 12px system-ui";
-  for(const label of worldRouteLabels(routeGroups,places,generalWidth,generalHeight,context ? text=>context.measureText(text).width : undefined)) {
-    const group=svgElement("g",{class:"route-name","aria-label":label.group.name});
-    const text=svgElement("text",{"text-anchor":"middle"});
-    label.lines.forEach((line,index)=>text.append(svgElement("tspan",{x:label.x+label.width/2,y:label.y+17+index*16},line)));
-    group.append(svgElement("rect",{x:label.x,y:label.y,width:label.width,height:label.height,rx:6}),text,svgElement("title",{},label.group.name));
-    svg.append(group);
-  }
-  for (const p of places) {
+  const chooseZone=p=>{mapPlace=p.id;mapPoint="";activeWorldMap="detail:"+p.id;keepMapOpen();};
+  references(svg,generalLayout,places,chooseZone);
+  for (const original of places) {
+    const p={...original,...generalPositions.get(original.id)};
     const group = svgElement("g", {role: "button", tabindex: "0", "aria-label": `${p.name}, ${p.visited ? "visité" : "non visité"}`, "aria-pressed": String(p.id === mapPlace), class: "map-node", "data-destination": p.id});
     group.append(svgElement("circle", {cx: p.x, cy: p.y, r: p.id === world.current ? 15 : 11, class: p.visited ? "visited-node" : "unknown-node"}));
-    group.append(svgElement("text", {x: p.x, y: p.y + 29, class: "place-label"}, p.name));
+    mapLabel(group,p.x,p.y+29,p.name);
     if (p.id === world.current && !world.routes.some(r => r.id === adventure.position)) group.append(svgElement("text", {x: p.x, y: p.y - 24, class: "place-label"}, "Vous êtes ici"));
-    const choose = () => { mapPlace = p.id; mapPoint = ""; keepMapOpen(); };
-    group.onclick = choose;
+    const choose = () => chooseZone(p);
+    group.onclick = event => {event.stopPropagation();choose();};
     if(p.id===world.current)group.setAttribute("aria-current","location");
     group.ondblclick = () => requestTravel(p.id);
     group.onkeydown = event => { if (["Enter", " "].includes(event.key)) { event.preventDefault(); choose(); } };
@@ -791,7 +844,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
   }
   for (const member of socialState?.team?.members || []) {
     if (!member.online || member.player_id === me.id) continue;
-    const place = places.find(point => point.id === member.zone);
+    const place = generalPositions.get(member.zone);
     if (!place) continue;
     const group = svgElement("g", {class: "world-player world-ally", "data-ally": member.player_id});
     group.append(svgElement("circle", {cx: place.x + 24, cy: place.y - 12, r: 8}));
@@ -801,32 +854,33 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
   }
   if (mapMarker) {
     const marker = world.objectives.find(m => m.zone === mapMarker.zone && m.point === mapMarker.point);
-    if (marker) svg.append(svgElement("circle", {cx: marker.x, cy: marker.y, r: 24, class: "objective-ring", "aria-label": "Objectif à découvrir ou rejoindre"}));
+    const position=marker&&generalPositions.get(marker.zone);
+    if (position) svg.append(svgElement("circle", {cx: position.x, cy: position.y, r: 24, class: "objective-ring", "aria-label": "Objectif à découvrir ou rejoindre"}));
   }
   svg.dataset.map = "general";
-  const worldMapNodes = [atlasNavigation(mapContainer,adventure,place,overview),...(overview ? [mountWorldMap(svg, mapContainer)] : [])];
-  if (place.points.length) {
-    const entry = place.entry || [70, 110];
-    const positions = localMapPositions(place);
-    const crossings=zonePassagePositions(place,positions);
-    const localPoints = [...positions.values(),...crossings];
+  const worldMapNodes = [atlasNavigation(mapContainer,adventure,place,overview,{selectPoint:choosePoint,visitPoint,locked}),...(overview ? [mountWorldMap(svg, mapContainer)] : [])];
+  {
+    const passages=place.passages||[],localNodes=[{id:place.id},...place.points,...passages.map(passage=>({...passage,id:"atlas-passage:"+passage.id}))],links=[];
+    for(const point of localNodes)for(const destination of world.graph[point.id]||[])links.push({from:point.id,to:destination,bidirectional:false});
+    for(const passage of passages)links.push({from:passage.source,to:"atlas-passage:"+passage.id,bidirectional:false,passage:true});
+    const layout=atlasBranchLayout(localNodes,links,place.id),positions=layout.positions;
+    const entry = [positions.get(place.id).x,positions.get(place.id).y];
+    const crossings=passages.map(passage=>({...passage,...positions.get("atlas-passage:"+passage.id)}));
+    const localPoints = [...positions.values()];
     const localLeft = Math.min(0,...localPoints.map(point=>point.x-150)), localTop = Math.min(0,...localPoints.map(point=>point.y-45));
     const localRight = Math.max(610,...localPoints.map(point=>point.x+150)), localBottom = Math.max(220,...localPoints.map(point=>point.y+70));
     const local = svgElement("svg", {viewBox: `${localLeft} ${localTop} ${localRight-localLeft} ${localBottom-localTop}`, role: "group", "aria-label": `Points de ${place.name}`, class: "zone-map"});
-    local.append(svgElement("text", {x: (localLeft+localRight) / 2, y: localTop+20, class: "place-label"}, `Points de ${place.name}`));
-    local.append(svgElement("circle", {cx: entry[0], cy: entry[1], r: 10, class: "visited-node"}));
+    local.append(svgElement("text", {x: (localLeft+localRight) / 2, y: localTop+20, class: "place-label"}, `Plan de ${place.name}`));
+    local.append(svgElement("circle", {cx: entry[0], cy: entry[1], r: 10, class: "visited-node", "data-atlas-entry":place.id}));
     local.append(svgElement("text", {x: entry[0], y: entry[1] + 28, class: "place-label"}, "Entrée"));
     if (adventure.position === place.id) local.append(svgElement("text", {x: entry[0], y: entry[1] - 25, class: "place-label"}, "Vous êtes ici"));
-    for (const [source, position] of positions) for (const destination of world.graph[source] || []) {
-      const endpoint = positions.get(destination);
-      if (endpoint && (source < destination || !(world.graph[destination] || []).includes(source))) routeLine(local,{x1:position.x,y1:position.y,x2:endpoint.x,y2:endpoint.y,class:"known-route","data-route-from":source,"data-route-to":destination},!(world.graph[destination]||[]).includes(source),"detail");
-    }
+    for(const branch of layout.branches)routeBranch(local,branch,positions,"detail");
+    references(local,layout,place.points,choosePoint);
     place.points.forEach(point => {
       const {x, y} = positions.get(point.id);
-      const node = svgElement("g", {role: "button", tabindex: "0", "aria-label": point.name, "data-point": point.id, class: "map-node"});
-      node.append(svgElement("circle", {cx: x, cy: y, r: adventure.position === point.id ? 15 : 10, class: "visited-node"}));
-      const icons = {pnj: "●", atelier: "⚒", rencontre: "⚔", repère: "◆"};
-      node.append(svgElement("text", {x, y: y + 4, class: "point-icon"}, icons[point.type] || "◆"));
+      const node = svgElement("g", {role: "button", tabindex: "0", "aria-label": `${point.name} · ${point.type}`, "data-point": point.id, "data-map-kind":atlasPointKind(point), "aria-pressed":String(point.id===mapPoint),class: "map-node"});
+      node.append(svgElement("circle", {cx: x, cy: y, r: adventure.position === point.id ? 17 : 14, class: "visited-node"}));
+      node.append(svgElement("text", {x, y: y + 5, class: "point-icon"}, atlasPointIcon(point)));
       const label = svgElement("text", {x, y: y + 25, class: "place-label"});
       const lines = [""];
       for (const word of point.name.split(/\s+/)) {
@@ -844,11 +898,9 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
       local.append(node);
     });
     for(const passage of crossings) {
-      const source=positions.get(passage.source);
-      if(source)local.append(svgElement("line",{x1:source.x,y1:source.y,x2:passage.x,y2:passage.y,class:"zone-passage-link"}));
       const node=svgElement("g",{class:"map-node zone-passage",role:"button",tabindex:"0","data-zone-passage":passage.id,"aria-label":`${passage.source_name} : passage vers ${passage.zone_name}`});
       node.append(svgElement("circle",{cx:passage.x,cy:passage.y,r:13}),svgElement("text",{x:passage.x,y:passage.y+5,class:"point-icon"},"↗"));
-      node.append(svgElement("text",{x:passage.x,y:passage.y+30,class:"place-label"},passage.zone_name),svgElement("text",{x:passage.x,y:passage.y+50,class:"place-label passage-source"},`Depuis ${passage.source_name}`));
+      mapLabel(node,passage.x,passage.y+30,passage.zone_name);
       node.append(svgElement("title",{},`${passage.name} — cliquer pour rejoindre cette sortie à pied.`));
       node.onclick=()=>navigateZonePassage(adventure,me,passage);
       node.onkeydown=event=>{if(["Enter"," "].includes(event.key)){event.preventDefault();navigateZonePassage(adventure,me,passage);}};
@@ -858,6 +910,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     worldMapNodes.push(mountWorldMap(local, mapContainer));
   }
   for (const child of [...mapContainer.children]) if (!worldMapNodes.includes(child)) child.remove();
+  worldMapNodes[0].applyMapLevel();
   paragraphs("place-details", [`${place.name} · ${place.type} · ${place.id === world.current ? "vous êtes ici" : place.visited ? "déjà visité" : "encore non visité"}`, place.description,...(place.passages?.length?["● Rouge : passage vers une autre zone. Cliquez pour rejoindre la sortie depuis sa carte de départ."]:[])]);
   $("map-routes").replaceChildren();
   for (const route of world.routes.filter(r => r.from === place.id || r.to === place.id)) {
@@ -1034,11 +1087,6 @@ function renderCoachStations(adventure) {
   if(adventure.coaches.locked_reason && stop.boarding) {const reason=document.createElement("p");reason.setAttribute("role","status");reason.textContent=adventure.coaches.locked_reason;panel.append(reason);}
 }
 
-function zonePassagePositions(place,positions) {
-  const top=Math.max(160,...[...positions.values()].map(p=>p.y))+140;
-  const left=Math.min(120,...[...positions.values()].map(p=>p.x));
-  return (place.passages||[]).map((p,index)=>({...p,x:left+(index%3)*340,y:top+Math.floor(index/3)*120}));
-}
 function navigateZonePassage(adventure,me,passage) {
   if(busy||adventure.moving||!me)return;
   if(!adventure.battle||adventure.field_map!==passage.source)return message(`Rejoignez d’abord ${passage.source_name||"la carte de départ"} pour emprunter ce passage.`);

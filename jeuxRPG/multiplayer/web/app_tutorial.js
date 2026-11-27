@@ -324,13 +324,13 @@ function renderGame(adventure, preserveBattle = false) {
   const regionOpen = Boolean(session?.tutorial) && document.body.classList.contains("hud-menu-open") && currentView === "map";
   const regionJustOpened = regionOpen && $("region-view").hidden;
   $("region-view").hidden = !regionOpen;
-  $("region-view").querySelector("h3").textContent = fighting ? "Carte de la région" : "Destination";
+  $("region-view").querySelector("h3").textContent = "Atlas du monde";
   const detailsParent = regionOpen ? $("region-view") : $("map-view");
   if ($("map-details").parentElement !== detailsParent) detailsParent.append($("map-details"));
   if (document.body.classList.contains("hud-menu-open") && ["map", "equipment", "inventory", "achievements"].includes(currentView) && sectionChanged("hud-consultation", [session.id, currentView, adventure.world, me.gear, me.stored_gear, me.equipment_locked_reason, me.equipment_sets, me.forge, me.inventory, adventure.achievements, socialState?.team, mapPlace, mapPoint, mapMarker, busy])) {
-    renderWorld(adventure, me, $("region-map"), {overview: fighting});
+    renderWorld(adventure, me, $("region-map"));
     renderAchievements(adventure.achievements);
-    if (regionJustOpened) $("map-details").open = true;
+    if (regionJustOpened) $("map-details").open = false;
   }
   const controlledHud = fighting && controlledUnits(adventure, me.id).length > 0;
   $("combat-view").classList.toggle("controlled-hud", controlledHud);
