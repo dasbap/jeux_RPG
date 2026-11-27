@@ -795,3 +795,10 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
 .hud-menu-open #adaptive-guide{display:none!important}
 @media(max-width:700px){#adaptive-guide{top:70px;max-height:32dvh;width:min(320px,calc(100vw - 24px))}}
 .zone-passage>circle,.exit-marker.zone-exit-marker circle{fill:#dc414b;stroke:#ffd5d1;stroke-width:3}.zone-passage-link{stroke:#e66d75;stroke-width:2;stroke-dasharray:7 5;opacity:.7}.zone-passage .point-icon{fill:white}.zone-passage .passage-source{font-size:12px;fill:#c9b6b7}.zone-passage:hover>circle,.zone-passage:focus-visible>circle{fill:#ff6570;stroke:#fff;stroke-width:4}.mini-zone-exit rect{fill:#ee4c58;stroke:#ffe1df}.mini-zone-exit text{fill:white}.mini-zone-exit{cursor:pointer}.legend-zone-exit{background:#ee4c58}.combat-active #minimap-exits .zone-exit-button{border-color:#bf626a;color:#ffd4d8}.zone-passage-legend{color:#ff9fa7;font-size:.85rem}
+
+#world-time{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:20;white-space:nowrap;font-size:.8rem;padding:4px 8px;background:#152632dd;border-radius:7px;color:#f2e7c9}
+.battle-map[data-phase=night]{filter:brightness(.42) saturate(.7)}
+.battle-map[data-phase=dusk],.battle-map[data-phase=dawn]{filter:brightness(.7)}
+.battle-map .vision-memory{opacity:.18}
+
+.hud-menu-open #world-time{display:none}

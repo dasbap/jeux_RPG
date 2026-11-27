@@ -12,6 +12,7 @@ from . import (
     achievements,
     bleeding,
     content,
+    day_night,
     economy,
     encounters,
     fields,
@@ -797,6 +798,7 @@ def execute_one(party, player_id, action, params, now, error, random, resolved=F
 
 
 def migrate(party, now):
+    day_night.sync(party, now)
     if "position" not in party:
         world.record(party)
     party.setdefault("combat_step", party["step"])

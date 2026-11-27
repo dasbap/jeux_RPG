@@ -200,10 +200,16 @@ def _validate_world_rules(data):
     }
     if (
         not isinstance(data["world"], dict)
-        or set(data["world"]) != set(limits) | {"pvp_enabled"}
+        or set(data["world"]) - {"day_cycle_real_seconds", "night_vision_factor"}
+        != set(limits) | {"pvp_enabled"}
         or type(data["world"].get("pvp_enabled")) is not bool
     ):
         raise ValueError("Paramètres du monde invalides.")
+    cycle = data["world"].get("day_cycle_real_seconds", 0)
+    if type(cycle) is not int or not (cycle == 0 or 60 <= cycle <= 86400):
+        raise ValueError("Cycle jour/nuit : 0 ou 60 à 86400 secondes réelles.")
+    if not number(data["world"].get("night_vision_factor", 0.42), 0.1, 1):
+        raise ValueError("Vision nocturne : fraction entre 0,1 et 1.")
     for key, (low, high) in limits.items():
         if not number(data["world"][key], low, high):
             raise ValueError(f"{key} : valeur entre {low} et {high}.")

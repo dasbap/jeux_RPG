@@ -1,7 +1,7 @@
 import uuid
 from copy import deepcopy
 
-from . import content, mob_rules, progression, tactics, world
+from . import content, day_night, mob_rules, progression, tactics, world
 from .map_assets import configured
 from .map_building import create_mob, migrate_behavior, spawners
 
@@ -79,6 +79,7 @@ def start(party, now):
 
 
 def enter(party, identifier, entry, now, pursuers=()):
+    day_night.sync(party, now)
 
     from . import tutorial
 
@@ -415,33 +416,12 @@ def reveal(party):
     if not party.get("field_map") or not party.get("battle"):
         return
     battle = party["battle"]
-    observers = [
-        (unit, tactics.PLAYER_VISION)
-        for key, unit in battle["players"].items()
-        if party["characters"][key]["stats"]["hp"]["current"] > 0
-    ]
-    observers.extend(
-        (unit, tactics.SUMMON_VISION)
-        for unit in battle.get("summons", {}).values()
-        if unit["hp"] > 0
-        and party["characters"][unit["owner"]]["stats"]["hp"]["current"] > 0
-    )
-    from .free_movement import cell
-
-    positions = [[cell(unit["position"]), radius] for unit, radius in observers]
+    visible = tactics.vision_cells(party)
+    positions = battle["vision_positions"]
     if positions == battle.get("explored_positions"):
         return
-    definition = MAPS[party["field_map"]]
     explored = {tuple(point) for point in battle.get("explored", [])}
-    for (x, y), radius in positions:
-        for dx in range(-radius, radius + 1):
-            for dy in range(-radius, radius + 1):
-                if (
-                    dx * dx + dy * dy <= radius * radius
-                    and 0 <= x + dx < definition["width"]
-                    and 0 <= y + dy < definition["height"]
-                ):
-                    explored.add((x + dx, y + dy))
+    explored.update(map(tuple, visible))
     battle["explored"] = [list(point) for point in sorted(explored)]
     battle["explored_positions"] = deepcopy(positions)
 
@@ -453,6 +433,7 @@ def expire_corpses(party, now):
 
 
 def advance(party, now):
+    day_night.sync(party, now)
     expire_corpses(party, now)
     if not party.get("field_map") or not party.get("battle"):
         return []

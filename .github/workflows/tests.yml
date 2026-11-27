@@ -103,6 +103,8 @@ jobs:
       - run: python -m scripts.verify_brume_quests --output .data/brume-quests-fixtures.json
       - run: node scripts/verify_brume_quests_browser.cjs .data/brume-quests-fixtures.json
       - run: node scripts/verify_skin_browser.cjs .data/brume-quests-fixtures.json
+      - run: python -m scripts.verify_day_night --output .data/day-night-fixtures.json
+      - run: node scripts/verify_day_night_browser.cjs .data/day-night-fixtures.json
       - run: python -m scripts.verify_onboarding --output .data/onboarding-profiles.json
       - run: node scripts/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
       - run: node scripts/preview_zone_audio.cjs

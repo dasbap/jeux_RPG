@@ -13,7 +13,9 @@
       "pvp_enabled": false,
       "starting_gold": 100,
       "trade_max_quantity": 999,
-      "trade_max_gold": 100000
+      "trade_max_gold": 100000,
+      "day_cycle_real_seconds": 1200,
+      "night_vision_factor": 0.42
     },
     "quests": [
       {

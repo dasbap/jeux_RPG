@@ -170,6 +170,10 @@ function renderGame(adventure, preserveBattle = false) {
   }
   $("zone-name").textContent = fighting ? adventure.battle.map.name : adventure.location;
   $("zone-level").textContent = `Niv. ${currentZone?.level ?? me.level}`;
+  const environment=adventure.battle?.environment||adventure.environment;
+  let clock=$("world-time");if(!clock){clock=document.createElement("span");clock.id="world-time";$("battle").append(clock);}
+  clock.hidden=!environment?.enabled||!adventure.battle;
+  if(environment?.enabled){const minute=Math.floor(environment.hour*60)%1440,hour=String(Math.floor(minute/60)).padStart(2,"0"),minutes=String(minute%60).padStart(2,"0");clock.textContent=`${environment.phase==="night"?"☾":"☀"} ${{day:"Jour",night:"Nuit",dawn:"Aube",dusk:"Crépuscule"}[environment.phase]} · ${hour}:${minutes}`;}
   $("position-label").textContent = `Vous êtes ici : ${adventure.location}${fighting && adventure.transit ? " · Trajet suspendu pendant le combat" : adventure.moving ? ` · Marche : ${adventure.travel_remaining_real_seconds.toFixed(1)} s avant le prochain point` : ""}`;
   $("objective").textContent = adventure.objective;
   renderEndgame(adventure);

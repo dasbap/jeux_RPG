@@ -15,6 +15,7 @@ function requestTravel(destination) {
   return tutorialCommand("move", {destination});
 }
 function selectEntity(id) {
+  if(!session?.tutorial?.battle || !entityPosition(session.tutorial,id))return false;
   tacticalInteractionUntil = Date.now() + 500;
   focusedMob = focusedMob === id ? "" : id;
   combatTarget = focusedMob;
@@ -51,7 +52,7 @@ function approachEntity(position) {
   moveControlled(adventure, me, [x, y]);
 }
 function entityPosition(adventure, id) {
-  return adventure.battle.players[id]?.position || alliedUnits(adventure)[id]?.position || adventure.mobs.find(m => m.combat_id === id)?.position || adventure.battle.corpses.find(c => c.id === id)?.position;
+  return adventure.battle?.players?.[id]?.position || alliedUnits(adventure)[id]?.position || adventure.mobs?.find(m => m.combat_id === id)?.position || adventure.battle?.corpses?.find(c => c.id === id)?.position;
 }
 function alliedUnits(adventure) {
   return {...adventure.battle?.summons, ...adventure.battle?.companions};
@@ -310,6 +311,8 @@ function renderBattleMapSvg(adventure, me) {
   const disabled=Boolean(me.casting)||me.hp<=0||me.stunned;
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
+  svg.dataset.phase=battle.environment?.enabled?battle.environment.phase:"day";
+  const currentVision=battle.environment?.enabled?new Set((battle.visible_cells||[]).map(p=>p.join())):null;
   if (fieldCamera?.map !== map.id) fieldCamera = {map: map.id, span: Math.min(map.width, 24), x: unit.position[0], y: unit.position[1], follow: true};
   if (fieldCamera.follow) { fieldCamera.x = unit.position[0]; fieldCamera.y = unit.position[1]; }
   const bounds = $("world-map").getBoundingClientRect();
@@ -332,7 +335,7 @@ function renderBattleMapSvg(adventure, me) {
   };
   mapPatterns(svg, element);
   svg.setAttribute("clip-path", "inset(0)");
-  const inView = position => position[0] + .5 >= left && position[0] + .5 < left + width && position[1] + .5 >= top && position[1] + .5 < top + height;
+  const inView = position => position[0] + .5 >= left && position[0] + .5 < left + width && position[1] + .5 >= top && position[1] + .5 < top + height && (!currentVision||currentVision.has(position.map(Math.round).join()));
   const explored = adventure.field_map ? new Set((battle.explored || []).map(point => point.join(","))) : null;
   for (let y = Math.floor(top); y < Math.ceil(top + height); y++) for (let x = Math.floor(left); x < Math.ceil(left + width); x++) {
     const discovered = !explored || explored.has(`${x},${y}`);
@@ -343,6 +346,7 @@ function renderBattleMapSvg(adventure, me) {
     const gate = map.exits?.find(gate => gate.position[0] === x && gate.position[1] === y);
     const exit = adventure.field_map ? Boolean(gate) : (battle.exit || [0, Math.floor(map.height / 2)]).join(",") === `${x},${y}`;
     const cell = terrainCell(map, x, y, element, discovered, exit);
+    if(currentVision&&!currentVision.has(`${x},${y}`))cell.classList.add("vision-memory");
     cell.setAttribute("aria-label", exit ? gate?.name || "Sortie du champ de bataille · fuite possible" : cover ? `Couverture ${x},${y}` : `Marcher en ${x},${y}`);
     const move = () => {
       if (disabled) return;

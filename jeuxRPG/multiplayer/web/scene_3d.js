@@ -490,10 +490,10 @@
       const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
       this.program=gl.createProgram();
       gl.attachShader(this.program,compile(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 c;uniform vec4 camera;varying vec3 color;varying vec3 world;void main(){vec3 v=p-vec3(camera.x,0.0,camera.y);gl_Position=vec4(v.x/camera.z,(-v.z*0.72+v.y*0.78)/camera.w,-(v.z*0.78+v.y*0.72)/128.0,1.0);color=c;world=p;}`));
-      gl.attachShader(this.program,compile(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 color;varying vec3 world;uniform float underground;uniform vec2 observer;uniform vec3 mist;uniform vec3 lightSources[8];void main(){vec3 result=color;if(underground>0.5){float lantern=1.0-smoothstep(1.5,8.0,distance(world.xz,observer));vec3 illumination=vec3(0.42,0.49,0.58)+lantern*vec3(0.60,0.51,0.36);for(int i=0;i<8;i++){float halo=max(0.0,1.0-distance(world.xz,lightSources[i].xy)/3.6);vec3 glow=mix(vec3(0.85,0.35,0.12),vec3(0.18,0.46,0.65),lightSources[i].z);illumination+=halo*halo*glow;}float haze=smoothstep(4.0,18.0,distance(world.xz,observer))*0.65;result=mix(color*min(illumination,vec3(1.4)),mist,haze);}gl_FragColor=vec4(result,1.0);}`));
+      gl.attachShader(this.program,compile(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 color;varying vec3 world;uniform float underground;uniform vec2 observer;uniform vec3 mist;uniform vec3 lightSources[8];uniform float daylight;uniform float hasVisibility;uniform sampler2D visibilityMap;uniform vec2 mapSize;void main(){vec3 result=color;if(underground>0.5){float lantern=1.0-smoothstep(1.5,8.0,distance(world.xz,observer));vec3 illumination=vec3(0.42,0.49,0.58)+lantern*vec3(0.60,0.51,0.36);for(int i=0;i<8;i++){float halo=max(0.0,1.0-distance(world.xz,lightSources[i].xy)/3.6);vec3 glow=mix(vec3(0.85,0.35,0.12),vec3(0.18,0.46,0.65),lightSources[i].z);illumination+=halo*halo*glow;}float haze=smoothstep(4.0,18.0,distance(world.xz,observer))*0.65;result=mix(color*min(illumination,vec3(1.4)),mist,haze);}else{result=color*mix(vec3(0.28,0.36,0.58),vec3(1.0),daylight);}if(hasVisibility>0.5){float visible=texture2D(visibilityMap,(floor(world.xz+0.5)+0.5)/mapSize).r;result=mix(result*0.10+mist*0.08,result,visible);}gl_FragColor=vec4(result,1.0);}`));
       gl.linkProgram(this.program);if(!gl.getProgramParameter(this.program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(this.program));
-      this.staticBuffer=gl.createBuffer();this.dynamicBuffer=gl.createBuffer();this.cameraUniform=gl.getUniformLocation(this.program,"camera");
-      this.environmentUniforms=Object.fromEntries(["underground","observer","mist","lightSources[0]"].map(key=>[key,gl.getUniformLocation(this.program,key)]));
+      this.visibilityTexture=gl.createTexture();this.staticBuffer=gl.createBuffer();this.dynamicBuffer=gl.createBuffer();this.cameraUniform=gl.getUniformLocation(this.program,"camera");
+      this.environmentUniforms=Object.fromEntries(["underground","observer","mist","lightSources[0]","daylight","hasVisibility","visibilityMap","mapSize"].map(key=>[key,gl.getUniformLocation(this.program,key)]));
       this.camera={x:0,z:0,span:22,halfW:11,halfH:7};this.previous=new Map();this.nodes=new Map();this.effects=new CombatEffects();this.last=0;this.stats={cameraLocked:true,azimuth:0,tilt:TILT};
       this.canvas.scene3D=this;
       this.canvas.oncontextmenu=e=>e.preventDefault();
@@ -501,7 +501,7 @@
       this.canvas.onclick=e=>{
         this.canvas.focus({preventScroll:true});
         const rect=this.canvas.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*2-1,y=1-(e.clientY-rect.top)/rect.height*2;
-        const hit=(this.items||[]).filter(a=>!a.hero).map(a=>{const p=this.project(a.display||a.position,.55);return {a,d:Math.hypot((p[0]-(x+1)/2)*rect.width,(p[1]-(1-y)/2)*rect.height)};}).sort((a,b)=>a.d-b.d)[0];
+        const hit=(this.items||[]).filter(a=>!a.hero&&(!this.visibleNow||this.visibleNow.has(a.position.map(Math.round).join()))).map(a=>{const p=this.project(a.display||a.position,.55);return {a,d:Math.hypot((p[0]-(x+1)/2)*rect.width,(p[1]-(1-y)/2)*rect.height)};}).sort((a,b)=>a.d-b.d)[0];
         if(hit?.d<24){if(hit.a.site)moveControlled(this.adventure,this.me,hit.a.position);else selectEntity(hit.a.id);return;}
         const destination=[this.camera.x+x*this.camera.halfW,this.camera.z-y*this.camera.halfH/TILT];
         moveControlled(this.adventure,this.me,destination.map(Math.round));
@@ -549,6 +549,12 @@
       else if(hero&&previousMap?.id!==adventure.battle.map.id){this.camera.x=hero.position[0];this.camera.z=hero.position[1];}
       const seen=adventure.field_map?new Set((adventure.battle.explored||[]).map(p=>p.join())):null;
       if(!sameExploration(this.seen,seen)){this.seen=seen;this.terrainKey=null;}
+      const map=adventure.battle.map,vision=adventure.battle.environment?.enabled&&Array.isArray(adventure.battle.visible_cells)?new Set(adventure.battle.visible_cells.map(p=>p.join())):null;
+      if(!sameExploration(this.visibleNow,vision)||this.visionWidth!==map.width||this.visionHeight!==map.height){
+        this.visibleNow=vision;this.visionWidth=map.width;this.visionHeight=map.height;
+        const pixels=new Uint8Array(map.width*map.height);if(!vision)pixels.fill(255);else for(const cell of vision){const [x,y]=cell.split(',').map(Number);if(x>=0&&y>=0&&x<map.width&&y<map.height)pixels[y*map.width+x]=255;}
+        const gl=this.gl;gl.bindTexture(gl.TEXTURE_2D,this.visibilityTexture);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,map.width,map.height,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,pixels);
+      }
       this.root.dataset.biome=adventure.battle.map.biome||"forest";
       this.attack.textContent=`⚔ Attaquer · portée ${me.attack_range}`;
       this.help.textContent=globalThis.RPGKeybindings?.hint()||`ZQSD / WASD · Espace : attaque · Portée ${me.attack_range}`;
@@ -599,6 +605,7 @@
       for(const a of this.items){
         if(Math.abs(a.display[0]-this.camera.x)>this.camera.halfW+2||Math.abs(a.display[1]-this.camera.z)>this.camera.halfH/TILT+3)continue;
         if(this.seen&&!this.seen.has(a.position.map(Math.round).join()))continue;
+        if(this.visibleNow&&!this.visibleNow.has(a.position.map(Math.round).join()))continue;
         if(a.hp!==undefined&&a.hp<=0&&!globalThis.RPGModels3D)continue;
         a.swing=this.effects.pose(a.id,t);globalThis.RPGModels3D?.animate(a,t);model(mesh,a,t);visible.push(a);
       }
@@ -622,6 +629,7 @@
       const theme=environment(this.adventure.battle.map),observer=hero?.display||[this.camera.x,this.camera.z],lights=theme.cave?caveLights(this.adventure.battle.map,this.seen,observer):[],sources=new Float32Array(24);
       for(let i=0;i<8;i++){sources[i*3]=10000;sources[i*3+1]=10000;}sources.set(lights);
       gl.uniform1f(this.environmentUniforms.underground,theme.cave?1:0);gl.uniform2f(this.environmentUniforms.observer,...observer);gl.uniform3fv(this.environmentUniforms.mist,theme.fog);gl.uniform3fv(this.environmentUniforms["lightSources[0]"],sources);
+      const light=this.adventure.battle.environment;gl.uniform1f(this.environmentUniforms.daylight,light?.enabled?light.daylight:1);gl.uniform1f(this.environmentUniforms.hasVisibility,this.visibleNow?1:0);gl.uniform2f(this.environmentUniforms.mapSize,this.visionWidth,this.visionHeight);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.visibilityTexture);gl.uniform1i(this.environmentUniforms.visibilityMap,0);
       if(theme.cave)gl.clearColor(...theme.fog,1);else gl.clearColor(.08,.15,.17,1);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);this.stats.biome=this.root.dataset.biome;this.stats.lights=lights.length/3;
       this.buffer(this.staticBuffer,this.staticCount);this.buffer(this.dynamicBuffer,mesh.data.length/6);
@@ -644,7 +652,7 @@
       }
       for(const [key,node] of this.nodes)if(!used.has(key)){node.remove();this.nodes.delete(key);}
     }
-    dispose(){cancelAnimationFrame(this.frame);for(const buffer of [this.staticBuffer,this.dynamicBuffer])this.gl.deleteBuffer(buffer);this.gl.deleteProgram(this.program);this.root.remove();}
+    dispose(){cancelAnimationFrame(this.frame);for(const buffer of [this.staticBuffer,this.dynamicBuffer])this.gl.deleteBuffer(buffer);this.gl.deleteTexture(this.visibilityTexture);this.gl.deleteProgram(this.program);this.root.remove();}
   }
   function attack(preferred){
     const adventure=typeof session!=="undefined"?session?.tutorial:null;if(!adventure?.battle||busy)return;

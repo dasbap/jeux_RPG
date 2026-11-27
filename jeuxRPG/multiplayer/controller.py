@@ -454,6 +454,8 @@ class Controller(
             "xp_exponent": "Exposant de progression XP",
             "merchant_stay_hours": "Séjour du marchand (heures en jeu)",
             "player_vision": "Vision joueur (cases)",
+            "day_cycle_real_seconds": "Cycle jour/nuit (secondes réelles ; 0 = désactivé)",
+            "night_vision_factor": "Vision nocturne (fraction de la vision de jour)",
             "guild_max_members": "Capacité maximale d’une guilde",
             "starting_gold": "Or initial",
             "trade_max_quantity": "Quantité max par échange",

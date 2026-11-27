@@ -4,7 +4,15 @@ from copy import deepcopy
 from functools import lru_cache
 from heapq import heappop, heappush
 
-from . import achievements, content, forge, mob_abilities, mob_rules, progression
+from . import (
+    achievements,
+    content,
+    day_night,
+    forge,
+    mob_abilities,
+    mob_rules,
+    progression,
+)
 from .map_assets import read_catalog
 
 PRESETS = read_catalog("encounters")
@@ -146,6 +154,7 @@ def sees(preset, mob, unit):
 
 
 def begin(party, now, origin):
+    day_night.sync(party, now)
     from . import world
 
     zone = (
@@ -925,25 +934,59 @@ def control(party, player, action, params, now, error):
     return [f"Ordre {order} transmis à {len(ids)} allié(s)."]
 
 
-def visible(party, player, mob):
+def vision_observers(party):
     battle = party.get("battle")
-    if not battle or player not in battle["players"]:
-        return False
+    if not battle:
+        return []
+    preset = PRESETS[battle["preset"]]
     observers = [
-        (unit, PLAYER_VISION)
+        (unit, day_night.radius(party, PLAYER_VISION, preset))
         for key, unit in battle["players"].items()
         if party["characters"][key]["stats"]["hp"]["current"] > 0
     ]
     observers.extend(
-        (unit, SUMMON_VISION)
+        (unit, day_night.radius(party, SUMMON_VISION, preset))
         for unit in battle.get("summons", {}).values()
         if unit["hp"] > 0
         and party["characters"][unit["owner"]]["stats"]["hp"]["current"] > 0
     )
+    return observers
+
+
+def vision_cells(party):
+    from .free_movement import cell
+
+    battle = party["battle"]
+    preset = PRESETS[battle["preset"]]
+    positions = [
+        [cell(unit["position"]), radius] for unit, radius in vision_observers(party)
+    ]
+    signature = [preset["id"], preset["width"], preset["height"], positions]
+    if battle.get("vision_positions") == signature:
+        return battle["visible_cells"]
+    cells = set()
+    for (x, y), radius in positions:
+        for dx in range(-radius, radius + 1):
+            for dy in range(-radius, radius + 1):
+                if (
+                    dx * dx + dy * dy <= radius * radius
+                    and 0 <= x + dx < preset["width"]
+                    and 0 <= y + dy < preset["height"]
+                ):
+                    cells.add((x + dx, y + dy))
+    battle["visible_cells"] = [list(p) for p in sorted(cells)]
+    battle["vision_positions"] = signature
+    return battle["visible_cells"]
+
+
+def visible(party, player, mob):
+    battle = party.get("battle")
+    if not battle or player not in battle["players"]:
+        return False
     return any(
         distance(unit["position"], mob["position"]) <= radius
         and sight(PRESETS[battle["preset"]], unit["position"], mob["position"])
-        for unit, radius in observers
+        for unit, radius in vision_observers(party)
     )
 
 
@@ -980,15 +1023,19 @@ def leave_field(party):
 
 
 def view(party, now, player=None):
+    day_night.sync(party, now)
     battle = party.get("battle")
     if not battle:
         return None
     preset = PRESETS[battle["preset"]]
+    if party.get("environment", {}).get("enabled"):
+        vision_cells(party)
     result = {
         **deepcopy(battle),
         "map": json.loads(json.dumps(preset, separators=(",", ":"))),
         "hostiles_alive": sum(mob_rules.is_hostile(mob) for mob in party["mobs"]),
         "exit": exit_cell(party),
+        "environment": day_night.view(party, preset, PLAYER_VISION),
     }
     if party.get("field_map"):
         from .world import WORLD_MAP_DATA
@@ -1023,6 +1070,11 @@ def view(party, now, player=None):
     ] + list(result.get("companions", {}).values())
     result.pop("arrivals", None)
     result.pop("explored_positions", None)
+    result.pop("vision_positions", None)
+    if party.get("environment", {}).get("enabled") and player is not None:
+        result["corpses"] = [c for c in result["corpses"] if visible(party, player, c)]
+    if not party.get("environment", {}).get("enabled"):
+        result.pop("visible_cells", None)
     for key, unit in result["players"].items():
         unit["can_hide"] = can_hide(party, key)
         unit["detected"] = any(mob.get("target") == key for mob in party["mobs"])
