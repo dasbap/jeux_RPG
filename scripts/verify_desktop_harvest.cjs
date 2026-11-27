@@ -32,7 +32,7 @@ async function launch() {
  try {
   current=await launch();let page=current.page;
   await page.click("#solo-entry");await page.locator("#characters:not([hidden])").waitFor({timeout:60000});
-  await page.fill("#new-character-name","Depeceur hors ligne");await page.selectOption("#new-character-class","Knight");await page.click("#character-create button");await page.click("#tutorial");
+  await page.fill("#new-character-name","Archer hors ligne");await page.selectOption("#new-character-class","Archer");await page.click("#character-create button");await page.click("#tutorial");
   await page.waitForFunction(()=>Boolean(session?.tutorial?.field_map),null,{timeout:30000});
   await page.evaluate(()=>soloTransport.flush());
   const readSave=()=>page.evaluate(async()=>{
@@ -66,6 +66,8 @@ async function launch() {
   require('node:child_process').execFileSync(process.env.PYTHON||'python',['-c',"import json,sqlite3,sys;db=sqlite3.connect(':memory:');db.deserialize(sys.stdin.buffer.read());p=json.loads(db.execute('SELECT data FROM tutorials').fetchone()[0]);assert any(':repop:' in m['combat_id'] for m in p['mobs'])"],{input:Buffer.from(respawnSave,'base64')});
   await page.evaluate(()=>document.body.classList.remove('hud-menu-open'));
   await page.locator('#loading-screen').waitFor({state:'hidden'});
+  const harvestButton=page.locator('#corpse-actions [data-harvest="offline-body"]');await harvestButton.waitFor();assert.equal(await harvestButton.textContent(),'✂');
+  assert.equal(await page.evaluate(()=>document.querySelector('.rpg-canvas3d').scene3D.items.find(a=>a.id===session.me).look.id),'corps_archer');
   await page.locator('.rpg-canvas3d').focus();await page.keyboard.press('x');await page.waitForFunction(()=>focusedMob==='offline-body',{},{timeout:5000}).catch(async error=>{console.error(await page.evaluate(()=>({hidden:document.hidden,body:document.body.className,focused:focusedMob,binding:RPGKeybindings.label('harvest_target'),me:session.tutorial.players.find(p=>p.id===session.me),corpses:session.tutorial.battle.corpses,message:document.querySelector('#message').textContent})));throw error;});
   await page.keyboard.press('g');await page.waitForFunction(()=>session.tutorial.players.find(p=>p.id===session.me).inventory.peau===5);
   await page.evaluate(()=>soloTransport.flush());await current.app.close();current=null;
