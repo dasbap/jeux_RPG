@@ -559,6 +559,31 @@ def summoned_party(count=1, mobs=1):
     return data
 
 
+@pytest.mark.parametrize("previous_class", [None, "Knight"])
+def test_summon_view_restores_its_own_class_instead_of_using_the_knight_fallback(
+    previous_class,
+):
+    import json
+
+    data = summoned_party()
+    key = next(iter(data["battle"]["summons"]))
+    unit = data["battle"]["summons"][key]
+    if previous_class is None:
+        unit.pop("class_name", None)
+    else:
+        unit["class_name"] = previous_class
+    restored = json.loads(json.dumps(data))
+    invocation = restored["characters"]["p0"]["invocations"][0]
+    assert invocation["class_name"] == "Squelette"
+    public = tutorial.view(restored, "p0", 6)["battle"]["summons"][key]
+    assert public["class_name"] == invocation["class_name"]
+    assert public["owner"] == "p0"
+    assert public["hp"] == invocation["stats"]["hp"]["current"]
+    assert public["position"] == unit["position"]
+    tactics.sync_summons(restored, 6)
+    assert restored["battle"]["summons"][key]["class_name"] == "Squelette"
+
+
 def control_action(data, action, now=6, player="p0", **params):
     return tutorial.execute(data, player, action, params, now, GameError, lambda: 0.5)
 

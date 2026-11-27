@@ -32,6 +32,13 @@ cette classe ; elle ne choisit pas encore un portrait individuel par joueur.
 Les entités sans association gardent leurs marqueurs habituels. Les noms,
 sélections, déplacements et interactions restent disponibles sur la carte.
 
+Les invocations transmettent leur propre `class_name` dans l'état public du
+combat. Un squelette du nécromancien résout ainsi `class:Squelette`, avec le
+corps `corps_skeleton` et l'épée `arme_sword`, en 2D comme en 3D. Cette identité
+est resynchronisée depuis l'invocation du personnage au chargement des anciennes
+sauvegardes. `node scripts/verify_summon_visuals.cjs` vérifie une invocation et
+sa reprise dans Pyodide, puis son rendu WebGL, sans construire le jeu.
+
 Renommer un sprite dans le Maker réaffecte ses associations. Le supprimer demande
 confirmation et retire ses associations. Supprimer une entité référencée demande
 d'abord de retirer son association ; la validation signale la référence manquante.

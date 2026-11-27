@@ -371,6 +371,7 @@ def sync_summons(party, now):
                 occupied.append(summons[key]["position"])
             summons[key].update(
                 index=index,
+                class_name=invocation["class_name"],
                 name=invocation["name"],
                 hp=invocation["stats"]["hp"]["current"],
                 max_hp=invocation["stats"]["hp"]["max"],

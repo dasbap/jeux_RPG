@@ -32,6 +32,20 @@ test("the playable catalogue resolves to the actual Blender assets and clips",()
   if(!id.startsWith("objet_"))for(const clip of ["Idle","Walk","Attack","Hit","Death"])assert(found.clips[clip],key+" "+clip);
  }
 });
+test("a necromancer skeleton summon resolves its own 2D sprite and animated 3D body",()=>{
+ const c=setup(),sprites=JSON.parse(fs.readFileSync("projects/authored/content.json","utf8")).content.sprites;
+ const me={id:"master",class_name:"Necromancien",name:"Invocateur",hp:15,max_hp:15};
+ const summon={class_name:"Squelette",owner:me.id,name:"Squelette",position:[3,4],hp:15,max_hp:15};
+ const companion={class_name:"Knight",owner:me.id,name:"Allié",position:[5,4],hp:30,max_hp:30};
+ const adventure={sprites,players:[me],mobs:[],battle:{map:{sites:[]},players:{master:{position:[4,4]}},summons:{skeleton:summon},companions:{ally:companion},corpses:[]}};
+ const actors=c.RPGScene3D.actors(adventure,me),actor=actors.find(a=>a.id==="skeleton");
+ assert.equal(actor.look.id,"corps_skeleton");assert.equal(actor.look.target,"class:Squelette");assert.equal(actor.look.weapon,"arme_sword");
+ const image=c.entitySprite(adventure,["mob:undefined","class:"+summon.class_name],(_tag,attrs)=>attrs,summon.position);
+ assert.equal(image["data-sprite"],actor.look.id);assert.equal(image["data-weapon"],actor.look.weapon);
+ assert.equal(actors.find(a=>a.id==="ally").look.id,"chevalier_original");
+ const model=c.RPGModels3D.resolve(actor.look);assert(model);assert.notEqual(model.key,c.RPGModels3D.resolve({id:"chevalier_original",weapon:""}).key);
+ for(const clip of ["Idle","Walk","Attack","Hit","Death"]){const mesh=new c.RPGScene3D.Mesh();assert(c.RPGModels3D.draw(mesh,{...actor,animation:{clip,time:.25}},0));assert(mesh.data.length>1000);assert(mesh.data.every(Number.isFinite));}
+});
 test("Blender animation deforms real geometry and honors world position, yaw and equipment",()=>{
  const c=setup(),api=c.RPGModels3D,look={id:"chevalier_original",weapon:"arme_sword_shield",target:"class:Knight",color:"#718ea1"};
  const draw=(clip,t,yaw=0,weapon=look.weapon)=>{const m=new c.RPGScene3D.Mesh();assert(api.draw(m,{look:{...look,weapon},position:[4,5],yaw,animation:{clip,time:t}},t));assert(m.data.every(Number.isFinite));return m.data;};
