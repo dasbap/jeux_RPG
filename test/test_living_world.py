@@ -116,6 +116,37 @@ def canonical(state):
     return result
 
 
+def test_residents_walk_at_a_visible_pace_on_short_routes(catalog):
+    simulation = WorldSimulation(catalog)
+    simulation.rules["npc_cycle"] = 3600
+    state = simulation.create(0)
+    positions = []
+    # Real city schedule, short three-cell street: it must not take five minutes.
+    for now in range(180):
+        actors = simulation._nearby(state, now, "a", [], {})
+        positions.append(
+            next(a["position"] for a in actors if a["id"] == "resident:a:0")
+        )
+    steps = [abs(b[0] - a[0]) for a, b in zip(positions, positions[1:])]
+    moving = [step for step in steps if step > 0]
+    assert moving and min(moving) >= 0.02
+    assert 0.2 <= max(moving) <= 0.3  # 0.8 cells per real second / game ratio 3.
+    assert max(p[0] for p in positions) - min(p[0] for p in positions) >= 2.9
+
+
+def test_resident_snapshots_are_not_rounded_to_whole_real_seconds(catalog, monkeypatch):
+    monkeypatch.setattr("jeuxRPG.multiplayer.living_world.roll", lambda *args: 0)
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    samples = []
+    for index in range(1, 25):
+        scene = simulation.view(state, index * 0.3, "a")
+        samples.append(
+            next(a["position"] for a in scene["nearby"] if a["id"] == "resident:a:0")
+        )
+    assert len({tuple(p) for p in samples}) > 10
+
+
 def test_catchup_matches_continuous_simulation_across_multiple_restarts(catalog):
     simulation = WorldSimulation(catalog)
     continuous = simulation.create(0)

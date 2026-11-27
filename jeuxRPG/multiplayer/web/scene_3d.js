@@ -458,7 +458,7 @@
   // Interpolate actual steps behind the simulation so late step updates do not
   // produce a stop at every cell. Never extrapolate through a wall or a fight.
   class GuardTrack {
-    constructor(position,at){this.samples=[{position:[...position],at}];this.delay=1000;}
+    constructor(position,at,delay=1000){this.samples=[{position:[...position],at}];this.delay=delay;}
     push(position,at){
       const last=this.samples.at(-1),distance=Math.hypot(...position.map((v,i)=>v-last.position[i]));
       // Retain occasional stationary anchors for a smooth restart after a real
@@ -563,8 +563,8 @@
         a.from=changed?(prev?.display||prev?.position||a.position):(prev?.from||a.position);
         a.sampleAt=changed||!prev?this.received:prev.sampleAt;
         a.interpolation=changed?Math.max(80,Math.min(450,this.received-(prev?.sampleAt||previousReceived||this.received-100))):(prev?.interpolation||100);
-        if(a.unit?.kind==="guards"){
-          a.track=prev?.track||new GuardTrack(a.position,this.received);
+        if(["guards","resident"].includes(a.unit?.kind)){
+          a.track=(sameEncounter&&prev?.track)||new GuardTrack(a.position,this.received,a.unit.kind==="resident"?250:1000);
           a.track.push(a.position,this.received);a.lastDisplay=prev?.display;
         }
         if(a.enemy&&!adventure.battle.continuous_agents)a.interpolation=Math.max(a.interpolation,Math.min(650,Math.max(0,(a.unit.next_move-adventure.battle.visual_now)/3)*1000));

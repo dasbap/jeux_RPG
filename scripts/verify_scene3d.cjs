@@ -99,6 +99,18 @@ test("guard steps remain continuous under irregular updates and stop at the last
  track.push([25,25],9100);assert.deepEqual(Array.from(track.sample(9100)),[25,25]);
 });
 
+test("resident interpolation keeps a short delay and stops without extrapolating",()=>{
+ const {GuardTrack}=setup(),track=new GuardTrack([0,0],0,250);
+ const updates=[0,90,205,300,415,505,620,720,810,935,1030,1150];
+ let next=0,last=0,moving=0;
+ for(let now=0;now<=1450;now+=10){
+  while(next<updates.length&&updates[next]<=now){const at=updates[next++];track.push([at*.0008,0],at);}
+  const [x,y]=track.sample(now);assert.equal(y,0);assert(x>=last);assert(x-last<=.009);
+  if(now>300&&now<1380){assert(x>last);moving++;}last=x;
+ }
+ assert(moving>100);assert.deepEqual(Array.from(track.sample(5000)),[.92,0]);
+});
+
 
 test("catalogue species and tools retain distinct finite silhouettes",()=>{
  const api=setup(),content=JSON.parse(fs.readFileSync("projects/authored/content.json","utf8")).content;

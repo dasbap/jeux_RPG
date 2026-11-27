@@ -10,6 +10,7 @@ import json
 import math
 from copy import deepcopy
 
+from . import progression
 from .living_world_catalog import fingerprint
 
 
@@ -383,8 +384,8 @@ class WorldSimulation:
     def view(self, state, now, map_id=None):
         pending = self.catching_up(state, now)
         instant = state["time"] if pending else max(state["time"], now)
-        # Detailed scene updates once a real second, without changing simulation state.
-        quantum = 3 * self.catalog["speed"]
+        # Ten position samples per real second; the persistent calendar is untouched.
+        quantum = 0.1 * progression.RATIO * self.catalog["speed"]
         instant = max(
             state["origin"], state["time"], math.floor(instant / quantum) * quantum
         )
@@ -519,33 +520,13 @@ class WorldSimulation:
                 )
             for index in range(2):
                 identity = f"resident:{map_id}:{index}"
-                phase = (
-                    (
-                        now
-                        - state["origin"]
-                        + roll(state["seed"], identity, self.rules["npc_cycle"])
-                    )
-                    % self.rules["npc_cycle"]
-                ) / self.rules["npc_cycle"]
-                distance = max(1, len(path) - 1)
-                if phase < 0.25:
-                    position, activity = (
-                        route_position(path, phase * 4 * distance, loop=False),
-                        "rejoint son travail",
-                    )
-                elif phase < 0.5:
-                    position, activity = path[-1], "travaille"
-                elif phase < 0.75:
-                    position, activity = (
-                        route_position(
-                            list(reversed(path)),
-                            (phase - 0.5) * 4 * distance,
-                            loop=False,
-                        ),
-                        "rentre chez lui",
-                    )
-                else:
-                    position, activity = path[0], "se repose"
+                position, activity = resident_position(
+                    path,
+                    now - state["origin"],
+                    state["seed"],
+                    identity,
+                    self.rules["npc_cycle"],
+                )
                 if siege:
                     position, activity = path[-1], "se met à l'abri"
                 actors.append(
@@ -570,6 +551,27 @@ class WorldSimulation:
                 }
             )
         return actors
+
+
+def resident_position(path, elapsed, seed, identity, npc_cycle):
+    """Pace follows street length, with short stops instead of microscopic steps."""
+    speed = 0.8 / progression.RATIO
+    walking = (len(path) - 1) / speed
+    pause = min(npc_cycle / 4, 10 * progression.RATIO)
+    period = 2 * (walking + pause)
+    phase = (elapsed + roll(seed, identity, max(1, math.ceil(period)))) % period
+    if phase < walking:
+        return route_position(path, phase * speed, loop=False), "rejoint son travail"
+    if phase < walking + pause:
+        return list(path[-1]), "travaille"
+    if phase < 2 * walking + pause:
+        return (
+            route_position(
+                list(reversed(path)), (phase - walking - pause) * speed, loop=False
+            ),
+            "rentre chez lui",
+        )
+    return list(path[0]), "se repose"
 
 
 def route_position(path, distance, loop=True):
