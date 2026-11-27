@@ -13,7 +13,7 @@ la fin du séjour en cours. Se reposer pendant le séjour restaure les points de
 les énergies et les compétences. Il faut approcher vivant et sans menace ennemie.
 
 Le panneau annonce le paiement et le rendu avant la location. Le joueur choisit
-parmi ses pièces disponibles :
+parmi ses pièces disponibles et voit séparément le coût net réellement débité :
 
 - 15 bronze : aucun rendu ;
 - une pièce d’argent : cinq bronze rendus ;
@@ -23,6 +23,7 @@ parmi ses pièces disponibles :
 
 Le serveur vérifie le montant annoncé. Un prix devenu différent refuse la
 commande sans prélèvement. Un identifiant de commande rejoué ne repaie pas.
+Une auberge dont l’emplacement est obstrué ne peut pas vendre une chambre.
 
 Le point initial est le spawn. La première conversation avec un aubergiste,
 une location ou le choix explicite du point active cette auberge. Chaque

@@ -85,6 +85,15 @@ def test_a_distant_or_dead_player_cannot_pay_for_a_room(stay):
     assert data["gold"]["p"] == 100
 
 
+def test_an_obstructed_inn_cannot_charge_for_a_room(stay):
+    data, preset = stay
+    data["battle"]["players"]["p"]["position"] = [5, 9]
+    preset["cover"] = [[5, 10]]
+    with pytest.raises(GameError):
+        inns.execute(data, "p", "inn_test", "rent", "silver", 15, 0, GameError)
+    assert data["gold"]["p"] == 100
+
+
 def test_expired_room_cannot_heal_and_quote_change_requires_a_new_confirmation(stay):
     data, _ = stay
     inns.execute(data, "p", "inn_test", "rent", "silver", 15, 0, GameError)

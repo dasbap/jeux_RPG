@@ -544,7 +544,7 @@ function renderHudNavigation(adventure) {
   const svg = $("hud-minimap");
   if (!svg) return;
   const miniLegend=$("hud-navigation").querySelector(".minimap-legend");
-  if(!miniLegend.querySelector(".legend-coach")){const label=document.createElement("span"),key=document.createElement("i");key.className="legend-coach";label.append(key,document.createTextNode("♞ Relais"));miniLegend.append(label);}
+  for(const [kind,text] of [["coach","♞ Relais"],["inn","☾ Auberge"]])if(!miniLegend.querySelector(`.legend-${kind}`)){const label=document.createElement("span"),key=document.createElement("i");key.className=`legend-${kind}`;label.append(key,document.createTextNode(text));miniLegend.append(label);}
   const ns = "http://www.w3.org/2000/svg", target = hudQuestTarget(adventure), battle = adventure.battle, map = battle?.map;
   $("hud-objective").textContent = target.label;
   $("hud-objective").title = target.label;
@@ -1114,7 +1114,8 @@ function renderInnServices(adventure){
   if(!sectionChanged("inn-services",[session.id,inn.id,days,choices,inn.active_respawn,inn.locked_reason,busy]))return;
   panel.replaceChildren();const heading=menuNode("h4","",inn.name),wallet=menuNode("p","",`Chambre : ${data.price_bronze} bronze pour ${data.days} jours en jeu.`),status=menuNode("p","",days?`Votre chambre reste disponible ${days} jour(s).`:"Aucune chambre active ici.");panel.append(heading,wallet,status);
   const label=menuNode("label","","Paiement et monnaie rendue"),select=document.createElement("select");select.id="inn-payment";
-  for(const quote of choices){const option=document.createElement("option");option.value=quote.payment;option.textContent=`Payer ${moneyText(quote.paid_bronze)} → rendu ${moneyText(quote.change_bronze)}${quote.reduced?" · tarif réduit":""}`;select.append(option);}select.value=choices.some(q=>q.payment===previous)?previous:inn.quote.payment;label.append(select);panel.append(label);
+  for(const quote of choices){const option=document.createElement("option");option.value=quote.payment;option.textContent=`Payer ${moneyText(quote.paid_bronze)} → rendu ${moneyText(quote.change_bronze)} · coût ${moneyText(quote.cost_bronze)}${quote.reduced?" · tarif réduit":""}`;select.append(option);}select.value=choices.some(q=>q.payment===previous)?previous:inn.quote.payment;label.append(select);panel.append(label);
+  const cost=menuNode("p","");cost.id="inn-cost";const showCost=()=>{cost.textContent=`Coût réellement débité : ${moneyText(choices.find(q=>q.payment===select.value)?.cost_bronze||0)}.`;};select.onchange=showCost;showCost();panel.append(cost);
   const actions=menuNode("div","actions");
   const act=(operation,quote=null)=>{globalThis.RPGMotion?.set([0,0]);return tutorialCommand("inn",{inn:inn.id,operation,payment:quote?.payment||"auto",expected_cost:quote?.cost_bronze||0});};
   const rent=menuNode("button","",days?`Prolonger de ${data.days} jours`:`Louer pour ${data.days} jours`);rent.type="button";rent.dataset.innAction="rent";rent.disabled=busy||Boolean(inn.locked_reason);rent.onclick=()=>act("rent",choices.find(q=>q.payment===select.value));actions.append(rent);

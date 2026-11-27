@@ -88,13 +88,14 @@ def payments(balance):
 
 
 def lock_reason(party, player, inn):
-    from . import mob_rules, tactics, tutorial
+    from . import fields, mob_rules, tactics, tutorial
 
     unit = (party.get("battle") or {}).get("players", {}).get(player)
     if (
         not unit
         or party.get("field_map") != inn["map"]
         or tactics.distance(unit["position"], inn["position"]) > 1.5
+        or not tactics.sight(fields.MAPS[inn["map"]], unit["position"], inn["position"])
     ):
         return "Approchez-vous de l’aubergiste."
     actor = tutorial.unpack(party["characters"][player])
