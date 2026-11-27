@@ -60,6 +60,15 @@ variation, réponse B et cadence de retour. Deux pistes à impulsions douces et
 une basse triangulaire suivent une harmonie écrite. Les notes ne sont plus
 mélangées selon l'identifiant de carte.
 
+Le lecteur lie les notes consécutives d'une piste sur un même oscillateur :
+la phase reste continue, la hauteur rejoint la suivante en 18 ms maximum et
+l'enveloppe garde son niveau entre les notes. Une pause écrite termine la
+liaison avec une extinction douce de 90 ms. Des accents modérés soulignent les
+temps et le développement de la phrase. Les basses sont tenues et les réponses
+prolongées pour soutenir les respirations de la mélodie. Le client garde les
+mêmes commandes de volume et d'arrêt ; un changement de thème ouvre une nouvelle
+phrase sans glissement depuis l'ancien thème.
+
 Les régions terrestres déclinent un motif ascendant commun. Brume et les zones
 aquatiques partagent un second motif en forme de vague. Port et océan emploient
 deux grandes pulsations subdivisées par trois ; les autres thèmes emploient
@@ -98,6 +107,9 @@ Le poste de test sans périphérique audio n'avance pas son horloge de sortie
 temps réel ; le rendu PCM est donc vérifié séparément hors ligne. L'audibilité
 sur les haut-parleurs d'un poste joueur n'est pas déduite de cet essai.
 
-Les rendus de cette révision sont dans `.data/chiptune-preview/index.html`
+Les rendus avec notes liées sont dans `.data/chiptune-legato/index.html`
 (synthétiseur du jeu) et `.data/chiptune-skill/` (partitions, WAV et MIDI du skill).
+Le rendu Web Audio contient les enveloppes et le legato propres au client. Son
+contrôle sur deux boucles ne détecte aucune fenêtre silencieuse de 250 ms dans
+les douze thèmes et vérifie les raccords et l'absence d'écrêtage.
 L'appréciation musicale au casque ou sur haut-parleurs reste à faire à l'écoute.

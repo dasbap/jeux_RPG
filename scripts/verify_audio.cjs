@@ -2,8 +2,8 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 function setup(){
  const saved=new Map(),listeners=new Map(),doc={hidden:false,addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k)},context={state:"suspended",currentTime:10,destination:{},nodes:[],resume:async()=>{context.state="running";},suspend:async()=>{context.state="suspended";},close:async()=>{context.state="closed";}};
- const param=()=>({value:1,events:[],setTargetAtTime(v){this.value=v;},setValueAtTime(v,at){this.value=v;this.events.push([v,at]);},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
- const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),start(){},stop(){}});
+ const param=()=>({value:1,events:[],setTargetAtTime(v){this.value=v;},setValueAtTime(v,at){this.value=v;this.events.push([v,at]);},cancelScheduledValues(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
+ const node=()=>({connect(target){this.output=target;},disconnect(){},gain:param(),frequency:param(),start(){},stop(){}});
  context.createGain=node;context.createOscillator=()=>{const n=node();context.nodes.push(n);return n;};context.createDynamicsCompressor=()=>({connect(){},threshold:{},knee:{},ratio:{},attack:{},release:{}});
  let scheduler=()=>{};
  const c=vm.createContext({setInterval:()=>1,clearInterval:()=>{}});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
@@ -54,4 +54,14 @@ test("changing map IDs does not rotate notes away from their authored harmony",a
  assert.equal(api.inspect().mode,"forest");
  assert.deepEqual(context.nodes.map(n=>n.frequency.events),reference.context.nodes.map(n=>n.frequency.events));
  api.destroy();reference.api.destroy();
+});
+test("consecutive musical notes share their oscillator and keep a nonzero envelope",async()=>{
+ const {api,context,tick}=setup();
+ api.sync({players:[{id:"hero"}],battle:{map:{biome:"forest"},players:{},visual_events:[]}},"hero");
+ await api.unlock();await Promise.resolve();
+ for(let i=0;i<40;i++){context.currentTime+=.1;tick();}
+ const linked=context.nodes.filter(n=>n.frequency.events.length>1);
+ assert(linked.length>=2,"The melody and bass must connect consecutive notes without restarting their oscillators");
+ for(const n of linked)assert.equal(n.output.gain.events.filter(([v])=>v===0).length,1,"A legato phrase must not drop to zero between notes");
+ api.set("enabled",false);assert.equal(api.inspect().voices,0);api.destroy();
 });
