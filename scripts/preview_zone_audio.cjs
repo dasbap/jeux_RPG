@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,".."),output=path.resolve(process.argv[2]||pat
  fs.mkdirSync(output,{recursive:true});const browser=await chromium.launch({headless:true,...(process.env.RPG_BROWSER_EXECUTABLE?{executablePath:process.env.RPG_BROWSER_EXECUTABLE}:{})});
  try{
   const page=await browser.newPage();await page.route("**/*",route=>route.abort());await page.setContent("<title>Aperçus audio</title>");await page.addScriptTag({content:fs.readFileSync(path.join(root,"jeuxRPG/multiplayer/web/audio.js"),"utf8")});
-  const themes=[["meadow","Prairie et verger","forest"],["forest","Forêt et lisière","forest"],["village","Village","village"],["cave","Grotte","cave"],["marsh","Marais","forest"],["mountain","Montagne","mountain"],["sanctuary","Sanctuaire","forest"],["effects","Effets sonores","forest"]],reports=[];
+  const themes=[["meadow","Prairie et verger","forest"],["forest","Forêt et lisière","forest"],["village","Village","village"],["cave","Grotte","cave"],["marsh","Marais","forest"],["mountain","Montagne","mountain"],["sanctuary","Sanctuaire","forest"],["port","Brume · port des Marées","village"],["coast","Plage et dunes","beach"],["ocean","Océan et archipel","ocean"],["lake","Lac paisible","lake"],["river","Rivière et estuaire","river"],["effects","Effets sonores","forest"]],reports=[];
   for(const [theme,name,biome] of themes){
    const result=await page.evaluate(async({theme,name,biome})=>{
     const rate=22050,duration=12,offline=new OfflineAudioContext(1,rate*duration,rate);let clock=0,scheduler=()=>{};

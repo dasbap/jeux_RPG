@@ -5,7 +5,8 @@
   const rgb = hex => [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
   function environment(map){
     const cave=map.biome==="cave";
-    return {cave,ground:cave?"#465260":"#b9bf72",path:cave?"#6d6861":"#d9c292",water:cave?"#285264":"#6bb9c3",unknown:cave?"#101722":"#152b31",fog:rgb(cave?"#0c1420":"#14262b")};
+    const marine=["ocean","beach"].includes(map.biome)||/\bport\b/i.test(map.name||""),shore=marine||["river","lake"].includes(map.biome);
+    return {cave,ground:cave?"#465260":marine?"#d9ce9d":shore?"#8fae85":"#b9bf72",path:cave?"#6d6861":marine?"#c4b28b":"#d9c292",water:cave?"#285264":marine?"#3c91b3":shore?"#59aeb9":"#6bb9c3",unknown:cave?"#101722":"#152b31",fog:rgb(cave?"#0c1420":"#14262b")};
   }
   function caveLights(map,seen,origin){
     return (map.decorations||[]).filter(item=>["crystal","camp"].includes(item.kind)&&(!seen||seen.has(item.position.join())))
@@ -126,12 +127,21 @@
         continue;
       }
       if(["tree","house","rock","camp"].includes(item.kind))mesh.ball(x+.12,.012,z+.12,.48,.012,.34,rgb(theme.cave?"#1b2331":"#53724c"));
-      const rockHeight=item.kind==="rock"&&!globalThis.RPGModels3D ? .12+(Math.sin(x*1.7+z*2.1)+1)*.12:0;
+      const cliff=map.biome==="mountain"&&/ravin|passerelle/i.test(map.name||"");
+      const rockHeight=item.kind==="rock"?(cliff?.65+(Math.sin(z*.7)+1)*.24:!globalThis.RPGModels3D?.12+(Math.sin(x*1.7+z*2.1)+1)*.12:0):0;
       if(rockHeight)mesh.box(x,0,z,.86,rockHeight,.82,rgb("#6f7d6b"));
       const raisedStart=mesh.data.length;
       const blenderKind=item.kind==="tree"?((x*13+z*7)%9===0?"cypress":"tree"):item.kind;
       if(!theme.cave&&["tree","rock","flowers","house","tower"].includes(item.kind)&&globalThis.RPGModels3D?.scenery(mesh,blenderKind,x,z,{scale:item.kind==="house"?.58:item.kind==="tree"?.85:1,y:rockHeight,yaw:((x*7+z*11)%8)*Math.PI/4}))continue;
-      if(item.kind==="tree"){
+      if(item.kind==="boat"){
+        const wood=rgb("#8e6042"),sail=rgb("#f1e5c4");mesh.box(x,-.12,z,.72,.25,1.1,wood);
+        for(const sign of [-1,1])mesh.quad([x-.36,.13,z+sign*.55],[x+.36,.13,z+sign*.55],[x+.08,.07,z+sign*.95],[x-.08,.07,z+sign*.95],wood);
+        mesh.box(x,.1,z,.07,1.5,.07,rgb("#67472e"));mesh.tri([x+.04,.45,z],[x+.04,1.55,z],[x+.65,.55,z],sail);mesh.box(x,.14,z,.58,.03,.9,rgb("#c59b67"));
+      }else if(item.kind==="lighthouse"){
+        const stone=rgb("#eee4cb"),red=rgb("#ae6657");mesh.box(x,0,z,.7,2.15,.7,stone);
+        for(const y of [.45,1.25])mesh.box(x,y,z,.72,.22,.72,red);
+        mesh.box(x,2.15,z,.85,.1,.85,rgb("#424f58"));mesh.ball(x,2.45,z,.28,.28,.28,rgb("#f4db88"));mesh.cone(x,2.7,z,.55,.32,red,8);
+      }else if(item.kind==="tree"){
         mesh.box(x,0,z,.18,.75,.18,rgb("#8c684b"));
         mesh.ball(x,1.0,z,.60,.65,.53,rgb("#4e8262"));mesh.ball(x-.18,1.25,z-.1,.42,.42,.4,rgb("#8bbf79"));
       }else if(item.kind==="wall"){

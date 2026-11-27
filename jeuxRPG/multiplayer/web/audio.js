@@ -3,6 +3,11 @@
 globalThis.RPGSoundscape={theme(adventure){
  const map=adventure?.battle?.map||{},place=adventure?.world?.places?.find(p=>p.id===adventure.world.current)||{};
  const text=`${map.name||place.name||adventure?.location||""} ${map.biome||place.biome||""}`.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ if(/\bport\b|quais|embarcadere/.test(text))return "port";
+ if(/ocean|archipel|ile du phare/.test(text))return "ocean";
+ if(/beach|plage|dunes|littoral/.test(text))return "coast";
+ if(/\blake\b|\blac\b/.test(text))return "lake";
+ if(map.biome!=="cave"&&/\briver\b|riviere|estuaire|rives de/.test(text))return "river";
  if(/village|quartier|caserne|armurerie|remparts|maison/.test(text))return "village";
  if(/sanctuaire|bosquet/.test(text))return "sanctuary";
  if(/marais|swamp|marsh/.test(text))return "marsh";
@@ -33,6 +38,11 @@ globalThis.createRpgAudio=({storage,document:doc=globalThis.document,contextFact
   const pulse=sound[2]==="sine",success=note(bus,sound[0]*jitter,sound[1],pulse?"square":sound[2],sound[3]*(pulse?.5:1),now,sound[4]*jitter);if(success)effects++;return success;
  }
  const scores={
+  port:{notes:[67,71,74,76,74,71,69,67],beat:.7},
+  coast:{notes:[72,76,79,81,79,76,74,76],beat:.76},
+  ocean:{notes:[62,69,74,76,74,69,67,69],beat:.9},
+  lake:{notes:[65,69,72,76,72,69,67,69],beat:.82},
+  river:{notes:[67,69,71,74,76,74,71,69],beat:.66},
   meadow:{notes:[72,76,79,76,74,79,76,72],beat:.64},
   forest:{notes:[64,67,71,74,71,67,69,67],beat:.7},
   village:{notes:[67,71,74,79,76,74,71,69],beat:.58},

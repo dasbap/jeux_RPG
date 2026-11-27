@@ -30,7 +30,7 @@ const root=path.resolve(__dirname,".."),output=path.join(root,".data/blender-run
    window.showClip=(clip,time)=>{sampleClip=clip;sampleTime=time;document.getElementById("clip").textContent=clip;};
   },sprites);
   await page.waitForFunction(()=>scene.stats.frames>2);
-  const stats=await page.evaluate(()=>({...scene.stats,looks:scene.items.map(a=>a.look)}));assert.equal(stats.blenderAssets,152);assert.equal(stats.blenderModels,stats.looks.length);assert(stats.blenderModels>=9);
+  const stats=await page.evaluate(()=>({...scene.stats,looks:scene.items.map(a=>a.look),expectedAssets:Object.keys(RPGModelData.aliases).length}));assert.equal(stats.blenderAssets,stats.expectedAssets);assert.equal(stats.blenderModels,stats.looks.length);assert(stats.blenderModels>=9);
   const hashes={};for(const [clip,time] of [["Idle",.25],["Walk",.25],["Attack",.32],["Hit",.23],["Death",1]]){
    await page.evaluate(([clip,time])=>showClip(clip,time),[clip,time]);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    const screenshot=await page.screenshot({path:path.join(output,clip.toLowerCase()+".png")});hashes[clip]=crypto.createHash("sha256").update(screenshot).digest("hex");

@@ -509,6 +509,7 @@ function renderHudNavigation(adventure) {
   svg.setAttribute("viewBox", `-2 -2 ${map.width + 4} ${map.height + 4}`);
   svg.setAttribute("aria-label", `Carte de ${map.name}. Votre position, le terrain découvert et les sorties.`);
   svg.dataset.biome=map.biome||"forest";
+  svg.dataset.waterStyle=/\bport\b/i.test(map.name||"")?"port":map.biome||"forest";
   const explored = adventure.field_map ? new Set((battle.explored || []).map(point => point.join(","))) : null;
   const discovered = point => !explored || explored.has(point.join(","));
   if (sectionChanged("minimap-terrain", [session.id, map.id, map.biome, map.terrain_version, map.width, map.height, map.paths, map.water, map.bridges, map.cover, map.blocked, map.decorations, battle.explored])) {

@@ -778,6 +778,12 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
 .atlas-navigation p{margin:7px 0;font-size:.85rem;line-height:1.45}
 .atlas-navigation .actions{flex-wrap:wrap}.atlas-navigation button{min-height:44px}
 .atlas-direction-arrow{fill:#eac487}.one-way-route{stroke:#eac487}
+.terrain-beach,.terrain-ocean{fill:#d9ce9d}.terrain-lake,.terrain-river{fill:#8fae85}
+#hud-minimap:is([data-biome=ocean],[data-biome=beach]) .mini-ground{fill:#d9ce9d}
+#hud-minimap:is([data-biome=ocean],[data-biome=beach]) .mini-water{fill:#3c91b3}
+#hud-minimap[data-water-style=port] .mini-ground{fill:#d9ce9d}
+#hud-minimap[data-water-style=port] .mini-water{fill:#3c91b3}
+#hud-minimap:is([data-biome=river],[data-biome=lake]) .mini-ground{fill:#8fae85}
 .map-node[aria-current=location]>circle{stroke:#8cf4d7;stroke-width:3}
 #audio-settings label{display:flex;align-items:center;justify-content:space-between;gap:20px}
 #audio-settings input[type=checkbox]{width:22px;height:22px;min-height:22px;flex:0 0 22px;accent-color:#c7afee}

@@ -2,6 +2,11 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const {test}=require("node:test");
 function setup(){const context=vm.createContext({});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/sprites.js","utf8")+"\n"+fs.readFileSync("jeuxRPG/multiplayer/web/scene_3d.js","utf8"),context);return context.RPGScene3D;}
+test("coast and ocean have their own terrain palette and port props render real geometry",()=>{
+ const api=setup();assert.notEqual(api.environment({biome:"ocean"}).water,api.environment({biome:"forest"}).water);assert.notEqual(api.environment({biome:"beach"}).ground,api.environment({biome:"forest"}).ground);
+ const map={biome:"village",name:"Brume · port des Marées",width:6,height:6,cover:[],water:[[3,3]],decorations:[]},camera={x:3,z:3,span:12},base=new api.Mesh();api.scenery(base,map,null,camera);
+ for(const kind of ["boat","lighthouse"]){const mesh=new api.Mesh();api.scenery(mesh,{...map,decorations:[{kind,position:[3,3]}]},null,camera);assert(mesh.data.length>base.data.length,kind);assert(mesh.data.every(Number.isFinite));}
+});
 
 test("cave terrain has its own dark palette, rock walls and discovered light sources",()=>{
  const api=setup(),map={biome:"cave",width:4,height:4,cover:[[0,0]],decorations:[{position:[0,0],kind:"rock"},{position:[1,1],kind:"camp"},{position:[3,2],kind:"crystal"}]};

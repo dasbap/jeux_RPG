@@ -197,6 +197,7 @@ class MapEditor:
             (decoration, "Végétaux", ("Arbre", "Fleurs", "Herbe")),
             (decoration, "Minéraux", ("Rocher", "Cristal")),
             (decoration, "Constructions", ("Maison", "Camp", "Rempart X", "Mur M")),
+            (decoration, "Port et littoral", ("Barque à voile", "Phare")),
             (
                 tools,
                 "Terrain et eau",
@@ -287,6 +288,8 @@ class MapEditor:
             "Camp",
             "Rempart X",
             "Mur M",
+            "Barque à voile",
+            "Phare",
             "Effacer",
         )
         for widget, visible in (
@@ -541,6 +544,8 @@ class MapEditor:
             "camp": "▲",
             "barricade": "X",
             "wall": "M",
+            "boat": "⚓",
+            "lighthouse": "◉",
         }
         for decoration in (
             data.get("decorations", []) if self.visible_layer("Décor") else []
@@ -874,10 +879,12 @@ class MapEditor:
                     "Cristal": "crystal",
                     "Camp": "camp",
                     "Rempart X": "barricade",
+                    "Barque à voile": "boat",
+                    "Phare": "lighthouse",
                     "Mur M": "wall",
                 }
                 data["decorations"].append({"position": point, "kind": kinds[tool]})
-                if tool in ("Arbre", "Rocher", "Maison", "Rempart X", "Mur M"):
+                if tool in ("Arbre", "Rocher", "Maison", "Rempart X", "Mur M", "Phare"):
                     data["cover"].append(point)
         return True
 

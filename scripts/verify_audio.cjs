@@ -24,3 +24,7 @@ test("calm chiptune themes follow zone ambience, including future zones",()=>{
  const c=vm.createContext({setInterval,clearInterval});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
  for(const [name,biome,wanted] of [["Prairies des Lucioles","forest","meadow"],["Bois des Murmures","forest","forest"],["Rosée","village","village"],["Marais des Feux Follets","forest","marsh"],["Col des Guetteurs","mountain","mountain"],["Crypte inconnue","cave","cave"],["Sanctuaire des Racines","forest","sanctuary"],["Zone ajoutée demain","mountain","mountain"]])assert.equal(c.RPGSoundscape.theme({battle:{map:{name,biome}}}),wanted,name);
 });
+test("Brume port, sea, beach, lake and river have distinct calm soundscapes",()=>{
+ const c=vm.createContext({setInterval,clearInterval});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
+ for(const [name,biome,wanted] of [["Brume · port des Marées","village","port"],["Océan de Brume","ocean","ocean"],["Plage des Coquillages","beach","coast"],["Lac des Reflets","lake","lake"],["Rives de l’Aulne","river","river"],["Grotte de la Cascade","cave","cave"]])assert.equal(c.RPGSoundscape.theme({battle:{map:{name,biome}}}),wanted,name);
+});

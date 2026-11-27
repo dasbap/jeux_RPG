@@ -16,6 +16,11 @@ chiptune : « 8 bits » décrit le timbre, pas la résolution PCM des aperçus W
 | Marais | Motif feutré et mélancolique |
 | Montagnes et cols | Notes ouvertes et aériennes |
 | Sanctuaires et bosquets | Motif calme et lumineux |
+| Port de Brume et quais | Mélodie maritime chaleureuse |
+| Plages et dunes | Notes claires et aérées |
+| Océan et archipel | Motif ample et espacé |
+| Lacs | Mélodie douce et contemplative |
+| Rivières et estuaires | Motif fluide et régulier |
 
 Le thème se déduit du biome et du nom transmis par le Builder. Cela distingue
 notamment les Prairies des Lucioles, pourtant classées `forest`. Une nouvelle
@@ -51,7 +56,7 @@ node --test scripts/verify_audio.cjs
 node scripts/preview_zone_audio.cjs
 ```
 
-Le second contrôle produit `.data/audio-preview/index.html`, sept ambiances et
+Le second contrôle produit `.data/audio-preview/index.html`, douze ambiances et
 un aperçu des effets de douze secondes chacun. Il utilise le synthétiseur de
 production dans `OfflineAudioContext`, puis vérifie le PCM non silencieux et
 l'absence d'écrêtage des échantillons. Le rapport contient crête et RMS ; ce
