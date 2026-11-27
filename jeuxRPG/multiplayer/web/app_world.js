@@ -2,6 +2,7 @@
 const equipmentMenuState = {recipe:""};
 let questJournalStatus="all";
 const bestiarySelection={session:"",id:""};
+let bestiaryDisplay="2d";try{bestiaryDisplay=localStorage.getItem("rpg-bestiary-display")==="3d"?"3d":"2d";}catch(_error){}
 function menuNode(tag, className, text) {
   const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;
 }
@@ -978,15 +979,20 @@ function renderBestiary(adventure) {
   const filtered = bestiary.filter(m => (!map || (m.spawn_maps || []).some(p => p.id === map)) && `${m.name} ${m.loot.map(p => p.item).join(" ")} ${(m.rare_loot || []).map(p => p.item).join(" ")}`.toLocaleLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name)*(sort==="desc"?-1:1));
   if(bestiarySelection.session!==session.id){bestiarySelection.session=session.id;bestiarySelection.id="";}
   if(!filtered.some(mob=>mob.id===bestiarySelection.id))bestiarySelection.id=filtered[0]?.id||"";
-  if (!sectionChanged("bestiary", [session.id, bestiary, map, query, sort, adventure.sprites,bestiarySelection.id])) return;
+  if (!sectionChanged("bestiary", [session.id, bestiary, map, query, sort, adventure.sprites,bestiarySelection.id,bestiaryDisplay])) return;
   $("bestiary-count").textContent=`${filtered.length} / ${bestiary.length} créatures`;
   const root=$("bestiary-details");
+  root.querySelector(".bestiary-model3d")?.preview3D?.dispose();
   if (!bestiary.length || !filtered.length) {
     root.replaceChildren(menuNode("p","atlas-empty",bestiary.length?"Aucune créature découverte ne correspond à ces filtres.":"Aucun monstre rencontré. Le bestiaire se complète à chaque découverte."));return;
   }
   const portrait=mob=>adventure.sprites&&typeof spriteThumbnail==="function"?spriteThumbnail(adventure,[`mob:${mob.id}`])||menuIcon("beast"):menuIcon("beast");
   const mob=filtered.find(mob=>mob.id===bestiarySelection.id),layout=menuNode("div","bestiary-layout"),card=menuNode("article","bestiary-selected");card.dataset.mob=mob.id;card.setAttribute("aria-labelledby","bestiary-selected-name");
-  const hero=menuNode("div","bestiary-hero"),image=menuNode("div","bestiary-large-portrait");image.append(portrait(mob));
+  const modes=menuNode("div","bestiary-preview-modes");modes.setAttribute("aria-label","Affichage de la créature");
+  for(const [value,label] of [["2d","Sprite 2D"],["3d","Modèle 3D"]]){const button=menuNode("button","",label);button.type="button";button.dataset.bestiaryMode=value;button.setAttribute("aria-pressed",String(bestiaryDisplay===value));button.onclick=()=>{bestiaryDisplay=value;try{localStorage.setItem("rpg-bestiary-display",value);}catch(_error){}renderBestiary(adventure);root.querySelector(`[data-bestiary-mode="${value}"]`)?.focus({preventScroll:true});};modes.append(button);}card.append(modes);
+  const hero=menuNode("div","bestiary-hero"),image=menuNode("div","bestiary-large-portrait");
+  let modelPreview=null;if(bestiaryDisplay==="3d"){const sprites=adventure.sprites||{},target=`mob:${mob.id}`,id=sprites.bindings?.[target];if(id)modelPreview=globalThis.RPGScene3D?.preview(image,{id,target,weapon:sprites.equipment?.[target]||"",color:sprites.colors?.[target]||sprites.assets?.[id]?.palette?.[3]});}
+  if(!modelPreview){image.append(portrait(mob));if(bestiaryDisplay==="3d")image.append(menuNode("p","muted","Aperçu 3D indisponible : sprite 2D affiché."));}
   const intro=menuNode("div","bestiary-intro"),name=menuNode("h4","",mob.name);name.id="bestiary-selected-name";
   intro.append(menuNode("p","atlas-eyebrow","Créature sélectionnée"),name,menuBadge(`Rang ${mob.rank}`,"badge-amber"),menuNode("p","",mob.description));
   hero.append(image,intro);card.append(hero);

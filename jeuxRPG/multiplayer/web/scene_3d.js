@@ -718,5 +718,23 @@
       return true;
     }catch(error){scene?.dispose();parent.classList.remove("has-scene3d");parent.dataset.renderer="svg";return false;}
   };
-  globalThis.RPGScene3D={Mesh,scenery,terrainWindow,sameExploration,environment,caveLights,torchFlame,torchLights,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
+  function preview(parent,look){
+    if(!globalThis.RPGModels3D?.resolve(look))return null;
+    const canvas=document.createElement("canvas");canvas.className="bestiary-model3d";canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Modèle 3D animé de la créature");
+    const gl=canvas.getContext("webgl",{alpha:false,antialias:true});if(!gl)return null;
+    const program=gl.createProgram(),buffer=gl.createBuffer(),shaders=[];
+    const shader=(type,source)=>{const value=gl.createShader(type);gl.shaderSource(value,source);gl.compileShader(value);if(!gl.getShaderParameter(value,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(value));gl.attachShader(program,value);shaders.push(value);};
+    try{shader(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 c;uniform vec2 scale;varying vec3 color;void main(){gl_Position=vec4(p.x/scale.x,((p.y-0.72)*0.78-p.z*0.72)/scale.y,-(p.z*0.78+p.y*0.72)/128.0,1.0);color=c;}");shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 color;void main(){gl_FragColor=vec4(color,1.0);}");gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));}catch(_error){gl.deleteProgram(program);gl.deleteBuffer(buffer);return null;}
+    const stats={frames:0,model:RPGModels3D.resolve(look).key},actor={look,position:[0,0],yaw:0,animation:{clip:"Idle",time:0}},scale=gl.getUniformLocation(program,"scale");let frame=0,last=-100,disposed=false;
+    const dispose=()=>{if(disposed)return;disposed=true;cancelAnimationFrame(frame);gl.deleteBuffer(buffer);gl.deleteProgram(program);for(const value of shaders)gl.deleteShader(value);gl.getExtension("WEBGL_lose_context")?.loseContext();};
+    const draw=ms=>{
+      if(!canvas.isConnected){dispose();return;}frame=requestAnimationFrame(draw);if(ms-last<40||document.hidden)return;last=ms;
+      const box=canvas.getBoundingClientRect();if(!box.width||!box.height)return;const ratio=Math.min(devicePixelRatio||1,1.75),width=Math.round(box.width*ratio),height=Math.round(box.height*ratio);if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+      actor.animation.time=ms/1000;actor.yaw=Math.sin(ms/5000)*.3;const mesh=new Mesh();RPGModels3D.draw(mesh,actor,ms/1000);
+      gl.viewport(0,0,width,height);gl.clearColor(.07,.14,.18,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);gl.uniform2f(scale,Math.max(1.1,1.05*width/height),Math.max(1.05,1.1*height/width));gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.data),gl.DYNAMIC_DRAW);
+      for(const [key,offset] of [["p",0],["c",12]]){const id=gl.getAttribLocation(program,key);gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,3,gl.FLOAT,false,24,offset);}gl.drawArrays(gl.TRIANGLES,0,mesh.data.length/6);stats.frames++;
+    };
+    canvas.preview3D={stats,dispose};parent.append(canvas);frame=requestAnimationFrame(draw);return canvas;
+  }
+  globalThis.RPGScene3D={Mesh,scenery,terrainWindow,sameExploration,environment,caveLights,torchFlame,torchLights,preview,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
 })();

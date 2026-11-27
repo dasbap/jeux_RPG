@@ -35,7 +35,7 @@ Pour chaque lot : test de régression, correction, contrôle du parcours réel, 
 
 ## 4. Bestiaire et succès
 
-- [ ] Ajouter un choix sprite 2D / modèle 3D dans le bestiaire, avec préférence conservée.
+- [x] Ajouter un choix sprite 2D / modèle 3D dans le bestiaire, avec préférence conservée. Aperçu WebGL animé autonome ; retour au sprite si la 3D est indisponible ; testé sur ordinateur/mobile et après rechargement.
 - [ ] Auditer les compteurs de victoires par espèce, famille, personnage et groupe.
 - [ ] Corriger les compteurs partagés à tort, sans fabriquer de statistiques historiques manquantes.
 - [ ] Ajouter de nouveaux succès cohérents avec les compteurs et les activités existantes.
