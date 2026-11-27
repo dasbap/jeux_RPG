@@ -13,7 +13,8 @@ const root=path.resolve(__dirname,".."),output=path.resolve(process.argv[2]||pat
     const score=RPGChiptuneScores.scores[theme],rate=22050,loopSeconds=score?score.beats.length*60/score.bpm:12;
     const musicLength=score?loopSeconds*2:12,duration=musicLength+.12,offline=new OfflineAudioContext(1,Math.ceil(rate*duration),rate);let clock=0,scheduler=()=>{};
     const context={get currentTime(){return clock;},state:"running",destination:offline.destination,resume:async()=>{},suspend:async()=>{},close:async()=>{}};
-    for(const method of ["createOscillator","createGain","createDynamicsCompressor","createBiquadFilter","createPeriodicWave"])context[method]=offline[method].bind(offline);
+    for(const method of ["createOscillator","createGain","createDynamicsCompressor","createBiquadFilter","createPeriodicWave","createBuffer","createBufferSource"])context[method]=offline[method].bind(offline);
+    context.sampleRate=rate;
     const audio=createRpgAudio({contextFactory:()=>context,random:()=>.5,setTimer:callback=>{scheduler=callback;return 1;},clearTimer:()=>{}});
     if(theme!=="effects")audio.sync({players:[{id:"preview",hp:20,max_hp:20}],battle:{map:{id:"preview",name,biome},players:{},visual_events:[]}},"preview");
     await audio.unlock();

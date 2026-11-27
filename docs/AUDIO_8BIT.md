@@ -47,6 +47,38 @@ de combat confirmés sont dédupliqués par rencontre ; les anciennes scènes et
 les événements reçus pendant une suspension ne sont pas rejoués en rafale.
 Le mixage limite le nombre de voix à 24 et s'arrête lorsque le client est caché.
 
+## Armes et signatures des créatures
+
+L'arme réellement équipée choisit l'attaque : frappe et frottement métalliques
+pour l'épée, tension de corde et souffle pour l'arc, incantation ascendante et
+résonance pour la magie. La portée seule ne transforme pas une attaque à distance
+en tir de flèche. Les effets combinent des oscillateurs et du bruit filtré local.
+
+Le son d'impact dépend de la cible blessée. L'identité vient d'abord du corps
+associé à `mob:`, puis de sa classe ; le nom affiché ne choisit jamais l'espèce.
+Un golem conserve des chocs minéraux et des pas lourds, un loup des bruits de
+pattes et des réactions animales. Les squelettes claquent, les insectes
+bourdonnent, les ailes battent, les slimes produisent des sons humides et les
+créatures végétales bruissent. Une identité inconnue reçoit un son neutre.
+
+Les dégâts utilisent les événements confirmés ou une baisse des PV publics,
+sans doubler la réaction quand les deux arrivent ensemble. L'identité précédente
+reste disponible pour le dernier coup d'une créature disparue. Les impacts de
+projectiles attendent leur temps de vol visuel. Un soin ne déclenche pas un
+bruit de blessure.
+
+Le début d'un appel aux alliés déclenche un cor pour les gobelins et humanoïdes,
+un hurlement pour les loups ou une résonance pour les golems. Chaque échéance
+d'appel ne joue qu'une fois. Les déplacements des créatures ont un délai par
+acteur et un budget par mise à jour ; leur volume baisse avec la distance.
+Une entrée de carte ou une reprise d'onglet ne rejoue pas l'historique des sons.
+
+`node scripts/preview_entity_audio.cjs` produit quarante exemples WAV et un
+lecteur dans `.data/entity-audio/index.html`. Le rendu utilise le véritable
+graphe Web Audio, sans périphérique sonore ni build. Il vérifie que chaque effet
+est non silencieux, sans écrêtage, et que le golem et le loup sont distincts.
+L'écoute permet ensuite de juger les timbres synthétiques sur le poste joueur.
+
 ## Vérifier et écouter
 
 Le skill externe [audio-design](../.agents/skills/audio-design/SKILL.md) est

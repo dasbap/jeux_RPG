@@ -5,9 +5,10 @@ function setup(){
  const param=()=>({value:1,events:[],setTargetAtTime(v){this.value=v;},setValueAtTime(v,at){this.value=v;this.events.push([v,at]);},cancelScheduledValues(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
  const node=()=>({connect(target){this.output=target;},disconnect(){},gain:param(),frequency:param(),start(){},stop(){}});
  context.createGain=node;context.createOscillator=()=>{const n=node();context.nodes.push(n);return n;};context.createDynamicsCompressor=()=>({connect(){},threshold:{},knee:{},ratio:{},attack:{},release:{}});
+ context.sampleRate=22050;context.createBuffer=(_channels,length)=>({getChannelData:()=>new Float32Array(length)});context.createBufferSource=()=>{const n=node();context.nodes.push(n);return n;};context.createBiquadFilter=()=>({...node(),Q:param()});
  let scheduler=()=>{};
  const c=vm.createContext({setInterval:()=>1,clearInterval:()=>{}});vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/audio.js","utf8"),c);
- return {context,doc,listeners,api:c.createRpgAudio({storage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},document:doc,contextFactory:()=>context,random:()=>.5,setTimer:callback=>{scheduler=callback;return 1;},clearTimer:()=>{scheduler=()=>{};}}),saved,scores:c.RPGChiptuneScores.scores,tick:()=>scheduler()};
+ return {context,doc,listeners,api:c.createRpgAudio({storage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},document:doc,contextFactory:()=>context,random:()=>.5,setTimer:callback=>{scheduler=callback;return 1;},clearTimer:()=>{scheduler=()=>{};}}),saved,soundscape:c.RPGSoundscape,scores:c.RPGChiptuneScores.scores,tick:()=>scheduler()};
 }
 test("audio waits for a gesture, uses squared bus volumes, persists mute and bounds voices",async()=>{
  const {api,context,saved}=setup();assert.equal(api.inspect().state,"locked");assert.equal(context.nodes.length,0);await api.unlock();api.set("music",.5);assert.equal(api.inspect().gains.music,.25);assert.equal(api.inspect().gains.master,.5625);
@@ -64,4 +65,42 @@ test("consecutive musical notes share their oscillator and keep a nonzero envelo
  assert(linked.length>=2,"The melody and bass must connect consecutive notes without restarting their oscillators");
  for(const n of linked)assert.equal(n.output.gain.events.filter(([v])=>v===0).length,1,"A legato phrase must not drop to zero between notes");
  api.set("enabled",false);assert.equal(api.inspect().voices,0);api.destroy();
+});
+test("species bindings determine reactions even if an entity has a misleading display name",()=>{
+ const {soundscape:s,api}=setup(),sprites=JSON.parse(fs.readFileSync("projects/authored/content.json","utf8")).content.sprites;
+ const bindings=Object.entries(sprites.bindings);
+ for(const [body,family] of [["corps_golem","stone"],["corps_wolf","wolf"],["corps_boar","boar"],["corps_rat","rat"],["corps_skeleton","bone"],["corps_beetle","insect"]]){
+  const target=bindings.find(([key,id])=>key.startsWith("mob:")&&id===body)?.[0];assert(target,body);
+  const profile=s.profile({sprites},{mob_id:target.slice(4),class_name:"Wolf",name:"Loup"});
+  assert.equal(profile.family,family);assert.equal(s.reaction(profile.family,"hit"),family+"_hit");
+ }
+ assert.equal(s.profile({sprites},{mob_id:"unknown",name:"Loup"}).family,"neutral");
+ assert.equal(s.profile({sprites},{class_name:"Pirate"}).family,"neutral");
+ assert.equal(s.action({kind:"strike",range:6,type:"DAMAGE"},{family:"neutral",weapon:"arme_staff"}),"magic");
+ assert.equal(s.action({kind:"strike",range:1,type:"DAMAGE"},{family:"neutral",weapon:"arme_bow"}),"arrow");
+ api.destroy();
+});
+test("weapons, impact species, footsteps and reinforcement calls follow confirmed state once",async()=>{
+ const {api,context}=setup(),sprites=JSON.parse(fs.readFileSync("projects/authored/content.json","utf8")).content.sprites;
+ const binding=body=>Object.entries(sprites.bindings).find(([k,v])=>k.startsWith("mob:")&&v===body)[0].slice(4);
+ const mob=(id,body,x)=>({combat_id:id,mob_id:binding(body),position:[x,1],stats:{hp:{current:20,max:20}},calling_until:null});
+ const a={sprites,players:[{id:"hero",class_name:"Archer",hp:20,gear:[{slot:"weapon",weapon_type:"bow"}]}],encounter_number:1,battle:{map:{id:"audio-species"},visual_now:1,visual_events:[],players:{hero:{position:[1,1]}}},mobs:[mob("rock","corps_golem",3),mob("wolf","corps_wolf",4),mob("goblin","gobelin_original",5)]};
+ const sync=()=>api.sync(a,"hero","solo"),count=kind=>api.inspect().recentEffects.filter(e=>e.kind===kind).length;
+ await api.unlock();sync();assert.equal(api.inspect().effects,0);
+ a.mobs[0].stats.hp.current=17;a.battle.visual_events.push({id:1,at:1,actor:"hero",target:"rock",kind:"strike",type:"DAMAGE",range:6,amount:3,source:[1,1],destination:[3,1]});sync();
+ assert.equal(count("arrow"),1);assert.equal(count("stone_hit"),1);assert.equal(count("wolf_hit"),0);sync();assert.equal(count("stone_hit"),1);
+ a.mobs[1].position[0]=4.3;context.currentTime+=1;sync();assert.equal(count("wolf_move"),1);sync();assert.equal(count("wolf_move"),1);
+ a.mobs[2].calling_until=4;sync();assert.equal(count("horn"),1);sync();assert.equal(count("horn"),1);
+ a.mobs[1].calling_until=4;sync();assert.equal(count("wolf_call"),1);assert.equal(count("horn"),1);
+ a.mobs[1].stats.hp.current=15;sync();assert.equal(count("wolf_hit"),1);
+ a.mobs[0].stats.hp.current=0;a.battle.visual_events.push({id:2,at:1,actor:"hero",target:"rock",kind:"strike",type:"DAMAGE",range:6,amount:17,source:[1,1],destination:[3,1]});a.mobs.shift();context.currentTime+=1;sync();assert.equal(count("stone_hit"),2);
+ const hits=count("wolf_hit");a.battle.visual_events.push({id:3,at:1,actor:"hero",target:"wolf",kind:"skill",type:"HEAL",amount:5});a.mobs[0].stats.hp.current+=5;sync();assert.equal(count("wolf_hit"),hits);assert.equal(count("heal"),1);
+ api.destroy();
+});
+test("background and newly entered scenes do not replay animal motion, injury or calls",async()=>{
+ const {api,context,doc,listeners}=setup(),a={players:[{id:"hero",hp:20}],battle:{map:{id:"one"},visual_now:1,visual_events:[],players:{hero:{position:[0,0]}}},mobs:[{combat_id:"wolf",class_name:"Wolf",position:[1,1],hp:20,calling_until:3}]};
+ await api.unlock();api.sync(a,"hero");assert.equal(api.inspect().effects,0);
+ doc.hidden=true;listeners.get("visibilitychange")();a.mobs[0].hp=10;a.mobs[0].position=[2,1];api.sync(a,"hero");assert.equal(api.inspect().effects,0);
+ doc.hidden=false;await api.unlock();api.sync(a,"hero");assert.equal(api.inspect().effects,0);
+ a.battle.map.id="two";a.mobs[0].position=[3,1];a.mobs[0].calling_until=5;context.currentTime+=1;api.sync(a,"hero");assert.equal(api.inspect().effects,0);api.destroy();
 });
