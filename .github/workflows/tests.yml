@@ -93,6 +93,9 @@ jobs:
       - run: python -m scripts.audit_builder_content --output .data/builder-inventory.json
       - run: python -m scripts.verify_optional_content --ui-fixtures .data/quest-ui.json
       - run: node scripts/verify_quest_ui.cjs .data/quest-ui.json
+      - run: node --test scripts/verify_navigation.cjs scripts/verify_atlas.cjs
+      - run: node scripts/verify_atlas_browser.cjs .data/quest-ui.json
+      - run: python -m scripts.audit_map_links --output .data/map-links.json
       - run: python -m scripts.verify_onboarding --output .data/onboarding-profiles.json
       - run: node scripts/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
       - run: node scripts/preview_zone_audio.cjs

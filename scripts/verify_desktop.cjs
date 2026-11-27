@@ -50,6 +50,7 @@ async function launch() {
       throw error;
     });
     assert(await page.evaluate(()=>{const scene=document.querySelector(".rpg-canvas3d").scene3D;return scene.items.find(a=>a.hero)?.look.weapon==="arme_sword_shield"&&scene.stats.vertices>1000&&scene.stats.cameraLocked;}));
+    assert(await page.evaluate(()=>{renderHudNavigation(session.tutorial);return !!document.querySelector("#hud-minimap .mini-viewport");}),"La minicarte embarquée représente la caméra 3D");
     const sprite = page.locator('.scene3d-label').filter({hasText:"Vous"}).first();
     assert(await page.evaluate(()=>{
       const data=session.tutorial.sprites;

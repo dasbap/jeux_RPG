@@ -1,7 +1,7 @@
 "use strict";
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('../.data/browser-tools/node_modules/playwright');
 (async()=>{
- const config=JSON.parse(fs.readFileSync(0,'utf8')),browser=await chromium.launch({headless:true});
+ const config=JSON.parse(fs.readFileSync(0,'utf8')),browser=await chromium.launch({headless:true,...(process.env.RPG_BROWSER_EXECUTABLE?{executablePath:process.env.RPG_BROWSER_EXECUTABLE}:{})});
  try{
   const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block'});
   await context.route('**/*',r=>new URL(r.request().url()).origin===config.url?r.continue():r.abort());

@@ -175,6 +175,11 @@ test("world travel hides the old local terrain instead of showing an unrelated d
   assert(document.getElementById("hud-minimap").hasAttribute("hidden"));
   assert.equal(document.getElementById("minimap-world").hidden,false);
 });
+
+test("the minimap shows the actual native 3D camera footprint",()=>{
+ const {context,document,adventure}=setup(),canvas=document.createElement("canvas");canvas.className="rpg-canvas3d";canvas.scene3D={camera:{x:4,z:3,halfW:2,halfH:1.44},stats:{tilt:.72}};document.getElementById("world-map").append(canvas);
+ context.renderHudNavigation(adventure);const frame=document.querySelector(".mini-viewport");assert(frame,"The 3D renderer needs a visible minimap frame");assert.equal(Number(frame.getAttribute("x")),2.5);assert.equal(Number(frame.getAttribute("y")),1.5);assert.equal(Number(frame.getAttribute("width")),4);assert.equal(Number(frame.getAttribute("height")),4);
+});
 test("only visible targets of the tracked quest are highlighted",()=>{
   const {context,document,adventure}=setup();
   context.trackedQuestId="second";
