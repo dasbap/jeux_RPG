@@ -108,9 +108,12 @@ def test_global_roads_do_not_cross_outside_the_labyrinth():
     from itertools import combinations
 
     from jeuxRPG.multiplayer.map_building import zone_of
-    from scripts.rework_world_maps import GLOBAL
 
     project = Project(ROOT / "projects/authored")
+    positions = {
+        key: value["world_view"]["position"]
+        for key, value in project.maps["clearing"]["logical_zones"].items()
+    }
     roads = set()
     for source, data in project.maps.items():
         for gate in data.get("exits", []):
@@ -139,7 +142,7 @@ def test_global_roads_do_not_cross_outside_the_labyrinth():
     for (a, b), (c, d) in combinations(roads, 2):
         if len({a, b, c, d}) != 4:
             continue
-        a, b, c, d = (GLOBAL[key] for key in (a, b, c, d))
+        a, b, c, d = (positions[key] for key in (a, b, c, d))
         assert not (
             orientation(a, b, c) * orientation(a, b, d) < 0
             and orientation(c, d, a) * orientation(c, d, b) < 0

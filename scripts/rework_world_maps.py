@@ -49,15 +49,24 @@ def arrange(project):
     for key, cell in zip(ROOMS, cells, strict=True):
         sectors[key] = [240 + cell % 4 * 390, 180 + cell // 4 * 240]
     for key, position in GLOBAL.items():
+        if key == "zone_brume" and project.maps["clearing"].get("brume_coast_revision"):
+            continue
         zones[key]["world_view"] = {
             "position": position,
             "entry": [60, 100],
             "points": {},
         }
-    for data in project.maps.values():
-        data.pop("world_view", None)
+    for key, data in project.maps.items():
+        if key in SECTORS or key in ROOMS:
+            data.pop("world_view", None)
     places, _, _, _, owners, _, _ = compile_world(project.maps)
     for zone, place in places.items():
+        if (
+            zone not in GLOBAL
+            or zone == "zone_brume"
+            and project.maps["clearing"].get("brume_coast_revision")
+        ):
+            continue
         points = zones[zone]["world_view"]["points"]
         extras = {"clearing": 1}  # Reserve the legacy Ma?l label's automatic position.
         for point in place["points"]:

@@ -1972,13 +1972,13 @@
           "name": "Relais de Rosée → Relais de Brume",
           "from": "coach_rosee",
           "to": "coach_brume",
-          "duration_seconds": 8
+          "duration_seconds": 45
         },
         "brume_rosee": {
           "name": "Relais de Brume → Relais de Rosée",
           "from": "coach_brume",
           "to": "coach_rosee",
-          "duration_seconds": 8
+          "duration_seconds": 45
         },
         "foret_rosee": {
           "name": "Relais des Éveillés → Relais de Rosée",
