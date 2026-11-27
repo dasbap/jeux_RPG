@@ -94,9 +94,9 @@ la couverture des associations. Le validateur Khronos contrôle aussi la
 conformité glTF. Les exports utilisent des meshes racines pour éviter de faire
 dépendre le skinning d'une transformation de parent ignorée par glTF.
 
-Résultat du pack livré : **152 GLB, 615 clips d'animation**, zéro erreur et zéro
+Résultat du pack livré, vérifié le 27 novembre : **162 GLB, 620 clips d'animation**, zéro erreur et zéro
 avertissement Khronos. Le plus grand mesh exporté compte **1 496 triangles**.
-Les contrôles Python passent aussi sur les 152 fichiers ; quatre tests de
+Les contrôles Python passent sur les 154 personnages et objets du manifeste ; les huit décors complètent les 162 GLB. Quatre tests de
 régression vérifient notamment qu'une boucle rompue, des poids incorrects ou un
 fichier tronqué sont refusés. Les cinq clips du chevalier équipé ont été rendus
 après réimport du GLB final dans Blender et inspectés sur une planche de poses.
@@ -108,8 +108,8 @@ CC0 du dépôt. Les outils de création gardent leurs licences respectives.
 
 Les modèles sont maintenant utilisés par la scène du jeu, y compris en solo
 hors ligne. Le compilateur `scripts/compile_blender_models.py` lit les GLB et
-produit `jeuxRPG/multiplayer/web/models_3d_data.js` : 152 assets, 92 géométries
-et squelettes distincts après déduplication, environ 4 Mo. Les positions et
+produit `jeuxRPG/multiplayer/web/models_3d_data.js` : 162 assets, 92 géométries
+et squelettes distincts après déduplication, environ 4,3 Mo. Les positions et
 normales sont quantifiées ; les couleurs mates et clips viennent des GLB.
 
 `models_3d.js` interprète les squelettes articulés, les interpolations linéaires
