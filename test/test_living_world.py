@@ -275,6 +275,30 @@ def test_corrupted_or_changed_catalogue_is_not_silently_reset(catalog):
         simulation.advance(state, 100)
 
 
+def test_supported_catalogue_migration_rotates_caravan_goods_without_resetting_world(
+    catalog,
+):
+    old_catalog = deepcopy(catalog)
+    old_catalog["goods"]["retired"] = {"name": "Ancien chargement", "buy": 8, "sell": 2}
+    old = WorldSimulation(old_catalog)
+    state = old.create(0)
+    before = deepcopy(state)
+    new_catalog = deepcopy(catalog)
+    new_catalog["goods"]["ore"] = {"name": "Minerai", "buy": 9, "sell": 3}
+    new_catalog["previous_catalogs"] = [old.identity]
+    new = WorldSimulation(new_catalog)
+    migrated = new.migrate_catalog(state)
+    assert migrated["merchant"]["stock"] == {"wood": 5, "ore": 0}
+    assert migrated["merchant"]["gold"] == state["merchant"]["gold"]
+    for key, town in migrated["towns"].items():
+        assert town["goods"] == {"wood": 12, "ore": 0}
+        assert town["gold"] == state["towns"][key]["gold"]
+    assert sorted(migrated["queue"]) == sorted(state["queue"])
+    assert new.view(migrated, 0, "a")["merchant"]["stock"]
+    assert new.migrate_catalog(migrated) is migrated
+    assert state == before
+
+
 def test_persistent_calendar_is_atomic_and_recovers_after_transaction_rollback(
     catalog, tmp_path
 ):

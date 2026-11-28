@@ -419,6 +419,7 @@ class Controller(
             "zone": "Zone requise (vide = toutes)",
             "count": "Nombre requis",
             "reward_xp": "Récompense XP par joueur",
+            "reward_bronze": "Récompense monétaire (bronze)",
             "description": "Description",
             "condition": "Condition",
             "threshold": "Seuil",
@@ -490,8 +491,8 @@ class Controller(
             "energy_capacity": "Capacité des énergies ajoutées",
             "skill_id": "Compétence existante",
             "cost": "Coût d’énergie",
-            "buy": "Prix d’achat au marchand",
-            "sell": "Prix de vente au marchand",
+            "buy": "Prix d’achat unitaire (bronze)",
+            "sell": "Prix de revente unitaire (bronze)",
             "merchant": "Marchand",
             "min_level": "Niveau minimum",
             "repeatable": "Répétable",
@@ -984,6 +985,7 @@ class Controller(
             "count": 10,
             "min_level": 5,
             "reward_xp": 500,
+            "reward_bronze": 0,
             "repeatable": True,
         }
         old = (
@@ -992,7 +994,10 @@ class Controller(
             else next(item for item in p.content["endgame"] if item["id"] == key)
         )
         RECIPES = p.content["gameplay"]["recipes"]
-        old = {field: value for field, value in old.items() if field != "previous_ids"}
+        old = {
+            "reward_bronze": 0,
+            **{field: value for field, value in old.items() if field != "previous_ids"},
+        }
         choices = {
             "kind": ["kill", "craft"],
             "target": list(p.mobs),
@@ -1031,7 +1036,9 @@ class Controller(
             if new
             else next(item for item in p.content["economy"] if item["id"] == key)
         )
-        values = self.form("Prix économique", old)
+        values = self.form(
+            "Prix économiques · 20 bronze = 1 argent ; 100 argent = 1 or", old
+        )
         if not values:
             return
         if values["sell"] > values["buy"]:
@@ -1063,6 +1070,7 @@ class Controller(
                 "map": "",
                 "count": 1,
                 "reward_xp": 50,
+                "reward_bronze": 0,
                 "description": "Objectif de quête",
             }
             if section == "quests"
@@ -1108,6 +1116,7 @@ class Controller(
                 "objectives": [],
                 "remember": False,
                 "dialogue": {},
+                "reward_bronze": 0,
                 **old,
             }
         choices["zone"] = (

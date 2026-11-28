@@ -8923,6 +8923,12 @@
                 350,
                 1210
               ]
+            },
+            "marchand_rosee": {
+              "position": [
+                530,
+                1210
+              ]
             }
           }
         }
@@ -9128,6 +9134,12 @@
               "position": [
                 1260,
                 220
+              ]
+            },
+            "marchand_brume": {
+              "position": [
+                350,
+                570
               ]
             }
           }
@@ -9790,7 +9802,8 @@
       "9b86757f234a8676eec97b8481be6703a255d72f33e57e073a080cd19d00c429",
       "581e3ef73598a040a9bedc4b539c27309efa1b4d5e9490f3cda9babaea79534d",
       "516498c7338dd3cf867c679b4076fa425661d450808dad3ac99225b88a726221",
-      "a65dca8ea861ed5e39e931db5022ba3c59ec342f2fea799bd84267cb5461669d"
+      "a65dca8ea861ed5e39e931db5022ba3c59ec342f2fea799bd84267cb5461669d",
+      "f8d7dfca6e6336b13bf8cd33c839f4abf9fd647eb8b1ffdaa76f2e37b69db5d7"
     ],
     "seamless_transitions": true,
     "brume_coast_revision": 1,
@@ -43997,7 +44010,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 5,
-    "terrain_version": 5,
+    "terrain_version": 6,
     "cover": [
       [
         10,
@@ -51407,6 +51420,17 @@
         "inn": true,
         "interaction": "talk",
         "dialogue": "Bienvenue. Une chambre coûte 15 bronze pour sept jours du monde. Vous pouvez vous reposer ici et choisir votre point de réapparition."
+      },
+      {
+        "id": "marchand_brume",
+        "name": "Lina · marchande des quais",
+        "position": [
+          21,
+          16
+        ],
+        "merchant": true,
+        "interaction": "talk",
+        "dialogue": "Je rachète vos ressources et fournis les matériaux de forge. Mes prix sont indiqués en bronze, argent et or : 20 bronze font un argent, 100 argent font un or."
       }
     ],
     "spawns": [],
@@ -79141,7 +79165,7 @@
     "cell_metres": 2,
     "biome": "village",
     "level": 1,
-    "terrain_version": 3,
+    "terrain_version": 4,
     "cover": [
       [
         7,
@@ -84076,7 +84100,19 @@
         "patrol_torch": true
       }
     ],
-    "sites": [],
+    "sites": [
+      {
+        "id": "marchand_rosee",
+        "name": "Éloi · marchand des artisans",
+        "position": [
+          24,
+          16
+        ],
+        "merchant": true,
+        "interaction": "talk",
+        "dialogue": "Je rachète vos ressources et fournis les matériaux de forge. Mes prix sont indiqués en bronze, argent et or : 20 bronze font un argent, 100 argent font un or."
+      }
+    ],
     "spawns": [],
     "spawners": [],
     "exits": [

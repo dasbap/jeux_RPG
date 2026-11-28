@@ -843,6 +843,8 @@ class GameService(AccountMixin, LivingWorldMixin):
             "leave_battle": {"session_id", "revision"},
         }
         tactical_actions = {
+            "buy",
+            "sell",
             "inn",
             "walk",
             "move_axis",
@@ -859,6 +861,8 @@ class GameService(AccountMixin, LivingWorldMixin):
         }
         for tactical_action in tactical_actions:
             allowed[tactical_action].add("encounter")
+        allowed["buy"].update(params.keys() & {"unit_price"})
+        allowed["sell"].update(params.keys() & {"unit_price"})
         if (
             not isinstance(action, str)
             or action not in allowed
@@ -870,7 +874,16 @@ class GameService(AccountMixin, LivingWorldMixin):
                 )
                 and not (
                     action
-                    in ("move_axis", "stop_move", "strike", "skill", "harvest", "inn")
+                    in (
+                        "move_axis",
+                        "stop_move",
+                        "strike",
+                        "skill",
+                        "harvest",
+                        "inn",
+                        "buy",
+                        "sell",
+                    )
                     and set(params)
                     in (
                         allowed[action] | {"position"},
@@ -1183,17 +1196,16 @@ class GameService(AccountMixin, LivingWorldMixin):
         ).fetchone()
         if source_row is None or target_row is None:
             raise GameError("not_tutorial", "Aventure introuvable.", 409)
-        source_party, target_party = (
-            json.loads(source_row[0]),
-            json.loads(target_row["data"]),
+        source_party = json.loads(source_row[0])
+        target_party = (
+            source_party
+            if target_row["session_id"] == session["id"]
+            else json.loads(target_row["data"])
         )
         economy.migrate(source_party)
         economy.migrate(target_party)
-        if (
-            source_party.get("battle")
-            or source_party.get("transit")
-            or target_party.get("battle")
-            or target_party.get("transit")
+        if economy.lock_reason(source_party, player_id) or economy.lock_reason(
+            target_party, target_id
         ):
             raise GameError(
                 "trade_busy",

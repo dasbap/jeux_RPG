@@ -295,6 +295,7 @@ def _players_view(party, result, now):
                 "gold": party["gold"][player_id],
                 "coins": money.coins(party["gold"][player_id]),
                 "market": economy.catalogue(),
+                "market_max_quantity": content.WORLD["trade_max_quantity"],
                 "equipment": " · ".join(
                     f"{v['name']} +{v['level']}"
                     for v in party["equipment"].get(player_id, {}).values()
@@ -527,7 +528,13 @@ def view(party, me, now, traveller=None):
             None,
         )
     result["merchant"] = (
-        {"id": merchant["id"], "name": merchant["name"]} if merchant else None
+        {
+            "id": merchant["id"],
+            "name": merchant["name"],
+            "locked_reason": economy.lock_reason(party, me),
+        }
+        if merchant
+        else None
     )
     result["battle"] = tactics.view(party, now, me)
     result["mobs"] = [
@@ -1270,6 +1277,7 @@ def execute(party, player_id, action, params, now, error, random):
             params["item"],
             params["quantity"],
             error,
+            unit_price=params.get("unit_price"),
         ), False
     if action == "talk" and params["npc"] == "leon":
         merchant = npc(now)

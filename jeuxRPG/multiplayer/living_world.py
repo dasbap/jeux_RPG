@@ -153,6 +153,15 @@ class WorldSimulation:
                 "La migration géographique ne peut pas remplacer les villes."
             )
         updated["catalog"] = self.identity
+        for town in updated["towns"].values():
+            town["goods"] = {
+                key: town["goods"].get(key, 0) for key in self.catalog["goods"]
+            }
+        if updated.get("merchant"):
+            stock = updated["merchant"]["stock"]
+            updated["merchant"]["stock"] = {
+                key: stock.get(key, 0) for key in self.catalog["goods"]
+            }
         for key in set(updated["patrols"]) - set(fresh["patrols"]):
             del updated["patrols"][key]
         for key in fresh["patrols"].keys() - updated["patrols"].keys():

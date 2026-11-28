@@ -38,7 +38,8 @@
           "complete": "Les porteurs pourront passer avec une escorte plus légère. Je préviens Garrik : une part du charbon est désormais pour tes commandes."
         },
         "recommended_level": 1,
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 45
       },
       {
         "id": "mira_hunt_2",
@@ -62,7 +63,8 @@
           "complete": "Ils ont laissé la nourriture mais pris les outils. Garrik pourra peut-être reconnaître leur marque."
         },
         "recommended_level": 3,
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 135
       },
       {
         "id": "hunt_luciole_cuirassee",
@@ -82,7 +84,8 @@
           "complete": "Les cueilleurs pourront reprendre leur travail. Cette poudre ressemble à celle que Néran a rapportée de la carrière."
         },
         "recommended_level": 1,
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 30
       },
       {
         "id": "craft_bottes_lucioles",
@@ -105,7 +108,8 @@
           "accept": "Les carapaces restent souples si on les chauffe peu. Avec deux carapaces et une mesure de poudre lumineuse, je peux te fabriquer des bottes.",
           "complete": "Elles sont à toi. Reviens si tu veux renforcer la couture."
         },
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 20
       },
       {
         "id": "upgrade_bottes_lucioles",
@@ -129,7 +133,8 @@
           "accept": "Garde ta pièce : c’est elle que nous allons renforcer. Je reconnaîtrai le travail si tu l’as déjà fait.",
           "complete": "Même lumière, meilleure couture. Le premier travail n’était pas mauvais ; celui-ci tiendra plus longtemps."
         },
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 35
       },
       {
         "id": "hunt_sanglier_roncier",
@@ -149,7 +154,8 @@
           "complete": "La récolte restante est sauvée pour aujourd’hui. Pour demain, il faudra comprendre ce qui les attire."
         },
         "recommended_level": 3,
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 65
       },
       {
         "id": "craft_gants_ronciers",
@@ -172,7 +178,8 @@
           "accept": "Les ronces blessent lorsqu’on les tient mal. Avec leur cuir et leurs épines, fabriquons des gants qui protègent tes mains.",
           "complete": "La ronce accroche encore. Maintenant, c’est ce que tu tiens qu’elle accroche."
         },
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 45
       },
       {
         "id": "upgrade_gants_ronciers",
@@ -196,7 +203,8 @@
           "accept": "Garde ta pièce : c’est elle que nous allons renforcer. Je reconnaîtrai le travail si tu l’as déjà fait.",
           "complete": "Ferme le poing. Si tu peux le rouvrir sans tirer sur la couture, j’ai fait mon travail."
         },
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 70
       },
       {
         "id": "hunt_gardien_de_schiste",
@@ -216,7 +224,8 @@
           "complete": "Le poste de taille est dégagé. Regarde l’inscription près de l’abri si tu veux comprendre pourquoi nous hésitons à reprendre le travail."
         },
         "recommended_level": 5,
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 100
       },
       {
         "id": "craft_casque_schiste",
@@ -239,7 +248,8 @@
           "accept": "Le schiste de la Carrière peut renforcer un casque. Il faut écouter la pierre avant de la travailler.",
           "complete": "Néran appelle cela une pierre muette. Pose-la sur l’établi et attends."
         },
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 70
       },
       {
         "id": "upgrade_casque_schiste",
@@ -263,7 +273,8 @@
           "accept": "Garde ta pièce : c’est elle que nous allons renforcer. Je reconnaîtrai le travail si tu l’as déjà fait.",
           "complete": "Il faut laisser du silence entre les coups. Je le savais déjà à l’époque. C’est cela qui me dérange."
         },
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 105
       },
       {
         "id": "hunt_veilleur_des_brumes",
@@ -283,7 +294,8 @@
           "complete": "Je ne vais pas appeler cela une victoire. Mais leur garde est terminée, et les voyageurs qu’ils retenaient peuvent repartir. Je conserverai leurs noms."
         },
         "recommended_level": 7,
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 135
       },
       {
         "id": "craft_manteau_veille",
@@ -306,7 +318,8 @@
           "accept": "Les étoffes des Veilleurs ont longtemps porté un ordre. Fabriquons un manteau pour qu’elles portent désormais quelqu’un.",
           "complete": "Il gardera une part de leur savoir. Pour le souvenir, je te laisse choisir ce qu’il signifie."
         },
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 95
       },
       {
         "id": "upgrade_manteau_veille",
@@ -330,7 +343,8 @@
           "accept": "Garde ta pièce : c’est elle que nous allons renforcer. Je reconnaîtrai le travail si tu l’as déjà fait.",
           "complete": "La couture tient. Ce souvenir peut désormais te protéger sans te retenir."
         },
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 140
       },
       {
         "id": "derniere_borne",
@@ -352,7 +366,8 @@
         "objectives": [
           "borne_lue"
         ],
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 15
       },
       {
         "id": "metal_outil",
@@ -379,7 +394,8 @@
         "objectives": [
           "outil_lu"
         ],
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 30
       },
       {
         "id": "trois_silences",
@@ -402,7 +418,8 @@
           "inscription_lue",
           "garrik_inscription"
         ],
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 50
       },
       {
         "id": "prix_outil",
@@ -429,7 +446,8 @@
         "objectives": [
           "garrik_aveu"
         ],
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 40
       },
       {
         "id": "rusk_rencontre",
@@ -452,7 +470,8 @@
           "rusk_parole",
           "mira_rusk"
         ],
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 30
       },
       {
         "id": "rusk_temoin",
@@ -480,7 +499,8 @@
           "chargement_lu",
           "oriel_rusk"
         ],
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 45
       },
       {
         "id": "noms_mousse",
@@ -504,7 +524,8 @@
           "stele_tovan_lue",
           "stele_isel_lue"
         ],
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 65
       },
       {
         "id": "garde_sans_releve",
@@ -531,7 +552,8 @@
         "objectives": [
           "ordre_lu"
         ],
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 70
       },
       {
         "id": "ceux_qu_on_garde",
@@ -560,7 +582,8 @@
           "noms_confies"
         ],
         "reward_title": "Porte-mémoire",
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 65
       },
       {
         "id": "voix_commande",
@@ -586,7 +609,8 @@
         },
         "remember": true,
         "map": "brume_sanctuaire",
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 140
       },
       {
         "id": "accord_vivants",
@@ -617,7 +641,8 @@
           "accord_choisi"
         ],
         "reward_title": "Témoin de la Veille",
-        "quest_type": "main"
+        "quest_type": "main",
+        "reward_bronze": 100
       },
       {
         "id": "patrouille_veteran",
@@ -638,7 +663,8 @@
         },
         "repeatable": true,
         "previous_contract": "veteran_hunt",
-        "quest_type": "side"
+        "quest_type": "side",
+        "reward_bronze": 50
       },
       {
         "id": "brume_reperes_marees",
@@ -662,7 +688,8 @@
           "accept": "Relevez les trois repères du Lac des Reflets Salés, du Delta des Roseaux et de la Plage des Coquillages, puis revenez voir Oriel au port de Brume.",
           "active": "Relevez les indices indiqués dans votre journal, puis revenez me voir.",
           "complete": "Avec ces trois hauteurs, je peux prévenir les porteurs avant que les pontons soient glissants."
-        }
+        },
+        "reward_bronze": 40
       },
       {
         "id": "brume_caisses_derive",
@@ -690,7 +717,8 @@
           "quests": [
             "brume_reperes_marees"
           ]
-        }
+        },
+        "reward_bronze": 50
       },
       {
         "id": "brume_carnet_lumiere",
@@ -718,7 +746,8 @@
           "quests": [
             "brume_reperes_marees"
           ]
-        }
+        },
+        "reward_bronze": 55
       },
       {
         "id": "brume_balises_large",
@@ -747,7 +776,8 @@
             "brume_carnet_lumiere"
           ]
         },
-        "reward_title": "Éclaireur des Marées"
+        "reward_title": "Éclaireur des Marées",
+        "reward_bronze": 70
       },
       {
         "id": "brume_slimes_delta",
@@ -767,7 +797,8 @@
           "accept": "Vainquez 3 slimes bleus dans le Delta des Roseaux, puis revenez voir Élyne au port de Brume. Les slimes des autres cartes ne comptent pas.",
           "active": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
           "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
-        }
+        },
+        "reward_bronze": 50
       },
       {
         "id": "brume_scarabees_plage",
@@ -787,7 +818,8 @@
           "accept": "Vainquez 3 Scarabées des prés sur la Plage des Coquillages, puis revenez voir Élyne. Ils encombrent les passages utilisés par les porteurs.",
           "active": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
           "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
-        }
+        },
+        "reward_bronze": 55
       },
       {
         "id": "brume_slimes_lagune",
@@ -812,7 +844,8 @@
           "quests": [
             "brume_slimes_delta"
           ]
-        }
+        },
+        "reward_bronze": 70
       },
       {
         "id": "brume_bilan_littoral",
@@ -842,7 +875,8 @@
             "brume_balises_large"
           ]
         },
-        "reward_title": "Veilleur du Littoral"
+        "reward_title": "Veilleur du Littoral",
+        "reward_bronze": 75
       }
     ],
     "achievements": [
@@ -1180,6 +1214,984 @@
         "name": "Essence de veille",
         "buy": 36,
         "sell": 13
+      },
+      {
+        "id": "oreille_gobelin",
+        "name": "Oreille de gobelin",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "essence_spectre_des_brumes",
+        "name": "essence spectre des brumes",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "noyau_golem_d_argile",
+        "name": "noyau golem d argile",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "soie_matriarche_araignee",
+        "name": "soie matriarche araignee",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "croc_gobelin_berserker",
+        "name": "croc gobelin berserker",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "relique_gobelin_berserker",
+        "name": "relique gobelin berserker",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "carapace_reine_scorpion",
+        "name": "carapace reine scorpion",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "relique_dragon_whelp",
+        "name": "relique dragon whelp",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "os_squelette_errant",
+        "name": "os squelette errant",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "griffe_kobold_mineur",
+        "name": "griffe kobold mineur",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "relique_golem_runique",
+        "name": "relique golem runique",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "relique_rat_des_champs",
+        "name": "relique rat des champs",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "incisive_rat_des_champs",
+        "name": "incisive rat des champs",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "mandibule_scarabee_des_pres",
+        "name": "mandibule scarabee des pres",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "relique_slime_bleu",
+        "name": "relique slime bleu",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "ecaille_dragon_whelp",
+        "name": "ecaille dragon whelp",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "ectoplasme_spectre_des_brumes",
+        "name": "ectoplasme spectre des brumes",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "relique_champignon_anime",
+        "name": "relique champignon anime",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "relique_gobelin_apprenti",
+        "name": "relique gobelin apprenti",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "os_liche_apprentie",
+        "name": "os liche apprentie",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "defense_orc",
+        "name": "defense orc",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "peau_ogre_des_collines",
+        "name": "peau ogre des collines",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "pierre_golem_de_pierre",
+        "name": "pierre golem de pierre",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "essence_feu_follet",
+        "name": "essence feu follet",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "peau_troll_des_marais",
+        "name": "peau troll des marais",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "cendre_elementaire_de_braise",
+        "name": "cendre elementaire de braise",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "peau_garde_orc",
+        "name": "peau garde orc",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "peau_orc_eclaireur",
+        "name": "peau orc eclaireur",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "relique_loup_gris",
+        "name": "relique loup gris",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "noyau_roi_des_slimes",
+        "name": "noyau roi des slimes",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "relique_roi_des_slimes",
+        "name": "relique roi des slimes",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "relique_scorpion_des_roches",
+        "name": "relique scorpion des roches",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "relique_gobelin_chamane",
+        "name": "relique gobelin chamane",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "relique_orc_chamane",
+        "name": "relique orc chamane",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "relique_loup_alpha",
+        "name": "relique loup alpha",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "etoffe_gobelin_apprenti",
+        "name": "etoffe gobelin apprenti",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "fourrure_loup_alpha",
+        "name": "fourrure loup alpha",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "relique_orc",
+        "name": "relique orc",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "relique_chauve_souris",
+        "name": "relique chauve souris",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "etoffe_gobelin_chamane",
+        "name": "etoffe gobelin chamane",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "fourrure_loup_gris",
+        "name": "fourrure loup gris",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "peau_sanglier_des_bois",
+        "name": "peau sanglier des bois",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "seve_gardien_du_bosquet",
+        "name": "seve gardien du bosquet",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "ecaille_salamandre_de_braise",
+        "name": "ecaille salamandre de braise",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "fourrure_chef_des_rats",
+        "name": "fourrure chef des rats",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "carapace_scorpion_des_roches",
+        "name": "carapace scorpion des roches",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "relique_harpie_des_collines",
+        "name": "relique harpie des collines",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "relique_gardien_du_bosquet",
+        "name": "relique gardien du bosquet",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "gel_slime_bleu",
+        "name": "gel slime bleu",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "venin_araignee_des_bois",
+        "name": "venin araignee des bois",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "gel_slime_vert",
+        "name": "gel slime vert",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "peau_orc_guerrier",
+        "name": "peau orc guerrier",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "relique_chef_orc",
+        "name": "relique chef orc",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "os_squelette_archer",
+        "name": "os squelette archer",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "croc_garde_gobelin",
+        "name": "croc garde gobelin",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "relique_dragonnet_rouge",
+        "name": "relique dragonnet rouge",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "essence_liche_apprentie",
+        "name": "essence liche apprentie",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "relique_golem_d_argile",
+        "name": "relique golem d argile",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "carapace_scarabee_des_pres",
+        "name": "carapace scarabee des pres",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "essence_necromancien_errant",
+        "name": "essence necromancien errant",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "croc_ogre_des_collines",
+        "name": "croc ogre des collines",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "relique_squelette_archer",
+        "name": "relique squelette archer",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "venin_reine_scorpion",
+        "name": "venin reine scorpion",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "noyau_golem_de_pierre",
+        "name": "noyau golem de pierre",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "cristal_gobelin_chamane",
+        "name": "cristal gobelin chamane",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "fibre_ronce_vivante",
+        "name": "fibre ronce vivante",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "fourrure_rat_des_champs",
+        "name": "fourrure rat des champs",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "peau_gobelin_eclaireur",
+        "name": "peau gobelin eclaireur",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "pierre_golem_runique",
+        "name": "pierre golem runique",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "relique_gobelin_eclaireur",
+        "name": "relique gobelin eclaireur",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "cristal_orc_chamane",
+        "name": "cristal orc chamane",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "relique_gobelin_archer",
+        "name": "relique gobelin archer",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "relique_chef_kobold",
+        "name": "relique chef kobold",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "ecaille_kobold_mineur",
+        "name": "ecaille kobold mineur",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "croc_loup_gris",
+        "name": "croc loup gris",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "peau_garde_gobelin",
+        "name": "peau garde gobelin",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "bec_corbeau_des_bois",
+        "name": "bec corbeau des bois",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "peau_seigneur_gobelin",
+        "name": "peau seigneur gobelin",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "etoffe_necromancien_errant",
+        "name": "etoffe necromancien errant",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "relique_ronce_vivante",
+        "name": "relique ronce vivante",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "griffe_chef_kobold",
+        "name": "griffe chef kobold",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "phalange_squelette_archer",
+        "name": "phalange squelette archer",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "relique_kobold_mineur",
+        "name": "relique kobold mineur",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "relique_troll_des_marais",
+        "name": "relique troll des marais",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "defense_garde_orc",
+        "name": "defense garde orc",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "gel_roi_des_slimes",
+        "name": "gel roi des slimes",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "relique_goblin",
+        "name": "relique goblin",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "croc_loup_alpha",
+        "name": "croc loup alpha",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "relique_chevalier_squelette",
+        "name": "relique chevalier squelette",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "phalange_squelette_errant",
+        "name": "phalange squelette errant",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "venin_basilic_juvenile",
+        "name": "venin basilic juvenile",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "relique_elementaire_de_braise",
+        "name": "relique elementaire de braise",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "relique_gobelin_boss",
+        "name": "relique gobelin boss",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "relique_sanglier_des_bois",
+        "name": "relique sanglier des bois",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "plume_harpie_des_collines",
+        "name": "plume harpie des collines",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "griffe_dragonnet_rouge",
+        "name": "griffe dragonnet rouge",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "relique_chef_des_rats",
+        "name": "relique chef des rats",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "relique_slime_vert",
+        "name": "relique slime vert",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "epine_ronce_vivante",
+        "name": "epine ronce vivante",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "relique_squelette_errant",
+        "name": "relique squelette errant",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "oreille_gobelin_eclaireur",
+        "name": "oreille gobelin eclaireur",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "os_chevalier_squelette",
+        "name": "os chevalier squelette",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "ecorce_gardien_du_bosquet",
+        "name": "ecorce gardien du bosquet",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "relique_griffon_juvenile",
+        "name": "relique griffon juvenile",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "relique_golem_de_pierre",
+        "name": "relique golem de pierre",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "phalange_chevalier_squelette",
+        "name": "phalange chevalier squelette",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "peau_orc",
+        "name": "peau orc",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "relique_spectre_des_brumes",
+        "name": "relique spectre des brumes",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "relique_garde_orc",
+        "name": "relique garde orc",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "relique_seigneur_gobelin",
+        "name": "relique seigneur gobelin",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "relique_matriarche_araignee",
+        "name": "relique matriarche araignee",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "essence_elementaire_de_braise",
+        "name": "essence elementaire de braise",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "plume_corbeau_des_bois",
+        "name": "plume corbeau des bois",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "croc_troll_des_marais",
+        "name": "croc troll des marais",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "defense_orc_guerrier",
+        "name": "defense orc guerrier",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "ecaille_basilic_juvenile",
+        "name": "ecaille basilic juvenile",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "peau_gobelin_berserker",
+        "name": "peau gobelin berserker",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "noyau_slime_vert",
+        "name": "noyau slime vert",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "relique_salamandre_de_braise",
+        "name": "relique salamandre de braise",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "relique_liche_apprentie",
+        "name": "relique liche apprentie",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "griffe_dragon_whelp",
+        "name": "griffe dragon whelp",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "relique_feu_follet",
+        "name": "relique feu follet",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "croc_seigneur_gobelin",
+        "name": "croc seigneur gobelin",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "noyau_slime_bleu",
+        "name": "noyau slime bleu",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "peau_gobelin_archer",
+        "name": "peau gobelin archer",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "ecaille_chef_kobold",
+        "name": "ecaille chef kobold",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "defense_chef_orc",
+        "name": "defense chef orc",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "soie_araignee_des_bois",
+        "name": "soie araignee des bois",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "relique_araignee_des_bois",
+        "name": "relique araignee des bois",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "poussiere_feu_follet",
+        "name": "poussiere feu follet",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "croc_salamandre_de_braise",
+        "name": "croc salamandre de braise",
+        "buy": 33,
+        "sell": 11
+      },
+      {
+        "id": "relique_ogre_des_collines",
+        "name": "relique ogre des collines",
+        "buy": 432,
+        "sell": 144
+      },
+      {
+        "id": "venin_matriarche_araignee",
+        "name": "venin matriarche araignee",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "incisive_chef_des_rats",
+        "name": "incisive chef des rats",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "relique_garde_gobelin",
+        "name": "relique garde gobelin",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "tendon_gobelin_archer",
+        "name": "tendon gobelin archer",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "ecaille_dragonnet_rouge",
+        "name": "ecaille dragonnet rouge",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "argile_golem_d_argile",
+        "name": "argile golem d argile",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "spore_champignon_anime",
+        "name": "spore champignon anime",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "relique_basilic_juvenile",
+        "name": "relique basilic juvenile",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "relique_scarabee_des_pres",
+        "name": "relique scarabee des pres",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "relique_corbeau_des_bois",
+        "name": "relique corbeau des bois",
+        "buy": 72,
+        "sell": 24
+      },
+      {
+        "id": "plume_griffon_juvenile",
+        "name": "plume griffon juvenile",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "defense_orc_eclaireur",
+        "name": "defense orc eclaireur",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "croc_gobelin_boss",
+        "name": "croc gobelin boss",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "relique_reine_scorpion",
+        "name": "relique reine scorpion",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "cristal_gobelin_apprenti",
+        "name": "cristal gobelin apprenti",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "griffe_griffon_juvenile",
+        "name": "griffe griffon juvenile",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "relique_orc_eclaireur",
+        "name": "relique orc eclaireur",
+        "buy": 144,
+        "sell": 48
+      },
+      {
+        "id": "venin_scorpion_des_roches",
+        "name": "venin scorpion des roches",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "membrane_chauve_souris",
+        "name": "membrane chauve souris",
+        "buy": 6,
+        "sell": 2
+      },
+      {
+        "id": "croc_goblin",
+        "name": "croc goblin",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "etoffe_orc_chamane",
+        "name": "etoffe orc chamane",
+        "buy": 21,
+        "sell": 7
+      },
+      {
+        "id": "relique_orc_guerrier",
+        "name": "relique orc guerrier",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "relique_necromancien_errant",
+        "name": "relique necromancien errant",
+        "buy": 252,
+        "sell": 84
+      },
+      {
+        "id": "peau_goblin",
+        "name": "peau goblin",
+        "buy": 12,
+        "sell": 4
+      },
+      {
+        "id": "peau_gobelin_boss",
+        "name": "peau gobelin boss",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "croc_chauve_souris",
+        "name": "croc chauve souris",
+        "buy": 9,
+        "sell": 3
+      },
+      {
+        "id": "defense_sanglier_des_bois",
+        "name": "defense sanglier des bois",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "mycelium_champignon_anime",
+        "name": "mycelium champignon anime",
+        "buy": 18,
+        "sell": 6
+      },
+      {
+        "id": "noyau_golem_runique",
+        "name": "noyau golem runique",
+        "buy": 54,
+        "sell": 18
+      },
+      {
+        "id": "peau_chef_orc",
+        "name": "peau chef orc",
+        "buy": 36,
+        "sell": 12
+      },
+      {
+        "id": "griffe_harpie_des_collines",
+        "name": "griffe harpie des collines",
+        "buy": 33,
+        "sell": 11
       }
     ],
     "endgame": [],

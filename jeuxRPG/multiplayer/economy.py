@@ -17,10 +17,47 @@ def migrate(party):
         gold.setdefault(player, content.WORLD.get("starting_gold", 0))
 
 
-def execute(party, player, merchant, action, item, quantity, error):
+def reward(party, player, definition):
+    amount = definition.get("reward_bronze", 0)
+    if amount:
+        migrate(party)
+        party["gold"][player] += amount
+
+
+def reward_text(definition):
+    amount = definition.get("reward_bronze", 0)
+    return " · " + money.label(amount) if amount else ""
+
+
+def lock_reason(party, player):
+    from . import mob_rules, tactics, tutorial
+
+    actor = tutorial.unpack(party["characters"][player])
+    if not actor.is_alive() or actor.is_stunned():
+        return "Vous devez être vivant et disponible pour commercer."
+    if party.get("transit") or party.get("journey"):
+        return "Terminez votre trajet avant de commercer."
+    battle = party.get("battle")
+    if battle:
+        unit = battle.get("players", {}).get(player)
+        if not party.get("field_map") or not unit or unit.get("casting"):
+            return "Terminez le combat ou l’incantation avant de commercer."
+        if any(
+            mob_rules.is_hostile(mob)
+            and tactics.sees(tactics.PRESETS[battle["preset"]], mob, unit, party)
+            for mob in party.get("mobs", [])
+        ):
+            return "Les ennemis vous menacent : impossible de commercer."
+    return ""
+
+
+def execute(party, player, merchant, action, item, quantity, error, unit_price=None):
     migrate(party)
     if not merchant or not merchant.get("merchant"):
         raise error("not_merchant", "Ce PNJ ne propose pas de commerce.", 409)
+    reason = lock_reason(party, player)
+    if reason:
+        raise error("trade_busy", reason, 409)
     if type(quantity) is not int or not 1 <= quantity <= content.WORLD.get(
         "trade_max_quantity", 999
     ):
@@ -28,6 +65,16 @@ def execute(party, player, merchant, action, item, quantity, error):
     definition = prices().get(item)
     if definition is None:
         raise error("unknown_item", "Ce matériau n’est pas coté.")
+    if action not in ("buy", "sell"):
+        raise error("invalid_command", "Action économique inconnue.")
+    if unit_price is not None and (
+        type(unit_price) is not int or unit_price != definition[action]
+    ):
+        raise error(
+            "price_changed",
+            "Le prix a changé. Vérifiez le nouveau montant avant de confirmer.",
+            409,
+        )
     inventory = party["inventory"][player]
     if action == "buy":
         total = definition["buy"] * quantity

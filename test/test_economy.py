@@ -190,3 +190,85 @@ def test_trade_rejects_non_allies_and_distance_without_mutation(tmp_path):
         )
     finally:
         game.close()
+
+
+@pytest.mark.parametrize("amount,balance", [(25, 100), (2000, 2005)])
+@pytest.mark.parametrize("physical", [False, True])
+def test_trade_in_one_shared_save_conserves_money_and_materials(
+    tmp_path, amount, balance, physical
+):
+    game = GameService(tmp_path / "shared.sqlite3", Clock(), random_source=lambda: 0.5)
+    try:
+        alice, bob = account(game, "SharedAlice"), account(game, "SharedBob")
+        team(game, alice, bob)
+        created = game.command(alice["token"], uuid.uuid4().hex, "create")
+        room = created["session"]
+        game.command(bob["token"], uuid.uuid4().hex, "join", invite=created["invite"])
+        session = game.command(alice["token"], uuid.uuid4().hex, "tutorial")["session"]
+        data = set_party(game, room["id"], alice["player_id"], item=5, gold=balance)
+        data["inventory"][bob["player_id"]] = {"peau": 0}
+        data["gold"][bob["player_id"]] = 10
+        if physical:
+            from jeuxRPG.multiplayer import fields, tactics
+
+            definition = fields.MAPS["rosee"]
+            position = next(
+                [x, y]
+                for x in range(1, definition["width"] - 1)
+                for y in range(1, definition["height"] - 1)
+                if tactics.walkable(definition, [x, y])
+            )
+            fields.enter(data, "rosee", position, game.clock.now())
+            data["battle"]["players"][bob["player_id"]]["position"] = data["battle"][
+                "players"
+            ][alice["player_id"]]["position"][:]
+        game.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(data), room["id"]),
+        )
+        game.record_party_locations(data)
+        request = uuid.uuid4().hex
+        params = {
+            "session_id": room["id"],
+            "revision": session["revision"],
+            "target_player": bob["player_id"],
+            "item": "peau",
+            "quantity": 2,
+            "gold": amount,
+        }
+        game.command(alice["token"], request, "trade", **params)
+        game.command(alice["token"], request, "trade", **params)
+        saved = json.loads(
+            game.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (room["id"],)
+            ).fetchone()[0]
+        )
+        assert saved["gold"] == {
+            alice["player_id"]: balance - amount,
+            bob["player_id"]: 10 + amount,
+        }
+        assert saved["inventory"][alice["player_id"]]["peau"] == 3
+        assert saved["inventory"][bob["player_id"]]["peau"] == 2
+    finally:
+        game.close()
+
+
+def test_a_changed_merchant_quote_refuses_without_changing_inventory_or_money():
+    data = tutorial.new_party([{"id": "p", "name": "Client", "class_name": "Knight"}])
+    before = json.dumps(data, sort_keys=True)
+    with pytest.raises(GameError):
+        economy.execute(
+            data, "p", {"merchant": True}, "buy", "peau", 1, GameError, unit_price=9999
+        )
+    assert json.dumps(data, sort_keys=True) == before
+
+
+def test_dead_customer_cannot_buy_or_sell():
+    data = tutorial.new_party([{"id": "p", "name": "Client", "class_name": "Knight"}])
+    data["characters"]["p"]["stats"]["hp"]["current"] = 0
+    data["inventory"]["p"]["peau"] = 1
+    before = json.dumps(data, sort_keys=True)
+    for action in ("buy", "sell"):
+        with pytest.raises(GameError):
+            economy.execute(data, "p", {"merchant": True}, action, "peau", 1, GameError)
+        assert json.dumps(data, sort_keys=True) == before

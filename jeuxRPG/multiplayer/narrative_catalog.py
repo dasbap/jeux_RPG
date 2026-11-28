@@ -202,6 +202,11 @@ def _validate_quests(data, facts, text, identifier):
         for field in ("remember", "repeatable"):
             if type(quest.get(field, False)) is not bool:
                 raise ValueError(quest["name"] + " : option narrative invalide.")
+        if quest["kind"] == "story" and quest.get("repeatable"):
+            raise ValueError(
+                quest["name"]
+                + " : les indices permanents ne peuvent pas servir d’objectif répétable."
+            )
         if "recommended_level" in quest and (
             type(quest["recommended_level"]) is not int
             or not 1 <= quest["recommended_level"] <= 100

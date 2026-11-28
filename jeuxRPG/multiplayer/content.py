@@ -231,7 +231,10 @@ def _validate_contracts(data):
         raise ValueError("200 contrats endgame maximum.")
     endgame_ids = set()
     for item in contracts:
-        if not isinstance(item, dict) or set(item) - {"previous_ids"} != {
+        if not isinstance(item, dict) or set(item) - {
+            "previous_ids",
+            "reward_bronze",
+        } != {
             "id",
             "name",
             "kind",
@@ -463,6 +466,17 @@ def _validate_requirement_cycles(quests, achievements):
         check(identifier)
 
 
+def _validate_currency_rewards(data):
+    for definition in [*data["quests"], *data["endgame"]]:
+        if (
+            type(definition.get("reward_bronze", 0)) is not int
+            or not 0 <= definition.get("reward_bronze", 0) <= 1000000000
+        ):
+            raise ValueError(
+                "Récompense monétaire : entier de 0 à 1 000 000 000 bronze requis."
+            )
+
+
 def validate_content(data):
     if not isinstance(data, dict) or set(data) - {
         "classes",
@@ -478,6 +492,7 @@ def validate_content(data):
     _validate_contracts(data)
     _validate_economy(data)
     _validate_objectives(data)
+    _validate_currency_rewards(data)
     _validate_quest_requirements(data)
     from .narrative_catalog import validate as validate_narrative
 
@@ -673,6 +688,7 @@ def equipment_quest_progress(party, quest):
 
 
 def quest_dialogue(party, npc):
+    from . import economy
     from .tutorial import pack, unpack
 
     messages = []
@@ -729,8 +745,9 @@ def quest_dialogue(party, npc):
                 if quest["reward_xp"]:
                     actor.gain_exp(quest["reward_xp"])
                 party["characters"][key] = pack(actor)
+                economy.reward(party, key, quest)
             messages.append(
-                f"Quête terminée : {quest['name']} · {quest['reward_xp']} XP par joueur."
+                f"Quête terminée : {quest['name']} · {quest['reward_xp']} XP{economy.reward_text(quest)} par joueur."
             )
         elif state["status"] == "active":
             messages.append(f"{quest['name']} : {state['progress']}/{quest['count']}.")
@@ -841,6 +858,8 @@ def endgame_view(party):
 
 
 def claim_endgame(party, identifier, error):
+    from . import economy
+
     contract = next(
         (item for item in DATA.get("endgame", []) if item["id"] == identifier), None
     )
@@ -877,14 +896,13 @@ def claim_endgame(party, identifier, error):
         if contract["reward_xp"]:
             actor.gain_exp(contract["reward_xp"])
         party["characters"][key] = pack(actor)
+        economy.reward(party, key, contract)
     state["completions"] = state.get("completions", 0) + 1
     if contract["repeatable"]:
         state["progress"] = 0
     else:
         state["claimed"] = True
-    return (
-        f"Contrat terminé : {contract['name']} · {contract['reward_xp']} XP par joueur."
-    )
+    return f"Contrat terminé : {contract['name']} · {contract['reward_xp']} XP{economy.reward_text(contract)} par joueur."
 
 
 def validate_references(data, mobs, maps):

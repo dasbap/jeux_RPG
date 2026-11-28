@@ -361,6 +361,17 @@ def interactions(party, player):
 def execute(party, player, action, params, now, error, random):
     from . import economy, forge, tutorial
 
+    if action in ("buy", "sell"):
+        from .free_movement import report_attack_position
+
+        report_attack_position(
+            party,
+            player,
+            params,
+            tutorial.unpack(party["characters"][player]),
+            now,
+            error,
+        )
     nearby = interactions(party, player)
     if action == "talk" and any(
         site.get("inn") and site["id"] == params.get("npc") for site in nearby
@@ -411,7 +422,14 @@ def execute(party, player, action, params, now, error, random):
     if action in ("buy", "sell"):
         merchant = next(item for item in nearby if item["id"] == site)
         return economy.execute(
-            party, player, merchant, action, params["item"], params["quantity"], error
+            party,
+            player,
+            merchant,
+            action,
+            params["item"],
+            params["quantity"],
+            error,
+            unit_price=params.get("unit_price"),
         ), False
     battle, position = party["battle"], party["position"]
     party.update(battle=None, position=site)

@@ -127,11 +127,23 @@ def eligible(party, player, definition):
     )
 
 
+def remembered_kills(personal, quest):
+    return sum(
+        count
+        for zone, maps in personal["history"].get(quest["target"], {}).items()
+        for map_id, count in maps.items()
+        if (not quest.get("zone") or quest["zone"] in (zone, map_id))
+        and (not quest.get("map") or quest["map"] == map_id)
+    )
+
+
 def progress(party, player, quest, saved):
     personal = state(party, player)
     if quest["kind"] == "story":
         return sum(key in personal["facts"] for key in quest["objectives"])
     if quest["kind"] in ("craft", "upgrade"):
+        if quest.get("repeatable") and saved.get("completions", 0):
+            return min(quest["count"], saved.get("progress", 0))
         history = personal["equipment_history"].get(quest["target"], {})
         owned = [
             piece
@@ -153,16 +165,9 @@ def progress(party, player, quest, saved):
         )
         return min(quest["count"], max(saved.get("progress", 0), value))
     if quest.get("remember"):
-        history = personal["history"].get(quest["target"], {})
         return min(
             quest["count"],
-            sum(
-                count
-                for zone, maps in history.items()
-                for map_id, count in maps.items()
-                if (not quest.get("zone") or quest["zone"] in (zone, map_id))
-                and (not quest.get("map") or quest["map"] == map_id)
-            ),
+            max(0, remembered_kills(personal, quest) - saved.get("history_start", 0)),
         )
     return min(quest["count"], saved.get("progress", 0))
 
@@ -384,6 +389,19 @@ def view(party, player):
     }
 
 
+def begin_quest(party, player, quest, previous):
+    personal = state(party, player)
+    saved = personal["quests"][quest["id"]] = {
+        "status": "active",
+        "progress": 0,
+        "completions": (previous or {}).get("completions", 0),
+    }
+    if quest.get("repeatable") and saved["completions"]:
+        saved["history_start"] = remembered_kills(personal, quest)
+    saved["progress"] = progress(party, player, quest, saved)
+    return saved
+
+
 def interact(party, player, npc, choice, error):
     from . import content
 
@@ -428,12 +446,7 @@ def interact(party, player, npc, choice, error):
                 saved["status"] == "completed" and quest.get("repeatable")
             ):
                 raise error("quest_accepted", "Cette quête a déjà été acceptée.", 409)
-            saved = personal["quests"][identifier] = {
-                "status": "active",
-                "progress": 0,
-                "completions": (saved or {}).get("completions", 0),
-            }
-            saved["progress"] = progress(party, player, quest, saved)
+            saved = begin_quest(party, player, quest, saved)
             response["text"] = quest.get("dialogue", {}).get(
                 "accept", quest["description"]
             )
@@ -455,6 +468,9 @@ def interact(party, player, npc, choice, error):
             if quest["reward_xp"]:
                 actor.gain_exp(quest["reward_xp"])
             party["characters"][player] = pack(actor)
+            from . import economy
+
+            economy.reward(party, player, quest)
             saved.update(
                 status="completed",
                 progress=quest["count"],
@@ -471,7 +487,7 @@ def interact(party, player, npc, choice, error):
                 "complete", "Merci pour votre aide."
             )
             messages.append(
-                f"Quête terminée : {quest['name']} · {quest['reward_xp']} XP."
+                f"Quête terminée : {quest['name']} · {quest['reward_xp']} XP{economy.reward_text(quest)}."
             )
     elif choice.startswith("topic:"):
         identifier = choice.split(":", 1)[1]
