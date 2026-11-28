@@ -824,6 +824,9 @@ svg.zone-map[hidden]{display:none!important}
 [data-map-kind=inn]{--map-color:#d5b7ff}
 .mini-inn circle{fill:#d5b7ff}
 .legend-inn{background:#d5b7ff}
+#market-tools{margin-block:14px;align-items:end}#market-tools label{min-width:150px}#market-tools input[type=number]{max-width:120px}#market-tools input[type=checkbox]{min-height:auto;width:20px;height:20px;vertical-align:middle}
+#market-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}.market-card{padding:14px}.market-card .actions{display:flex;flex-wrap:wrap;gap:8px}.market-card button{min-height:44px}.market-total{font-weight:600;color:#efd292}
+.market-wallet{position:sticky;top:0;z-index:1;background:#17262d}
 #inn-services{border-top:1px solid #93816666;margin-top:12px;padding-top:10px;max-height:46vh;overflow:auto}
 #inn-services h4{margin:0 0 10px;color:#ead3a0}
 #inn-services label{display:grid;gap:6px;margin-block:10px}

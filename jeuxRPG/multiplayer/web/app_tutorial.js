@@ -231,6 +231,7 @@ function renderGame(adventure, preserveBattle = false) {
   $("npc-title").textContent = nearbyNpc ? `${nearbyNpc.interaction==="inspect"?"Examiner":"Parler à"} ${nearbyNpc.name}` : "Dialogue";
   $("npc-dialogue").textContent = nearbyNpc ? `${nearbyNpc.name} : ${adventure.narrative?.greetings?.[nearbyNpc.id] || nearbyNpc.dialogue || nearbyNpc.description || "Bonjour, voyageur."}` : "Approchez-vous d'un PNJ pour lui parler.";
   if (canTalk && nearbyNpc) action("npc-actions", nearbyNpc.interaction==="inspect"?"Examiner":nearbyNpc.id === "forge" ? "Parler à Garrik" : "Parler", "talk", {npc: nearbyNpc.id});
+  if(adventure.merchant)button("npc-actions","Commercer",()=>{showView("inventory",{toggle:false});$("market-panel").scrollIntoView({block:"start"});},Boolean(adventure.merchant.locked_reason));
   if (activeQuest) button("quest-actions", `Localiser : ${activeQuest.name}`, () => { const target = hudQuestTarget(adventure); mapMarker = {zone: target.zone, point: target.point}; mapPlace = target.zone; showView("map", {toggle:false}); message("La destination de la quête est repérée sur la carte."); });
   const materialName = item => adventure.material_names?.[item] || item;
   $("forge-keeper").textContent = nearbyNpc?.id === "forge" ? nearbyNpc.name : adventure.world?.places?.flatMap(place => place.points || []).find(point => point.id === "forge")?.name || "Forgeron";
@@ -340,6 +341,7 @@ function renderGame(adventure, preserveBattle = false) {
   $("skills").hidden = !controlledHud;
   if (fighting && !controlledHud) renderSkillHud(adventure, me, mob, canAttack, selected);
   renderHudNavigation(adventure);
+  renderMarket(adventure,me);
   renderNarrative(adventure);
   if (!fighting) $("unit-controls").hidden = true;
   for (const [id, retained] of stableActions) for (const child of [...$(id).children]) if (!retained.has(child)) child.remove();

@@ -93,3 +93,21 @@ Tous les points de cette checklist sont traités. Aucun build, push ou déploiem
 Règles détaillées : [auberges et monnaie](AUBERGES_MONNAIE.md),
 [succès](SUCCES.md), [habitants](VILLAGEOIS.md),
 [directions](DIRECTIONS_PNJ.md), [jour/nuit](JOUR_NUIT.md).
+
+## 6. Compléter l’économie — 28 novembre 2026
+
+- [x] Coter les 177 matériaux en bronze : 163 nouveaux prix, rang et rareté pris en compte.
+- [x] Ajouter les récompenses monétaires des 34 quêtes ; annoncer le montant dans les dialogues et le journal.
+- [x] Verser une seule fois au personnage qui rend sa quête ; conserver les anciens soldes et contrats terminés.
+- [x] Exiger de nouvelles éliminations ou fabrications après renouvellement d’un objectif répétable.
+- [x] Ajouter Éloi au quartier des artisans de Rosée et Lina aux quais de Brume, avec apparence de marchand.
+- [x] Afficher solde, prix unitaires, totaux, quantités et valeur du butin ; conserver les filtres pendant les rafraîchissements.
+- [x] Valider le prix annoncé et la position avant achat/vente ; refuser sans prélèvement les montants devenus différents.
+- [x] Corriger la duplication de monnaie et d’objets lors des échanges dans une même sauvegarde partagée.
+- [x] Migrer le stock réduit des anciennes caravanes pour permettre la reprise du catalogue élargi.
+- [x] Vérifier les contrôles mobiles, le vrai moteur Pyodide et une ancienne sauvegarde isolée.
+- [x] Valider 98 tests Python ciblés et 53 tests JavaScript ; lint et budgets de qualité respectés.
+
+Les prix et récompenses restent éditables dans le Builder. Les règles détaillées,
+repères de prix et pilotes de vérification sont dans [ECONOMIE.md](ECONOMIE.md).
+Aucun build, push ou déploiement n’a été effectué.

@@ -4,6 +4,8 @@ let questJournalStatus="all";
 const bestiarySelection={session:"",id:""};
 let bestiaryDisplay="2d";try{bestiaryDisplay=localStorage.getItem("rpg-bestiary-display")==="3d"?"3d":"2d";}catch(_error){}
 function moneyText(amount){const value=Math.max(0,Math.trunc(Number(amount)||0)),parts=[[Math.floor(value/2000),"or"],[Math.floor(value%2000/20),"argent"],[value%20,"bronze"]];return parts.filter(([n])=>n).map(([n,label])=>`${n} ${label}`).join(" · ")||"0 bronze";}
+function questRewardText(quest){return `${quest.reward_xp} XP${quest.reward_bronze?" · "+moneyText(quest.reward_bronze):""}`;}
+function lootValueText(adventure,item){const me=adventure.players?.find(player=>player.id===session.me),price=me?.market?.find(price=>price.id===item);return price?` · revente ${moneyText(price.sell)} l’unité`:"";}
 function menuNode(tag, className, text) {
   const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;
 }
@@ -111,16 +113,53 @@ function equipmentCard(item,me) {
   const action=menuNode("button",`gear-action ${item.worn?"secondary":""}`,item.worn?"Déséquiper":"Équiper");action.type="button";action.dataset.equipmentAction=item.worn?"unequip":"equip";action.disabled=busy||Boolean(me.equipment_locked_reason)||!item.worn&&!itemCompatible(item,me);action.title=me.equipment_locked_reason||(!item.worn&&!itemCompatible(item,me)?"Cette classe ne peut pas utiliser cette arme.":"");
   action.onclick=()=>{equipmentMenuState.recipe=item.recipe;tutorialCommand(item.worn?"unequip":"equip",{recipe:item.recipe});};card.append(action);return card;
 }
+function renderMarket(adventure,me){
+  if($("gold-balance")){$("gold-balance").textContent=`Monnaie : ${moneyText(me.gold)}`;$("gold-balance").title="1 argent = 20 bronze · 1 or = 100 argent";}
+  const panel=$("market-panel");if(!panel)return;panel.hidden=!adventure.merchant;if(panel.hidden)return;
+  let wallet=$("market-wallet");if(!wallet){wallet=menuNode("p","atlas-wallet market-wallet");wallet.id="market-wallet";panel.insertBefore(wallet,$("market-details"));}wallet.textContent=`Disponible : ${moneyText(me.gold)}`;
+  if(!$("market-tools")){
+    const tools=menuNode("div","atlas-toolbar");tools.id="market-tools";
+    for(const [id,text,type] of [["market-search","Rechercher une ressource","search"],["market-quantity","Quantité du lot","number"],["market-owned","Mes ressources uniquement","checkbox"]]){
+      const label=menuNode("label","",text),input=document.createElement("input");input.id=id;input.type=type;
+      if(type==="number"){input.value="1";input.min="1";input.step="1";input.inputMode="numeric";}
+      label.append(input);tools.append(label);
+    }
+    const status=menuNode("p","muted");status.id="market-status";panel.insertBefore(tools,$("market-details"));panel.insertBefore(status,$("market-details"));
+  }
+  const redraw=()=>renderMarket(adventure,me);$("market-search").oninput=redraw;$("market-quantity").oninput=redraw;$("market-owned").onchange=redraw;
+  const limit=me.market_max_quantity||999;$("market-quantity").max=String(limit);
+  const quantity=Number($("market-quantity").value),valid=Number.isInteger(quantity)&&quantity>=1&&quantity<=limit;
+  const query=$("market-search").value.trim().toLocaleLowerCase(),owned=$("market-owned").checked,merchant=adventure.merchant;
+  if(!sectionChanged("market",[session.id,me.gold,me.inventory,me.market,limit,merchant,query,owned,quantity,valid,busy]))return;
+  $("market-title").textContent=`Commerce · ${merchant.name}`;
+  $("market-status").textContent=merchant.locked_reason||(!valid?`Choisissez une quantité entière de 1 à ${limit}.`:"1 argent = 20 bronze · 1 or = 100 argent. Les totaux du lot sont indiqués avant échange.");
+  const root=$("market-details");root.replaceChildren();
+  const prices=(me.market||[]).filter(price=>(!owned||(me.inventory[price.id]||0)>0)&&`${price.name} ${price.id}`.toLocaleLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name));
+  for(const price of prices){
+    const row=menuNode("article","codex-card market-card");row.dataset.marketItem=price.id;
+    row.append(menuNode("strong","",price.name),menuNode("p","muted",`Unité : achat ${moneyText(price.buy)} · revente ${moneyText(price.sell)} · possédés : ${me.inventory[price.id]||0}`));
+    row.append(menuNode("p","market-total",valid?`Lot ×${quantity} : achat ${moneyText(price.buy*quantity)} · revente ${moneyText(price.sell*quantity)}`:"Quantité invalide"));
+    const actions=menuNode("div","actions");
+    for(const [operation,label] of [["buy","Acheter"],["sell","Vendre"]]){
+      const button=menuNode("button","",`${label}${valid?` ×${quantity}`:""}`);button.type="button";button.dataset.marketAction=operation;
+      button.disabled=busy||!valid||Boolean(merchant.locked_reason)||(operation==="buy"?(me.gold||0)<price.buy*quantity:(me.inventory[price.id]||0)<quantity);
+      button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand(operation,{npc:merchant.id,item:price.id,quantity,unit_price:price[operation]});};actions.append(button);
+    }
+    row.append(actions);root.append(row);
+  }
+  if(!prices.length)root.append(menuNode("p","muted","Aucune ressource ne correspond à ces filtres."));
+}
+
 function renderInventory(adventure,me) {
   const query=$("inventory-search").value.trim().toLocaleLowerCase(),kind=$("inventory-kind").value;
-  if(!sectionChanged("inventory-menu",[session.id,me.class_name,me.gear,me.stored_gear,me.equipment_sets,me.forge,me.inventory,adventure.material_names,query,kind,busy,me.equipment_locked_reason]))return;
+  if(!sectionChanged("inventory-menu",[session.id,me.class_name,me.gear,me.stored_gear,me.equipment_sets,me.forge,me.inventory,me.market,adventure.material_names,query,kind,busy,me.equipment_locked_reason]))return;
   const gear=[...(me.gear||[]).map(item=>({...item,worn:true})),...(me.stored_gear||[]).map(item=>({...item,worn:false}))];
   $("inventory-gear").replaceChildren();$("inventory-details").replaceChildren();
   const matches=item=>item.toLocaleLowerCase().includes(query);
   const pieces=kind==="materials"?[]:gear.filter(item=>matches(item.name));
   for(const piece of pieces)$("inventory-gear").append(equipmentCard(piece,me));
   const materials=kind==="gear"?[]:Object.entries(me.inventory||{}).filter(([id,count])=>count>0&&matches(adventure.material_names?.[id]||id));
-  for(const [id,count]of materials){const card=menuNode("article","material-card"),icon=menuNode("span","item-icon");icon.append(menuIcon("crafting"));card.append(icon,menuNode("strong","",adventure.material_names?.[id]||id),menuBadge(`× ${count}`),menuNode("p","muted","Matériau d’artisanat"));$("inventory-details").append(card);}
+  for(const [id,count]of materials){const card=menuNode("article","material-card"),icon=menuNode("span","item-icon");icon.append(menuIcon("crafting"));const price=me.market?.find(price=>price.id===id);card.append(icon,menuNode("strong","",adventure.material_names?.[id]||id),menuBadge(`× ${count}`),menuNode("p","muted",price?`Revente : ${moneyText(price.sell)} l’unité · ${moneyText(price.sell*count)} le lot`:"Matériau d’artisanat"));$("inventory-details").append(card);}
   $("inventory-empty").hidden=Boolean(pieces.length+materials.length);
   $("inventory-equipment-title").hidden=!pieces.length;$("inventory-materials-title").hidden=!materials.length;
 }
@@ -375,7 +414,7 @@ function renderNarrative(adventure) {
       const [title,description,meta,actions]=card.children;
       if(title.textContent!==quest.name)title.textContent=quest.name;
       if(description.textContent!==quest.description)description.textContent=quest.description;
-      const text=`${quest.recommended_level?`Niveau conseillé : ${quest.recommended_level} · `:""}${quest.reward_xp} XP${quest.reward_title?" · Titre : "+quest.reward_title:""}${quest.missing_requirements.length?" · "+quest.missing_requirements.join(" ; "):""}${quest.status==="completed"?" · Terminée":""}`;
+      const text=`${quest.recommended_level?`Niveau conseillé : ${quest.recommended_level} · `:""}${questRewardText(quest)}${quest.reward_title?" · Titre : "+quest.reward_title:""}${quest.missing_requirements.length?" · "+quest.missing_requirements.join(" ; "):""}${quest.status==="completed"?" · Terminée":""}`;
       if(meta.textContent!==text)meta.textContent=text;
       const ready=quest.status==="ready",available=quest.status==="available";
       buttons(actions,[{id:quest.id,label:ready?"Rendre la quête":available?(quest.repeat_offer?"Reprendre ce contrat":"Accepter cette quête"):quest.status==="locked"?"Prérequis à remplir":`En cours : ${quest.progress}/${quest.count}`,disabled:!(ready||available),click:()=>send((ready?"claim:":"accept:")+quest.id)}]);
@@ -401,7 +440,7 @@ function tutorialCommand(action, params = {}) {
     const paths = worldPaths(session.tutorial, params.destination);
     if (paths) params = {...params, paths};
   }
-  if (session) return command(action, {session_id: session.id, revision: session.revision, ...(["walk", "move_axis", "battle_move", "stop_move", "unit_order", "strike", "skill", "hide", "harvest", "control_units", "unit_skill", "leave_battle", "inn"].includes(action) ? {encounter: session.tutorial.encounter_number} : {}), ...(["move", "travel", "explore", "talk"].includes(action) && session.tutorial.world_context ? {world_context: session.tutorial.world_context} : {}), ...params});
+  if (session) return command(action, {session_id: session.id, revision: session.revision, ...(["walk", "move_axis", "battle_move", "stop_move", "unit_order", "strike", "skill", "hide", "harvest", "control_units", "unit_skill", "leave_battle", "inn", "buy", "sell"].includes(action) ? {encounter: session.tutorial.encounter_number} : {}), ...(["move", "travel", "explore", "talk"].includes(action) && session.tutorial.world_context ? {world_context: session.tutorial.world_context} : {}), ...params});
 }
 function paragraphs(container, texts) {
   $(container).replaceChildren();
@@ -715,7 +754,7 @@ function renderQuestJournal(adventure) {
     const progress=document.createElement("progress");progress.max=quest.kind==="upgrade"?quest.upgrade_level || 1:quest.count;progress.value=quest.kind==="upgrade"?(ready?progress.max:gearLevel):quest.progress;progress.setAttribute("aria-label",`Progression : ${quest.name}`);
     const details=document.createElement("p");details.className="quest-meta";details.textContent=`${quest.kind==="upgrade"?`Équipement +${ready?quest.upgrade_level || 1:gearLevel} / +${quest.upgrade_level || 1} requis`:`${quest.progress}/${quest.count}`}${ready&&!completed&&!locked?" · Retournez voir le donneur de quête":""}`;
     const progressRow=document.createElement("div");progressRow.className="quest-progress-row";progressRow.append(progress,details);
-    const reward=menuNode("span","quest-reward");reward.append(menuIcon("star"),menuNode("strong","",`${quest.reward_xp} XP`));
+    const reward=menuNode("span","quest-reward");reward.append(menuIcon("star"),menuNode("strong","",questRewardText(quest)));
     card.append(header,status,description,progressRow,reward);
     if(quest.steps?.length) {
       const steps=document.createElement("ul");steps.className="quest-steps";
@@ -749,20 +788,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     setPanel.append(card);
   }
   renderInventory(adventure,me);
-  $("gold-balance").textContent = `Monnaie : ${moneyText(me.gold)}`;$("gold-balance").title="1 argent = 20 bronze · 1 or = 100 argent";
-  $("market-panel").hidden = !adventure.merchant;
-  $("market-details").replaceChildren();
-  if (adventure.merchant) {
-    $("market-title").textContent = `Commerce · ${adventure.merchant.name}`;
-    for (const price of me.market || []) {
-      const row = document.createElement("article"); row.className = "codex-card";
-      const title = document.createElement("strong"); title.textContent = price.name; row.append(title);
-      const info = document.createElement("span"); info.textContent = ` · achat ${moneyText(price.buy)} · vente ${moneyText(price.sell)}`; row.append(info);
-      const buy = document.createElement("button"); buy.textContent = "Acheter 1"; buy.disabled = busy || (me.gold ?? 0) < price.buy; buy.onclick = () => tutorialCommand("buy", {npc: adventure.merchant.id, item: price.id, quantity: 1}); row.append(buy);
-      const sell = document.createElement("button"); sell.textContent = "Vendre 1"; sell.disabled = busy || (me.inventory[price.id] || 0) < 1; sell.onclick = () => tutorialCommand("sell", {npc: adventure.merchant.id, item: price.id, quantity: 1}); row.append(sell);
-      $("market-details").append(row);
-    }
-  }
+  renderMarket(adventure,me);
   const places = adventure.world.places;
   const visiblePlaces = new Set(places.map(place => place.id));
   const world = {...adventure.world, routes: adventure.world.routes.filter(route => visiblePlaces.has(route.from) && visiblePlaces.has(route.to))};
@@ -978,10 +1004,10 @@ function renderBestiary(adventure) {
   $("bestiary-sort-label").hidden = bestiary.length < 2;
   const query = $("bestiary-search").value.trim().toLocaleLowerCase();
   const map = $("bestiary-map").value, sort = $("bestiary-sort").value;
-  const filtered = bestiary.filter(m => (!map || (m.spawn_maps || []).some(p => p.id === map)) && `${m.name} ${m.loot.map(p => p.item).join(" ")} ${(m.rare_loot || []).map(p => p.item).join(" ")}`.toLocaleLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name)*(sort==="desc"?-1:1));
+  const filtered = bestiary.filter(m => (!map || (m.spawn_maps || []).some(p => p.id === map)) && `${m.name} ${[...m.loot,...(m.rare_loot||[])].map(p => `${p.item} ${adventure.material_names?.[p.item]||""}`).join(" ")}`.toLocaleLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name)*(sort==="desc"?-1:1));
   if(bestiarySelection.session!==session.id){bestiarySelection.session=session.id;bestiarySelection.id="";}
   if(!filtered.some(mob=>mob.id===bestiarySelection.id))bestiarySelection.id=filtered[0]?.id||"";
-  if (!sectionChanged("bestiary", [session.id, bestiary, map, query, sort, adventure.sprites,bestiarySelection.id,bestiaryDisplay])) return;
+  if (!sectionChanged("bestiary", [session.id, bestiary, map, query, sort, adventure.sprites,adventure.material_names,adventure.players?.find(player=>player.id===session.me)?.market,bestiarySelection.id,bestiaryDisplay])) return;
   $("bestiary-count").textContent=`${filtered.length} / ${bestiary.length} créatures`;
   const root=$("bestiary-details");
   root.querySelector(".bestiary-model3d")?.preview3D?.dispose();
@@ -1007,9 +1033,9 @@ function renderBestiary(adventure) {
   const attack=section("Attaques & capacités");attack.append(menuNode("p","",`${mob.attack_name||"Attaque classique"}${mob.attack_range===undefined?"":` · portée ${mob.attack_range} cases · ligne de vue requise`}`));
   for(const ability of mob.abilities||[])attack.append(menuNode("p","",`${ability.name} · niveau ${ability.level}${ability.description?` · ${ability.description}`:""}`));
   const loot=section("Butin de victoire"),lootList=menuNode("ul","bestiary-loot");
-  for(const item of mob.loot)lootList.append(menuNode("li","",`${item.item} · ${item.quantity}${item.max_quantity!==item.quantity?`–${item.max_quantity}`:""} · ${(item.chance*100).toFixed(1)} % · ${item.attempts} tirage(s)`));
+  for(const item of mob.loot)lootList.append(menuNode("li","",`${adventure.material_names?.[item.item]||item.item} · ${item.quantity}${item.max_quantity!==item.quantity?`–${item.max_quantity}`:""} · ${(item.chance*100).toFixed(1)} % · ${item.attempts} tirage(s)${lootValueText(adventure,item.item)}`));
   if(!mob.loot.length)lootList.append(menuNode("li","","Aucun matériau de victoire connu"));loot.append(lootList);
-  const rare=section("Dépeçage · matériaux rares");for(const item of mob.rare_loot||[])rare.append(menuNode("p","",`${item.item} · ${item.min}–${item.max} par réussite · ${(item.chance*100).toFixed(1)} % · ${item.attempts} tirage(s)`));if(!mob.rare_loot?.length)rare.append(menuNode("p","muted","Aucun matériau rare connu"));
+  const rare=section("Dépeçage · matériaux rares");for(const item of mob.rare_loot||[])rare.append(menuNode("p","",`${adventure.material_names?.[item.item]||item.item} · ${item.min}–${item.max} par réussite · ${(item.chance*100).toFixed(1)} % · ${item.attempts} tirage(s)${lootValueText(adventure,item.item)}`));if(!mob.rare_loot?.length)rare.append(menuNode("p","muted","Aucun matériau rare connu"));
   const habitats=section("Habitats découverts");habitats.append(menuNode("p","",[...(mob.spawn_maps||[])].sort((a,b)=>a.name.localeCompare(b.name)).map(place=>place.name).join(", ")||"Aucun habitat découvert"));
   const rewards=section("Expérience & utilisation");rewards.append(menuNode("p","",`${mob.xp.hunt} XP de référence au niveau 1. Le gain dépend du niveau de la créature et du joueur. Entraînement : aucun butin ni XP.`));if(mob.materials_usage)rewards.append(menuNode("p","",mob.materials_usage));
   card.append(info,menuNode("p","bestiary-reference-note","Valeurs de référence du catalogue : les caractéristiques en combat évoluent avec le niveau."));
@@ -1057,7 +1083,7 @@ function renderEndgame(adventure) {
     row.dataset.endgameId = contract.id;
     const description = document.createElement("p");
     const status = {locked: `Verrouillé · tutoriel terminé et niveau ${contract.min_level} requis`, active: "En cours", claimable: "Récompense disponible", completed: "Accompli"}[contract.status];
-    description.textContent = `${contract.name} · ${contract.progress}/${contract.count} · ${contract.reward_xp} XP · ${contract.repeatable ? "Répétable" : "Unique"} · ${status}`;
+    description.textContent = `${contract.name} · ${contract.progress}/${contract.count} · ${questRewardText(contract)} · ${contract.repeatable ? "Répétable" : "Unique"} · ${status}`;
     row.append(description);
     if (contract.status === "claimable") {
       const claim = document.createElement("button");

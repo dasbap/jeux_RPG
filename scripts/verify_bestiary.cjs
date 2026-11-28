@@ -21,6 +21,11 @@ function setup() {
   return {context,document,adventure,change,cards:()=>[...document.querySelectorAll("#bestiary-details .bestiary-entry")],selected:()=>document.querySelector(".bestiary-selected")};
 }
 
+test("loot search matches displayed material names as well as their identifiers",()=>{
+ const {adventure,change,cards,selected}=setup();adventure.material_names={Fourrure:"Pelage des collines"};
+ change("bestiary-search","pelage");assert.equal(cards().length,1);assert.equal(selected().dataset.mob,"wolf");assert.match(selected().textContent,/Pelage des collines/);
+});
+
 test("map, text, rare materials and sort filters update immediately without a game redraw",()=>{
   const {document,change,cards}=setup();
   assert.equal(cards().length,2);

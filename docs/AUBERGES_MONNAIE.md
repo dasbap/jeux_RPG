@@ -5,6 +5,8 @@ une pièce d’or vaut 100 argent, soit 2 000 bronze. Le nom technique `gold` re
 dans les sauvegardes et les API pour leur compatibilité. Les anciens montants
 gardent leur valeur numérique en bronze : soldes et prix restent comparables.
 L’inventaire, les marchands, les échanges et les messages présentent les unités.
+Les prix du butin, les revenus de quêtes et le commerce par quantité sont décrits
+dans [l’économie complète](ECONOMIE.md).
 
 Chaque ville dispose d’un aubergiste accessible, marqué par une lune sur les cartes.
 Les positions des nouveaux repères de ville sont enregistrées dans le Builder
