@@ -111,3 +111,16 @@ Règles détaillées : [auberges et monnaie](AUBERGES_MONNAIE.md),
 Les prix et récompenses restent éditables dans le Builder. Les règles détaillées,
 repères de prix et pilotes de vérification sont dans [ECONOMIE.md](ECONOMIE.md).
 Aucun build, push ou déploiement n’a été effectué.
+
+## 7. Copier une aventure en ligne vers le solo — 28 novembre 2026
+
+- [x] Ajouter le téléchargement du personnage connecté depuis les options.
+- [x] Conserver progression, monnaie, équipement, quêtes, position, cartes et auberges.
+- [x] Créer une identité solo indépendante et retirer les autres joueurs, y compris des cartes mémorisées.
+- [x] Exclure comptes, mots de passe, identités de connexion en ligne et données sociales du fichier.
+- [x] Vérifier les refus d'import en ligne et l'invalidité du jeton solo sur HTTP, WSGI et ASGI.
+- [x] Importer réellement le fichier dans le Worker Pyodide et reprendre après rechargement avec l'API en ligne bloquée.
+- [x] Vérifier le bouton sur ordinateur et téléphone ; 21 tests Python et 12 contrôles JavaScript passent.
+
+Le parcours et les limites sont dans [TRANSFERT_ONLINE_SOLO.md](TRANSFERT_ONLINE_SOLO.md).
+Aucun build, push ou déploiement n'a été effectué.

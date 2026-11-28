@@ -1,5 +1,9 @@
 # Taille des sauvegardes solo
 
+Pour copier un personnage du serveur vers le solo, voir
+[Télécharger une aventure en ligne](TRANSFERT_ONLINE_SOLO.md). Le transfert inverse
+d'une sauvegarde locale vers le serveur n'est pas disponible.
+
 Les anciennes sauvegardes pouvaient atteindre la limite de 32 Mio parce que
 chaque commande conservait sa réponse complète, contenant une vue du monde,
 dans le journal anti-duplication. Sur la copie examinée, ces réponses occupaient

@@ -45,6 +45,7 @@ function applyInterface(value = {}) {
   document.body.classList.toggle("ui-relaxed-quests",quests.compact===false);
 }
 function renderGame(adventure, preserveBattle = false) {
+  globalThis.updateSaveTools?.();
   globalThis.RPGLoading?.scene(adventure);
   applyInterface(adventure.interface);
   syncRegionTravel(adventure);

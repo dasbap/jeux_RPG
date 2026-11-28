@@ -314,6 +314,10 @@ class Handler(BaseHTTPRequestHandler):
             self._respond(200, self.server.service.account_view(self._token()))
         elif path == "/api/account/sessions":
             self._respond(200, self.server.service.account_sessions(self._token()))
+        elif path == "/api/account/export-solo":
+            if not self.server.limiter.accept(("export-solo", digest(self._token())), 6):
+                raise GameError("rate_limit", "Trop de téléchargements de sauvegarde.", 429)
+            self._respond(200, self.server.service.export_solo(self._token()))
         elif path == "/api/social":
             self._respond(200, self.server.service.social_view(self._token()))
         elif path == "/api/state":

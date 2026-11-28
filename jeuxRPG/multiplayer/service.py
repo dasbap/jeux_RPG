@@ -403,6 +403,11 @@ class GameService(AccountMixin, LivingWorldMixin):
         with self._transaction():
             return self._register(name, class_name, "local")
 
+    def export_solo(self, token):
+        from .solo_export import export_solo
+
+        return export_solo(self, token)
+
     def _authenticate(self, token):
         if not isinstance(token, str) or not 32 <= len(token) <= 128:
             raise GameError("unauthorized", "Identité invalide.", 401)

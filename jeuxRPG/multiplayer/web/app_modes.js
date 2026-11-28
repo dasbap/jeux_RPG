@@ -1,5 +1,49 @@
 "use strict";
 
+function updateSaveTools() {
+  const options = $("options-view");
+  if (!options) return;
+  let tools = $("online-save-tools");
+  if (!tools) {
+    tools = document.createElement("section"); tools.id = "online-save-tools";
+    const title = document.createElement("h4"); title.textContent = "Continuer hors ligne";
+    const character = document.createElement("p"); character.id = "online-save-character";
+    const help = document.createElement("p");
+    help.textContent = "Téléchargez votre personnage, puis ouvrez Solo et Importer. Votre progression solo reste locale et ne peut pas être envoyée en ligne.";
+    const button = document.createElement("button"); button.id = "online-export"; button.type = "button";
+    button.textContent = "Télécharger pour jouer en solo";
+    button.addEventListener("click", exportOnlineSave);
+    tools.append(title, character, help, button);
+    options.insertBefore(tools, options.firstElementChild?.nextSibling || null);
+  }
+  const selected = accountState?.characters?.find(character => character.id === accountState.selected);
+  tools.hidden = gameMode !== "online";
+  $("online-export").disabled = gameMode !== "online" || busy || !token || !selected;
+  $("online-save-character").textContent = selected ? `Personnage : ${selected.name}` : "Choisissez un personnage en ligne pour le télécharger.";
+}
+
+async function downloadSaveFile(bytes, filename) {
+  if (globalThis.rpgSaveFiles) return await rpgSaveFiles.exportSave(bytes);
+  const url = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
+  const link = document.createElement("a"); link.href = url; link.download = filename;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+async function exportOnlineSave() {
+  if (busy || gameMode !== "online" || !token || !accountState?.selected) return;
+  busy = true; updateSaveTools();
+  try {
+    const saved = await api("/api/account/export-solo");
+    if (typeof saved.data !== "string" || saved.data.length > Math.ceil(32 * 1024 * 1024 / 3) * 4) throw new Error("Copie solo invalide (maximum 32 Mo).");
+    const bytes = Uint8Array.from(atob(saved.data), character => character.charCodeAt(0));
+    if (!bytes.byteLength || bytes.byteLength > 32 * 1024 * 1024) throw new Error("Copie solo invalide (maximum 32 Mo).");
+    if (await downloadSaveFile(bytes, "jeux-rpg-online-vers-solo.sqlite3")) message("Copie téléchargée. Ouvrez Solo puis Importer pour continuer hors ligne.");
+  } catch (error) { message(soloSaveError(error), true); }
+  finally { busy = false; updateSaveTools(); }
+}
+
 async function switchGameMode(mode, {resume = false, importBytes} = {}) {
   if (busy || mode === gameMode && !(mode === "solo" && soloTransport?.connected === false)) return;
   let resumeSelected = false;
@@ -78,6 +122,7 @@ async function switchGameMode(mode, {resume = false, importBytes} = {}) {
   }
   finally {
     busy = false;
+    updateSaveTools();
     try { if (resumeSelected) await refresh(true); }
     finally { loading?.finish(); scheduleRefresh(); }
   }
@@ -118,16 +163,7 @@ $("solo-export")?.addEventListener("click", async () => {
   try {
     const bytes = await soloTransport.exportSave();
     if (!bytes?.byteLength) throw new Error("Créez un personnage avant d'exporter.");
-    if (globalThis.rpgSaveFiles) {
-      if (await rpgSaveFiles.exportSave(bytes)) message("Copie de sauvegarde exportée.");
-      return;
-    }
-    const url = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
-    const link = document.createElement("a"); link.href = url;
-    link.download = `jeux-rpg-solo-${new Date().toISOString().slice(0,10)}.sqlite3`;
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    message("Téléchargement de la sauvegarde lancé.");
+    if (await downloadSaveFile(bytes, `jeux-rpg-solo-${new Date().toISOString().slice(0,10)}.sqlite3`)) message("Copie de sauvegarde exportée.");
   } catch (error) { message(soloSaveError(error), true); }
 });
 async function importSoloBytes(bytes) {

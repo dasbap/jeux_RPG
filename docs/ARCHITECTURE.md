@@ -21,6 +21,10 @@ Le contenu des cartes, PNJ, dialogues, quêtes, équipements et réglages de jeu
 provient du Builder. Le projet éditable est dans `projects/authored` et son
 export embarqué dans `jeuxRPG/maps`. Voir le [guide du Builder](BUILDER_GUIDE.md).
 
+Une aventure authentifiée peut être [téléchargée pour jouer en solo](TRANSFERT_ONLINE_SOLO.md).
+La copie est personnelle et indépendante ; aucun import de sauvegarde locale vers
+le monde multijoueur n'est accepté.
+
 Le [cycle jour/nuit](JOUR_NUIT.md) utilise l'horloge persistée du moteur.
 La portée de vision, le filtrage des cibles et le contrôle des attaques sont
 autoritaires ; le client applique l'éclairage et le masque de visibilité reçus.

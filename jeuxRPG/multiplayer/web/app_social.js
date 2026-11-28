@@ -1,5 +1,6 @@
 "use strict";
 function renderCharacters() {
+  globalThis.updateSaveTools?.();
   globalThis.RPGAudio?.sync(null);
   globalThis.RPGTutorialGuide?.update(null);
   if (!accountState) return;
