@@ -24,8 +24,25 @@ test("directory uses the actual point types and retains search focus after a ref
  search.value=place.points.find(p=>p.type==='pnj').name;search.focus();search.dispatchEvent(new s.w.Event('input'));s.w.drawAtlas(a);assert.equal(s.d.activeElement,search,'Refreshing the atlas must not interrupt typing');assert.equal(nav.querySelectorAll('[data-atlas-point]').length,1);nav.querySelector('[data-atlas-point]').click();assert.equal(s.w.atlasCalls.length,0,'Inspecting a directory result never travels');assert(nav.querySelector('[data-atlas-selection] button'));assert(s.d.querySelector('#region-map [data-map-kind="pnj"] .point-icon').textContent==='P');
  }finally{s.close();}
 });
-test("unrevealed zones keep their own detail view and explain missing points",()=>{
- const s=setup();try{const a=fixture(),place=a.world.places.find(p=>!p.points.length);assert(place);s.w.drawAtlas(a);const nav=s.d.querySelector('#region-map [data-atlas-navigation]'),zone=nav.querySelector('[data-atlas-zone]');zone.value=place.id;zone.dispatchEvent(new s.w.Event('change'));const visible=s.d.querySelector('#region-map svg[data-map]:not([hidden])');assert.equal(visible?.dataset.map,'detail:'+place.id);assert.match(nav.querySelector('[data-atlas-points]').textContent,/visite|révél/);}finally{s.close();}
+test("unknown regions are absent; reported regions have a detail view without invented points",()=>{
+ const s=setup();try{
+  const a=fixture(),unknown="audit-unreported",reported="audit-reported";
+  s.w.drawAtlas(a);
+  assert(!s.d.querySelector('#region-map [data-destination="'+unknown+'"]'));
+  const original=s.d.querySelector('#region-map [data-atlas-zone]');
+  assert.deepEqual([...original.options].map(o=>o.value).sort(),a.world.places.map(p=>p.id).sort());
+  a.world.places.push({id:reported,name:"Région renseignée",type:"region",x:100,y:100,visited:false,knowledge:"reported",description:"Renseignements reçus",points:[],passages:[]});
+  a.world.graph[reported]=[];
+  s.w.drawAtlas(a);
+  const nav=s.d.querySelector('#region-map [data-atlas-navigation]'),zone=nav.querySelector('[data-atlas-zone]');
+  zone.value=reported;zone.dispatchEvent(new s.w.Event('change'));
+  assert.match(zone.selectedOptions[0].textContent,/renseignée, non explorée/);
+  const visible=s.d.querySelector('#region-map svg[data-map]:not([hidden])');
+  assert.equal(visible?.dataset.map,'detail:'+reported);
+  assert.match(nav.querySelector('[data-atlas-points]').textContent,/visite|révél/);
+  assert.equal(nav.querySelectorAll('[data-atlas-point]').length,0);
+  assert(![...zone.options].some(o=>o.value===unknown));
+ }finally{s.close();}
 });
 test("one-way links have an arrow, while a physical reverse link removes the one-way claim",()=>{
  const s=setup();try{const a=fixture(),[from,to]=a.world.places;assert(to);a.world.routes=[{id:"audit-one-way",from:from.id,to:to.id,name:"Passage à sens unique",bidirectional:false,distance_km:1}];s.w.drawAtlas(a);assert(s.d.querySelector('#region-map [data-map="general"] .one-way-route[marker-end]'),"A one-way path needs an arrow");a.world.routes.push({id:"audit-return",from:to.id,to:from.id,name:"Retour du passage",bidirectional:false,distance_km:1});s.w.drawAtlas(a);assert.equal(s.d.querySelectorAll('#region-map [data-map="general"] .one-way-route').length,0,"Reciprocal links must not look one-way");}finally{s.close();}
@@ -52,7 +69,23 @@ test("every known connection is represented without crossing, including cyclic a
  }finally{s.close();}
 });
 test("a reference selects its actual destination without ordering movement",()=>{
- const s=setup();try{s.w.drawAtlas(fixture());s.d.querySelector('#region-map [data-atlas-current]').click();const ref=s.d.querySelector('#region-map [data-map^="detail:"] [data-map-reference]');assert(ref,'A cycle needs an access reference');const id=ref.dataset.mapReference;ref.dispatchEvent(new s.w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));assert.equal(s.w.atlasCalls.length,0);assert(s.d.querySelector(`#region-map [data-point="${id}"][aria-pressed="true"]`));}finally{s.close();}
+ const s=setup();try{
+  const a=fixture(),place=a.world.places.find(p=>p.id===a.world.current);
+  assert(place);
+  const points=["audit-cycle-a","audit-cycle-b","audit-cycle-c"].map(id=>({id,name:id,type:"carte",description:"Point connu",knowledge:"explored",explored:true}));
+  place.points.push(...points);
+  const [x,y,z]=points.map(p=>p.id);
+  a.world.graph[place.id]=[...(a.world.graph[place.id]||[]),x];
+  a.world.graph[x]=[place.id,y,z];a.world.graph[y]=[x,z];a.world.graph[z]=[x,y];
+  s.w.drawAtlas(a);
+  s.d.querySelector('#region-map [data-atlas-current]').click();
+  const ref=[...s.d.querySelectorAll('#region-map [data-map^="detail:"] [data-map-reference]')].find(node=>[x,y,z].includes(node.dataset.mapReference));
+  assert(ref,'A known cycle needs an access reference');
+  const id=ref.dataset.mapReference;
+  ref.dispatchEvent(new s.w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  assert.equal(s.w.atlasCalls.length,0);
+  assert(s.d.querySelector(`#region-map [data-point="${id}"][aria-pressed="true"]`));
+ }finally{s.close();}
 });
 test("clicking a world node keeps the detail level active on the next refresh",()=>{
  const s=setup();try{const a=fixture();s.w.drawAtlas(a);s.d.querySelector('#region-map [data-atlas-world]').click();s.d.querySelector('#region-map [data-destination]').dispatchEvent(new s.w.MouseEvent('click',{bubbles:true}));a.world.auditTick=1;s.w.drawAtlas(a);assert(s.d.querySelector('#region-map svg[data-map^="detail:"]:not([hidden])'));assert.equal(s.w.atlasCalls.length,0);}finally{s.close();}
