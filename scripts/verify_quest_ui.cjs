@@ -101,7 +101,9 @@ const panoplie=el("equipment-set-details").querySelector('[data-set="lisiere"]')
 assert(panoplie.textContent.includes("5 pièce(s) équipée(s)"));
 assert.equal(panoplie.querySelectorAll(".set-tier.active").length,3);
 assert(panoplie.querySelector(".set-total").textContent.includes("+12 PV"));
-assert.equal(el("forge-catalogue").querySelectorAll(".set-membership").length,6);
+const visibleSetRecipes=fixtures.panoplie.players[0].forge.filter(recipe=>recipe.compatible!==false&&recipe.set_id==="lisiere").map(recipe=>recipe.recipe).sort();
+assert(visibleSetRecipes.length>=5,"Les cinq pièces équipées doivent être connues");
+assert.deepEqual([...el("forge-catalogue").querySelectorAll(".set-membership")].map(node=>node.closest("[data-recipe]").dataset.recipe).sort(),visibleSetRecipes,"Seules les recettes de panoplie connues et compatibles sont affichées");
 render(fixtures.panoplie_mixed);
 const mixed=el("equipment-set-details").querySelector('[data-set="lisiere"]');
 assert(mixed.textContent.includes("4 pièce(s) équipée(s)"));
