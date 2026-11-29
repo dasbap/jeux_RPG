@@ -924,6 +924,11 @@ def arrive(party, destination, messages):
     if destination == "forge":
         forge.discover(party, zone)
     party["visited"] = sorted(set(party["visited"]) | {zone})
+    from . import cartography
+
+    map_id = world.map_for_point(destination)
+    if map_id in world.WORLD_MAP_DATA:
+        cartography.explore(party, map_id)
     messages.append(f"Vous arrivez à {world.point_name(destination)}.")
     if destination == "rosee" and party["step"] == "road":
         party["step"] = "village"

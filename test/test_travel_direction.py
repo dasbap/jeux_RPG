@@ -5,9 +5,10 @@ import json
 import pytest
 from test_narrative import story  # noqa: F401
 
-from jeuxRPG.multiplayer import tutorial, world
+from jeuxRPG.multiplayer import cartography, tutorial, world
 from jeuxRPG.multiplayer.service import GameError
 from jeuxRPG.multiplayer.state_bundles import encode
+from scripts.author_directions import route as physical_route
 
 
 @pytest.mark.parametrize(
@@ -27,6 +28,9 @@ def test_instant_builder_trip_reaches_requested_endpoint_with_preserved_display_
         journey=[],
         transit=None,
         field_mode=False,
+    )
+    cartography.learn(
+        party, "p", physical_route(world.WORLD_MAP_DATA, origin, goal), "test:directions"
     )
     tutorial.execute(party, "p", "move", {"destination": goal}, 0, GameError, lambda: 1)
     first = tutorial.view(party, "p", 0)

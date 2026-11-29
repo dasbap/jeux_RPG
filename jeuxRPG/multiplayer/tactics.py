@@ -90,21 +90,32 @@ def path(preset, source, destination):
 
 @lru_cache(maxsize=4096)
 def cached_path(width, height, cover, source, destination):
+    from array import array
+
     source, destination = tuple(source), tuple(destination)
-    preset = {"width": width, "height": height, "cover": frozenset(cover)}
-    queue = [(0, tuple(source))]
-    costs = {tuple(source): 0}
-    previous = {}
+    if not (0 <= source[0] < width and 0 <= source[1] < height):
+        return None
+    if not (0 <= destination[0] < width and 0 <= destination[1] < height):
+        return None
+    first = source[0] * height + source[1]
+    goal = destination[0] * height + destination[1]
+    blocked = frozenset(cover)
+    costs = array("d", [math.inf]) * (width * height)
+    previous = array("i", [-1]) * (width * height)
+    costs[first] = 0
+    queue = [(0, first)]
+    diagonal = math.dist((0, 0), (1, 1))
     while queue:
         cost, node = heappop(queue)
         if cost > costs[node]:
             continue
-        if node == destination:
+        if node == goal:
             route = []
-            while node != source:
-                route.append(node)
+            while node != first:
+                route.append(divmod(node, height))
                 node = previous[node]
             return tuple(reversed(route))
+        x, y = divmod(node, height)
         for dx, dy in (
             (1, 0),
             (-1, 0),
@@ -115,11 +126,16 @@ def cached_path(width, height, cover, source, destination):
             (-1, 1),
             (-1, -1),
         ):
-            point = (node[0] + dx, node[1] + dy)
-            next_cost = cost + distance(node, point)
-            if valid_step(preset, node, point) and next_cost < costs.get(
-                point, math.inf
-            ):
+            nx, ny = x + dx, y + dy
+            if not (0 <= nx < width and 0 <= ny < height):
+                continue
+            if (nx, ny) in blocked:
+                continue
+            if dx and dy and ((nx, y) in blocked or (x, ny) in blocked):
+                continue
+            point = nx * height + ny
+            next_cost = cost + (diagonal if dx and dy else 1.0)
+            if next_cost < costs[point]:
                 costs[point] = next_cost
                 previous[point] = node
                 heappush(queue, (next_cost, point))

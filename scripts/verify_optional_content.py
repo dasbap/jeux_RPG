@@ -84,10 +84,19 @@ def unlock(p):
 
 
 def main():
-    from jeuxRPG.multiplayer import content, fields, forge, tactics, tutorial, world
+    from jeuxRPG.multiplayer import (
+        cartography,
+        content,
+        fields,
+        forge,
+        tactics,
+        tutorial,
+        world,
+    )
     from jeuxRPG.multiplayer.controller_project import Project
     from jeuxRPG.multiplayer.map_building import MOBS
     from jeuxRPG.multiplayer.service import GameError
+    from scripts.author_directions import route
 
     for directory in ("jeuxRPG/maps", "projects/authored"):
         Project(ROOT / directory).validate()
@@ -109,6 +118,7 @@ def main():
     free = party()
     free.update(position="rosee", step="village", visited=["clearing", "rosee"])
     assert not forge.rosee_unlocked(free, "p")
+    cartography.learn(free, "p", route(fields.MAPS, "rosee", "brume"), "test:directions")
     messages, _ = tutorial.execute(
         free, "p", "travel", {"destination": "brume"}, 0, GameError, lambda: 1
     )
