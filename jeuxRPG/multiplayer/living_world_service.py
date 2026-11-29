@@ -41,22 +41,33 @@ class LivingWorldMixin:
         services = (
             fields.interactions(party, player["id"])
             if party.get("field_map")
-            else [site for site in definition.get("sites", []) if site["id"] == party["position"]]
+            else [
+                site
+                for site in definition.get("sites", [])
+                if site["id"] == party["position"]
+            ]
         )
         access = {site.get("municipal_service") for site in services}
         town = next((town for town in view["towns"] if town["id"] == town_id), None)
         view["administration"] = (
-            {key: deepcopy(town[key]) for key in ("id", "name", "status", "integrity", "guards", "raid")}
-            if town and "administration" in access else None
+            {
+                key: deepcopy(town[key])
+                for key in ("id", "name", "status", "integrity", "guards", "raid")
+            }
+            if town and "administration" in access
+            else None
         )
         view["warehouse"] = (
             {key: town[key] for key in ("id", "name", "food", "wood", "stone", "gold")}
-            if town and "warehouse" in access else None
+            if town and "warehouse" in access
+            else None
         )
         # Simulation internals are not a player's remote municipal records.
         view["towns"] = []
         view["events"] = []
-        view["patrols"] = [group for group in view["patrols"] if group.get("map") == map_id]
+        view["patrols"] = [
+            group for group in view["patrols"] if group.get("map") == map_id
+        ]
         if not view["can_trade"]:
             view["merchant"] = {"name": "Caravane", "location": None, "stock": []}
         return view
@@ -222,4 +233,6 @@ class LivingWorldMixin:
         party["gold"][player_id] -= total
         merchant["stock"][item] -= quantity
         merchant["gold"] += total
-        return f"Caravane : achat de {quantity} {offer['name']} pour {money.label(total)}."
+        return (
+            f"Caravane : achat de {quantity} {offer['name']} pour {money.label(total)}."
+        )

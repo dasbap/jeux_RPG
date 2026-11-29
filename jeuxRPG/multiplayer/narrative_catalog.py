@@ -49,7 +49,14 @@ def validate(data, maps=None):
             ):
                 raise ValueError(f"Histoire : références {field} invalides.")
         revealed = value.get("reveals_maps", [])
-        if not isinstance(revealed, list) or len(revealed) > 300 or any(not identifier(key) or maps is not None and key not in maps for key in revealed):
+        if (
+            not isinstance(revealed, list)
+            or len(revealed) > 300
+            or any(
+                not identifier(key) or maps is not None and key not in maps
+                for key in revealed
+            )
+        ):
             raise ValueError("Histoire : cartes renseignées invalides ou introuvables.")
 
     for key, fact in story["facts"].items():
@@ -189,9 +196,15 @@ def _validate_npcs(story, sites, maps, text, identifier, references):
 
 def _validate_quests(data, facts, text, identifier):
     for quest in data["quests"]:
-        if not isinstance(quest.get("journal_note", ""), str) or len(quest.get("journal_note", "")) > 4000:
+        if (
+            not isinstance(quest.get("journal_note", ""), str)
+            or len(quest.get("journal_note", "")) > 4000
+        ):
             raise ValueError(quest["name"] + " : notes du personnage invalides.")
-        if type(quest.get("reward_renown", 1)) is not int or not 0 <= quest.get("reward_renown", 1) <= 100000:
+        if (
+            type(quest.get("reward_renown", 1)) is not int
+            or not 0 <= quest.get("reward_renown", 1) <= 100000
+        ):
             raise ValueError("Renommée de quête invalide.")
         if quest["kind"] == "story":
             objectives = quest.get("objectives")

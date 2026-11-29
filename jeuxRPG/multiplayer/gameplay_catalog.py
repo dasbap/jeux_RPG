@@ -527,7 +527,10 @@ def named_catalog(values, title):
 
 def validate_rules(rules):
     optional = {"inventory", "banks", "bestiary", "cartography"}
-    if not isinstance(rules, dict) or set(rules) - optional != set(DEFAULTS["rules"]) - optional:
+    if (
+        not isinstance(rules, dict)
+        or set(rules) - optional != set(DEFAULTS["rules"]) - optional
+    ):
         raise ValueError("Groupes de règles incomplets ou inconnus.")
     for group, defaults in DEFAULTS["rules"].items():
         if group in optional and group not in rules:
@@ -547,8 +550,15 @@ def validate_rules(rules):
             if not numeric(values[key], *LIMITS[key], integer=type(initial) is int):
                 raise ValueError(key + " : valeur hors limites ou type invalide.")
     bestiary = rules.get("bestiary")
-    if bestiary and not bestiary["first_kills"] < bestiary["familiar_kills"] < bestiary["expert_kills"]:
-        raise ValueError("Bestiaire : les seuils de connaissance doivent être croissants.")
+    if (
+        bestiary
+        and not bestiary["first_kills"]
+        < bestiary["familiar_kills"]
+        < bestiary["expert_kills"]
+    ):
+        raise ValueError(
+            "Bestiaire : les seuils de connaissance doivent être croissants."
+        )
     if rules["encounters"]["factor_min"] > rules["encounters"]["factor_max"]:
         raise ValueError("Rencontres : facteur minimum supérieur au maximum.")
     if rules["social"]["team_capacity"] > rules["social"]["realm_capacity"]:
@@ -612,7 +622,11 @@ def validate_recipes(data):
         if not numeric(value.get("sell_bronze", 0), 0, 1000000000, integer=True):
             raise ValueError("Recette : prix de revente invalide.")
         locations = value.get("discovery_maps", [])
-        if not isinstance(locations, list) or len(locations) > 200 or any(not identifier(key) for key in locations):
+        if (
+            not isinstance(locations, list)
+            or len(locations) > 200
+            or any(not identifier(key) for key in locations)
+        ):
             raise ValueError("Recette : lieux de découverte invalides.")
         if (
             not isinstance(value.get("set_id", ""), str)
@@ -699,7 +713,10 @@ def validate_item_carrying(value):
 def validate_materials(materials):
     named_catalog(materials, "Matériaux")
     for value in materials.values():
-        if set(value) - {"category", "stack_limit", "weight_grams"} != {"name", "rare_chance"} or not numeric(value["rare_chance"], 0, 1):
+        if set(value) - {"category", "stack_limit", "weight_grams"} != {
+            "name",
+            "rare_chance",
+        } or not numeric(value["rare_chance"], 0, 1):
             raise ValueError("Matériau : probabilité ou propriétés invalides.")
         validate_item_carrying(value)
 

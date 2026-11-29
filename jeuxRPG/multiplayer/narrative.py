@@ -368,7 +368,9 @@ def view(party, player):
         ]
         if current.get("pending_topic"):
             conversation.update(
-                topics=[], quests=[], service="",
+                topics=[],
+                quests=[],
+                service="",
                 choices=[
                     {"id": "listen", "label": "Oui, je vous écoute."},
                     {"id": "later", "label": "Je reviendrai plus tard."},
@@ -419,11 +421,17 @@ def _learn_reply(party, player, source, reply):
 
 
 def _topic_reply(party, player, npc, identifier, error, defer=True):
-    topic = next((topic for topic in topics(party, player, npc) if topic["id"] == identifier), None)
+    topic = next(
+        (topic for topic in topics(party, player, npc) if topic["id"] == identifier),
+        None,
+    )
     if topic is None:
         raise error("topic_locked", "Ce sujet n’est plus disponible.", 409)
     if defer and len(topic["text"]) > 400:
-        return {"text": "J’aurai besoin d’un moment pour tout vous expliquer. Êtes-vous disponible ?", "pending_topic": identifier}
+        return {
+            "text": "J’aurai besoin d’un moment pour tout vous expliquer. Êtes-vous disponible ?",
+            "pending_topic": identifier,
+        }
     _learn_reply(party, player, f"{npc}:{identifier}", topic)
     return {"text": topic["text"], "topic": identifier}
 
@@ -433,7 +441,9 @@ def _pending_reply(party, player, npc, pending, choice, error):
         return {"text": "Nous en reparlerons quand vous aurez un moment."}
     if choice == "answer:listen":
         return _topic_reply(party, player, npc, pending, error, defer=False)
-    raise error("dialogue_pending", "Répondez à votre interlocuteur avant de poursuivre.", 409)
+    raise error(
+        "dialogue_pending", "Répondez à votre interlocuteur avant de poursuivre.", 409
+    )
 
 
 def interact(party, player, npc, choice, error):

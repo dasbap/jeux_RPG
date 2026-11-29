@@ -380,9 +380,22 @@ def execute(party, player, action, params, now, error, random):
         )
     nearby = interactions(party, player)
     if action == "talk":
-        counter = next((site for site in nearby if site["id"] == params.get("npc") and any(site.get(key) for key in ("municipal_service", "bank", "lore_seller"))), None)
+        counter = next(
+            (
+                site
+                for site in nearby
+                if site["id"] == params.get("npc")
+                and any(
+                    site.get(key)
+                    for key in ("municipal_service", "bank", "lore_seller")
+                )
+            ),
+            None,
+        )
         if counter:
-            return [counter.get("dialogue", "Les registres sont disponibles au comptoir.")], False
+            return [
+                counter.get("dialogue", "Les registres sont disponibles au comptoir.")
+            ], False
     if action == "talk" and any(
         site.get("inn") and site["id"] == params.get("npc") for site in nearby
     ):
@@ -417,7 +430,11 @@ def execute(party, player, action, params, now, error, random):
             )
         ], False
 
-    site = params.get("npc") if action in ("talk", "buy", "sell", "bag_upgrade") else "forge"
+    site = (
+        params.get("npc")
+        if action in ("talk", "buy", "sell", "bag_upgrade")
+        else "forge"
+    )
     if site not in {item["id"] for item in nearby}:
         raise error("wrong_location", "Approchez-vous du lieu pour interagir.", 409)
     unit = party["battle"]["players"][player]
@@ -447,7 +464,15 @@ def execute(party, player, action, params, now, error, random):
         from . import carrying
 
         merchant = next(item for item in nearby if item["id"] == site)
-        return carrying.purchase_upgrade(party, player, merchant, params["unit_price"], error, now=now, bank_permission=params.get("bank_permission")), False
+        return carrying.purchase_upgrade(
+            party,
+            player,
+            merchant,
+            params["unit_price"],
+            error,
+            now=now,
+            bank_permission=params.get("bank_permission"),
+        ), False
     battle, position = party["battle"], party["position"]
     party.update(battle=None, position=site)
     try:

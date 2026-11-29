@@ -51,7 +51,18 @@ def lock_reason(party, player):
     return ""
 
 
-def execute(party, player, merchant, action, item, quantity, error, unit_price=None, now=0, bank_permission=None):
+def execute(
+    party,
+    player,
+    merchant,
+    action,
+    item,
+    quantity,
+    error,
+    unit_price=None,
+    now=0,
+    bank_permission=None,
+):
     migrate(party)
     if not merchant or not merchant.get("merchant"):
         raise error("not_merchant", "Ce PNJ ne propose pas de commerce.", 409)
@@ -88,7 +99,17 @@ def execute(party, player, merchant, action, item, quantity, error, unit_price=N
         if bank_permission:
             from . import banks
 
-            banks.pay(party, player, merchant["id"], "buy:" + item, quantity, definition["buy"], bank_permission, now, error)
+            banks.pay(
+                party,
+                player,
+                merchant["id"],
+                "buy:" + item,
+                quantity,
+                definition["buy"],
+                bank_permission,
+                now,
+                error,
+            )
         else:
             party["gold"][player] -= total
         carrying.add(party, player, {item: quantity}, error)

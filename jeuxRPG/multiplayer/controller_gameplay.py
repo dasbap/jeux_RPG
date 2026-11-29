@@ -582,7 +582,9 @@ class ControllerGameplayMixin:
             if result is None:
                 return None
             weapon_fields = self.recipe_weapon_form(initial)
-            result["discovery_maps"] = discovery_locations(result["discovery_maps"], self.project.maps)
+            result["discovery_maps"] = discovery_locations(
+                result["discovery_maps"], self.project.maps
+            )
             if weapon_fields is None:
                 return None
             result.update(weapon_fields)

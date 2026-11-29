@@ -196,7 +196,11 @@ class MapEditor:
         groups = [
             (decoration, "Végétaux", ("Arbre", "Fleurs", "Herbe")),
             (decoration, "Minéraux", ("Rocher", "Cristal")),
-            (decoration, "Constructions", ("Maison", "Camp", "Torche", "Rempart X", "Mur M")),
+            (
+                decoration,
+                "Constructions",
+                ("Maison", "Camp", "Torche", "Rempart X", "Mur M"),
+            ),
             (decoration, "Port et littoral", ("Barque à voile", "Phare")),
             (
                 tools,
