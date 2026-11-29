@@ -10,7 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 os.environ["RPG_MAPS_FILE"] = str(ROOT / "jeuxRPG/maps")
 os.environ.pop("RPG_CONTENT_FILE", None)
 
-from jeuxRPG.multiplayer import fields, progression, tactics, tutorial, world  # noqa: E402
+from jeuxRPG.multiplayer import (  # noqa: E402
+    fields,
+    progression,
+    tactics,
+    tutorial,
+    world,
+)
 from jeuxRPG.multiplayer.service import GameError  # noqa: E402
 
 

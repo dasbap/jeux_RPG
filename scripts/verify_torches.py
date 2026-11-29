@@ -9,7 +9,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 os.environ["RPG_MAPS_FILE"] = str(ROOT / "jeuxRPG/maps")
 
-from jeuxRPG.multiplayer import fields, lighting, progression, tactics, tutorial  # noqa: E402
+from jeuxRPG.multiplayer import (  # noqa: E402
+    fields,
+    lighting,
+    progression,
+    tactics,
+    tutorial,
+)
 
 
 def verify():
