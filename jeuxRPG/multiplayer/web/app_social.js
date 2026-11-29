@@ -4,6 +4,8 @@ function renderCharacters() {
   globalThis.RPGAudio?.sync(null);
   globalThis.RPGTutorialGuide?.update(null);
   if (!accountState) return;
+  globalThis.RPGJournal?.reset();
+  currentView="map";
   toggleGameMenu(false);
   document.body.classList.add("character-select");
   soloTransport?.subscribe(false)?.catch?.(error=>message(error.message,true));
