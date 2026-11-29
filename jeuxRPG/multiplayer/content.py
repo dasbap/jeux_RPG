@@ -310,9 +310,17 @@ def _validate_economy(data):
 
 
 def _validate_achievement_target(item):
-    if type(item.get("reward_xp", 0)) is not int or not 0 <= item.get("reward_xp", 0) <= 10000000:
+    if (
+        type(item.get("reward_xp", 0)) is not int
+        or not 0 <= item.get("reward_xp", 0) <= 10000000
+    ):
         raise ValueError("Récompense de succès : XP entière entre 0 et 10000000.")
-    if item.get("difficulty", "standard") not in ("easy", "standard", "hard", "exceptional"):
+    if item.get("difficulty", "standard") not in (
+        "easy",
+        "standard",
+        "hard",
+        "exceptional",
+    ):
         raise ValueError("Difficulté de succès invalide.")
     for key in ("target", "zone", "map"):
         if (

@@ -319,8 +319,13 @@ def validate(data):
     table_ids = set()
     for model in data["classes"]:
         _validate_class_identity(model, ids, aliases, table_ids)
-        if not isinstance(model.get("description", ""), str) or len(model.get("description", "")) > 4000:
-            raise ValueError("Description de classe invalide (4 000 caractères maximum).")
+        if (
+            not isinstance(model.get("description", ""), str)
+            or len(model.get("description", "")) > 4000
+        ):
+            raise ValueError(
+                "Description de classe invalide (4 000 caractères maximum)."
+            )
         energies = _validate_class_statistics(model)
         growth = _validate_class_growth(model)
         _validate_class_combat(model)

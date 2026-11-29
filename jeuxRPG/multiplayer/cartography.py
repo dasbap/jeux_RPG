@@ -11,8 +11,16 @@ def enabled():
 def _legacy_maps(party):
     from . import world
 
-    points = {content.gameplay()["rules"]["start"]["map"], party.get("field_map"), party.get("position"), *party.get("visited", []), *party.get("fields", {})}
-    return {world.map_for_point(point) for point in points if isinstance(point, str)} & set(world.WORLD_MAP_DATA)
+    points = {
+        content.gameplay()["rules"]["start"]["map"],
+        party.get("field_map"),
+        party.get("position"),
+        *party.get("visited", []),
+        *party.get("fields", {}),
+    }
+    return {
+        world.map_for_point(point) for point in points if isinstance(point, str)
+    } & set(world.WORLD_MAP_DATA)
 
 
 def _chart(party, player, create=False):
@@ -20,7 +28,11 @@ def _chart(party, player, create=False):
     if existing is not None:
         return existing
     initial = {"explored": sorted(_legacy_maps(party)), "known": [], "reports": {}}
-    return party.setdefault("cartography", {}).setdefault(player, initial) if create else initial
+    return (
+        party.setdefault("cartography", {}).setdefault(player, initial)
+        if create
+        else initial
+    )
 
 
 def explored_maps(party, player):
@@ -60,15 +72,36 @@ def _place(place, known, explored):
     visited = any(world.zone_of(map_id) == zone for map_id in explored)
     result.update(visited=visited, knowledge="explored" if visited else "reported")
     if not visited:
-        result.update(level=None, description="Renseignements reçus ; cette région n’a pas encore été explorée.")
-        result["points"] = [deepcopy(point) for point in world.PLACES[zone]["points"] if point["id"] in known]
-    result["points"] = [point for point in result["points"] if world.map_for_point(point["id"]) in known and (point["id"] in known or world.map_for_point(point["id"]) in explored)]
+        result.update(
+            level=None,
+            description="Renseignements reçus ; cette région n’a pas encore été explorée.",
+        )
+        result["points"] = [
+            deepcopy(point)
+            for point in world.PLACES[zone]["points"]
+            if point["id"] in known
+        ]
+    result["points"] = [
+        point
+        for point in result["points"]
+        if world.map_for_point(point["id"]) in known
+        and (point["id"] in known or world.map_for_point(point["id"]) in explored)
+    ]
     for point in result["points"]:
         point["explored"] = world.map_for_point(point["id"]) in explored
         point["knowledge"] = "explored" if point["explored"] else "reported"
         if not point["explored"]:
-            point.update(action=None, local=False, can_interact=False, description="Carte renseignée, pas encore explorée.")
-    result["passages"] = [passage for passage in result.get("passages", []) if passage["source"] in known and passage["destination"] in known]
+            point.update(
+                action=None,
+                local=False,
+                can_interact=False,
+                description="Carte renseignée, pas encore explorée.",
+            )
+    result["passages"] = [
+        passage
+        for passage in result.get("passages", [])
+        if passage["source"] in known and passage["destination"] in known
+    ]
     return result
 
 
@@ -85,13 +118,40 @@ def project(party, player, result):
     known &= set(world.WORLD_MAP_DATA)
     explored &= set(world.WORLD_MAP_DATA)
     zones = {world.zone_of(map_id) for map_id in known}
-    result["places"] = [_place(place, known, explored) for place in result["places"] if place["id"] in zones]
-    visible = known | zones | {point["id"] for place in result["places"] for point in place["points"]}
-    result["routes"] = [route for route in result["routes"] if route["from"] in zones and route["to"] in zones and world.map_for_point(route["from_point"]) in known and world.map_for_point(route["to_point"]) in known]
+    result["places"] = [
+        _place(place, known, explored)
+        for place in result["places"]
+        if place["id"] in zones
+    ]
+    visible = (
+        known
+        | zones
+        | {point["id"] for place in result["places"] for point in place["points"]}
+    )
+    result["routes"] = [
+        route
+        for route in result["routes"]
+        if route["from"] in zones
+        and route["to"] in zones
+        and world.map_for_point(route["from_point"]) in known
+        and world.map_for_point(route["to_point"]) in known
+    ]
     visible.update(route["id"] for route in result["routes"])
-    result["graph"] = {key: [target for target in targets if target in visible] for key, targets in result["graph"].items() if key in visible}
-    result["zone_entries"] = {zone: entry for zone, entry in result["zone_entries"].items() if zone in zones and entry in known}
-    result["objectives"] = [objective for objective in result["objectives"] if objective["zone"] in zones and objective["point"] in visible]
+    result["graph"] = {
+        key: [target for target in targets if target in visible]
+        for key, targets in result["graph"].items()
+        if key in visible
+    }
+    result["zone_entries"] = {
+        zone: entry
+        for zone, entry in result["zone_entries"].items()
+        if zone in zones and entry in known
+    }
+    result["objectives"] = [
+        objective
+        for objective in result["objectives"]
+        if objective["zone"] in zones and objective["point"] in visible
+    ]
     return result
 
 
@@ -101,7 +161,11 @@ def project_exits(party, player, battle):
     known = known_maps(party, player)
     for gate in battle["map"].get("exits", []):
         if gate.get("destination") and gate["destination"] not in known:
-            gate.update(name="Passage à explorer", destination_known=False, destination_zone_name="")
+            gate.update(
+                name="Passage à explorer",
+                destination_known=False,
+                destination_zone_name="",
+            )
         else:
             gate["destination_known"] = True
     return battle

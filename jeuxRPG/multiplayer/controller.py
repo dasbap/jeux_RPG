@@ -549,7 +549,8 @@ class Controller(
                 or isinstance(value, str)
                 and (
                     len(value) > 100
-                    or key in ("text", "description", "dialogue", "greeting", "journal_note")
+                    or key
+                    in ("text", "description", "dialogue", "greeting", "journal_note")
                 )
             )
             widget = (
@@ -1108,7 +1109,14 @@ class Controller(
             "condition": CONDITIONS,
         }
         if section == "achievements":
-            old = {"target": "", "zone": "", "map": "", "reward_xp": 0, "difficulty": "standard", **old}
+            old = {
+                "target": "",
+                "zone": "",
+                "map": "",
+                "reward_xp": 0,
+                "difficulty": "standard",
+                **old,
+            }
         else:
             old = {
                 "id": old["id"],

@@ -195,7 +195,9 @@ def settle(party):
             actor.gain_exp(amount)
             party["characters"][player_id] = pack(actor)
             recipients.add(player_id)
-            messages.append(f"Exploit accompli : {definition['name']} · +{amount} XP pour {actor.name}.")
+            messages.append(
+                f"Exploit accompli : {definition['name']} · +{amount} XP pour {actor.name}."
+            )
         paid[definition["id"]] = sorted(recipients)
     return messages
 
@@ -330,7 +332,15 @@ def view(party):
     visible = {
         key: value
         for key, value in stats.items()
-        if key not in ("counters", "victories", "unlocked", "maps", "legacy_titles", "xp_rewards")
+        if key
+        not in (
+            "counters",
+            "victories",
+            "unlocked",
+            "maps",
+            "legacy_titles",
+            "xp_rewards",
+        )
     }
     return {
         **visible,

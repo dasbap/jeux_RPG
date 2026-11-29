@@ -184,14 +184,26 @@ def upgrade(party, player, merchant, error, now=0, bank_permission=None):
     if bank_permission:
         from . import banks
 
-        banks.pay(party, player, merchant["id"], "bag_upgrade", 1, bag["upgrade_price"], bank_permission, now, error)
+        banks.pay(
+            party,
+            player,
+            merchant["id"],
+            "bag_upgrade",
+            1,
+            bag["upgrade_price"],
+            bank_permission,
+            now,
+            error,
+        )
     else:
         party["gold"][player] -= bag["upgrade_price"]
     party.setdefault("bags", {})[player] = bag["upgrade_level"] + 1
     return [f"Sac remplacé : {capacity(party, player)} emplacements."]
 
 
-def purchase_upgrade(party, player, merchant, unit_price, error, now=0, bank_permission=None):
+def purchase_upgrade(
+    party, player, merchant, unit_price, error, now=0, bank_permission=None
+):
     if type(unit_price) is not int or unit_price != (view(party, player) or {}).get(
         "upgrade_price"
     ):
@@ -200,7 +212,9 @@ def purchase_upgrade(party, player, merchant, unit_price, error, now=0, bank_per
             "Le prix du sac a changé ; demandez une nouvelle offre.",
             409,
         )
-    return upgrade(party, player, merchant, error, now=now, bank_permission=bank_permission)
+    return upgrade(
+        party, player, merchant, error, now=now, bank_permission=bank_permission
+    )
 
 
 def share_loot(party, loot, error):
