@@ -1,4 +1,5 @@
 """Enable personal charts and attach physical itineraries to NPC directions."""
+
 from .author_directions import author as author_directions
 
 

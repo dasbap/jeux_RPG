@@ -247,6 +247,7 @@ def status_view(party, key, effects, now):
 
 def _players_view(party, result, now, viewer):
     from . import carrying, catalogue, reputation
+
     players = []
     characters = {key: unpack(value) for key, value in party["characters"].items()}
     enemies = {m["combat_id"]: unpack(m) for m in result["mobs"]}
@@ -274,7 +275,9 @@ def _players_view(party, result, now, viewer):
                 "id": player_id,
                 "name": character.name,
                 "class_name": character.char_class,
-                "class_description": catalogue.class_profile(character.char_class)["description"],
+                "class_description": catalogue.class_profile(character.char_class)[
+                    "description"
+                ],
                 "reputation": reputation.view(party, player_id),
                 "level": character.level,
                 "exp": character.exp,
@@ -316,7 +319,9 @@ def _players_view(party, result, now, viewer):
                 "equipment_sets": forge.set_catalogue(
                     party["equipment"].get(player_id, {}), include_inactive=True
                 ),
-                "forge": forge.catalogue(party, player_id) if player_id == viewer else [],
+                "forge": forge.catalogue(party, player_id)
+                if player_id == viewer
+                else [],
                 "attack_range": progression.attack_range(character),
                 "cooldown_real_seconds": max(0, party["ready"][player_id] - now)
                 / progression.RATIO,
@@ -1227,10 +1232,37 @@ def _merchant_command(party, player_id, action, params, error, now):
 
     if party["battle"] or party.get("transit") or party["position"] != params["npc"]:
         raise error("wrong_location", "Rejoignez le marchand avant d’échanger.", 409)
-    merchant = next((site for definition in fields.MAPS.values() for site in definition.get("sites", []) if site["id"] == params["npc"]), None)
+    merchant = next(
+        (
+            site
+            for definition in fields.MAPS.values()
+            for site in definition.get("sites", [])
+            if site["id"] == params["npc"]
+        ),
+        None,
+    )
     if action == "bag_upgrade":
-        return carrying.purchase_upgrade(party, player_id, merchant, params["unit_price"], error, now=now, bank_permission=params.get("bank_permission")), False
-    return economy.execute(party, player_id, merchant, action, params["item"], params["quantity"], error, unit_price=params.get("unit_price"), now=now, bank_permission=params.get("bank_permission")), False
+        return carrying.purchase_upgrade(
+            party,
+            player_id,
+            merchant,
+            params["unit_price"],
+            error,
+            now=now,
+            bank_permission=params.get("bank_permission"),
+        ), False
+    return economy.execute(
+        party,
+        player_id,
+        merchant,
+        action,
+        params["item"],
+        params["quantity"],
+        error,
+        unit_price=params.get("unit_price"),
+        now=now,
+        bank_permission=params.get("bank_permission"),
+    ), False
 
 
 def execute(party, player_id, action, params, now, error, random):
@@ -1241,9 +1273,15 @@ def execute(party, player_id, action, params, now, error, random):
 
     carrying.sync(party, now)
     if action in ("bank", "inn", "lore"):
-        return {"bank": banks.command, "inn": inns.command, "lore": bestiary_notes.command}[action](party, player_id, params, now, error)
+        return {
+            "bank": banks.command,
+            "inn": inns.command,
+            "lore": bestiary_notes.command,
+        }[action](party, player_id, params, now, error)
     if action == "discard":
-        return carrying.discard(party, player_id, params["item"], params["quantity"], error), False
+        return carrying.discard(
+            party, player_id, params["item"], params["quantity"], error
+        ), False
     from . import narrative
 
     if narrative.enabled() and (
@@ -1271,7 +1309,14 @@ def execute(party, player_id, action, params, now, error, random):
         return forge.change_equipment(
             party, player_id, action, params.get("recipe"), error
         )
-    if party.get("field_map") and action in ("talk", "craft", "upgrade", "buy", "sell", "bag_upgrade"):
+    if party.get("field_map") and action in (
+        "talk",
+        "craft",
+        "upgrade",
+        "buy",
+        "sell",
+        "bag_upgrade",
+    ):
         return fields.execute(party, player_id, action, params, now, error, random)
     if action in ("travel", "move"):
         return _execute_travel(party, player_id, params, now, error, random)

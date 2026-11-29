@@ -819,7 +819,16 @@ class GameService(AccountMixin, LivingWorldMixin):
             "buy": {"session_id", "revision", "npc", "item", "quantity"},
             "sell": {"session_id", "revision", "npc", "item", "quantity"},
             "bag_upgrade": {"session_id", "revision", "npc", "unit_price"},
-            "bank": {"session_id", "revision", "npc", "operation", "item", "quantity", "branch", "unit_price"},
+            "bank": {
+                "session_id",
+                "revision",
+                "npc",
+                "operation",
+                "item",
+                "quantity",
+                "branch",
+                "unit_price",
+            },
             "lore": {"session_id", "revision", "npc", "species", "unit_price"},
             "discard": {"session_id", "revision", "item", "quantity"},
             "trade": {

@@ -1,4 +1,5 @@
 """Verify local municipal consultations through the source client, without a build."""
+
 import json
 import os
 import secrets
@@ -19,23 +20,66 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="rpg-municipal-") as temporary:
         logs = str(Path(temporary) / "logs")
-        service = GameService(Path(temporary) / "game.sqlite3", presence_registry=PresenceRegistry(), living_world=True, log_directory=logs)
+        service = GameService(
+            Path(temporary) / "game.sqlite3",
+            presence_registry=PresenceRegistry(),
+            living_world=True,
+            log_directory=logs,
+        )
         server = None
         try:
             cases = []
-            for index, (kind, map_id) in enumerate((("street", "rosee_prairies"), ("administration", "rosee"), ("warehouse", "brume"))):
-                account = service.account_login("MunicipalTest" + str(index), secrets.token_urlsafe(24), signup=True)
-                service.account_character(account["token"], "create", name="Aelys", class_name="Knight")
-                session = service.command(account["token"], uuid.uuid4().hex, "tutorial", field_mode=True)["session"]
-                party = json.loads(service.db.execute("SELECT data FROM tutorials WHERE session_id=?", (session["id"],)).fetchone()[0])
-                position = [2, 2] if kind == "street" else next(site["position"] for site in fields.MAPS[map_id]["sites"] if site.get("municipal_service") == kind)
+            for index, (kind, map_id) in enumerate(
+                (
+                    ("street", "rosee_prairies"),
+                    ("administration", "rosee"),
+                    ("warehouse", "brume"),
+                )
+            ):
+                account = service.account_login(
+                    "MunicipalTest" + str(index), secrets.token_urlsafe(24), signup=True
+                )
+                service.account_character(
+                    account["token"], "create", name="Aelys", class_name="Knight"
+                )
+                session = service.command(
+                    account["token"], uuid.uuid4().hex, "tutorial", field_mode=True
+                )["session"]
+                party = json.loads(
+                    service.db.execute(
+                        "SELECT data FROM tutorials WHERE session_id=?",
+                        (session["id"],),
+                    ).fetchone()[0]
+                )
+                position = (
+                    [2, 2]
+                    if kind == "street"
+                    else next(
+                        site["position"]
+                        for site in fields.MAPS[map_id]["sites"]
+                        if site.get("municipal_service") == kind
+                    )
+                )
                 fields.enter(party, map_id, position, service.clock.now())
-                service.db.execute("UPDATE tutorials SET data=? WHERE session_id=?", (json.dumps(party), session["id"]))
+                service.db.execute(
+                    "UPDATE tutorials SET data=? WHERE session_id=?",
+                    (json.dumps(party), session["id"]),
+                )
                 cases.append({"kind": kind, "token": account["token"]})
             server = RPGServer(("127.0.0.1", 0), service, log_directory=logs)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
-            result = subprocess.run(["node", str(Path(__file__).with_suffix(".cjs"))], input=json.dumps({"url": f"http://127.0.0.1:{server.server_port}", "cases": cases}), text=True, encoding="utf-8", capture_output=True, timeout=150, cwd=root)
+            result = subprocess.run(
+                ["node", str(Path(__file__).with_suffix(".cjs"))],
+                input=json.dumps(
+                    {"url": f"http://127.0.0.1:{server.server_port}", "cases": cases}
+                ),
+                text=True,
+                encoding="utf-8",
+                capture_output=True,
+                timeout=150,
+                cwd=root,
+            )
             print(result.stdout)
             if result.returncode:
                 raise RuntimeError(result.stderr)

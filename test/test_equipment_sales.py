@@ -26,7 +26,10 @@ def test_selling_worn_gear_removes_its_bonuses_without_healing(owner):
     assert not owner["stored_equipment"]["p"]
     assert owner["gold"]["p"] > gold
     assert owner["characters"]["p"]["stats"]["hp"]["current"] == 5
-    assert owner["characters"]["p"]["stats"]["hp"]["max"] == before["hp"]["max"] - item["hp"]
+    assert (
+        owner["characters"]["p"]["stats"]["hp"]["max"]
+        == before["hp"]["max"] - item["hp"]
+    )
 
 
 def test_selling_stored_gear_does_not_change_stats_and_cannot_be_repeated(owner):
@@ -44,5 +47,14 @@ def test_selling_stored_gear_does_not_change_stats_and_cannot_be_repeated(owner)
 def test_invalid_equipment_sale_does_not_remove_piece_or_pay(owner, quantity, quote):
     before = deepcopy(owner)
     with pytest.raises(GameError):
-        economy.execute(owner, "p", {"merchant": True}, "sell", "veste", quantity, GameError, unit_price=quote)
+        economy.execute(
+            owner,
+            "p",
+            {"merchant": True},
+            "sell",
+            "veste",
+            quantity,
+            GameError,
+            unit_price=quote,
+        )
     assert owner == before

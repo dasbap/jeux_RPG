@@ -93,7 +93,12 @@ def read(p, npc, topic="lire", player="p"):
 def test_long_topic_waits_for_availability_before_revealing_text_or_facts(story):
     long_text = "Les guetteurs ont suivi les traces jusqu’au pont. " * 15
     content.DATA["narrative"]["npcs"]["mira"]["topics"].append(
-        {"id": "long_briefing", "label": "Écouter le rapport", "text": long_text, "facts": ["mira_rusk"]}
+        {
+            "id": "long_briefing",
+            "label": "Écouter le rapport",
+            "text": long_text,
+            "facts": ["mira_rusk"],
+        }
     )
     p = party(("p", "q"))
     visit(p, "mira")
@@ -111,7 +116,12 @@ def test_long_topic_waits_for_availability_before_revealing_text_or_facts(story)
 
 def test_declining_a_long_topic_does_not_advance_the_story(story):
     content.DATA["narrative"]["npcs"]["mira"]["topics"].append(
-        {"id": "long_briefing", "label": "Écouter le rapport", "text": "Les guetteurs ont suivi les traces. " * 20, "facts": ["mira_rusk"]}
+        {
+            "id": "long_briefing",
+            "label": "Écouter le rapport",
+            "text": "Les guetteurs ont suivi les traces. " * 20,
+            "facts": ["mira_rusk"],
+        }
     )
     p = party()
     visit(p, "mira")
@@ -125,7 +135,15 @@ def test_cartographic_directions_are_learned_only_after_the_reply_is_heard(story
     from jeuxRPG.multiplayer import cartography
 
     content.DATA["gameplay"]["rules"]["cartography"] = {"enabled": True}
-    content.DATA["narrative"]["npcs"]["mira"]["topics"].append({"id": "chart_brume", "label": "Le chemin du port", "text": "Les panneaux vous conduiront au port après les bois et le ravin. " * 12, "reveals_maps": ["brume"]})
+    content.DATA["narrative"]["npcs"]["mira"]["topics"].append(
+        {
+            "id": "chart_brume",
+            "label": "Le chemin du port",
+            "text": "Les panneaux vous conduiront au port après les bois et le ravin. "
+            * 12,
+            "reveals_maps": ["brume"],
+        }
+    )
     p = party(("p", "q"))
     visit(p, "mira")
     choose(p, "mira", "topic:chart_brume")
@@ -305,7 +323,11 @@ def test_replaced_equipment_remains_recognized_before_accepting_its_quests(story
         "progress": 4,
     }
     p["inventory"]["p"] = {}
-    for costs in (forge.RECIPES["bottes_lucioles"]["cost"], forge.upgrade_cost("bottes_lucioles", 1), forge.RECIPES["bottes"]["cost"]):
+    for costs in (
+        forge.RECIPES["bottes_lucioles"]["cost"],
+        forge.upgrade_cost("bottes_lucioles", 1),
+        forge.RECIPES["bottes"]["cost"],
+    ):
         for item, quantity in costs.items():
             p["inventory"]["p"][item] = p["inventory"]["p"].get(item, 0) + quantity
     visit(p, "forge")

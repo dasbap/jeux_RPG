@@ -222,7 +222,11 @@ def _bestiary_view(party, visited, mobs, player=None):
             "attack_range", content.DATA["gameplay"]["rules"]["ai"]["melee_range"]
         )
         creature["attack_name"] = definition.get("attack_name", "Entaille")
-        creature["behavior"] = "Hostile : surveille son territoire et poursuit les intrus." if definition.get("hostile", True) else "Neutre : ne combat que si elle est provoquée."
+        creature["behavior"] = (
+            "Hostile : surveille son territoire et poursuit les intrus."
+            if definition.get("hostile", True)
+            else "Neutre : ne combat que si elle est provoquée."
+        )
         rules = drop_rules(definition, RARE_DROPS)
         creature["loot"] = [
             {
@@ -276,7 +280,11 @@ def _bestiary_view(party, visited, mobs, player=None):
         ]
     from . import bestiary_notes
 
-    return [bestiary_notes.filter_entry(party, player, entry) for entry in bestiary] if player is not None else bestiary
+    return (
+        [bestiary_notes.filter_entry(party, player, entry) for entry in bestiary]
+        if player is not None
+        else bestiary
+    )
 
 
 def view(party, me, traveller=None):
@@ -382,21 +390,27 @@ def view(party, me, traveller=None):
                 "passages": zone_passages(WORLD_MAP_DATA, current_zone),
             }
         )
-    return cartography.project(party, me, {
-        "current": zone_of(party.get("position", CURRENT[step])),
-        "position": party.get("position", CURRENT[step]),
-        "places": places,
-        "routes": routes,
-        "graph": graph(known),
-        "zone_entries": ZONE_ENTRIES,
-        "bestiary": bestiary,
-        "objectives": [
-            {"zone": zone, "point": point["id"], "x": place["x"], "y": place["y"]}
-            for zone, place in PLACES.items()
-            for point in place["points"]
-            if any(quest.get("npc") == point["id"] for quest in content.DATA["quests"])
-        ],
-    })
+    return cartography.project(
+        party,
+        me,
+        {
+            "current": zone_of(party.get("position", CURRENT[step])),
+            "position": party.get("position", CURRENT[step]),
+            "places": places,
+            "routes": routes,
+            "graph": graph(known),
+            "zone_entries": ZONE_ENTRIES,
+            "bestiary": bestiary,
+            "objectives": [
+                {"zone": zone, "point": point["id"], "x": place["x"], "y": place["y"]}
+                for zone, place in PLACES.items()
+                for point in place["points"]
+                if any(
+                    quest.get("npc") == point["id"] for quest in content.DATA["quests"]
+                )
+            ],
+        },
+    )
 
 
 ROAD_POINTS = {

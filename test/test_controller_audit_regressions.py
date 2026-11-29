@@ -228,7 +228,14 @@ def test_class_duplication_accepts_same_identifier_format_as_rename(tmp_path):
 
 def test_documented_controller_module_has_headless_help():
     result = subprocess.run(
-        [sys.executable, "-X", "utf8", "-m", "jeuxRPG.multiplayer.controller", "--help"],
+        [
+            sys.executable,
+            "-X",
+            "utf8",
+            "-m",
+            "jeuxRPG.multiplayer.controller",
+            "--help",
+        ],
         capture_output=True,
         text=True,
     )

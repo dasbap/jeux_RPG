@@ -30,7 +30,10 @@ def test_instant_builder_trip_reaches_requested_endpoint_with_preserved_display_
         field_mode=False,
     )
     cartography.learn(
-        party, "p", physical_route(world.WORLD_MAP_DATA, origin, goal), "test:directions"
+        party,
+        "p",
+        physical_route(world.WORLD_MAP_DATA, origin, goal),
+        "test:directions",
     )
     tutorial.execute(party, "p", "move", {"destination": goal}, 0, GameError, lambda: 1)
     first = tutorial.view(party, "p", 0)

@@ -35,10 +35,29 @@ def online(tmp_path):
     party["inventory"][first["id"]] = {"peau": 7}
     party["inventory"][second["id"]] = {"secret_other_player": 999}
     party["bags"] = {first["id"]: 2, second["id"]: 4}
-    party["bank_accounts"] = {first["id"]: {"funds": 123, "branches": {"bank_rosee": {"materials": {"peau": 2}, "equipment": {}}}}, second["id"]: {"funds": 9999, "branches": {}}}
-    party["bank_permissions"] = {first["id"]: {"token": "online-only-permission", "expires_at": service.clock.now()+30, "npc": "marchand_rosee", "item": "bag_upgrade", "quantity": 1, "unit_price": 200, "total": 200}}
+    party["bank_accounts"] = {
+        first["id"]: {
+            "funds": 123,
+            "branches": {"bank_rosee": {"materials": {"peau": 2}, "equipment": {}}},
+        },
+        second["id"]: {"funds": 9999, "branches": {}},
+    }
+    party["bank_permissions"] = {
+        first["id"]: {
+            "token": "online-only-permission",
+            "expires_at": service.clock.now() + 30,
+            "npc": "marchand_rosee",
+            "item": "bag_upgrade",
+            "quantity": 1,
+            "unit_price": 200,
+            "total": 200,
+        }
+    }
     party["known_equipment"] = {first["id"]: ["veste"], second["id"]: ["casque"]}
-    party["bestiary_notes"] = {first["id"]: {"goblin": {"purchased": True, "abilities": ["Entaille"]}}, second["id"]: {"orc": {"purchased": True, "abilities": []}}}
+    party["bestiary_notes"] = {
+        first["id"]: {"goblin": {"purchased": True, "abilities": ["Entaille"]}},
+        second["id"]: {"orc": {"purchased": True, "abilities": []}},
+    }
     party["narrative_state"] = {
         first["id"]: {
             "quests": {},
@@ -106,9 +125,16 @@ def test_export_is_personal_independent_and_reopens_as_solo(online):
         assert party["gold"] == {local: 2345}
         assert party["inventory"] == {local: {"peau": 7}}
         assert party["bags"] == {local: 2}
-        assert party["bank_accounts"] == {local: {"funds": 123, "branches": {"bank_rosee": {"materials": {"peau": 2}, "equipment": {}}}}}
+        assert party["bank_accounts"] == {
+            local: {
+                "funds": 123,
+                "branches": {"bank_rosee": {"materials": {"peau": 2}, "equipment": {}}},
+            }
+        }
         assert party["known_equipment"] == {local: ["veste"]}
-        assert party["bestiary_notes"] == {local: {"goblin": {"purchased": True, "abilities": ["Entaille"]}}}
+        assert party["bestiary_notes"] == {
+            local: {"goblin": {"purchased": True, "abilities": ["Entaille"]}}
+        }
         assert "bank_permissions" not in party
         assert party["narrative_state"][local]["facts"] == ["own_fact"]
         assert (

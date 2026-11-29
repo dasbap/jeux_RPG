@@ -1,4 +1,5 @@
 """Personal funds are shared across branches; stored objects stay local."""
+
 import heapq
 import math
 import uuid

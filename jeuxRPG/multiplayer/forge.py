@@ -233,7 +233,11 @@ def migrate(party):
 
 
 def discover(party, map_id):
-    recipes = {key for key, recipe in RECIPES.items() if map_id in recipe.get("discovery_maps", [])}
+    recipes = {
+        key
+        for key, recipe in RECIPES.items()
+        if map_id in recipe.get("discovery_maps", [])
+    }
     if recipes:
         known = party.setdefault("known_equipment", {})
         for player in party["characters"]:
@@ -253,7 +257,11 @@ def catalogue(party, player):
             (item for item in gear.values() if item["recipe"] == recipe), None
         )
         owned = equipped or party["stored_equipment"].get(player, {}).get(recipe)
-        if definition.get("discovery_maps") and not owned and recipe not in party.get("known_equipment", {}).get(player, []):
+        if (
+            definition.get("discovery_maps")
+            and not owned
+            and recipe not in party.get("known_equipment", {}).get(player, [])
+        ):
             continue
         cost = (
             upgrade_cost(recipe, owned["level"] + 1)
@@ -276,7 +284,9 @@ def catalogue(party, player):
                 "equipped": deepcopy(equipped),
                 "owned": deepcopy(owned),
                 "cost": cost,
-                "bank_materials": {key: bank_materials.get(key, 0) for key in (cost or {})},
+                "bank_materials": {
+                    key: bank_materials.get(key, 0) for key in (cost or {})
+                },
                 "bank_equipment": banks.equipment_locations(party, player, recipe),
                 "affordable": bool(
                     cost is not None
@@ -292,12 +302,31 @@ def sale_price(piece):
 
     definition = RECIPES[piece["recipe"]]
     prices = economy.prices()
-    base = definition.get("sell_bronze", max(1, int(sum(prices.get(key, {}).get("buy", 1) * quantity for key, quantity in definition["cost"].items()) * .4)))
+    base = definition.get(
+        "sell_bronze",
+        max(
+            1,
+            int(
+                sum(
+                    prices.get(key, {}).get("buy", 1) * quantity
+                    for key, quantity in definition["cost"].items()
+                )
+                * 0.4
+            ),
+        ),
+    )
     return base * (piece["level"] + 1)
 
 
 def sales(party, player):
-    return [{**deepcopy(piece), "sell": sale_price(piece)} for collection in (party.get("equipment", {}).get(player, {}), party.get("stored_equipment", {}).get(player, {})) for piece in collection.values()]
+    return [
+        {**deepcopy(piece), "sell": sale_price(piece)}
+        for collection in (
+            party.get("equipment", {}).get(player, {}),
+            party.get("stored_equipment", {}).get(player, {}),
+        )
+        for piece in collection.values()
+    ]
 
 
 def owned_piece(party, player, recipe):
@@ -310,7 +339,9 @@ def owned_piece(party, player, recipe):
 def take_piece(party, player, recipe, error):
     piece = owned_piece(party, player, recipe)
     if not piece:
-        raise error("missing_equipment", "Vous ne possédez pas cette pièce sur vous.", 409)
+        raise error(
+            "missing_equipment", "Vous ne possédez pas cette pièce sur vous.", 409
+        )
     worn = party.get("equipment", {}).get(player, {})
     slot = next((slot for slot, item in worn.items() if item["recipe"] == recipe), None)
     if slot:
@@ -319,7 +350,11 @@ def take_piece(party, player, recipe, error):
         for stat in BONUS_STATS:
             values = character["stats"][stat]
             values["max"] -= piece.get(stat, 0)
-            values["current"] = min(hp, values["max"]) if stat == "hp" else values["current"] - piece.get(stat, 0)
+            values["current"] = (
+                min(hp, values["max"])
+                if stat == "hp"
+                else values["current"] - piece.get(stat, 0)
+            )
         del worn[slot]
         sync_set_bonuses(party)
         character["stats"]["hp"]["current"] = min(hp, character["stats"]["hp"]["max"])
@@ -333,10 +368,14 @@ def sell(party, player, recipe, quantity, unit_price, error):
         raise error("invalid_quantity", "Vendez une pièce d’équipement à la fois.", 409)
     piece = owned_piece(party, player, recipe)
     if not piece:
-        raise error("missing_equipment", "Vous ne possédez pas cette pièce sur vous.", 409)
+        raise error(
+            "missing_equipment", "Vous ne possédez pas cette pièce sur vous.", 409
+        )
     price = sale_price(piece)
     if unit_price is not None and (type(unit_price) is not int or unit_price != price):
-        raise error("price_changed", "Le prix a changé. Demandez une nouvelle offre.", 409)
+        raise error(
+            "price_changed", "Le prix a changé. Demandez une nouvelle offre.", 409
+        )
     take_piece(party, player, recipe, error)
     party["gold"][player] += price
     from . import money

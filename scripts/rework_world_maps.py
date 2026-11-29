@@ -46,11 +46,17 @@ def separate_markers(project, sectors):
     places, *_ = compile_world(project.maps)
     zones = project.maps["clearing"]["logical_zones"]
     for zone, place in places.items():
-        if zone not in GLOBAL or zone == "zone_brume" and project.maps["clearing"].get("brume_coast_revision"):
+        if (
+            zone not in GLOBAL
+            or zone == "zone_brume"
+            and project.maps["clearing"].get("brume_coast_revision")
+        ):
             continue
         points = zones[zone]["world_view"]["points"]
         occupied = []
-        for point in sorted(place["points"], key=lambda point: (point["id"] not in sectors, point["id"])):
+        for point in sorted(
+            place["points"], key=lambda point: (point["id"] not in sectors, point["id"])
+        ):
             x, y = point["x"], point["y"]
             while any(abs(x - px) < 80 and abs(y - py) < 70 for px, py in occupied):
                 y += 100

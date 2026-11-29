@@ -69,7 +69,11 @@ def valid_step(preset, source, destination):
 
 
 def step_time(source, destination, duration=MOVE_TIME, unit=None):
-    return duration * distance(source, destination) / max(1e-6, (unit or {}).get("carry_speed_factor", 1))
+    return (
+        duration
+        * distance(source, destination)
+        / max(1e-6, (unit or {}).get("carry_speed_factor", 1))
+    )
 
 
 def path(preset, source, destination):
@@ -1147,7 +1151,9 @@ def view(party, now, player=None):
     for key, unit in result["players"].items():
         from . import carrying
 
-        unit["carry_speed_factor"] = carrying.speed_factor(party, key) if key in party["characters"] else 1
+        unit["carry_speed_factor"] = (
+            carrying.speed_factor(party, key) if key in party["characters"] else 1
+        )
         unit["can_hide"] = can_hide(party, key)
         unit["detected"] = any(mob.get("target") == key for mob in party["mobs"])
     result["intents"] = [
@@ -1244,7 +1250,11 @@ def ready(party, player, now, error, redirect=False, moving_cast=False):
 
 def _battle_move(party, player, params, now, error, actor):
     if party["battle"]["players"][player].get("carry_speed_factor", 1) == 0:
-        raise error("overloaded", "La charge portée vous empêche de marcher. Allégez votre sac.", 409)
+        raise error(
+            "overloaded",
+            "La charge portée vous empêche de marcher. Allégez votre sac.",
+            409,
+        )
     unit = party["battle"]["players"][player]
     preset = PRESETS[party["battle"]["preset"]]
     destination = [params["x"], params["y"]]
@@ -1270,7 +1280,9 @@ def _battle_move(party, player, params, now, error, actor):
         previous = point
     moving = bool(unit["route"])
     previous_duration = (
-        step_time(unit["position"], unit["route"][0], unit=unit) if moving else MOVE_TIME
+        step_time(unit["position"], unit["route"][0], unit=unit)
+        if moving
+        else MOVE_TIME
     )
     unit["route"] = deepcopy(route)
     if moving and route:

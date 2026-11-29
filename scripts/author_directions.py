@@ -166,14 +166,22 @@ def updates(project):
 
 def author(project, *, save=True):
     npcs = project.content["narrative"]["npcs"]
-    locations = {site["id"]: key for key, definition in project.maps.items() for site in definition.get("sites", [])}
+    locations = {
+        site["id"]: key
+        for key, definition in project.maps.items()
+        for site in definition.get("sites", [])
+    }
     targets = {(npc, identifier): target for npc, identifier, _, target, _ in ADVICE}
     for npc, identifier, label, text in updates(project):
         topic = next((t for t in npcs[npc]["topics"] if t["id"] == identifier), None)
         if topic is None:
             topic = {"id": identifier}
             npcs[npc]["topics"].append(topic)
-        topic.update(label=label, text=text, reveals_maps=route(project.maps, locations[npc], targets[npc, identifier]))
+        topic.update(
+            label=label,
+            text=text,
+            reveals_maps=route(project.maps, locations[npc], targets[npc, identifier]),
+        )
     mira = next(t for t in npcs["mira"]["topics"] if t["id"] == "forge")
     mira["text"] = (
         "Garrik travaille au nord-est de cette place. Son charbon sert d’abord aux réparations des patrouilles. Aide-nous à protéger les porteurs dans la lisière, puis viens me faire ton rapport : je pourrai autoriser Garrik à réserver du charbon pour tes commandes."

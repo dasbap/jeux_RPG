@@ -14,9 +14,17 @@ DESCRIPTIONS = {
 def author(project):
     for model in project.content["templates"]["classes"]:
         if model["playable"]:
-            model.setdefault("description", DESCRIPTIONS.get(model["id"], f"{model['name']} développe ses techniques par l’entraînement et l’expérience des terres qu’il parcourt."))
+            model.setdefault(
+                "description",
+                DESCRIPTIONS.get(
+                    model["id"],
+                    f"{model['name']} développe ses techniques par l’entraînement et l’expérience des terres qu’il parcourt.",
+                ),
+            )
     for quest in project.content["quests"]:
-        quest.setdefault("reward_renown", max(1, math.ceil(math.sqrt(quest["reward_xp"] / 20))))
+        quest.setdefault(
+            "reward_renown", max(1, math.ceil(math.sqrt(quest["reward_xp"] / 20)))
+        )
     project.validate()
 
 

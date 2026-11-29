@@ -10,9 +10,17 @@ def test_directions_reveal_exact_physical_route_and_are_repeatable():
     terrain = deepcopy(project.maps)
     author(project)
     assert project.content["gameplay"]["rules"]["cartography"]["enabled"]
-    sites = {site["id"]: key for key, definition in project.maps.items() for site in definition.get("sites", [])}
+    sites = {
+        site["id"]: key
+        for key, definition in project.maps.items()
+        for site in definition.get("sites", [])
+    }
     for npc, identifier, _, destination, _ in ADVICE:
-        topic = next(topic for topic in project.content["narrative"]["npcs"][npc]["topics"] if topic["id"] == identifier)
+        topic = next(
+            topic
+            for topic in project.content["narrative"]["npcs"][npc]["topics"]
+            if topic["id"] == identifier
+        )
         assert topic["reveals_maps"] == route(project.maps, sites[npc], destination)
     first = deepcopy(project.content)
     author(project)

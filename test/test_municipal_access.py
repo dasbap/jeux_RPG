@@ -10,7 +10,13 @@ from jeuxRPG.multiplayer.service import GameService
 
 @pytest.fixture
 def game(tmp_path):
-    service = GameService(tmp_path / "municipal.sqlite3", clock=Clock(), presence_registry=PresenceRegistry(), living_world=True, log_directory="-")
+    service = GameService(
+        tmp_path / "municipal.sqlite3",
+        clock=Clock(),
+        presence_registry=PresenceRegistry(),
+        living_world=True,
+        log_directory="-",
+    )
     yield service
     service.close()
 
@@ -24,15 +30,24 @@ def counters(game, monkeypatch):
     for y in range(2, definition["height"] - 2):
         for x in range(2, definition["width"] - 2):
             point = [x, y]
-            if tactics.walkable(definition, point) and all(tactics.distance(point, p) > 4 for p in positions):
+            if tactics.walkable(definition, point) and all(
+                tactics.distance(point, p) > 4 for p in positions
+            ):
                 positions.append(point)
                 if len(positions) == 2:
                     break
         if len(positions) == 2:
             break
     definition["sites"].extend(
-        {"id": kind + "_test", "name": kind, "position": position, "municipal_service": kind}
-        for kind, position in zip(("administration", "warehouse"), positions, strict=True)
+        {
+            "id": kind + "_test",
+            "name": kind,
+            "position": position,
+            "municipal_service": kind,
+        }
+        for kind, position in zip(
+            ("administration", "warehouse"), positions, strict=True
+        )
     )
     monkeypatch.setattr(fields, "MAPS", maps)
     return player, session, town, positions
@@ -54,10 +69,14 @@ def test_no_municipal_or_reserve_data_is_sent_from_the_street(game, counters):
     assert view["events"] == []
 
 
-def test_administration_can_only_consult_the_local_town_without_reserves(game, counters):
+def test_administration_can_only_consult_the_local_town_without_reserves(
+    game, counters
+):
     view = view_at(game, counters, counters[3][0])
     assert view["administration"]["id"] == counters[2]
-    assert not {"food", "wood", "stone", "gold", "goods"}.intersection(view["administration"])
+    assert not {"food", "wood", "stone", "gold", "goods"}.intersection(
+        view["administration"]
+    )
     assert view.get("warehouse") is None
     assert view["towns"] == []
 
@@ -75,12 +94,21 @@ def test_municipal_counters_reuse_accessible_buildings_and_are_repeatable():
     from scripts.author_municipal_services import place
 
     project = Project("projects/authored")
-    terrain = {key: {field: deepcopy(data.get(field)) for field in ("blocked", "cover", "water", "paths", "exits", "decorations")} for key, data in project.maps.items()}
+    terrain = {
+        key: {
+            field: deepcopy(data.get(field))
+            for field in ("blocked", "cover", "water", "paths", "exits", "decorations")
+        }
+        for key, data in project.maps.items()
+    }
     place(project)
     assert place(project) == []
     project.validate()
     for key, data in project.maps.items():
         assert terrain[key] == {field: data.get(field) for field in terrain[key]}
-        if data.get("biome") in ("village", "town", "city") and data.get("settlement", key) == key:
+        if (
+            data.get("biome") in ("village", "town", "city")
+            and data.get("settlement", key) == key
+        ):
             services = {site.get("municipal_service") for site in data["sites"]}
             assert {"administration", "warehouse"} <= services

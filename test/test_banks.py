@@ -8,7 +8,22 @@ from jeuxRPG.multiplayer.service import GameError
 
 @pytest.fixture
 def customer(monkeypatch):
-    monkeypatch.setattr(fields, "MAPS", {"village": {"level": 1, "sites": [{"id": "bank_a", "name": "Banque A", "bank": True}], "exits": [{"destination": "city"}]}, "city": {"level": 10, "sites": [{"id": "bank_b", "name": "Banque B", "bank": True}], "exits": [{"destination": "village"}]}})
+    monkeypatch.setattr(
+        fields,
+        "MAPS",
+        {
+            "village": {
+                "level": 1,
+                "sites": [{"id": "bank_a", "name": "Banque A", "bank": True}],
+                "exits": [{"destination": "city"}],
+            },
+            "city": {
+                "level": 10,
+                "sites": [{"id": "bank_b", "name": "Banque B", "bank": True}],
+                "exits": [{"destination": "village"}],
+            },
+        },
+    )
     party = tutorial.new_party([{"id": "p", "name": "Aelys", "class_name": "Knight"}])
     party.update(position="bank_a", battle=None, transit=None)
     party["inventory"]["p"] = {"peau": 3}
@@ -17,7 +32,19 @@ def customer(monkeypatch):
 
 
 def act(party, operation, quantity=1, item="", branch="", unit_price=0):
-    return banks.execute(party, "p", {"npc": party["position"], "operation": operation, "quantity": quantity, "item": item, "branch": branch, "unit_price": unit_price}, GameError)
+    return banks.execute(
+        party,
+        "p",
+        {
+            "npc": party["position"],
+            "operation": operation,
+            "quantity": quantity,
+            "item": item,
+            "branch": branch,
+            "unit_price": unit_price,
+        },
+        GameError,
+    )
 
 
 def test_funds_can_be_withdrawn_from_another_branch_but_objects_cannot(customer):
@@ -84,7 +111,9 @@ def test_full_bag_refuses_bank_withdrawal_without_losing_stock(customer, monkeyp
     assert error.value.code == "inventory_full" and customer == before
 
 
-def test_forge_shows_bank_materials_separately_without_consuming_them(customer, monkeypatch):
+def test_forge_shows_bank_materials_separately_without_consuming_them(
+    customer, monkeypatch
+):
     from jeuxRPG.multiplayer import carrying
 
     monkeypatch.setattr(carrying, "rules", lambda: None)
@@ -92,7 +121,9 @@ def test_forge_shows_bank_materials_separately_without_consuming_them(customer, 
     customer["inventory"]["p"] = dict(recipe["cost"])
     for item, quantity in recipe["cost"].items():
         act(customer, "deposit", quantity, item)
-    row = next(row for row in forge.catalogue(customer, "p") if row["recipe"] == "veste")
+    row = next(
+        row for row in forge.catalogue(customer, "p") if row["recipe"] == "veste"
+    )
     assert not row["affordable"]
     assert row["bank_materials"] == recipe["cost"]
 
@@ -104,14 +135,24 @@ def test_bank_account_view_is_private_to_its_owner(customer):
 
 
 def test_party_view_never_exposes_other_players_bank_stocks():
-    party = tutorial.new_party([{"id": key, "name": key, "class_name": "Knight"} for key in ("p", "q")])
-    party["bank_accounts"] = {"p": {"funds": 3, "branches": {}}, "q": {"funds": 9999, "branches": {"bank_rosee": {"materials": {"peau": 99}, "equipment": {}}}}}
+    party = tutorial.new_party(
+        [{"id": key, "name": key, "class_name": "Knight"} for key in ("p", "q")]
+    )
+    party["bank_accounts"] = {
+        "p": {"funds": 3, "branches": {}},
+        "q": {
+            "funds": 9999,
+            "branches": {"bank_rosee": {"materials": {"peau": 99}, "equipment": {}}},
+        },
+    }
     view = tutorial.view(party, "p", 0)
     assert "bank_accounts" not in view and view["bank"]["funds"] == 3
     assert next(actor for actor in view["players"] if actor["id"] == "q")["forge"] == []
 
 
-def test_purchase_permission_is_bound_to_one_offer_and_consumed_once(customer, monkeypatch):
+def test_purchase_permission_is_bound_to_one_offer_and_consumed_once(
+    customer, monkeypatch
+):
     from jeuxRPG.multiplayer import carrying
 
     monkeypatch.setitem(fields.MAPS["village"]["sites"][0], "merchant", True)
@@ -122,15 +163,43 @@ def test_purchase_permission_is_bound_to_one_offer_and_consumed_once(customer, m
     permit = banks.permission(customer, "p", 10)
     before = deepcopy(customer)
     with pytest.raises(GameError):
-        banks.pay(customer, "p", "other_merchant", "bag_upgrade", 1, price, permit["token"], 11, GameError)
+        banks.pay(
+            customer,
+            "p",
+            "other_merchant",
+            "bag_upgrade",
+            1,
+            price,
+            permit["token"],
+            11,
+            GameError,
+        )
     assert customer == before
-    carrying.purchase_upgrade(customer, "p", {"id": "bank_a", "merchant": True}, price, GameError, now=11, bank_permission=permit["token"])
-    assert banks.account(customer, "p")["funds"] == 600-price
+    carrying.purchase_upgrade(
+        customer,
+        "p",
+        {"id": "bank_a", "merchant": True},
+        price,
+        GameError,
+        now=11,
+        bank_permission=permit["token"],
+    )
+    assert banks.account(customer, "p")["funds"] == 600 - price
     assert customer["gold"]["p"] == 400
     assert banks.permission(customer, "p", 11) is None
     before = deepcopy(customer)
     with pytest.raises(GameError):
-        banks.pay(customer, "p", "bank_a", "bag_upgrade", 1, price, permit["token"], 12, GameError)
+        banks.pay(
+            customer,
+            "p",
+            "bank_a",
+            "bag_upgrade",
+            1,
+            price,
+            permit["token"],
+            12,
+            GameError,
+        )
     assert customer == before
 
 
@@ -142,7 +211,17 @@ def test_expired_purchase_permission_cannot_debit_funds(customer, monkeypatch):
     token = banks.permission(customer, "p", 10)["token"]
     before = deepcopy(customer)
     with pytest.raises(GameError):
-        banks.pay(customer, "p", "bank_a", "bag_upgrade", 1, 200, token, 10+banks.rules()["permission_seconds"], GameError)
+        banks.pay(
+            customer,
+            "p",
+            "bank_a",
+            "bag_upgrade",
+            1,
+            200,
+            token,
+            10 + banks.rules()["permission_seconds"],
+            GameError,
+        )
     assert customer == before
 
 
@@ -152,17 +231,23 @@ def test_transport_uses_inherited_region_level(customer, monkeypatch):
     assert banks.transfer_rate("bank_a", "bank_b") == 2
 
 
-def test_banked_equipment_is_reported_before_recraft_and_does_not_block_it(customer, monkeypatch):
+def test_banked_equipment_is_reported_before_recraft_and_does_not_block_it(
+    customer, monkeypatch
+):
     monkeypatch.setattr(forge, "rosee_unlocked", lambda *args: True)
     customer.update(position="forge")
     customer["inventory"]["p"] = dict(forge.RECIPES["veste"]["cost"])
     forge.execute(customer, "p", "craft", "veste", GameError)
     customer["position"] = "bank_a"
     act(customer, "deposit", item="gear:veste")
-    row = next(row for row in forge.catalogue(customer, "p") if row["recipe"] == "veste")
+    row = next(
+        row for row in forge.catalogue(customer, "p") if row["recipe"] == "veste"
+    )
     assert row["owned"] is None and row["bank_equipment"] == ["bank_a"]
     customer["position"] = "forge"
     customer["inventory"]["p"] = dict(forge.RECIPES["veste"]["cost"])
     forge.execute(customer, "p", "craft", "veste", GameError)
     assert customer["equipment"]["p"]["torso"]["recipe"] == "veste"
-    assert banks.stock(customer, "p", "bank_a")["equipment"]["veste"]["recipe"] == "veste"
+    assert (
+        banks.stock(customer, "p", "bank_a")["equipment"]["veste"]["recipe"] == "veste"
+    )

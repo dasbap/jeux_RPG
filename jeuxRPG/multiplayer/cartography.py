@@ -1,4 +1,5 @@
 """Persistent personal charts distinguish exploration from received directions."""
+
 from copy import deepcopy
 
 from . import content

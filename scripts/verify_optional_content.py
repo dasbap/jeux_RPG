@@ -118,7 +118,9 @@ def main():
     free = party()
     free.update(position="rosee", step="village", visited=["clearing", "rosee"])
     assert not forge.rosee_unlocked(free, "p")
-    cartography.learn(free, "p", route(fields.MAPS, "rosee", "brume"), "test:directions")
+    cartography.learn(
+        free, "p", route(fields.MAPS, "rosee", "brume"), "test:directions"
+    )
     messages, _ = tutorial.execute(
         free, "p", "travel", {"destination": "brume"}, 0, GameError, lambda: 1
     )
@@ -205,7 +207,7 @@ def main():
 
 
 if __name__ == "__main__":
-    from jeuxRPG.multiplayer import content, fields, forge, tutorial
+    from jeuxRPG.multiplayer import fields, forge, tutorial
     from jeuxRPG.multiplayer.service import GameError
 
     parser = argparse.ArgumentParser(description=__doc__)
