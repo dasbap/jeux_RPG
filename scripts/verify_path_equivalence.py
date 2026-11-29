@@ -46,6 +46,7 @@ def measure(baseline):
         samples = []
         for _ in range(3):
             function.cache_clear()
+            tactics.path_coordinate.cache_clear()
             started = time.process_time()
             results = [function(*case) for case in cases]
             samples.append(time.process_time() - started)
@@ -54,6 +55,7 @@ def measure(baseline):
             assert results == expected, "A route or tie-breaking decision changed"
         timings.append(min(samples))
         function.cache_clear()
+        tactics.path_coordinate.cache_clear()
         tracemalloc.start()
         try:
             assert [function(*case) for case in cases] == expected

@@ -21,7 +21,18 @@ const expectedRecipes=fixtures.locked.players[0].forge.filter(recipe=>recipe.com
 assert.deepEqual([...el("forge-catalogue").querySelectorAll("[data-recipe]")].map(card=>card.dataset.recipe).sort(),expectedRecipes);
 assert([...el("forge-catalogue").querySelectorAll("[data-action]")].every(button=>button.disabled),"La forge de Rosée est verrouillée avant la remise de Mira");
 render(fixtures.unlocked);
-assert([...el("forge-catalogue").querySelectorAll("[data-action]")].every(button=>!button.disabled),"Les recettes abordables sont disponibles après déblocage");
+const recipes=fixtures.unlocked.players[0].forge;
+const buttons=[...el("forge-catalogue").querySelectorAll("[data-action]")];
+assert(buttons.length>0,"Le catalogue contient des actions après déblocage");
+assert(buttons.some(button=>!button.disabled),"Au moins une recette est abordable après déblocage");
+assert(buttons.some(button=>button.disabled),"Les matériaux insuffisants doivent bloquer certaines recettes");
+for(const button of buttons){
+  const recipe=recipes.find(entry=>entry.recipe===button.closest("[data-recipe]").dataset.recipe);
+  assert(recipe);
+  const affordable=Object.entries(recipe.cost).every(([item,quantity])=>(fixtures.unlocked.players[0].inventory[item]||0)>=quantity);
+  assert.equal(Boolean(recipe.affordable),affordable);
+  assert.equal(button.disabled,!affordable||recipe.compatible===false,recipe.recipe);
+}
 const category=el("quest-category"),categoryLabel=category.parentElement;
 const type=el("quest-type"),typeLabel=type.parentElement;
 category.focus();

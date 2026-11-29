@@ -92,6 +92,11 @@ def path(preset, source, destination):
     return None if result is None else [list(point) for point in result]
 
 
+@lru_cache(maxsize=4096)
+def path_coordinate(x, y):
+    return x, y
+
+
 @lru_cache(maxsize=128)
 def cached_path(width, height, cover, source, destination):
     from array import array
@@ -119,7 +124,7 @@ def cached_path(width, height, cover, source, destination):
         if node == goal:
             route = []
             while node != first:
-                route.append(divmod(node, height))
+                route.append(path_coordinate(*divmod(node, height)))
                 node = previous[node]
             return tuple(reversed(route))
         x, y = divmod(node, height)

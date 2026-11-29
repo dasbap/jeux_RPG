@@ -232,6 +232,7 @@ if __name__ == "__main__":
             forge.execute(p, "p", "craft", recipe, GameError)
         dialogue(p, "forge")
         dialogue(p, "forge")
+        p["inventory"]["p"] = forge.upgrade_cost("casque_schiste", 1)
         args.ui_fixtures.parent.mkdir(parents=True, exist_ok=True)
         scenes = {"locked": locked, "unlocked": tutorial.view(p, "p", 0)}
         panoplie = party()
