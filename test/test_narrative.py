@@ -90,6 +90,55 @@ def read(p, npc, topic="lire", player="p"):
     choose(p, npc, "topic:" + topic, player)
 
 
+def test_long_topic_waits_for_availability_before_revealing_text_or_facts(story):
+    long_text = "Les guetteurs ont suivi les traces jusqu’au pont. " * 15
+    content.DATA["narrative"]["npcs"]["mira"]["topics"].append(
+        {"id": "long_briefing", "label": "Écouter le rapport", "text": long_text, "facts": ["mira_rusk"]}
+    )
+    p = party(("p", "q"))
+    visit(p, "mira")
+    choose(p, "mira", "topic:long_briefing")
+    conversation = narrative.view(p, "p")["conversation"]
+    assert conversation["text"] != long_text
+    assert long_text not in json.dumps(conversation, ensure_ascii=False)
+    assert {choice["id"] for choice in conversation["choices"]} == {"listen", "later"}
+    assert "mira_rusk" not in narrative.state(p, "p")["facts"]
+    choose(p, "mira", "answer:listen")
+    assert narrative.view(p, "p")["conversation"]["text"] == long_text
+    assert "mira_rusk" in narrative.state(p, "p")["facts"]
+    assert "mira_rusk" not in narrative.state(p, "q")["facts"]
+
+
+def test_declining_a_long_topic_does_not_advance_the_story(story):
+    content.DATA["narrative"]["npcs"]["mira"]["topics"].append(
+        {"id": "long_briefing", "label": "Écouter le rapport", "text": "Les guetteurs ont suivi les traces. " * 20, "facts": ["mira_rusk"]}
+    )
+    p = party()
+    visit(p, "mira")
+    choose(p, "mira", "topic:long_briefing")
+    choose(p, "mira", "answer:later")
+    assert "mira_rusk" not in narrative.state(p, "p")["facts"]
+    assert not narrative.view(p, "p")["conversation"].get("pending_topic")
+
+
+def test_cartographic_directions_are_learned_only_after_the_reply_is_heard(story):
+    from jeuxRPG.multiplayer import cartography
+
+    content.DATA["gameplay"]["rules"]["cartography"] = {"enabled": True}
+    content.DATA["narrative"]["npcs"]["mira"]["topics"].append({"id": "chart_brume", "label": "Le chemin du port", "text": "Les panneaux vous conduiront au port après les bois et le ravin. " * 12, "reveals_maps": ["brume"]})
+    p = party(("p", "q"))
+    visit(p, "mira")
+    choose(p, "mira", "topic:chart_brume")
+    assert "brume" not in cartography.known_maps(p, "p")
+    choose(p, "mira", "answer:later")
+    assert "brume" not in cartography.known_maps(p, "p")
+    choose(p, "mira", "topic:chart_brume")
+    choose(p, "mira", "answer:listen")
+    assert "brume" in cartography.known_maps(p, "p")
+    assert "brume" not in cartography.explored_maps(p, "p")
+    assert "brume" not in cartography.known_maps(p, "q")
+
+
 def test_talking_never_accepts_quests_and_choices_are_personal(story):
     p = party(("p", "q"))
     visit(p, "mira")
@@ -255,7 +304,10 @@ def test_replaced_equipment_remains_recognized_before_accepting_its_quests(story
         "status": "completed",
         "progress": 4,
     }
-    p["inventory"]["p"] = dict.fromkeys(content.DATA["gameplay"]["materials"], 1000)
+    p["inventory"]["p"] = {}
+    for costs in (forge.RECIPES["bottes_lucioles"]["cost"], forge.upgrade_cost("bottes_lucioles", 1), forge.RECIPES["bottes"]["cost"]):
+        for item, quantity in costs.items():
+            p["inventory"]["p"][item] = p["inventory"]["p"].get(item, 0) + quantity
     visit(p, "forge")
     for action, recipe in [
         ("craft", "bottes_lucioles"),

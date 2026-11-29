@@ -21,6 +21,11 @@ function setup() {
   return {context,document,adventure,change,cards:()=>[...document.querySelectorAll("#bestiary-details .bestiary-entry")],selected:()=>document.querySelector(".bestiary-selected")};
 }
 
+test("unknown knowledge fields stay explicit and never render null or fake numeric values",()=>{
+ const {adventure,change,selected}=setup(),mob=adventure.world.bestiary[0];Object.assign(mob,{rank:null,hp:{hunt:null,first_encounter:null},stats:{force:null,endurance:null,intelligence:null,sagesse:null},xp:{hunt:null},knowledge:{level:0,kills:0,next_kills:1,purchased:false},attack_name:null,attack_range:null,loot:[],rare_loot:[],abilities:[]});
+ change("bestiary-search","Loup");const text=selected().textContent;assert.match(text,/Inconnu/);assert.match(text,/0 élimination/);assert(!/null|undefined|NaN/.test(text));
+});
+
 test("loot search matches displayed material names as well as their identifiers",()=>{
  const {adventure,change,cards,selected}=setup();adventure.material_names={Fourrure:"Pelage des collines"};
  change("bestiary-search","pelage");assert.equal(cards().length,1);assert.equal(selected().dataset.mob,"wolf");assert.match(selected().textContent,/Pelage des collines/);

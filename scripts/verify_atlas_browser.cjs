@@ -13,20 +13,20 @@ const root=path.resolve(__dirname,".."),web=path.join(root,"jeuxRPG/multiplayer/
   await page.waitForFunction(()=>document.querySelector(".rpg-canvas3d")?.scene3D.stats.frames>2);
   await page.evaluate(()=>renderHudNavigation(session.tutorial));assert(await page.locator("#hud-minimap .mini-viewport").count());
   await page.evaluate(()=>showView("map",{toggle:false}));await page.locator('#region-map [data-atlas-navigation]').waitFor();
-  await page.locator('#region-map [data-atlas-detail]').click();assert((await page.evaluate(()=>activeWorldMap)).startsWith("detail:"));
+  await page.locator('.journal-map-levels button').nth(1).click();assert((await page.evaluate(()=>activeWorldMap)).startsWith("detail:"));
   await page.locator('#region-map [data-atlas-current]').click();assert.equal(await page.evaluate(()=>mapPlace),fixture.world.current);
-  await page.locator('#region-map [data-atlas-world]').click();assert.equal(await page.evaluate(()=>activeWorldMap),"general");
+  await page.locator('.journal-map-levels button').nth(0).click();assert.equal(await page.evaluate(()=>activeWorldMap),"general");
   assert.equal(await page.locator('#region-map svg[data-map]:visible').count(),1);
   await page.locator('#region-map svg[data-map]:visible').scrollIntoViewIfNeeded();
   await page.screenshot({path:path.join(out,`world-${width}x${height}.png`)});
   const selected=page.locator('#region-map [data-destination]').last();await selected.focus();await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(()=>session.tutorial.field_map),fixture.field_map,"Inspecting a zone never travels");
   await page.locator('#region-map [data-atlas-current]').click();
-  const search=page.locator('#region-map [data-atlas-search]');await search.fill('introuvable');
+  const search=page.locator('[data-journal-mirror=point] input');await search.fill('introuvable');
   assert.equal(await page.locator('#region-map [data-atlas-point]').count(),0);
   await page.evaluate(()=>{session.tutorial.world.atlasAuditTick=1;renderGame(session.tutorial);});
   assert(await search.evaluate(el=>el===document.activeElement),'A refresh preserves search focus');await search.fill('');
-  const filter=page.locator('#region-map [data-atlas-filter]');await filter.selectOption('pnj');
+  const filter=page.locator('[data-journal-mirror=kind] select');await filter.selectOption('pnj');
   assert(await page.locator('#region-map [data-atlas-point][data-map-kind="pnj"]').count());
   await page.locator('#region-map [data-atlas-point]').first().click();
   assert(await page.locator('#region-map [data-atlas-selection] button').count());
@@ -36,7 +36,7 @@ const root=path.resolve(__dirname,".."),web=path.join(root,"jeuxRPG/multiplayer/
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"No horizontal page overflow");
   await page.locator('#region-map svg[data-map]:visible').scrollIntoViewIfNeeded();
   await page.screenshot({path:path.join(out,`atlas-${width}x${height}.png`)});
-  await page.locator('#region-center').click();await page.locator('#region-map svg[data-map]:visible').scrollIntoViewIfNeeded();
+  await page.locator('#region-map > svg[data-map]:not([hidden])').press("Home");await page.locator('#region-map svg[data-map]:visible').scrollIntoViewIfNeeded();
   await page.screenshot({path:path.join(out,`atlas-full-${width}x${height}.png`)});assert.deepEqual(errors,[]);await page.close();
  }
  console.log(JSON.stringify({passed:true,checks:["native 3D minimap footprint","world/detail/current-zone controls","keyboard inspection without movement","PNJ colours and directory search","desktop, ultrawide, mobile landscape and portrait layouts"],output:out}));

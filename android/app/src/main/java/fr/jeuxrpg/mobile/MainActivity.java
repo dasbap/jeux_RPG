@@ -176,7 +176,7 @@ public final class MainActivity extends Activity {
         if(name.equals("api/classes"))name="classes.json";
         if(!assets.contains(name))return errorResponse(404,"Ressource introuvable.");
         try {
-            String type=name.endsWith(".html")?"text/html":name.endsWith(".js")||name.endsWith(".mjs")?"text/javascript":name.endsWith(".css")?"text/css":name.endsWith(".json")||name.endsWith(".map")?"application/json":name.endsWith(".wasm")?"application/wasm":name.endsWith(".zip")?"application/zip":"application/octet-stream";
+            String type=name.endsWith(".html")?"text/html":name.endsWith(".js")||name.endsWith(".mjs")?"text/javascript":name.endsWith(".css")?"text/css":name.endsWith(".png")?"image/png":name.endsWith(".svg")?"image/svg+xml":name.endsWith(".json")||name.endsWith(".map")?"application/json":name.endsWith(".wasm")?"application/wasm":name.endsWith(".zip")?"application/zip":"application/octet-stream";
             Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");headers.put("X-Content-Type-Options","nosniff");
             headers.put("Content-Security-Policy",name.equals("solo_worker.js")?manifest.getString("worker_csp"):"default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
             return new WebResourceResponse(type,type.startsWith("text/")||type.equals("application/json")?"UTF-8":null,200,"OK",headers,getAssets().open("web/"+name));

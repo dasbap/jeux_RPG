@@ -1,6 +1,6 @@
 from copy import deepcopy
 
-from . import content, money
+from . import carrying, content, money
 
 
 def catalogue():
@@ -51,7 +51,7 @@ def lock_reason(party, player):
     return ""
 
 
-def execute(party, player, merchant, action, item, quantity, error, unit_price=None):
+def execute(party, player, merchant, action, item, quantity, error, unit_price=None, now=0, bank_permission=None):
     migrate(party)
     if not merchant or not merchant.get("merchant"):
         raise error("not_merchant", "Ce PNJ ne propose pas de commerce.", 409)
@@ -62,6 +62,10 @@ def execute(party, player, merchant, action, item, quantity, error, unit_price=N
         "trade_max_quantity", 999
     ):
         raise error("invalid_quantity", "Quantité d’échange invalide.")
+    from . import forge
+
+    if action == "sell" and item in forge.RECIPES:
+        return forge.sell(party, player, item, quantity, unit_price, error)
     definition = prices().get(item)
     if definition is None:
         raise error("unknown_item", "Ce matériau n’est pas coté.")
@@ -78,10 +82,16 @@ def execute(party, player, merchant, action, item, quantity, error, unit_price=N
     inventory = party["inventory"][player]
     if action == "buy":
         total = definition["buy"] * quantity
-        if party["gold"][player] < total:
+        if not bank_permission and party["gold"][player] < total:
             raise error("missing_gold", "Monnaie insuffisante.", 409)
-        party["gold"][player] -= total
-        inventory[item] = inventory.get(item, 0) + quantity
+        carrying.ensure_fits(party, player, {item: quantity}, error)
+        if bank_permission:
+            from . import banks
+
+            banks.pay(party, player, merchant["id"], "buy:" + item, quantity, definition["buy"], bank_permission, now, error)
+        else:
+            party["gold"][player] -= total
+        carrying.add(party, player, {item: quantity}, error)
         return [f"Achat : {quantity} {definition['name']} pour {money.label(total)}."]
     if action == "sell":
         if inventory.get(item, 0) < quantity:

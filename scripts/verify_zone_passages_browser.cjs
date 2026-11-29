@@ -12,8 +12,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert(expected.external>=3);assert.equal(await page.locator('#hud-minimap .mini-zone-exit').count(),expected.external);
   assert.equal(await page.locator('#hud-minimap .mini-exit:not(.mini-zone-exit)').count(),expected.internal);
   await page.evaluate(()=>showView('map',{toggle:false}));
-  await page.locator('#region-map [data-atlas-detail]').click();
-  await page.locator('#region-center').click();
+  await page.locator('.journal-map-levels button').nth(1).click();
+  await page.locator('#region-map > svg[data-map]:not([hidden])').press("Home");
   const cave=expected.passages.find(p=>p.destination==='cave_1');assert(cave);
   const point=page.locator(`[data-map="detail:zone_lisiere"] [data-zone-passage="${cave.id}"]`);await point.waitFor();
   assert((await point.getAttribute('aria-label')).includes('Grotte'));

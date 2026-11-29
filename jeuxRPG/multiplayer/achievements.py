@@ -173,6 +173,33 @@ def unlocked(party, definition):
     return acquired
 
 
+def settle(party):
+    """Pay completed goals during a persisted mutation, never during a view."""
+    from .tutorial import pack, unpack
+
+    if party.get("training"):
+        return []
+    stats = record(party)
+    paid = stats.setdefault("xp_rewards", {})
+    messages = []
+    for definition in content.DATA["achievements"]:
+        amount = definition.get("reward_xp", 0)
+        if amount <= 0 or not unlocked(party, definition):
+            continue
+        identifiers = [definition["id"], *definition.get("previous_ids", [])]
+        recipients = {player for key in identifiers for player in paid.get(key, [])}
+        for player_id, data in party["characters"].items():
+            if player_id in recipients:
+                continue
+            actor = unpack(data)
+            actor.gain_exp(amount)
+            party["characters"][player_id] = pack(actor)
+            recipients.add(player_id)
+            messages.append(f"Exploit accompli : {definition['name']} · +{amount} XP pour {actor.name}.")
+        paid[definition["id"]] = sorted(recipients)
+    return messages
+
+
 def victory(party, now):
     battle = party["battle"]
     if (
@@ -297,12 +324,13 @@ def view(party):
                 else "À accomplir",
                 "title": title,
                 "unlocked": acquired,
+                "reward_xp": definition.get("reward_xp", 0),
             }
         )
     visible = {
         key: value
         for key, value in stats.items()
-        if key not in ("counters", "victories", "unlocked", "maps", "legacy_titles")
+        if key not in ("counters", "victories", "unlocked", "maps", "legacy_titles", "xp_rewards")
     }
     return {
         **visible,

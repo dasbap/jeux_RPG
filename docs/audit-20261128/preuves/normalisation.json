@@ -1,0 +1,839 @@
+[
+  {
+    "id": "NORM-001",
+    "intitule": "Ambiance selon la zone",
+    "statut": "Partiel",
+    "regle_confirmee": "L’ambiance dépend de la zone et du lieu. Les zones de départ sont tranquilles ; la montée en niveau et en dangerosité des ennemis s’accompagne généralement d’une atmosphère plus sombre. Respecter le caractère du lieu plutôt qu’imposer un ton identique à toutes les zones de même niveau.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N15",
+    "observation": "Catalogues validés et identiques ; faits RP et exceptions non systématiquement structurés, documentation dérivée absente de l’export."
+  },
+  {
+    "id": "NORM-002",
+    "intitule": "Rôle RP des PNJ",
+    "statut": "Partiel",
+    "regle_confirmee": "Les PNJ restent dans leur rôle RP. Leurs paroles, connaissances et actions correspondent à leur fonction dans le monde.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier."
+  },
+  {
+    "id": "NORM-003",
+    "intitule": "Savoir propre et orientation",
+    "statut": "Partiel",
+    "regle_confirmee": "Un PNJ explique son propre domaine. Pour un autre sujet, il peut orienter vers une personne compétente qu’il connaît dans la ville. Si personne sur place ne convient, il peut indiquer une autre ville ou région. Ces indications restent fondées sur ses connaissances et sur les lieux et interlocuteurs existants.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-004",
+    "intitule": "Rôle, classe sociale, persona",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Le rôle et la classe sociale forment le socle de caractérisation des PNJ. Pour la majorité d’entre eux, les autres détails, notamment personnalité, origine et motivations, sont facultatifs. Les PNJ qui occupent une place importante dans le monde doivent posséder une persona développée ; ses détails précis ne sont pas imposés uniformément à tous les personnages.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-005",
+    "intitule": "Mémoire des services",
+    "statut": "Partiel",
+    "regle_confirmee": "Les PNJ ordinaires ne disposent pas d’une mémoire personnelle du joueur. Les PNJ importants, notamment liés aux quêtes, se souviennent des services qu’il leur a rendus, qu’il s’agisse de quêtes ou d’autres demandes. Cette mémoire des services n’impose pas de mémoriser toutes les conversations.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier."
+  },
+  {
+    "id": "NORM-006",
+    "intitule": "Informations réservées à la confiance",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Les PNJ importants peuvent réserver certaines informations ou demandes aux personnes en qui ils ont confiance. Tenir compte des services rendus sans assimiler automatiquement un service à une confiance acquise ; aucun barème numérique de confiance ou système d’amitié n’est encore fixé.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier."
+  },
+  {
+    "id": "NORM-007",
+    "intitule": "Mensonges limités aux quêtes",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les mensonges et informations erronées des PNJ ne sont autorisés que dans le cadre des quêtes. Cette restriction ne s’applique pas aux rumeurs sur les événements du monde et les exploits. Distinguer les faits établis des nouvelles rapportées ; un PNJ qui ne sait pas peut l’indiquer ou orienter vers un spécialiste.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N15",
+    "observation": "Catalogues validés et identiques ; faits RP et exceptions non systématiquement structurés, documentation dérivée absente de l’export. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-008",
+    "intitule": "Refus et secrets",
+    "statut": "Partiel",
+    "regle_confirmee": "Un PNJ peut refuser de répondre à une question qui touche à ses secrets, à ses intérêts ou à ses obligations. Distinguer ce refus de divulguer une information d’un mensonge, qui reste réservé au cadre des quêtes.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier."
+  },
+  {
+    "id": "NORM-009",
+    "intitule": "Horaires et sommeil",
+    "statut": "Partiel",
+    "regle_confirmee": "Les PNJ suivent des horaires de travail et de sommeil. Leurs services peuvent être indisponibles à certains moments en fonction de ces horaires ; les heures précises et les éventuelles exceptions restent à définir.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier."
+  },
+  {
+    "id": "NORM-010",
+    "intitule": "Fuite, appel et abri",
+    "statut": "Partiel",
+    "regle_confirmee": "Face au danger, les PNJ suivent l’ordre : fuir, appeler les gardes, puis se mettre à l’abri. Seules les personnes sachant combattre répondent à l’appel pour participer à la défense.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent."
+  },
+  {
+    "id": "NORM-011",
+    "intitule": "Résurrection des PNJ",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les proches d’un PNJ mort peuvent payer une Église pour le ramener à la vie selon ses capacités de résurrection. Même après de nombreuses morts, ces résurrections restent possibles en nombre limité : au maximum deux par jour et par prêtre dans l’Église, car elles consomment beaucoup de foi. Les PNJ importants sont ramenés en priorité. Le prix monétaire reste à préciser.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-012",
+    "intitule": "Foi, prières et allégeance",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "La foi est une réserve personnelle obtenue par la prière. Prier dans une Église en procure davantage, et prier dans celle à laquelle on a prêté allégeance en procure encore plus. La capacité de foi dépend du niveau de la personne, de sa position dans une Église et de la renommée de cette Église ; les valeurs et formules ne sont pas définies. Le niveau reste une donnée de conception, sans autoriser les PNJ à parler des mécanismes du jeu.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-013",
+    "intitule": "Capacités selon l’Église",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les capacités des prêtres diffèrent selon les Églises. Ne pas attribuer un ensemble identique de capacités à toutes ; leurs différences précises restent à définir.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-014",
+    "intitule": "Réponses du joueur prédéfinies",
+    "statut": "Conforme vérifié",
+    "regle_confirmee": "Les réponses du joueur dans les dialogues sont définies à l’avance.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Choix et réponses prédéfinis dans les conversations du moteur et le rendu réel ; aucune saisie libre de réponse utilisée dans ce parcours."
+  },
+  {
+    "id": "NORM-015",
+    "intitule": "Accord RP pour engagements",
+    "statut": "Partiel",
+    "regle_confirmee": "Accepter une quête, payer un service ou prendre un engagement demande un accord explicite du joueur, exprimé par un choix dans le dialogue et formulé en RP. Ce choix constitue la confirmation ; ne pas ajouter une fenêtre séparée demandant d’accepter la quête ou de confirmer la même décision.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-016",
+    "intitule": "Absence d’humour et de références réelles",
+    "statut": "Partiel",
+    "regle_confirmee": "Les dialogues ne contiennent ni humour ni références au monde réel.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-017",
+    "intitule": "Registre social et régional",
+    "statut": "Partiel",
+    "regle_confirmee": "Le registre et la manière de parler varient selon le milieu social et la région, avec un ton généralement respectueux. Cette convention ne fixe aucune langue particulière ; elle s’applique dans la langue utilisée par le contenu.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier."
+  },
+  {
+    "id": "NORM-018",
+    "intitule": "Coutumes et expressions",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les peuples et les régions ont des coutumes différentes. Les expressions employées dépendent du rôle et de la classe sociale de la personne ; ne pas attribuer automatiquement un répertoire d’expressions à une origine régionale.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N15",
+    "observation": "Catalogues validés et identiques ; faits RP et exceptions non systématiquement structurés, documentation dérivée absente de l’export. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-019",
+    "intitule": "Lecture et éducation",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les parents apprennent généralement à lire à leurs enfants. Les enfants plus riches peuvent aller à l’école pour améliorer leur expression et se constituer un réseau. Ne pas assimiler automatiquement pauvreté et incapacité à lire.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N15",
+    "observation": "Catalogues validés et identiques ; faits RP et exceptions non systématiquement structurés, documentation dérivée absente de l’export. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-020",
+    "intitule": "Noblesse et réciprocité",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les nobles ne regardent pas les pauvres ni les autres milieux sociaux de haut. La majorité n’aide toutefois pas sans recevoir quelque chose en retour. Distinguer cette attente de réciprocité du mépris ; la nature de la contrepartie n’est pas encore définie et cette majorité n’impose pas un comportement uniforme.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N15",
+    "observation": "Catalogues validés et identiques ; faits RP et exceptions non systématiquement structurés, documentation dérivée absente de l’export. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-021",
+    "intitule": "Religions et liberté de culte",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les religions occupent une place importante, sans provoquer de guerres ni de discriminations religieuses. Chacun est libre de prier n’importe quelle divinité. Les Églises se font une concurrence loyale pour attirer les fidèles.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-022",
+    "intitule": "Prier plusieurs Églises, en servir une",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Une personne peut prier dans plusieurs Églises, même si elle appartient à l’une d’elles, mais ne peut servir directement plusieurs Églises. Distinguer prière, appartenance et service direct ; les modalités de ce service restent à préciser.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-023",
+    "intitule": "Élus divins et cas extrêmes",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Certaines personnes sont choisies directement par les dieux et tenues de servir une Église comme saints, apôtres, émissaires ou dans d’autres fonctions majeures et rares. Ne pas généraliser cette élection à tous les fidèles ni inventer les conséquences d’un refus. Une personne ainsi liée peut aider ponctuellement une autre Église dans des cas graves ou extrêmes ; cette aide exceptionnelle ne constitue pas un service direct auprès de plusieurs Églises.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-024",
+    "intitule": "Hostilité individuelle des créatures",
+    "statut": "Partiel",
+    "regle_confirmee": "Chacun peut chasser ou tuer une créature dont la nature individuelle est hostile. Juger l’individu concerné ; ne pas déduire cette hostilité de sa seule espèce, de son apparence ou d’une appartenance religieuse.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N15",
+    "observation": "Catalogues validés et identiques ; faits RP et exceptions non systématiquement structurés, documentation dérivée absente de l’export."
+  },
+  {
+    "id": "NORM-025",
+    "intitule": "Respect selon le rang et la renommée",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les formes d’adresse et le degré de déférence dépendent d’abord du rang de la personne à laquelle on s’adresse, puis du rôle et de l’importance du personnage joueur dans le monde. Sa renommée lui vaut davantage de respect qu’à ses débuts. Adapter ces marques de respect à la langue du contenu, sans figer un pronom unique.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-026",
+    "intitule": "Exploits connus et renommée locale",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "La puissance réelle ne donne pas automatiquement de reconnaissance sociale. Un aventurier anonyme, sans exploits ni rang connus, reste inconnu même s’il est surpuissant. La reconnaissance dépend des actes et exploits connus dans la zone concernée ; ne pas supposer une réputation universelle ni une lecture de ses statistiques par les PNJ.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-027",
+    "intitule": "Réputation personnelle et de faction",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "La réputation d’un aventurier influence celle de sa faction. Une faction bénéficiant d’une grande réputation peut à son tour améliorer celle de l’aventurier, mais dans une mesure limitée. Distinguer réputation collective et reconnaissance des actes individuels ; aucun coefficient chiffré ni partage automatique de l’information entre régions n’est fixé.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-028",
+    "intitule": "Circulation des nouvelles",
+    "statut": "Partiel",
+    "regle_confirmee": "Les aventuriers et marchands transmettent les nouvelles en voyageant de village en village. Les bardes chantent les exploits des aventuriers dans les tavernes et sur les places publiques. Ces relais permettent aux actes de devenir connus au-delà de leur lieu d’origine.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier."
+  },
+  {
+    "id": "NORM-029",
+    "intitule": "Rumeurs hors des quêtes",
+    "statut": "Partiel",
+    "regle_confirmee": "Les rumeurs peuvent circuler hors des quêtes. Elles peuvent concerner l’apparition d’une créature majeure liée à un événement, un rassemblement de monstres menaçant une ville ou l’exploit attribué à un aventurier encore inconnu. Les exprimer depuis le point de vue des habitants, sans annoncer un mécanisme d’événement du jeu. Une rumeur n’est pas automatiquement fausse.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier."
+  },
+  {
+    "id": "NORM-030",
+    "intitule": "Réseau des tours magiques",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les tours magiques communiquent entre elles et sont reliées par téléportation. Cette liaison concerne les tours ; les modalités d’accès ne sont pas définies.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-031",
+    "intitule": "Conseiller selon la difficulté",
+    "statut": "Partiel",
+    "regle_confirmee": "Un aventurier considéré comme faible est déconseillé de prendre ou de recevoir une quête jugée trop dangereuse pour lui. Exprimer cet avertissement dans le point de vue du PNJ et selon les informations qu’il possède. Cette règle de conseil ne constitue pas, à elle seule, une interdiction systématique d’accès.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-032",
+    "intitule": "Magie accessible, maîtrise exigeante",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "La magie peut être connue et pratiquée par tous ; sa maîtrise ne s’acquiert pas rapidement. Elle exige un savoir important, un entraînement prolongé et un cadre propice pour développer pleinement sa pratique. Ne pas confondre accessibilité et expertise.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-033",
+    "intitule": "Amnésie et retour des acquis",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Le personnage joueur a perdu la mémoire. Son corps et son esprit retrouvent progressivement leurs acquis, ce qui explique sa progression rapide. Cette récupération de capacités passées reste distincte de l’apprentissage initial d’une discipline.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N15",
+    "observation": "Catalogues validés et identiques ; faits RP et exceptions non systématiquement structurés, documentation dérivée absente de l’export. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-034",
+    "intitule": "XP propre au joueur et actions",
+    "statut": "Partiel",
+    "regle_confirmee": "Dans cet univers, le joueur seul possède une progression par XP. Les actions peuvent nourrir cette progression, y compris terminer une quête en parlant à un PNJ. Le gain d’XP améliore son corps ; les PNJ ne conçoivent pas cet échange comme la remise d’une quantité d’XP.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N13",
+    "observation": "XP de combat/quête existante ; probe de sept succès débloqués sans gain d’XP de succès."
+  },
+  {
+    "id": "NORM-035",
+    "intitule": "Retour des compétences et énergies",
+    "statut": "Partiel",
+    "regle_confirmee": "À certains niveaux, le personnage retrouve des compétences et l’usage d’autres types d’énergie, notamment la foi pour le chevalier. Les seuils et gains précis restent à définir ; cette récupération ne remplace pas les règles d’obtention de chaque énergie, comme la prière pour la foi.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N07",
+    "observation": "Statistiques, XP et compétences présentes ; aperçu niveau 1 révèle les niveaux 10/20 ; description et renommée à compléter."
+  },
+  {
+    "id": "NORM-036",
+    "intitule": "Acquis élémentaires malgré l’amnésie",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Malgré son amnésie, le personnage conserve des bases élémentaires, notamment les langues et l’écriture, ainsi que des instincts primaires lui permettant d’identifier les menaces. Ses autres connaissances ne sont pas acquises d’emblée.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N15",
+    "observation": "Catalogues validés et identiques ; faits RP et exceptions non systématiquement structurés, documentation dérivée absente de l’export. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-037",
+    "intitule": "Présence des mages selon le lieu",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les villages sont moins propices à la présence de mages, sans que celle-ci soit exclue. Les villes peuvent en accueillir ; les capitales en possèdent.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-038",
+    "intitule": "Voies de vie des mages",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les mages disposent de plusieurs voies : vivre retirés dans un lieu reculé, enseigner, devenir aventuriers, mener des recherches ou rejoindre une tour magique pour se consacrer à la magie. Respecter ces choix de vie et de pratique plutôt qu’attribuer un parcours unique à tous les mages.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N09",
+    "observation": "Les faits et services religieux/magiques de la convention n’ont pas encore de modèle canonique complet ; ne pas déduire une contradiction de chaque texte absent. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-039",
+    "intitule": "Ignorance du statut de jeu",
+    "statut": "Partiel",
+    "regle_confirmee": "Les êtres du monde ignorent qu’ils sont dans un jeu. Leur point de vue ne décrit pas les systèmes comme un produit informatique ou une interface.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-040",
+    "intitule": "Pas de références aux mécaniques en dialogue",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Exclure de leurs dialogues toute référence aux mécanismes du jeu ou à son interface, sans se limiter à une liste de mots interdits. Les personnages comprennent le bestiaire comme des notes prises sur les créatures chassées, et les indications de trajet comme des panneaux et repères du monde.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-041",
+    "intitule": "Accès formulé comme permission RP",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Présenter les conditions d’accès comme des démarches dans l’univers : demander une permission d’utiliser, de consulter ou d’accéder, selon le rôle concerné. Ne pas annoncer qu’une conversation sert à débloquer une fonctionnalité. Adapter les formulations à la situation plutôt que recopier une phrase imposée.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-042",
+    "intitule": "Pauvres sans monnaie",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les pauvres n’ont pas d’argent. Ne pas leur attribuer un budget disponible ou un paiement qui contredit cette condition.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-043",
+    "intitule": "Récompenses adaptées aux moyens",
+    "statut": "Partiel",
+    "regle_confirmee": "Un PNJ sans argent peut récompenser une quête avec un objet, une recette, l’accès à un service, une information, de la renommée ou, selon le cas, une mise en relation avec un PNJ important. Adapter la récompense à ses ressources, à ses connaissances et à ses relations. L’accès à un service ne définit pas à lui seul une gratuité de son utilisation.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets."
+  },
+  {
+    "id": "NORM-044",
+    "intitule": "Troc et exceptions de services",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Les personnes sans argent peuvent posséder des biens échangeables, pratiquer le troc et proposer des services en contrepartie. Le simple troc ne règle pas l’occupation de certains bâtiments, notamment une auberge, ni les transports.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets."
+  },
+  {
+    "id": "NORM-045",
+    "intitule": "Tiers payeur ou dette de travail",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Pour un service indispensable qu’une personne ne peut pas payer, un tiers peut régler à sa place, ou elle peut aider la personne concernée dans son travail jusqu’au remboursement de la dette, selon les conditions du service.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets."
+  },
+  {
+    "id": "NORM-046",
+    "intitule": "Conditions de travail chez l’aubergiste",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Une dette envers un aubergiste peut être remboursée par le travail si la personne devient son employée. Un transporteur n’accepte pas ce règlement : il doit être payé en monnaie, par la personne ou un tiers.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets."
+  },
+  {
+    "id": "NORM-047",
+    "intitule": "Richesse villages, villes, capitales",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "La richesse des localités suit l’ordre villages, villes, capitales, du plus pauvre au plus riche. Il s’agit de leur richesse générale, pas d’un niveau uniforme pour tous leurs habitants : un village peut abriter des personnes riches et une capitale des personnes pauvres. Les montants restent à préciser.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-048",
+    "intitule": "Infrastructures selon la localité",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "Les écoles, tours magiques, casernes de chevaliers et grands temples sont réservés aux villes et aux capitales. Un grand temple est le temple principal d’une religion. Les autres restrictions d’établissements restent à définir.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N15",
+    "observation": "Catalogues validés et identiques ; faits RP et exceptions non systématiquement structurés, documentation dérivée absente de l’export. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-049",
+    "intitule": "Marchandises régionales et voyages",
+    "statut": "Partiel",
+    "regle_confirmee": "Les marchandises disponibles dépendent des ressources et des activités de la région. Les marchands peuvent voyager entre les villes pour se réapprovisionner et vendre des matériaux provenant d’autres villes. Distinguer ressources locales et marchandises importées ; les modalités économiques restent à planifier.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets."
+  },
+  {
+    "id": "NORM-050",
+    "intitule": "Ressources, métiers et entrepôts physiques",
+    "statut": "Partiel",
+    "regle_confirmee": "Les métiers et ressources d’un lieu se reflètent dans ses bâtiments, ses décors et l’équipement de ses habitants. Les matières premières, notamment bois, plantes, minerais et matériaux issus des monstres, doivent disposer d’endroits de stockage. Les modalités de gestion de ces réserves restent à préciser dans le futur plan économique.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets."
+  },
+  {
+    "id": "NORM-051",
+    "intitule": "Prix selon rareté et transport",
+    "statut": "Partiel",
+    "regle_confirmee": "Un même matériau peut être vendu à des prix différents selon sa rareté locale et la difficulté de son transport. Les montants et leur calcul seront définis lors du futur plan de gestion économique du monde.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets."
+  },
+  {
+    "id": "NORM-052",
+    "intitule": "Budgets limités des marchands",
+    "statut": "Partiel",
+    "regle_confirmee": "Les marchands disposent d’un budget limité, qui peut les empêcher d’acheter davantage d’objets aux aventuriers. Les budgets et leurs règles d’évolution seront définis dans le futur plan économique.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Simulation de stocks, richesse et marchands itinérants existante ; modèle qualitatif des individus/services et couverture de tous les marchands incomplets."
+  },
+  {
+    "id": "NORM-053",
+    "intitule": "Richesse locale évolutive",
+    "statut": "Conforme vérifié",
+    "regle_confirmee": "La richesse des localités doit évoluer au fil du temps, sans rester fixe. Les mécanismes et montants de cette évolution seront précisés dans le futur plan de gestion économique du monde.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N16",
+    "observation": "Les réserves et la richesse des villes évoluent dans living_world ; suite native verte. Le chiffrage futur de l’économie mondiale reste différé."
+  },
+  {
+    "id": "NORM-054",
+    "intitule": "Marchands sans leçon d’économie",
+    "statut": "Partiel",
+    "regle_confirmee": "Les marchands ne rappellent pas les règles du système économique. Ne pas transformer leurs répliques en cours d’économie du jeu.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-055",
+    "intitule": "Renseignements par questions RP",
+    "statut": "Partiel",
+    "regle_confirmee": "Des informations utiles au joueur peuvent être obtenues en posant des questions simples aux PNJ. Les réponses restent dans leur rôle et dans leur point de vue.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-056",
+    "intitule": "Interpellations spontanées",
+    "statut": "Partiel",
+    "regle_confirmee": "Les PNJ peuvent aussi interpeller spontanément le joueur pour demander de l’aide ou transmettre une information utile, en restant dans leur rôle RP.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N06",
+    "observation": "Dialogues conditionnels et vie des PNJ présents ; rôle/social/persona, renommée et confiance à structurer et vérifier."
+  },
+  {
+    "id": "NORM-057",
+    "intitule": "Disponibilité avant dialogue long",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Les demandes d’aide sont courtes. Avant un dialogue long, le PNJ demande si le joueur est disponible et attend sa réponse avant de développer l’échange.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/univers-et-pnj.md",
+    "constat_rapport": "N05",
+    "observation": "Dialogues prédéfinis et sujets RP présents ; trois formulations incohérentes confirmées, revue contextuelle à compléter."
+  },
+  {
+    "id": "NORM-058",
+    "intitule": "Une responsabilité par rubrique",
+    "statut": "Partiel",
+    "regle_confirmee": "Chaque partie du menu traite son domaine. Ne pas la remplir d’informations appartenant à plusieurs autres parties ; respecter les responsabilités définies pour chaque rubrique.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N01",
+    "observation": "Menus réels examinés : panneaux, navigation et aide existants ; journal à deux pages, marque-pages et Guide dédié manquent."
+  },
+  {
+    "id": "NORM-059",
+    "intitule": "Liens entre rubriques et retour",
+    "statut": "Partiel",
+    "regle_confirmee": "Les menus peuvent proposer des liens vers une autre rubrique. Une petite flèche de retour en haut à gauche permet de revenir à la vue précédente.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N01",
+    "observation": "Menus réels examinés : panneaux, navigation et aide existants ; journal à deux pages, marque-pages et Guide dédié manquent."
+  },
+  {
+    "id": "NORM-060",
+    "intitule": "Journal à deux pages et marque-pages",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "L’interface des menus prend l’apparence d’un journal ouvert, avec une page à gauche et une page à droite. Les rubriques se sélectionnent par des marque-pages placés sur les bords du journal ; ceux-ci peuvent passer du bord gauche au bord droit selon la rubrique sélectionnée.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N01",
+    "observation": "Menus réels examinés : panneaux, navigation et aide existants ; journal à deux pages, marque-pages et Guide dédié manquent."
+  },
+  {
+    "id": "NORM-061",
+    "intitule": "Une créature par fiche du journal",
+    "statut": "Partiel",
+    "regle_confirmee": "Le journal permet de parcourir ses pages. Dans le bestiaire, chaque créature dispose d’une fiche présentée sur les deux pages ouvertes. Une seule créature est affichée à la fois ; feuilleter permet de passer à une autre fiche.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N08",
+    "observation": "Sélection et visuels 2D/3D présents ; caractéristiques révélées dès qu’une espèce est vue ; connaissance et observation absentes."
+  },
+  {
+    "id": "NORM-062",
+    "intitule": "Sac, catégories, capacité et améliorations",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Le menu Inventaire montre le contenu du sac, avec un nombre limité d’emplacements commun à toutes ses catégories. Il sépare les consommables, les objets de quête, les butins de monstres, et les armes et équipements. Les objets de quête, le journal de quêtes et le bestiaire n’occupent aucun emplacement. Le sac peut être amélioré ; sa capacité chiffrée et les modalités d’amélioration restent à définir.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N03",
+    "observation": "Inventaire et contrat joueur actuels : pas de capacité commune, de piles par emplacement, d’amélioration ou de poids."
+  },
+  {
+    "id": "NORM-063",
+    "intitule": "Quantité maximale par emplacement",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Chaque type d’objet définit sa quantité maximale par emplacement. Les objets identiques se répartissent dans les emplacements selon cette limite propre à l’objet ; aucune quantité universelle ni valeur par objet n’est encore fixée.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N03",
+    "observation": "Inventaire et contrat joueur actuels : pas de capacité commune, de piles par emplacement, d’amélioration ou de poids."
+  },
+  {
+    "id": "NORM-064",
+    "intitule": "Armes, armures, outils et effets",
+    "statut": "Partiel",
+    "regle_confirmee": "Le menu Équipement présente armes, armures et outils, permet de consulter leurs effets et d’équiper ou déséquiper les objets possédés.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N14",
+    "observation": "Forge, équipement, réserve et comparaison par panneau existent ; vente de casque refusée, découverte par lieu et complément banque manquent."
+  },
+  {
+    "id": "NORM-065",
+    "intitule": "Comparaison des deux équipements au survol",
+    "statut": "Partiel",
+    "regle_confirmee": "Pendant un achat, survoler un équipement affiche ses informations et celles de l’équipement porté correspondant, pour permettre leur comparaison.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N14",
+    "observation": "Comparaison existante dans un panneau details avec valeurs et écarts ; ce n’est pas encore le survol d’un achat affichant les deux équipements."
+  },
+  {
+    "id": "NORM-066",
+    "intitule": "Catalogue connu par découverte",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "En visitant un lieu contenant de nouveaux équipements, le joueur les ajoute à la liste des objets connus. Il peut consulter leurs statistiques et leurs informations, mais ne peut pas équiper un objet qu’il ne possède pas. Distinguer dans la présentation les objets connus et les objets possédés.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N14",
+    "observation": "Forge, équipement, réserve et comparaison par panneau existent ; vente de casque refusée, découverte par lieu et complément banque manquent."
+  },
+  {
+    "id": "NORM-067",
+    "intitule": "Doublons sur soi et avertissement banque",
+    "statut": "Partiel",
+    "regle_confirmee": "La fabrication d’un équipement est bloquée tant que le personnage en possède déjà un exemplaire sur lui. Si l’exemplaire est uniquement en banque, informer le joueur avant la refabrication, sans appliquer ce blocage de possession sur soi. L’historique de fabrication ne constitue pas une interdiction définitive.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N14",
+    "observation": "Forge, équipement, réserve et comparaison par panneau existent ; vente de casque refusée, découverte par lieu et complément banque manquent."
+  },
+  {
+    "id": "NORM-068",
+    "intitule": "Vente d’équipement sans fusion",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Les équipements peuvent être vendus aux marchands et ne peuvent pas être fusionnés entre eux.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N14",
+    "observation": "Forge, équipement, réserve et comparaison par panneau existent ; vente de casque refusée, découverte par lieu et complément banque manquent."
+  },
+  {
+    "id": "NORM-069",
+    "intitule": "Forge, matériaux portés et banque",
+    "statut": "Partiel",
+    "regle_confirmee": "À la forge, afficher la recette, les matériaux requis et les quantités possédées pour fabriquer ou améliorer un objet. Seuls les matériaux portés par le personnage peuvent être consommés. Les matériaux en banque sont consultables à titre d’information et restent distincts du stock utilisable.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N04",
+    "observation": "Pas de parcours bancaire opérationnel ; monnaie portée et forge sur matériaux possédés existent, sans fonds ni objets bancaires."
+  },
+  {
+    "id": "NORM-070",
+    "intitule": "Informations du personnage",
+    "statut": "Partiel",
+    "regle_confirmee": "Le menu Personnage présente le nom, les statistiques, l’XP nécessaire au prochain niveau, la description de la classe, les compétences déjà acquises et la réputation globale. Il prévoit aussi l’XP des métiers lors de leur ajout futur. La réputation globale affichée ne remplace pas les règles de reconnaissance locale des PNJ.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N07",
+    "observation": "Statistiques, XP et compétences présentes ; aperçu niveau 1 révèle les niveaux 10/20 ; description et renommée à compléter."
+  },
+  {
+    "id": "NORM-071",
+    "intitule": "Compétences futures à cinq niveaux maximum",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Le menu Personnage affiche les compétences à venir dont le niveau d’acquisition est au maximum cinq niveaux au-dessus du niveau actuel. Au niveau 10, les compétences jusqu’au niveau 15 sont visibles ; celles de niveau 16 et plus restent masquées. Les compétences déjà acquises restent affichées.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N07",
+    "observation": "Statistiques, XP et compétences présentes ; aperçu niveau 1 révèle les niveaux 10/20 ; description et renommée à compléter."
+  },
+  {
+    "id": "NORM-072",
+    "intitule": "Informations régionales connues",
+    "statut": "Partiel",
+    "regle_confirmee": "Conserver les cartes actuelles comme base. Elles peuvent montrer les emplacements des PNJ et des informations à l’échelle de la région : dangerosité, taux d’activité des monstres, niveau de la région, types de matériaux et de monstres présents, infrastructures telles que banque, mairie, guilde ou Église. Ces renseignements se mettent à jour par l’exploration et les informations obtenues dans le monde, sans actualisation automatique de l’état réel à distance.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N02",
+    "observation": "Carte et probe moteur : vie municipale et stocks reçus hors guichet ; carnet de renseignements régionaux incomplet."
+  },
+  {
+    "id": "NORM-073",
+    "intitule": "Vie municipale et stocks aux bons guichets",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "La vie du monde propre à une ville ou à un village se consulte uniquement en se rendant à sa mairie ou au bâtiment qui administre cette localité. Les stocks et quantités de ressources de la localité se consultent à l’entrepôt, pas dans les menus du joueur. Respecter ces lieux de consultation pour l’accès aux informations administratives et aux stocks.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N02",
+    "observation": "Carte et probe moteur : vie municipale et stocks reçus hors guichet ; carnet de renseignements régionaux incomplet."
+  },
+  {
+    "id": "NORM-074",
+    "intitule": "Contenu et visuels des fiches du bestiaire",
+    "statut": "Partiel",
+    "regle_confirmee": "Chaque fiche du bestiaire présente les visuels 2D et 3D, le nom, le rang, les faiblesses, les résistances, l’habitat, le comportement, les capacités et l’XP rapportée au joueur. Cet affichage d’XP ne confère pas aux PNJ une connaissance des mécanismes de progression. Ces informations se révèlent progressivement.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N08",
+    "observation": "Sélection et visuels 2D/3D présents ; caractéristiques révélées dès qu’une espèce est vue ; connaissance et observation absentes."
+  },
+  {
+    "id": "NORM-075",
+    "intitule": "Connaissance graduelle et capacités observées",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Dès que le joueur observe une capacité d’une entité, il la référence dans son carnet. Les autres statistiques sont affichées selon son niveau de connaissance de la créature, qui augmente avec le nombre de fois où elle a été tuée. Les seuils de connaissance restent à définir.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N08",
+    "observation": "Sélection et visuels 2D/3D présents ; caractéristiques révélées dès qu’une espèce est vue ; connaissance et observation absentes."
+  },
+  {
+    "id": "NORM-076",
+    "intitule": "Renseignements achetés sans connaissance",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Le joueur peut acheter à la guilde des informations sur les créatures. Cet achat n’augmente pas le niveau de connaissance issu des éliminations. Les informations achetées apparaissent directement dans la fiche du bestiaire, même lorsque le niveau de connaissance est encore faible.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N08",
+    "observation": "Sélection et visuels 2D/3D présents ; caractéristiques révélées dès qu’une espèce est vue ; connaissance et observation absentes."
+  },
+  {
+    "id": "NORM-077",
+    "intitule": "Exploits et XP des succès",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Le menu Succès présente les exploits et les défis que le personnage se fixe dans le monde. Réussir ces succès lui rapporte de l’XP ; les montants restent à définir.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N13",
+    "observation": "XP de combat/quête existante ; probe de sept succès débloqués sans gain d’XP de succès."
+  },
+  {
+    "id": "NORM-078",
+    "intitule": "PNJ rencontrés et regroupement",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Le menu Social recense les PNJ croisés. Les PNJ ordinaires, notamment les villageois et les gardes, sont regroupés par rôle et par localité dans une entrée collective, avec leurs statistiques.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N10",
+    "observation": "Amis, groupes et guildes existent ; carnet des PNJ et aventuriers connus, confiance et consentement détaillé restent à développer."
+  },
+  {
+    "id": "NORM-079",
+    "intitule": "Services rendus et confiance estimée",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Pour les PNJ de quête, Social présente les quêtes accomplies pour eux et la confiance que le personnage pense avoir obtenue auprès de chacun. Cette estimation ne constitue pas une lecture certaine de l’état intérieur du PNJ ; sa représentation reste à définir.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N10",
+    "observation": "Amis, groupes et guildes existent ; carnet des PNJ et aventuriers connus, confiance et consentement détaillé restent à développer."
+  },
+  {
+    "id": "NORM-080",
+    "intitule": "Aventuriers connus et affiliations",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Social recense les aventuriers dont le personnage a entendu parler ou sur lesquels il s’est renseigné, avec leur localisation ou rattachement connu : ville, village, guilde ou affiliation. Ne pas transformer ce recensement en connaissance exhaustive de tous les aventuriers du monde.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N10",
+    "observation": "Amis, groupes et guildes existent ; carnet des PNJ et aventuriers connus, confiance et consentement détaillé restent à développer."
+  },
+  {
+    "id": "NORM-081",
+    "intitule": "Autres joueurs et partage consenti",
+    "statut": "Partiel",
+    "regle_confirmee": "Une liste des autres joueurs permet de consulter leur nom, classe, niveau et affiliation. Les informations supplémentaires ne sont partagées que si les deux joueurs donnent leur accord.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N10",
+    "observation": "Amis, groupes et guildes existent ; carnet des PNJ et aventuriers connus, confiance et consentement détaillé restent à développer."
+  },
+  {
+    "id": "NORM-082",
+    "intitule": "Localisation connue, pas omnisciente",
+    "statut": "À formaliser / vérifier",
+    "regle_confirmee": "La localisation des aventuriers correspond aux derniers renseignements reçus. Elle reste inchangée jusqu’à l’obtention de nouvelles informations ; le menu Social n’actualise pas automatiquement leur position réelle.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N10",
+    "observation": "Amis, groupes et guildes existent ; carnet des PNJ et aventuriers connus, confiance et consentement détaillé restent à développer. Sans donnée canonique ou scénario exhaustif, le constat n’établit pas à lui seul une violation dans tout l’univers."
+  },
+  {
+    "id": "NORM-083",
+    "intitule": "Options, favoris et modes de fenêtre",
+    "statut": "Partiel",
+    "regle_confirmee": "Le menu Options conserve les paramètres actuels et ajoute le plein écran ainsi que la modification des compétences favorites. Pour l’application installée sur ordinateur, il permet de régler les FPS et de choisir entre plein écran, fenêtré sans bordure et fenêtré.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N11",
+    "observation": "Options réelles et menu natif examinés : réglages audio/touches et plein écran natif présents, autres commandes demandées manquantes."
+  },
+  {
+    "id": "NORM-084",
+    "intitule": "Suppression définitive avec confirmation",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Les Options permettent de supprimer définitivement un personnage ou le compte. Cette suppression irréversible exige la saisie du nom du personnage ou du compte concerné et une case cochée confirmant explicitement la suppression des données. Les deux conditions sont nécessaires avant l’exécution.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N11",
+    "observation": "Options réelles et menu natif examinés : réglages audio/touches et plein écran natif présents, autres commandes demandées manquantes."
+  },
+  {
+    "id": "NORM-085",
+    "intitule": "Modes et transfert en ligne vers solo",
+    "statut": "Partiel",
+    "regle_confirmee": "Les Options permettent de passer entre modes en ligne et hors ligne, en respectant la séparation des progressions : la copie en ligne vers solo est autorisée, mais aucune sauvegarde locale n’est importée sur le serveur.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "R01",
+    "observation": "Transfert authentifié réel vers solo vérifié dans Chromium ; le callback Electron refuse son nom de fichier."
+  },
+  {
+    "id": "NORM-086",
+    "intitule": "Réglage FPS sans effet de simulation",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Le réglage des FPS propose 30, 60, 120 et 240 images par seconde, une saisie numérique personnalisée et un mode sans limite. Il agit uniquement sur la fréquence d’affichage : déplacements, durées d’animation, combat, horloge et simulation conservent le même comportement quelle que soit cette fréquence.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N11",
+    "observation": "Options réelles et menu natif examinés : réglages audio/touches et plein écran natif présents, autres commandes demandées manquantes."
+  },
+  {
+    "id": "NORM-087",
+    "intitule": "Objets bancaires locaux et transport",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Les objets peuvent être déposés dans des banques. Un dépôt reste rattaché à la banque choisie : pour le récupérer, le joueur se rend dans cette banque ou paie son transport vers une autre banque. Le coût dépend de la quantité, de la distance et de la difficulté du trajet ; aucun tarif n’est fixé.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N04",
+    "observation": "Pas de parcours bancaire opérationnel ; monnaie portée et forge sur matériaux possédés existent, sans fonds ni objets bancaires."
+  },
+  {
+    "id": "NORM-088",
+    "intitule": "Monnaie portée, banque au survol, poids",
+    "statut": "Partiel",
+    "regle_confirmee": "L’argent porté est visible dans l’inventaire, pendant les achats et lors des dépôts bancaires. Survoler le solde dans l’inventaire affiche l’argent en banque. L’argent porté a un poids ; les valeurs restent à définir.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N04",
+    "observation": "Pas de parcours bancaire opérationnel ; monnaie portée et forge sur matériaux possédés existent, sans fonds ni objets bancaires."
+  },
+  {
+    "id": "NORM-089",
+    "intitule": "Fonds communs et consultation gratuite",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Les fonds déposés peuvent être retirés depuis n’importe quelle banque à portée, dès lors que le joueur possède le solde nécessaire, indépendamment de la banque du dépôt. Distinguer cet accès aux fonds des règles de localisation et de transport des objets. La consultation des biens en banque est gratuite.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N04",
+    "observation": "Pas de parcours bancaire opérationnel ; monnaie portée et forge sur matériaux possédés existent, sans fonds ni objets bancaires."
+  },
+  {
+    "id": "NORM-090",
+    "intitule": "Autorisation unique de débit bancaire",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Pour certains gros achats, le joueur peut autoriser le PNJ concerné à prélever l’argent directement sur ses fonds bancaires. Cette permission se donne selon les règles d’accord explicite dans le dialogue. Elle est unique, limitée à l’achat concerné et au montant annoncé, puis expire après le paiement.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/economie-et-services.md",
+    "constat_rapport": "N04",
+    "observation": "Pas de parcours bancaire opérationnel ; monnaie portée et forge sur matériaux possédés existent, sans fonds ni objets bancaires."
+  },
+  {
+    "id": "NORM-091",
+    "intitule": "Poids, vitesse et immobilité",
+    "statut": "Écart confirmé",
+    "regle_confirmee": "Le poids transporté dans le sac réduit la vitesse du personnage. À partir d’un certain poids, il ne peut plus se déplacer. Distinguer poids et nombre d’emplacements ; les seuils, les effets précis et le poids des objets exemptés d’emplacement ne sont pas encore définis.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N03",
+    "observation": "Inventaire et contrat joueur actuels : pas de capacité commune, de piles par emplacement, d’amélioration ou de poids."
+  },
+  {
+    "id": "NORM-092",
+    "intitule": "Guide et tutoriels",
+    "statut": "Partiel",
+    "regle_confirmee": "Le menu Guide regroupe l’aide sur les touches et les menus. Il propose aussi un ou plusieurs tutoriels, en complément des informations consultables.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N01",
+    "observation": "Menus réels examinés : panneaux, navigation et aide existants ; journal à deux pages, marque-pages et Guide dédié manquent."
+  },
+  {
+    "id": "NORM-093",
+    "intitule": "Quêtes comme notes personnelles",
+    "statut": "Partiel",
+    "regle_confirmee": "Le journal de quêtes contient les notes du personnage et les objectifs qu’il se donne dans le monde, ainsi que les indices recueillis, les PNJ concernés et les récompenses promises. Les rédiger depuis son point de vue RP. Cette convention de présentation ne définit pas à elle seule un système de création libre de quêtes.",
+    "reference_skill": "agents-skills/rpg-normalisation/references/menus-et-inventaire.md",
+    "constat_rapport": "N12",
+    "observation": "Quêtes personnelles, indices et notes existent ; la présentation reste dominée par cartes de tâches et états techniques."
+  }
+]

@@ -50,7 +50,7 @@ function renderGame(adventure, preserveBattle = false) {
   applyInterface(adventure.interface);
   syncRegionTravel(adventure);
   renderJourney(adventure);
-  if (adventure.living_world || $("world-life-view")) renderLivingWorld(adventure);
+  if (adventure.living_world || $("municipal-view") || $("caravan-view")) renderLivingWorld(adventure);
   if (currentView === "bestiary") renderBestiary(adventure);
   if ($("craft-view").parentElement !== $("battle")) $("battle").append($("craft-view"));
   if ($("combat-view").firstElementChild !== $("fighters")) $("combat-view").prepend($("fighters"));
@@ -105,7 +105,7 @@ function renderGame(adventure, preserveBattle = false) {
   $("lobby").hidden = fighting;
   const context = `${session.id}:${adventure.step}:${fighting}:${adventure.encounter_number || 0}`;
   if (context !== viewContext) {
-    if (!["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements"].includes(currentView)) currentView = "map";
+    if (!["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements", "guide"].includes(currentView)) currentView = "map";
     combatTarget = "";
     focusedMob = "";
     focusedEnemy = "";
@@ -135,12 +135,13 @@ function renderGame(adventure, preserveBattle = false) {
   document.querySelector(".consultation > h2").textContent = menuNames[currentView] || "Menu";
   $("map-view").hidden = false;
   for (const view of ["social", "options", "stats", "equipment", "inventory", "bestiary", "achievements"]) $(`${view}-view`).hidden = currentView !== view;
+  if ($("guide-view")) $("guide-view").hidden = currentView !== "guide";
   $("quest-view").hidden = currentView !== "quest";
   $("combat-view").hidden = !fighting;
   $("npc-view").hidden = !canTalk;
   if (!atForge && $("craft-view").open) $("craft-view").close();
   for (const id of ["npc-view"]) { const parent = fighting ? $("battle") : document.querySelector(".zone-actions"); if ($(id).parentElement !== parent) parent.append($(id)); }
-  const questParent = document.querySelector(".quest-box");
+  const questParent = currentView === "quest" && globalThis.RPGJournal?.isOpen() ? $("journal-content") : document.querySelector(".quest-box");
   if ($("quest-view").parentElement !== questParent) questParent.append($("quest-view"));
   $("standby-view").hidden = fighting || canTalk || atForge;
   $("fighters").hidden = true;
@@ -186,15 +187,18 @@ function renderGame(adventure, preserveBattle = false) {
   if (sectionChanged("character", [session.id, me])) {
   renderVitals("character-vitals", [me, ...me.invocations]);
   $("character-details").replaceChildren();
+  $("character-details").append(menuNode("p","character-class-description",me.class_description||""));
   const stats=menuNode("dl","character-stat-grid");
   for(const [key,label]of [["force","Force"],["endurance","Endurance"],["intelligence","Intelligence"],["sagesse","Sagesse"]]){const tile=menuNode("div");tile.append(menuNode("dt","",label),menuNode("dd","",me.stats[key]));stats.append(tile);}$("character-details").append(stats);
   const experience=menuNode("progress","character-experience");experience.max=me.next_level_exp;experience.value=me.exp;experience.setAttribute("aria-label",`Expérience du niveau ${me.level}`);$("character-details").append(experience);
   for (const text of [
     `Expérience : ${me.exp}/${me.next_level_exp} · niveau ${me.level}`,
+    `Prochain niveau : encore ${Math.max(0,me.next_level_exp-me.exp)} XP`,
+    `Renommée globale : ${me.reputation?.points||0} · ${me.reputation?.known_services?.length||0} service(s) reconnu(s)`,
     `Invocations : ${me.invocations.map(i => `${i.name} (${i.hp} PV)`).join(", ") || "aucune"}`,
     `Statuts : ${statusText(me)}`,
     `Compétences acquises : ${me.skills.map(s => `${s.name} (${s.cost} ${s.energy})`).join(", ")}`,
-    `Prochaines compétences : ${me.upcoming_skills.map(s => `${s.name} au niveau ${s.level}`).join(", ") || "toutes acquises"}`,
+    `Prochaines compétences : ${me.upcoming_skills.map(s => `${s.name} au niveau ${s.level}`).join(", ") || "aucune dans les cinq prochains niveaux"}`,
   ]) {
     const p = document.createElement("p");
     p.textContent = text;
@@ -232,7 +236,12 @@ function renderGame(adventure, preserveBattle = false) {
   $("npc-title").textContent = nearbyNpc ? `${nearbyNpc.interaction==="inspect"?"Examiner":"Parler à"} ${nearbyNpc.name}` : "Dialogue";
   $("npc-dialogue").textContent = nearbyNpc ? `${nearbyNpc.name} : ${adventure.narrative?.greetings?.[nearbyNpc.id] || nearbyNpc.dialogue || nearbyNpc.description || "Bonjour, voyageur."}` : "Approchez-vous d'un PNJ pour lui parler.";
   if (canTalk && nearbyNpc) action("npc-actions", nearbyNpc.interaction==="inspect"?"Examiner":nearbyNpc.id === "forge" ? "Parler à Garrik" : "Parler", "talk", {npc: nearbyNpc.id});
-  if(adventure.merchant)button("npc-actions","Commercer",()=>{showView("inventory",{toggle:false});$("market-panel").scrollIntoView({block:"start"});},Boolean(adventure.merchant.locked_reason));
+  if(adventure.merchant)button("npc-actions","Commercer",openMarket,Boolean(adventure.merchant.locked_reason));
+  if(adventure.bank?.nearby.length)button("npc-actions","Consulter mes dépôts",openBank);
+  if(adventure.guild_lore)button("npc-actions","Consulter les relevés de la guilde",openGuildLore);
+  if(adventure.living_world?.administration)button("npc-actions","Consulter les registres",()=>openMunicipal("administration"));
+  if(adventure.living_world?.warehouse)button("npc-actions","Consulter les réserves",()=>openMunicipal("warehouse"));
+  if(adventure.living_world?.can_trade)button("npc-actions","Commercer avec la caravane",openCaravan);
   if (activeQuest) button("quest-actions", `Localiser : ${activeQuest.name}`, () => { const target = hudQuestTarget(adventure); mapMarker = {zone: target.zone, point: target.point}; mapPlace = target.zone; showView("map", {toggle:false}); message("La destination de la quête est repérée sur la carte."); });
   const materialName = item => adventure.material_names?.[item] || item;
   $("forge-keeper").textContent = nearbyNpc?.id === "forge" ? nearbyNpc.name : adventure.world?.places?.flatMap(place => place.points || []).find(point => point.id === "forge")?.name || "Forgeron";
@@ -253,7 +262,8 @@ function renderGame(adventure, preserveBattle = false) {
     card.append(menuIcon(recipe.weapon_type||recipe.slot));
     const compatibility=itemClasses(recipe,me);if(compatibility)card.append(compatibility);
     const title = document.createElement("h4"); title.textContent = owned ? `${owned.name} +${owned.level}` : recipe.name; card.append(title);
-    const info = document.createElement("p"); info.textContent = recipe.cost ? `Coût : ${Object.entries(recipe.cost).map(([k,v]) => `${v} ${materialName(k)}`).join(", ")}` : `Amélioration maximale +${recipe.max_level ?? forgeMaximum} atteinte.`; card.append(info);
+    const info = document.createElement("p"); info.textContent = recipe.cost ? `Matériaux requis : ${Object.entries(recipe.cost).map(([k,v]) => `${v} ${materialName(k)} (sur soi : ${me.inventory[k]||0} ; banque : ${recipe.bank_materials?.[k]||0})`).join(", ")}. Seuls les matériaux sur soi seront utilisés.` : `Amélioration maximale +${recipe.max_level ?? forgeMaximum} atteinte.`; card.append(info);
+    if(recipe.bank_equipment?.length&&!recipe.owned)card.append(menuNode("p","forge-bank-warning",`Vous possédez déjà cette pièce en banque : ${recipe.bank_equipment.map(id=>adventure.bank?.branches.find(branch=>branch.id===id)?.name||id).join(", ")}. Vous pouvez aller la chercher ou fabriquer un nouvel exemplaire.`));
     if (recipe.cost && !recipe.affordable) { const missing = document.createElement("p"); missing.textContent = `Il manque : ${Object.entries(recipe.cost).filter(([item, quantity]) => (me.inventory[item] || 0) < quantity).map(([item, quantity]) => `${quantity - (me.inventory[item] || 0)} ${materialName(item)}`).join(", ")}.`; card.append(missing); }
     const bonus = document.createElement("p"); bonus.textContent = `Bonus : ${equipmentBonuses(owned || recipe)}.`; card.append(bonus);
     const set=itemSetBonuses(recipe,me);if(set)card.append(set);
@@ -330,7 +340,7 @@ function renderGame(adventure, preserveBattle = false) {
   $("region-view").querySelector("h3").textContent = "Atlas du monde";
   const detailsParent = regionOpen ? $("region-view") : $("map-view");
   if ($("map-details").parentElement !== detailsParent) detailsParent.append($("map-details"));
-  if (document.body.classList.contains("hud-menu-open") && ["map", "equipment", "inventory", "achievements"].includes(currentView) && sectionChanged("hud-consultation", [session.id, currentView, adventure.world, me.gear, me.stored_gear, me.equipment_locked_reason, me.equipment_sets, me.forge, me.inventory, adventure.achievements, socialState?.team, mapPlace, mapPoint, mapMarker, busy])) {
+  if (document.body.classList.contains("hud-menu-open") && ["map", "equipment", "inventory", "achievements"].includes(currentView) && sectionChanged("hud-consultation", [session.id, currentView, adventure.world, me.gear, me.stored_gear, me.equipment_locked_reason, me.equipment_sets, me.forge, me.inventory, me.bag, me.gold, adventure.bank, adventure.achievements, socialState?.team, mapPlace, mapPoint, mapMarker, busy])) {
     renderWorld(adventure, me, $("region-map"));
     renderAchievements(adventure.achievements);
     if (regionJustOpened) $("map-details").open = false;
@@ -343,9 +353,12 @@ function renderGame(adventure, preserveBattle = false) {
   if (fighting && !controlledHud) renderSkillHud(adventure, me, mob, canAttack, selected);
   renderHudNavigation(adventure);
   renderMarket(adventure,me);
+  renderBank(adventure,me);
+  renderGuildLore(adventure,me);
   renderNarrative(adventure);
   if (!fighting) $("unit-controls").hidden = true;
   for (const [id, retained] of stableActions) for (const child of [...$(id).children]) if (!retained.has(child)) child.remove();
   $("combat-auto-target").setAttribute("aria-pressed", String(!focusedMob));
   touchControls?.sync();
+  globalThis.RPGJournal?.sync({id:session.id,view:currentView,open:document.body.classList.contains("hud-menu-open")&&$("characters").hidden,adventure,actor:me});
 }

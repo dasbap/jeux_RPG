@@ -421,6 +421,10 @@ class Controller(
             "reward_xp": "Récompense XP par joueur",
             "reward_bronze": "Récompense monétaire (bronze)",
             "description": "Description",
+            "journal_note": "Notes du personnage dans son journal",
+            "reveals_maps": "Cartes renseignées par cette réponse (liste d’identifiants)",
+            "reward_renown": "Renommée pour ce service reconnu",
+            "difficulty": "Difficulté du succès (easy, standard, hard, exceptional)",
             "condition": "Condition",
             "threshold": "Seuil",
             "title": "Titre obtenu",
@@ -545,7 +549,7 @@ class Controller(
                 or isinstance(value, str)
                 and (
                     len(value) > 100
-                    or key in ("text", "description", "dialogue", "greeting")
+                    or key in ("text", "description", "dialogue", "greeting", "journal_note")
                 )
             )
             widget = (
@@ -1071,6 +1075,8 @@ class Controller(
                 "count": 1,
                 "reward_xp": 50,
                 "reward_bronze": 0,
+                "journal_note": "",
+                "reward_renown": 1,
                 "description": "Objectif de quête",
             }
             if section == "quests"
@@ -1102,7 +1108,7 @@ class Controller(
             "condition": CONDITIONS,
         }
         if section == "achievements":
-            old = {"target": "", "zone": "", "map": "", **old}
+            old = {"target": "", "zone": "", "map": "", "reward_xp": 0, "difficulty": "standard", **old}
         else:
             old = {
                 "id": old["id"],

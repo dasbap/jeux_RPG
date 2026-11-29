@@ -366,6 +366,14 @@ def view(party, player):
             if eligible(party, player, choice)
             and (not choice.get("ending") or not personal.get("ending"))
         ]
+        if current.get("pending_topic"):
+            conversation.update(
+                topics=[], quests=[], service="",
+                choices=[
+                    {"id": "listen", "label": "Oui, je vous écoute."},
+                    {"id": "later", "label": "Je reviendrai plus tard."},
+                ],
+            )
     nearby = (
         [site["id"] for site in fields.interactions(party, player)]
         if party.get("field_map") and party.get("battle")
@@ -402,6 +410,32 @@ def begin_quest(party, player, quest, previous):
     return saved
 
 
+def _learn_reply(party, player, source, reply):
+    from . import cartography
+
+    personal = state(party, player)
+    personal["facts"] = sorted(set(personal["facts"]) | set(reply.get("facts", [])))
+    cartography.learn(party, player, reply.get("reveals_maps", []), source)
+
+
+def _topic_reply(party, player, npc, identifier, error, defer=True):
+    topic = next((topic for topic in topics(party, player, npc) if topic["id"] == identifier), None)
+    if topic is None:
+        raise error("topic_locked", "Ce sujet n’est plus disponible.", 409)
+    if defer and len(topic["text"]) > 400:
+        return {"text": "J’aurai besoin d’un moment pour tout vous expliquer. Êtes-vous disponible ?", "pending_topic": identifier}
+    _learn_reply(party, player, f"{npc}:{identifier}", topic)
+    return {"text": topic["text"], "topic": identifier}
+
+
+def _pending_reply(party, player, npc, pending, choice, error):
+    if choice == "answer:later":
+        return {"text": "Nous en reparlerons quand vous aurez un moment."}
+    if choice == "answer:listen":
+        return _topic_reply(party, player, npc, pending, error, defer=False)
+    raise error("dialogue_pending", "Répondez à votre interlocuteur avant de poursuivre.", 409)
+
+
 def interact(party, player, npc, choice, error):
     from . import content
 
@@ -423,7 +457,10 @@ def interact(party, player, npc, choice, error):
         raise error("dialogue_closed", "Ouvrez d’abord cette conversation.", 409)
     response = {"npc": npc}
     messages = []
-    if choice.startswith(("accept:", "claim:")):
+    pending = (personal.get("conversation") or {}).get("pending_topic")
+    if pending and choice != "open":
+        response.update(_pending_reply(party, player, npc, pending, choice, error))
+    elif choice.startswith(("accept:", "claim:")):
         action, identifier = choice.split(":", 1)
         quest = next(
             (
@@ -491,18 +528,7 @@ def interact(party, player, npc, choice, error):
             )
     elif choice.startswith("topic:"):
         identifier = choice.split(":", 1)[1]
-        topic = next(
-            (
-                topic
-                for topic in topics(party, player, npc)
-                if topic["id"] == identifier
-            ),
-            None,
-        )
-        if topic is None:
-            raise error("topic_locked", "Ce sujet n’est pas disponible.", 409)
-        response.update(text=topic["text"], topic=identifier)
-        personal["facts"] = sorted(set(personal["facts"]) | set(topic.get("facts", [])))
+        response.update(_topic_reply(party, player, npc, identifier, error))
     elif choice.startswith("answer:"):
         identifier = choice.split(":", 1)[1]
         topic = next(
@@ -527,9 +553,7 @@ def interact(party, player, npc, choice, error):
             raise error("ending_chosen", "Vous avez déjà choisi votre conclusion.", 409)
         response.update(text=answer["text"], topic=topic["id"])
         personal["choices"][topic["id"]] = identifier
-        personal["facts"] = sorted(
-            set(personal["facts"]) | set(answer.get("facts", []))
-        )
+        _learn_reply(party, player, f"{npc}:{topic['id']}:{identifier}", answer)
         if answer.get("ending"):
             personal["ending"] = {
                 "id": answer["ending"],

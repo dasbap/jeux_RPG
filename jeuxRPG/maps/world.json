@@ -8929,6 +8929,18 @@
                 530,
                 1210
               ]
+            },
+            "town_hall_rosee": {
+              "position": [
+                380,
+                460
+              ]
+            },
+            "warehouse_rosee": {
+              "position": [
+                170,
+                1310
+              ]
             }
           }
         }
@@ -9140,6 +9152,18 @@
               "position": [
                 350,
                 570
+              ]
+            },
+            "town_hall_brume": {
+              "position": [
+                530,
+                570
+              ]
+            },
+            "warehouse_brume": {
+              "position": [
+                440,
+                320
               ]
             }
           }
@@ -9803,7 +9827,8 @@
       "581e3ef73598a040a9bedc4b539c27309efa1b4d5e9490f3cda9babaea79534d",
       "516498c7338dd3cf867c679b4076fa425661d450808dad3ac99225b88a726221",
       "a65dca8ea861ed5e39e931db5022ba3c59ec342f2fea799bd84267cb5461669d",
-      "f8d7dfca6e6336b13bf8cd33c839f4abf9fd647eb8b1ffdaa76f2e37b69db5d7"
+      "f8d7dfca6e6336b13bf8cd33c839f4abf9fd647eb8b1ffdaa76f2e37b69db5d7",
+      "3387e613e3b3930e3d4540182d65623f6a2670eaaa662e28e377215df84fb4f4"
     ],
     "seamless_transitions": true,
     "brume_coast_revision": 1,
@@ -25832,7 +25857,7 @@
           44,
           12
         ],
-        "dialogue": "Je peux regarder ton équipement. Pour utiliser l’atelier, rends d’abord « Protéger la lisière » à Mira : elle répartit notre réserve de charbon.",
+        "dialogue": "Je peux examiner votre équipement. Notre charbon sert d’abord aux patrouilles : demandez à Mira l’autorisation d’en réserver pour vos commandes.",
         "merchant": true
       },
       {
@@ -25865,7 +25890,51 @@
         ],
         "inn": true,
         "interaction": "talk",
-        "dialogue": "Bienvenue. Une chambre coûte 15 bronze pour sept jours du monde. Vous pouvez vous reposer ici et choisir votre point de réapparition."
+        "dialogue": "Bienvenue. Une chambre coûte 15 bronze pour sept jours. Vous pourrez vous reposer ici et retrouver votre chambre à votre retour."
+      },
+      {
+        "id": "town_hall_rosee",
+        "name": "Mairie de Rosée",
+        "position": [
+          32,
+          34
+        ],
+        "municipal_service": "administration",
+        "interaction": "inspect",
+        "dialogue": "Les registres de la localité sont consultables au comptoir de la mairie."
+      },
+      {
+        "id": "warehouse_rosee",
+        "name": "Entrepôt de Rosée",
+        "position": [
+          35,
+          38
+        ],
+        "municipal_service": "warehouse",
+        "interaction": "inspect",
+        "dialogue": "Le magasinier tient ici l’inventaire des réserves de la localité."
+      },
+      {
+        "id": "bank_rosee",
+        "name": "Banque de Rosée",
+        "position": [
+          34,
+          42
+        ],
+        "bank": true,
+        "interaction": "inspect",
+        "dialogue": "Le dépositaire vous reçoit au guichet. Les objets confiés à cet établissement sont inscrits dans votre registre de dépôt."
+      },
+      {
+        "id": "guild_records_rosee",
+        "name": "Guilde des aventuriers de Rosée",
+        "position": [
+          29,
+          34
+        ],
+        "lore_seller": true,
+        "interaction": "inspect",
+        "dialogue": "L’archiviste conserve les relevés des éclaireurs. Vous pouvez lui demander une copie de leurs observations sur les créatures de ces terres."
       }
     ],
     "spawns": [],
@@ -51419,7 +51488,7 @@
         ],
         "inn": true,
         "interaction": "talk",
-        "dialogue": "Bienvenue. Une chambre coûte 15 bronze pour sept jours du monde. Vous pouvez vous reposer ici et choisir votre point de réapparition."
+        "dialogue": "Bienvenue. Une chambre coûte 15 bronze pour sept jours. Vous pourrez vous reposer ici et retrouver votre chambre à votre retour."
       },
       {
         "id": "marchand_brume",
@@ -51430,7 +51499,51 @@
         ],
         "merchant": true,
         "interaction": "talk",
-        "dialogue": "Je rachète vos ressources et fournis les matériaux de forge. Mes prix sont indiqués en bronze, argent et or : 20 bronze font un argent, 100 argent font un or."
+        "dialogue": "Je rachète vos ressources et fournis les matériaux de forge. Dites-moi ce qu’il vous faut ; je vous montrerai mes marchandises."
+      },
+      {
+        "id": "town_hall_brume",
+        "name": "Mairie de Brume",
+        "position": [
+          29,
+          24
+        ],
+        "municipal_service": "administration",
+        "interaction": "inspect",
+        "dialogue": "Les registres de la localité sont consultables au comptoir de la mairie."
+      },
+      {
+        "id": "warehouse_brume",
+        "name": "Entrepôt de Brume",
+        "position": [
+          20,
+          8
+        ],
+        "municipal_service": "warehouse",
+        "interaction": "inspect",
+        "dialogue": "Le magasinier tient ici l’inventaire des réserves de la localité."
+      },
+      {
+        "id": "bank_brume",
+        "name": "Banque de Brume",
+        "position": [
+          27,
+          22
+        ],
+        "bank": true,
+        "interaction": "inspect",
+        "dialogue": "Le dépositaire vous reçoit au guichet. Les objets confiés à cet établissement sont inscrits dans votre registre de dépôt."
+      },
+      {
+        "id": "guild_records_brume",
+        "name": "Guilde des aventuriers de Brume",
+        "position": [
+          26,
+          28
+        ],
+        "lore_seller": true,
+        "interaction": "inspect",
+        "dialogue": "L’archiviste conserve les relevés des éclaireurs. Vous pouvez lui demander une copie de leurs observations sur les créatures de ces terres."
       }
     ],
     "spawns": [],

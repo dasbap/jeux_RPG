@@ -221,6 +221,12 @@ def _validate_map_sites(key, definition, site_owners):
             raise ValueError(f"{key} : dialogue invalide.")
         if type(site.get("merchant", False)) is not bool:
             raise ValueError(f"{key} : statut marchand invalide.")
+        if type(site.get("bank", False)) is not bool:
+            raise ValueError(f"{key} : service bancaire invalide.")
+        if type(site.get("lore_seller", False)) is not bool:
+            raise ValueError(f"{key} : comptoir de relevés de guilde invalide.")
+        if site.get("municipal_service", "") not in ("", "administration", "warehouse"):
+            raise ValueError(f"{key} : service municipal invalide.")
 
 
 def _validate_dungeon_rooms(maps):

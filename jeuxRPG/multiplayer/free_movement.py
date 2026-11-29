@@ -77,6 +77,8 @@ def command(party, player, action, params, now, error):
 
     actor = tactics.ready(party, player, now, error, redirect=True, moving_cast=True)
     unit = party["battle"]["players"][player]
+    if unit.get("carry_speed_factor", 1) == 0 and (action != "move_axis" or params["x"] or params["y"]):
+        raise error("overloaded", "La charge portée vous empêche de marcher. Allégez votre sac.", 409)
     preset = tactics.PRESETS[party["battle"]["preset"]]
     if action == "move_axis":
         axis = [params["x"], params["y"]]
@@ -138,7 +140,7 @@ def current_speed(unit, now):
     until = max(
         unit.get("attack_slow_until", 0), (unit.get("casting") or {}).get("ends_at", 0)
     )
-    return base * (ATTACK_SLOW_FACTOR if until > now else 1)
+    return base * unit.get("carry_speed_factor", 1) * (ATTACK_SLOW_FACTOR if until > now else 1)
 
 
 def position_budget(unit, now):
@@ -172,6 +174,8 @@ def report_position(unit, preset, actor, position, now, error, sequence=None):
         raise error("invalid_position", "Position invalide.")
     if not actor.is_alive() or actor.is_stunned():
         raise error("cannot_move", "Ce personnage ne peut pas se déplacer.")
+    if unit.get("carry_speed_factor", 1) == 0 and math.dist(unit["position"], position) > 1e-6:
+        raise error("overloaded", "La charge portée vous empêche de marcher.", 409)
     # A valid report is accepted exactly; there is no competing simulation.
     trial = deepcopy(unit)
     position_budget(trial, now)
@@ -262,7 +266,7 @@ def advance(unit, preset, actor, now):
     until = now if route else min(now, unit.get("motion_until", previous))
     catchup = max(MAX_CATCHUP, 1.5 * RATIO) if route else MAX_CATCHUP
     elapsed = min(catchup, max(0, until - previous))
-    speed = 1 / (tactics.STEALTH_MOVE_TIME if unit.get("hidden") else tactics.MOVE_TIME)
+    speed = unit.get("carry_speed_factor", 1) / (tactics.STEALTH_MOVE_TIME if unit.get("hidden") else tactics.MOVE_TIME)
     slow_until = max(
         unit.get("attack_slow_until", 0), (unit.get("casting") or {}).get("ends_at", 0)
     )

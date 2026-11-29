@@ -36,6 +36,12 @@ test("desktop permits only bounded local solo exports through a save dialog", as
   const s = await setup(async () => {});
   for (const fixture of [
     {url:"blob:rpg://client/id",name:"jeux-rpg-solo-2026-11-25.sqlite3",size:4096,allowed:true},
+    {url:"blob:rpg://client/id",name:"jeux-rpg-online-vers-solo.sqlite3",size:4096,allowed:true},
+    {url:"blob:rpg://client/id",name:"jeux-rpg-online-vers-solo.sqlite3",size:32*1024*1024,allowed:true},
+    {url:"blob:rpg://client.evil/id",name:"jeux-rpg-online-vers-solo.sqlite3",size:4096},
+    {url:"blob:rpg://client/id",name:"../jeux-rpg-online-vers-solo.sqlite3",size:4096},
+    {url:"blob:rpg://client/id",name:"jeux-rpg-online-vers-solo.sqlite3",size:0},
+    {url:"blob:rpg://client/id",name:"jeux-rpg-online-vers-solo.sqlite3",size:32*1024*1024+1},
     {url:"https://evil.test/save",name:"jeux-rpg-solo-2026-11-25.sqlite3",size:4096},
     {url:"blob:rpg://client/id",name:"game.exe",size:4096},
     {url:"blob:rpg://client/id",name:"jeux-rpg-solo-2026-11-25.sqlite3",size:33*1024*1024},

@@ -21,6 +21,38 @@ test("equipment cards send real equip and unequip commands for owned pieces",()=
  assert(document.querySelectorAll(".item-icon svg").length===2);
 });
 
+test("hover and keyboard focus compare selected and worn item values",()=>{
+ const {document,window}=setup(),card=document.querySelector('[data-recipe="manteau_veille"]'),comparison=card.querySelector(".gear-comparison");
+ assert(!comparison.open);card.dispatchEvent(new window.Event("pointerenter"));assert(comparison.open);
+ const row=comparison.querySelector(".comparison-row:not(.comparison-header)");assert.equal(row.children.length,4);assert.equal(row.children[1].textContent,"12");assert.equal(row.children[2].textContent,"8");
+ card.dispatchEvent(new window.Event("pointerleave"));assert(!comparison.open);
+ card.dispatchEvent(new window.FocusEvent("focusin"));assert(comparison.open);
+});
+test("discovered equipment can be inspected but cannot be equipped without ownership",()=>{
+ const {document,me,render}=setup();me.forge=[{recipe:"casque",name:"Casque connu",slot:"head",hp:6,cost:{bois:1},owned:null}];render();
+ const card=document.querySelector('[data-recipe="casque"]');assert(card);assert.match(card.textContent,/Connu.*non possédé/);assert(card.querySelector(".gear-action").disabled);
+});
+
+test("municipal records stay outside the journal, separate reserves, and close when access is lost",()=>{
+ const {document,window,context,adventure}=setup();
+ window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute("open","");};window.HTMLDialogElement.prototype.close=function(){this.removeAttribute("open");};
+ adventure.living_world={administration:{id:"rosee",name:"Rosée",status:"peaceful",integrity:100,guards:12,raid:null},warehouse:null,can_trade:false};
+ context.renderLivingWorld(adventure);context.openMunicipal("administration");
+ const dialog=document.getElementById("municipal-view");assert(dialog.open);assert(!dialog.closest("#region-view,#rpg-journal"));assert.match(dialog.textContent,/Gardes/);assert(!dialog.textContent.includes("Vivres"));
+ const administration=adventure.living_world.administration;adventure.living_world.administration=null;context.renderLivingWorld(adventure);assert(!dialog.open);assert.equal(dialog.querySelector(".local-service-content").childElementCount,0);
+ adventure.living_world.administration=administration;context.openMunicipal("administration");assert(dialog.open);assert.match(dialog.textContent,/Gardes/);
+ adventure.living_world.administration=null;adventure.living_world.warehouse={id:"rosee",name:"Rosée",food:60,wood:40,stone:30};context.openMunicipal("warehouse");assert.match(dialog.textContent,/Vivres : 60/);assert(!dialog.textContent.includes("Gardes"));
+ assert.equal(document.getElementById("world-life-view"),null);
+});
+
+test("quest journal uses personal notes and names the contact instead of reusing NPC dialogue",()=>{
+ const {document,context,adventure}=setup();context.trackedQuestId="patrol";context.questJournalStatus="all";
+ adventure.world={places:[{id:"rosee",points:[{id:"mira",name:"Mira · responsable des patrouilles"}]}]};
+ adventure.quest_journal=[{id:"patrol",name:"La patrouille",npc:"mira",category:"hunt",quest_type:"main",kind:"kill",count:4,progress:4,status:"ready",reward_xp:20,description:"Une réplique destinée au dialogue du PNJ.",journal_note:"Je dois faire mon rapport à Mira.",missing_requirements:[]}];
+ context.renderQuestJournal(adventure);
+ const card=document.querySelector('#quest-list [data-quest="patrol"]');assert(card.textContent.includes("Je dois faire mon rapport à Mira."));assert(!card.textContent.includes("Une réplique destinée"));assert(!card.textContent.includes("donneur de quête"));
+});
+
 test("NPC dialogue removes completed quest cards and hides its empty quest heading",()=>{
  const {context,document,window,adventure}=setup();
  window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};

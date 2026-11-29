@@ -19,6 +19,10 @@ SECTIONS = [
 ]
 FIXED = {"rules", "story"}
 LABELS = {
+    "inventory": "Sac, poids et piles",
+    "banks": "Banques : transport et paiements autorisés",
+    "bestiary": "Bestiaire : connaissance et relevés de guilde",
+    "cartography": "Carte : exploration et renseignements personnels",
     "time": "Temps et régénération",
     "movement": "Déplacements",
     "combat": "Combat et vision",
@@ -32,6 +36,30 @@ LABELS = {
     "start": "Apparition initiale du personnage",
 }
 FIELD_LABELS = {
+    "enabled": "Activé",
+    "first_kills": "Éliminations pour les premières connaissances",
+    "familiar_kills": "Éliminations pour les caractéristiques et affinités",
+    "expert_kills": "Éliminations pour les relevés détaillés de butin",
+    "guild_info_bronze": "Prix de base des relevés de guilde (bronze)",
+    "transfer_base_bronze": "Prise en charge du transport (bronze)",
+    "transfer_step_bronze": "Transport par unité et étape pondérée (bronze)",
+    "danger_divisor": "Diviseur du niveau de danger du trajet",
+    "large_purchase_bronze": "Seuil d’achat bancaire (bronze)",
+    "permission_seconds": "Validité d’une autorisation (secondes de monde)",
+    "bag_slots": "Emplacements du sac initial",
+    "bag_weight_grams": "Poids du sac vide (g)",
+    "soft_load_grams": "Charge avant ralentissement (g)",
+    "stop_load_factor": "Multiplicateur de charge avant immobilité",
+    "coin_weight_grams": "Poids d’une pièce (g)",
+    "upgrade_slots": "Emplacements gagnés par amélioration",
+    "upgrade_levels": "Nombre d’améliorations du sac",
+    "upgrade_bronze": "Prix initial d’amélioration (bronze)",
+    "upgrade_cost_factor": "Multiplicateur du prix par palier",
+    "stack_limit": "Quantité maximale par emplacement",
+    "weight_grams": "Poids par unité (g)",
+    "sell_bronze": "Revente de la pièce +0 (bronze)",
+    "discovery_maps": "Cartes de découverte (identifiants séparés par des virgules)",
+    "category": "Catégorie",
     "seconds": "Cycle de réapparition (secondes réelles, 0 = jamais)",
     "set_id": "Panoplie (facultatif)",
     "weapon_type": "Type d’arme (facultatif)",
@@ -120,6 +148,13 @@ FIELD_LABELS = {
 
 def catalog(project, section):
     return project.content["gameplay"][section]
+
+
+def discovery_locations(text, maps):
+    locations = [key.strip() for key in text.split(",") if key.strip()]
+    if any(key not in maps for key in locations):
+        raise ValueError("Une carte de découverte est inconnue dans le projet.")
+    return locations
 
 
 def rows(project, section):
@@ -534,6 +569,9 @@ class ControllerGameplayMixin:
                     "id": key or "",
                     **{name: initial[name] for name in ("name", "slot", "adjective")},
                     "set_id": initial.get("set_id", ""),
+                    "weight_grams": initial.get("weight_grams", 0),
+                    "sell_bronze": initial.get("sell_bronze", 1),
+                    "discovery_maps": ", ".join(initial.get("discovery_maps", [])),
                     **{stat: initial.get(stat, 0) for stat in STATS},
                 },
                 {
@@ -544,6 +582,7 @@ class ControllerGameplayMixin:
             if result is None:
                 return None
             weapon_fields = self.recipe_weapon_form(initial)
+            result["discovery_maps"] = discovery_locations(result["discovery_maps"], self.project.maps)
             if weapon_fields is None:
                 return None
             result.update(weapon_fields)
@@ -570,8 +609,12 @@ class ControllerGameplayMixin:
                 "Matériau",
                 {
                     "id": key or "",
+                    "category": "loot",
+                    "stack_limit": 5,
+                    "weight_grams": 100,
                     **(old or {"name": "Nouveau matériau", "rare_chance": 0.0}),
                 },
+                {"category": ["loot", "material", "consumable", "quest"]},
             )
         elif section == "slots":
             result = self.form(

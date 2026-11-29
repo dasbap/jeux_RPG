@@ -12,6 +12,22 @@ def test_inn_quotes_and_personal_respawn_survive_bundle_transport():
     assert result["bundles"]["session/tutorial/inns"] == inn
 
 
+def test_personal_bank_and_purchase_permission_survive_bundle_transport():
+    bank = {"funds": 300, "nearby": ["bank_rosee"], "branches": []}
+    permission = {"token": "once", "npc": "marchand_rosee", "total": 200}
+    first = encode({"session": {"tutorial": {"bank": bank, "bank_permission": permission}}})
+    assert first["bundles"]["session/tutorial/bank"] == bank
+    assert first["bundles"]["session/tutorial/bank_permission"] == permission
+    consumed = encode({"session": {"tutorial": {"bank": {**bank, "funds": 100}, "bank_permission": None}}}, json.dumps(first["hashes"]))
+    assert consumed["bundles"]["session/tutorial/bank_permission"] is None
+
+
+def test_guild_research_offers_survive_bundle_transport():
+    offers = {"npc": "guild_records_rosee", "offers": [{"id": "goblin", "price": 80, "purchased": False}]}
+    encoded = encode({"session": {"tutorial": {"guild_lore": offers}}})
+    assert encoded["bundles"]["session/tutorial/guild_lore"] == offers
+
+
 def test_initial_delta_and_session_removal():
     state = {
         "player": {"id": "one"},

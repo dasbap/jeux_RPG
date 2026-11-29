@@ -104,7 +104,8 @@ def test_solo_tutorial_survives_local_save():
     )
     session_id = result["session"]["id"]
     life = result["session"]["tutorial"]["living_world"]
-    assert life["towns"] and life["merchant"]["stock"]
+    assert life["towns"] == []
+    assert not life["merchant"].get("stock"), "Remote municipal and caravan stock stays private"
     saved = game.save()
     game.close()
     restored = SoloGame(saved)

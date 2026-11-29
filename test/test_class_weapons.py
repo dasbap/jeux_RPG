@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from jeuxRPG.multiplayer import forge, tutorial
+from jeuxRPG.multiplayer import carrying, forge, tutorial
 from jeuxRPG.multiplayer.controller_project import Project
 from jeuxRPG.multiplayer.service import GameError
 
@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def weapon_catalogue(monkeypatch):
+    # Isolate weapon stats with the deliberately unlimited stock in party_for.
+    # Capacity and rejected storage operations have their own carrying tests.
+    monkeypatch.setattr(carrying, "rules", lambda: None)
     project = Project(ROOT / "projects/authored")
     monkeypatch.setattr(forge, "GAMEPLAY", project.content["gameplay"])
     monkeypatch.setattr(forge, "RECIPES", project.content["gameplay"]["recipes"])

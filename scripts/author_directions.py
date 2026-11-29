@@ -19,7 +19,7 @@ ADVICE = [
         "routes",
         "Comment rejoindre le port de Brume ?",
         "brume",
-        "Le trajet traverse dix grandes cartes entre nos villes. Au Ravin des Cascades, reste sur la corniche pour continuer ; l’escalier permet une exploration facultative du fond et de sa grotte. Aucun contrat n’est nécessaire pour passer.",
+        "Au Ravin des Cascades, reste sur la corniche pour continuer vers Brume. L’escalier descend au fond du ravin, où s’ouvre une grotte. Tu peux aussi garder le chemin du port.",
     ),
     (
         "mira",
@@ -47,7 +47,7 @@ ADVICE = [
         "rosee",
         "Comment revenir à Rosée ?",
         "rosee",
-        "Mira est sur la place, à l’intérieur des remparts. Garrik travaille à la forge de cette même carte.",
+        "Mira est sur la place, à l’intérieur des remparts. Garrik travaille à la forge, au nord-est de cette place.",
     ),
     (
         "rusk",
@@ -61,7 +61,7 @@ ADVICE = [
         "lac",
         "Comment rejoindre le lac et le delta ?",
         "brume_lac",
-        "Sur le lac, la sortie est mène au Delta des Roseaux. Les repères portent les noms de leurs cartes.",
+        "Depuis les rives du lac, le sentier de l’est mène au Delta des Roseaux. Suis les panneaux portant ces noms.",
     ),
     (
         "oriel",
@@ -164,17 +164,19 @@ def updates(project):
     ]
 
 
-def author(project):
+def author(project, *, save=True):
     npcs = project.content["narrative"]["npcs"]
+    locations = {site["id"]: key for key, definition in project.maps.items() for site in definition.get("sites", [])}
+    targets = {(npc, identifier): target for npc, identifier, _, target, _ in ADVICE}
     for npc, identifier, label, text in updates(project):
         topic = next((t for t in npcs[npc]["topics"] if t["id"] == identifier), None)
         if topic is None:
             topic = {"id": identifier}
             npcs[npc]["topics"].append(topic)
-        topic.update(label=label, text=text)
+        topic.update(label=label, text=text, reveals_maps=route(project.maps, locations[npc], targets[npc, identifier]))
     mira = next(t for t in npcs["mira"]["topics"] if t["id"] == "forge")
     mira["text"] = (
-        "Garrik travaille au nord-est de cette place, dans la forge. Son charbon sert d’abord aux réparations des patrouilles. Pour utiliser l’atelier, termine puis rends-moi « Protéger la lisière ». Ce contrat ouvre la forge, pas les routes du monde."
+        "Garrik travaille au nord-est de cette place. Son charbon sert d’abord aux réparations des patrouilles. Aide-nous à protéger les porteurs dans la lisière, puis viens me faire ton rapport : je pourrai autoriser Garrik à réserver du charbon pour tes commandes."
     )
     topics = npcs["mira"]["topics"]
     topics[:] = [topic for topic in topics if topic["id"] != "auberge"]
@@ -182,11 +184,12 @@ def author(project):
         {
             "id": "auberge",
             "label": "Où trouver une chambre ?",
-            "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Repère sa lune sur la carte. La chambre coûte 15 bronze pour sept jours du monde ; l’aubergiste peut aussi fixer ton unique point de réapparition.",
+            "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Repère sa lune sur la carte. Une chambre coûte 15 bronze pour sept jours ; l’aubergiste pourra te garder un point de chute pour tes retours.",
         }
     )
     project.validate()
-    project.save()
+    if save:
+        project.save()
 
 
 if __name__ == "__main__":

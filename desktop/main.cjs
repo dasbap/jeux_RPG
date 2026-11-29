@@ -22,7 +22,7 @@ else {
     profile.on("will-download", (event, item, contents) => {
       const name = item.getFilename();
       if (contents !== window?.webContents || !item.getURL().startsWith("blob:" + APP_ORIGIN + "/") ||
-          !/^jeux-rpg-solo-\d{4}-\d{2}-\d{2}\.sqlite3$/.test(name) ||
+          !(name === "jeux-rpg-online-vers-solo.sqlite3" || /^jeux-rpg-solo-\d{4}-\d{2}-\d{2}\.sqlite3$/.test(name)) ||
           item.getTotalBytes() <= 0 || item.getTotalBytes() > 32 * 1024 * 1024) {
         event.preventDefault(); return;
       }

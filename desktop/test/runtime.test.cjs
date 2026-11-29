@@ -5,6 +5,14 @@ const path = require("node:path");
 const {createHandler} = require("../runtime.cjs");
 const manifest = require("../assets/manifest.json");
 const root = path.resolve(__dirname, "../assets");
+test("journal PNG and SVG source assets retain their MIME types and bytes",async()=>{
+  const source=path.resolve(__dirname,"../../jeuxRPG/multiplayer/web");
+  const handle=createHandler({root:source,manifest:{...manifest,web_assets:{"journal_book.png":"fixture","journal_bookmark_normal.svg":"fixture"}},fetchOnline:()=>{throw Error("No network expected");}});
+  for(const [name,mime]of [["journal_book.png","image/png"],["journal_bookmark_normal.svg","image/svg+xml"]]){
+    const result=await handle(new Request("rpg://client/"+name));assert.equal(result.status,200);assert.equal(result.headers.get("content-type"),mime);
+    assert.deepEqual(Buffer.from(await result.arrayBuffer()),await require("node:fs/promises").readFile(path.join(source,name)));
+  }
+});
 test("client et catalogue disponibles sans accès réseau, aucun fichier privé servi", async () => {
   const handle = createHandler({root, manifest, fetchOnline: () => {throw new Error("Hors ligne");}});
   const index = await handle(new Request("rpg://client/"));

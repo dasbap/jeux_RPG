@@ -68,7 +68,7 @@ def place(project):
                 "position": position,
                 "inn": True,
                 "interaction": "talk",
-                "dialogue": "Bienvenue. Une chambre coûte 15 bronze pour sept jours du monde. Vous pouvez vous reposer ici et choisir votre point de réapparition.",
+                "dialogue": "Bienvenue. Une chambre coûte 15 bronze pour sept jours. Vous pourrez vous reposer ici et retrouver votre chambre à votre retour.",
             }
         )
         data["terrain_version"] = data.get("terrain_version", 0) + 1

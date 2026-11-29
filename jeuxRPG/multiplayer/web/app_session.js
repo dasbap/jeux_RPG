@@ -79,7 +79,7 @@ async function command(action, params = {}) {
   $("attack").disabled = true;
   try {
     let data;
-    let currentParams = ["strike","skill","harvest","inn","buy","sell"].includes(action)?{...params,...(globalThis.RPGMotion?.report?.()||{})}:params;
+    let currentParams = ["strike","skill","harvest","inn","buy","sell","bag_upgrade","bank","lore"].includes(action)?{...params,...(globalThis.RPGMotion?.report?.()||{})}:params;
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         data = await api("/api/commands", {request_id: requestId(), action, params: currentParams});
@@ -184,8 +184,8 @@ $("restore-form").addEventListener("submit", async event => {
 for (const view of ["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements"]) $(`show-${view}`).addEventListener("click", () => showView(view));
 $("map-place").addEventListener("change", () => { mapPlace = $("map-place").value; mapPoint = ""; showView("map", {toggle: false}); });
 $("game-menu-toggle").addEventListener("click", () => toggleGameMenu());
-document.addEventListener("keydown", event => {if (document.body.classList.contains("rpg-loading") || event.key !== "Escape" || !session?.tutorial || $("craft-view").open || $("story-dialog")?.open) return;event.preventDefault();if (document.body.classList.contains("hud-menu-open")) {$("back-view").click();toggleGameMenu(true);} else toggleGameMenu();});
-$("back-view").addEventListener("click", () => {toggleGameMenu(false);document.body.classList.remove("hud-menu-open"); currentView="map"; if(session?.tutorial) renderGame(session.tutorial);});
+document.addEventListener("keydown", event => {if (document.body.classList.contains("rpg-loading") || event.key !== "Escape" || !session?.tutorial || document.querySelector("dialog[open]")) return;event.preventDefault();if (document.body.classList.contains("hud-menu-open")) {$("back-view").click();toggleGameMenu(true);} else toggleGameMenu();});
+$("back-view").addEventListener("click", () => {if(globalThis.RPGJournal?.isOpen())return RPGJournal.back();toggleGameMenu(false);document.body.classList.remove("hud-menu-open"); currentView="map"; if(session?.tutorial) renderGame(session.tutorial);});
 $("combat-target").addEventListener("change", () => {
   combatTarget = $("combat-target").value;
   focusedMob = combatTarget;

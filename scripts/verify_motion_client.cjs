@@ -62,6 +62,13 @@ test("prediction respects the same wall radius and casts apply the server slowdo
   const slow=setup({casting:true});slow.motion.set([1,0]);slow.setTime(116);
   assert(Math.abs(slow.frame()[0]-(4+.016*2.5*.55))<1e-6);
 });
+test("carried weight changes only movement speed and stops prediction at overload",()=>{
+ for(const factor of [.5,0]){
+  const s=setup();s.adventure.battle.players.hero.carry_speed_factor=factor;
+  s.motion.sync(s.adventure,s.me,100);s.motion.set([1,0]);s.setTime(116);
+  assert(Math.abs(s.frame()[0]-(4+.016*2.5*factor))<1e-7);
+ }
+});
 test("analog changes update visuals immediately but network packets are rate limited",async()=>{
   const s=setup();s.motion.set([1,0]);s.resolves[0]({session:{id:"test",revision:2,acknowledged:true}});
   await new Promise(resolve=>setImmediate(resolve));

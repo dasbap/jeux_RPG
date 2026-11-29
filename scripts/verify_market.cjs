@@ -25,3 +25,11 @@ test("invalid quantities, insufficient stock and unsafe commerce disable actions
  change("market-quantity","4");assert(document.querySelector('[data-market-item="fur"] [data-market-action="sell"]').disabled);
  adventure.merchant.locked_reason="Ennemis à proximité";render();assert([...document.querySelectorAll('[data-market-action]')].every(b=>b.disabled));assert.match(document.getElementById("market-status").textContent,/Ennemis/);
 });
+test("bank payment first requests a single purchase permission then binds it to confirmation",()=>{
+ const {document,adventure,change,calls,render}=setup();adventure.bank={funds:1000,large_purchase_bronze:200};change("market-quantity","3");
+ const row=document.querySelector('[data-market-item="fur"]');row.querySelector(".bank-purchase").click();
+ assert.deepEqual(JSON.parse(JSON.stringify(calls[0])),["bank",{npc:"shop",operation:"authorize",item:"buy:fur",quantity:3,branch:"",unit_price:100}]);
+ adventure.bank_permission={token:"once",npc:"shop",item:"buy:fur",quantity:3,unit_price:100};render();
+ document.querySelector('[data-market-item="fur"] .bank-purchase').click();
+ assert.deepEqual(JSON.parse(JSON.stringify(calls[1])),["buy",{npc:"shop",item:"fur",quantity:3,unit_price:100,bank_permission:"once"}]);
+});

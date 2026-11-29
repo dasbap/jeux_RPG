@@ -23,12 +23,13 @@ function renderAchievements(data) {
   $("achievement-rows").replaceChildren();
   for (const item of data.rows) {
     const row = document.createElement("tr"); row.className = item.unlocked ? "achievement-unlocked" : "";
-    for (const text of [item.name, item.progress, item.title]) { const cell = document.createElement("td"); cell.textContent = text; row.append(cell); }
+    for (const text of [item.name, item.progress, item.title, item.reward_xp?`${item.reward_xp} XP`:"—"]) { const cell = document.createElement("td"); cell.textContent = text; row.append(cell); }
     $("achievement-rows").append(row);
   }
   $("achievement-titles").textContent = `Titres obtenus : ${data.unlocked_titles.join(" · ") || "aucun"}`;
 }
 function render(state) {
+  if(!session?.tutorial)globalThis.RPGJournal?.reset();
   if(!session?.tutorial){globalThis.RPGAudio?.sync(null);globalThis.RPGTutorialGuide?.update(null);}
   const signature = JSON.stringify([state, busy], (key, value) => ["game_time", "revision"].includes(key) ? undefined : value);
   if (sectionSignatures.get("state-render") === signature) return;

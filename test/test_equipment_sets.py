@@ -239,6 +239,8 @@ def test_unequip_and_reequip_recalculate_set_thresholds_without_healing(configur
     base = deepcopy(p["characters"]["p"]["stats"])
     for recipe in RECIPES[:5]:
         forge.execute(p, "p", "craft", recipe, GameError)
+    # Set aside the fixture's artificial unlimited supplies before a slot move.
+    p["inventory"]["p"] = {}
     p["characters"]["p"]["stats"]["hp"]["current"] = 5
     forge.change_equipment(p, "p", "unequip", "casque", GameError)
     expected_stats(p, base)

@@ -117,7 +117,7 @@ async function launch() {
     await page.mouse.move(dragX,dragY);await page.mouse.down();
     await page.mouse.move(dragX-60,dragY-30,{steps:5});await page.mouse.up();
     assert.notEqual(await detail.getAttribute("viewBox"),beforePan,"La carte du menu se déplace dans le client Windows");
-    await page.locator("#region-center").click();
+    await page.locator('#region-map > svg[data-map]:not([hidden])').press("Home");
     assert.equal(await detail.getAttribute("viewBox"),beforePan,"Le recentrage restaure toute la carte");
     await page.locator("#back-view").click();
     await page.evaluate(()=>showView("bestiary",{toggle:false}));

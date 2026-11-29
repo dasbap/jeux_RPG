@@ -27,19 +27,21 @@
         "zone": "zone_lisiere",
         "count": 4,
         "reward_xp": 400,
-        "description": "Repoussez 4 gobelins ordinaires dans la Lisière, puis rendez la quête à Mira. Les gardes et le chef ne comptent pas. Récompense d’accès : forge de Rosée.",
+        "description": "Les maraudeurs ordinaires menacent nos porteurs dans la Lisière. Repoussez-en quatre, puis venez me faire votre rapport. Je pourrai alors autoriser Garrik à réserver du charbon pour vos commandes.",
         "previous_ids": [
           "mira_hunt"
         ],
         "category": "hunt",
         "dialogue": {
-          "accept": "Repoussez 4 gobelins ordinaires dans la Lisière, puis rendez la quête à Mira. Les gardes et le chef ne comptent pas. Récompense d’accès : forge de Rosée.",
+          "accept": "Les maraudeurs ordinaires menacent nos porteurs dans la Lisière. Repoussez-en quatre, puis venez me faire votre rapport. Je pourrai alors autoriser Garrik à réserver du charbon pour vos commandes.",
           "active": "Revenez me voir lorsque l’intervention sera terminée.",
           "complete": "Les porteurs pourront passer avec une escorte plus légère. Je préviens Garrik : une part du charbon est désormais pour tes commandes."
         },
         "recommended_level": 1,
         "quest_type": "main",
-        "reward_bronze": 45
+        "reward_bronze": 45,
+        "journal_note": "Je me suis engagé à repousser 4 adversaires de l’espèce « Gobelin des bois » dans les environs convenus. Mira pourra alors autoriser mes commandes à la forge de Rosée. Je ferai ensuite le point avec Mira.",
+        "reward_renown": 5
       },
       {
         "id": "mira_hunt_2",
@@ -64,7 +66,9 @@
         },
         "recommended_level": 3,
         "quest_type": "main",
-        "reward_bronze": 135
+        "reward_bronze": 135,
+        "journal_note": "Je me suis engagé à repousser 1 adversaires de l’espèce « chef gobelin » dans les environs convenus. Je ferai ensuite le point avec Mira.",
+        "reward_renown": 8
       },
       {
         "id": "hunt_luciole_cuirassee",
@@ -85,7 +89,9 @@
         },
         "recommended_level": 1,
         "quest_type": "side",
-        "reward_bronze": 30
+        "reward_bronze": 30,
+        "journal_note": "Je me suis engagé à repousser 3 adversaires de l’espèce « Luciole cuirassée » dans Prairies des Lucioles. Je ferai ensuite le point avec Sève.",
+        "reward_renown": 4
       },
       {
         "id": "craft_bottes_lucioles",
@@ -109,7 +115,9 @@
           "complete": "Elles sont à toi. Reviens si tu veux renforcer la couture."
         },
         "quest_type": "side",
-        "reward_bronze": 20
+        "reward_bronze": 20,
+        "journal_note": "Je veux fabriquer Bottes des Lucioles pour tenir ma promesse. Je ferai ensuite le point avec Garrik.",
+        "reward_renown": 3
       },
       {
         "id": "upgrade_bottes_lucioles",
@@ -134,7 +142,9 @@
           "complete": "Même lumière, meilleure couture. Le premier travail n’était pas mauvais ; celui-ci tiendra plus longtemps."
         },
         "quest_type": "side",
-        "reward_bronze": 35
+        "reward_bronze": 35,
+        "journal_note": "Je veux perfectionner Bottes des Lucioles pour tenir ma promesse. Je ferai ensuite le point avec Garrik.",
+        "reward_renown": 4
       },
       {
         "id": "hunt_sanglier_roncier",
@@ -155,7 +165,9 @@
         },
         "recommended_level": 3,
         "quest_type": "side",
-        "reward_bronze": 65
+        "reward_bronze": 65,
+        "journal_note": "Je me suis engagé à repousser 3 adversaires de l’espèce « Sanglier roncier » dans Verger des Ronces. Je ferai ensuite le point avec Sève.",
+        "reward_renown": 5
       },
       {
         "id": "craft_gants_ronciers",
@@ -179,7 +191,9 @@
           "complete": "La ronce accroche encore. Maintenant, c’est ce que tu tiens qu’elle accroche."
         },
         "quest_type": "side",
-        "reward_bronze": 45
+        "reward_bronze": 45,
+        "journal_note": "Je veux fabriquer Gants des Ronces pour tenir ma promesse. Je ferai ensuite le point avec Garrik.",
+        "reward_renown": 4
       },
       {
         "id": "upgrade_gants_ronciers",
@@ -204,7 +218,9 @@
           "complete": "Ferme le poing. Si tu peux le rouvrir sans tirer sur la couture, j’ai fait mon travail."
         },
         "quest_type": "side",
-        "reward_bronze": 70
+        "reward_bronze": 70,
+        "journal_note": "Je veux perfectionner Gants des Ronces pour tenir ma promesse. Je ferai ensuite le point avec Garrik.",
+        "reward_renown": 6
       },
       {
         "id": "hunt_gardien_de_schiste",
@@ -225,7 +241,9 @@
         },
         "recommended_level": 5,
         "quest_type": "side",
-        "reward_bronze": 100
+        "reward_bronze": 100,
+        "journal_note": "Je me suis engagé à repousser 1 adversaires de l’espèce « Gardien de schiste » dans Carrière des Échos. Je ferai ensuite le point avec Néran.",
+        "reward_renown": 7
       },
       {
         "id": "craft_casque_schiste",
@@ -249,7 +267,9 @@
           "complete": "Néran appelle cela une pierre muette. Pose-la sur l’établi et attends."
         },
         "quest_type": "side",
-        "reward_bronze": 70
+        "reward_bronze": 70,
+        "journal_note": "Je veux fabriquer Casque de Schiste pour tenir ma promesse. Je ferai ensuite le point avec Garrik.",
+        "reward_renown": 5
       },
       {
         "id": "upgrade_casque_schiste",
@@ -274,7 +294,9 @@
           "complete": "Il faut laisser du silence entre les coups. Je le savais déjà à l’époque. C’est cela qui me dérange."
         },
         "quest_type": "side",
-        "reward_bronze": 105
+        "reward_bronze": 105,
+        "journal_note": "Je veux perfectionner Casque de Schiste pour tenir ma promesse. Je ferai ensuite le point avec Garrik.",
+        "reward_renown": 7
       },
       {
         "id": "hunt_veilleur_des_brumes",
@@ -295,7 +317,9 @@
         },
         "recommended_level": 7,
         "quest_type": "side",
-        "reward_bronze": 135
+        "reward_bronze": 135,
+        "journal_note": "Je me suis engagé à repousser 3 adversaires de l’espèce « Veilleur des brumes » dans Ruines de la Veille. Je ferai ensuite le point avec Élyne.",
+        "reward_renown": 8
       },
       {
         "id": "craft_manteau_veille",
@@ -319,7 +343,9 @@
           "complete": "Il gardera une part de leur savoir. Pour le souvenir, je te laisse choisir ce qu’il signifie."
         },
         "quest_type": "side",
-        "reward_bronze": 95
+        "reward_bronze": 95,
+        "journal_note": "Je veux fabriquer Manteau de la Veille pour tenir ma promesse. Je ferai ensuite le point avec Garrik.",
+        "reward_renown": 6
       },
       {
         "id": "upgrade_manteau_veille",
@@ -344,7 +370,9 @@
           "complete": "La couture tient. Ce souvenir peut désormais te protéger sans te retenir."
         },
         "quest_type": "side",
-        "reward_bronze": 140
+        "reward_bronze": 140,
+        "journal_note": "Je veux perfectionner Manteau de la Veille pour tenir ma promesse. Je ferai ensuite le point avec Garrik.",
+        "reward_renown": 8
       },
       {
         "id": "derniere_borne",
@@ -367,7 +395,9 @@
           "borne_lue"
         ],
         "quest_type": "main",
-        "reward_bronze": 15
+        "reward_bronze": 15,
+        "journal_note": "Je veux éclaircir cette affaire : Lire la borne du sentier oublié. Je ferai ensuite le point avec Maël.",
+        "reward_renown": 3
       },
       {
         "id": "metal_outil",
@@ -395,7 +425,9 @@
           "outil_lu"
         ],
         "quest_type": "main",
-        "reward_bronze": 30
+        "reward_bronze": 30,
+        "journal_note": "Je veux éclaircir cette affaire : Comparer la marque de l’outil. Je ferai ensuite le point avec Mira.",
+        "reward_renown": 3
       },
       {
         "id": "trois_silences",
@@ -419,7 +451,9 @@
           "garrik_inscription"
         ],
         "quest_type": "main",
-        "reward_bronze": 50
+        "reward_bronze": 50,
+        "journal_note": "Je veux éclaircir cette affaire : Lire l’inscription de la Carrière; Interroger Garrik sur l’inscription. Je ferai ensuite le point avec Néran.",
+        "reward_renown": 4
       },
       {
         "id": "prix_outil",
@@ -447,7 +481,9 @@
           "garrik_aveu"
         ],
         "quest_type": "main",
-        "reward_bronze": 40
+        "reward_bronze": 40,
+        "journal_note": "Je veux éclaircir cette affaire : Écouter l’aveu de Garrik. Je ferai ensuite le point avec Garrik.",
+        "reward_renown": 3
       },
       {
         "id": "rusk_rencontre",
@@ -471,7 +507,9 @@
           "mira_rusk"
         ],
         "quest_type": "main",
-        "reward_bronze": 30
+        "reward_bronze": 30,
+        "journal_note": "Je veux éclaircir cette affaire : Écouter Rusk; Prévenir Mira au sujet de Rusk. Je ferai ensuite le point avec Rusk.",
+        "reward_renown": 4
       },
       {
         "id": "rusk_temoin",
@@ -500,7 +538,9 @@
           "oriel_rusk"
         ],
         "quest_type": "main",
-        "reward_bronze": 45
+        "reward_bronze": 45,
+        "journal_note": "Je veux éclaircir cette affaire : Examiner le chargement abandonné; Transmettre le témoignage de Rusk. Je ferai ensuite le point avec Rusk.",
+        "reward_renown": 4
       },
       {
         "id": "noms_mousse",
@@ -525,7 +565,9 @@
           "stele_isel_lue"
         ],
         "quest_type": "main",
-        "reward_bronze": 65
+        "reward_bronze": 65,
+        "journal_note": "Je veux éclaircir cette affaire : Relever le nom sur stèle d’aline; Relever le nom sur stèle de tovan; Relever le nom sur stèle d’isel. Je ferai ensuite le point avec Oriel.",
+        "reward_renown": 5
       },
       {
         "id": "garde_sans_releve",
@@ -553,7 +595,9 @@
           "ordre_lu"
         ],
         "quest_type": "main",
-        "reward_bronze": 70
+        "reward_bronze": 70,
+        "journal_note": "Je veux éclaircir cette affaire : Examiner l’ordre du poste de garde. Je ferai ensuite le point avec Élyne.",
+        "reward_renown": 5
       },
       {
         "id": "ceux_qu_on_garde",
@@ -583,7 +627,9 @@
         ],
         "reward_title": "Porte-mémoire",
         "quest_type": "main",
-        "reward_bronze": 65
+        "reward_bronze": 65,
+        "journal_note": "Je veux éclaircir cette affaire : Confier les noms des Veilleurs à Oriel. Je ferai ensuite le point avec Élyne.",
+        "reward_renown": 4
       },
       {
         "id": "voix_commande",
@@ -610,7 +656,9 @@
         "remember": true,
         "map": "brume_sanctuaire",
         "quest_type": "main",
-        "reward_bronze": 140
+        "reward_bronze": 140,
+        "journal_note": "Je me suis engagé à repousser 1 adversaires de l’espèce « Seigneur gobelin » dans Sanctuaire des Racines. Je ferai ensuite le point avec Élyne.",
+        "reward_renown": 7
       },
       {
         "id": "accord_vivants",
@@ -622,10 +670,10 @@
         "reward_xp": 500,
         "category": "main",
         "zone": "",
-        "description": "Recueillez les avis de Mira, Garrik et Élyne dans l’ordre de votre choix. Proposez ensuite à Oriel un avenir pour la Veille, puis rendez-lui cette quête. Les deux conclusions donnent les mêmes récompenses.",
+        "description": "Recueillez les avis de Mira, Garrik et Élyne. Revenez ensuite me dire comment vous souhaitez organiser la relève de la Veille ; nous en parlerons ensemble.",
         "recommended_level": 10,
         "dialogue": {
-          "accept": "Recueillez les avis de Mira, Garrik et Élyne dans l’ordre de votre choix. Proposez ensuite à Oriel un avenir pour la Veille, puis rendez-lui cette quête. Les deux conclusions donnent les mêmes récompenses.",
+          "accept": "Recueillez les avis de Mira, Garrik et Élyne. Revenez ensuite me dire comment vous souhaitez organiser la relève de la Veille ; nous en parlerons ensemble.",
           "active": "Prenez le temps qu’il vous faut. Revenez quand vous aurez terminé.",
           "complete": "Nous avons un accord. Nous conserverons ce qui doit l’être, et chacun saura désormais à qui répondre. L’aventure des villages continue avec leurs habitants."
         },
@@ -642,7 +690,9 @@
         ],
         "reward_title": "Témoin de la Veille",
         "quest_type": "main",
-        "reward_bronze": 100
+        "reward_bronze": 100,
+        "journal_note": "Je veux éclaircir cette affaire : Recueillir l’avis de Mira; Recueillir l’avis de Garrik; Recueillir l’avis de Élyne; Choisir l’avenir de la Veille. Je ferai ensuite le point avec Oriel.",
+        "reward_renown": 5
       },
       {
         "id": "patrouille_veteran",
@@ -654,17 +704,19 @@
         "reward_xp": 250,
         "category": "hunt",
         "zone": "zone_lisiere",
-        "description": "Repoussez 5 gobelins ordinaires dans la Lisière, puis revenez voir Mira. Contrat facultatif répétable pour les voyageurs qui souhaitent continuer à patrouiller.",
+        "description": "Des maraudeurs reviennent dans la Lisière. Si vous pouvez reprendre la patrouille, repoussez cinq gobelins ordinaires puis revenez me donner des nouvelles.",
         "recommended_level": 5,
         "dialogue": {
-          "accept": "Repoussez 5 gobelins ordinaires dans la Lisière, puis revenez voir Mira. Contrat facultatif répétable pour les voyageurs qui souhaitent continuer à patrouiller.",
+          "accept": "Des maraudeurs reviennent dans la Lisière. Si vous pouvez reprendre la patrouille, repoussez cinq gobelins ordinaires puis revenez me donner des nouvelles.",
           "active": "Prenez le temps qu’il vous faut. Revenez quand vous aurez terminé.",
           "complete": "Un passage sécurisé pour aujourd’hui. Je te proposerai une autre patrouille si tu veux continuer."
         },
         "repeatable": true,
         "previous_contract": "veteran_hunt",
         "quest_type": "side",
-        "reward_bronze": 50
+        "reward_bronze": 50,
+        "journal_note": "Je me suis engagé à repousser 5 adversaires de l’espèce « Gobelin des bois » dans les environs convenus. Je ferai ensuite le point avec Mira.",
+        "reward_renown": 4
       },
       {
         "id": "brume_reperes_marees",
@@ -689,7 +741,9 @@
           "active": "Relevez les indices indiqués dans votre journal, puis revenez me voir.",
           "complete": "Avec ces trois hauteurs, je peux prévenir les porteurs avant que les pontons soient glissants."
         },
-        "reward_bronze": 40
+        "reward_bronze": 40,
+        "journal_note": "Je veux éclaircir cette affaire : Relever l’échelle du Lac des Reflets Salés; Relever la borne du Delta des Roseaux; Relever le repère de la Plage des Coquillages. Je ferai ensuite le point avec Oriel.",
+        "reward_renown": 4
       },
       {
         "id": "brume_caisses_derive",
@@ -718,7 +772,9 @@
             "brume_reperes_marees"
           ]
         },
-        "reward_bronze": 50
+        "reward_bronze": 50,
+        "journal_note": "Je veux éclaircir cette affaire : Examiner la caisse de la plage; Relever la marque de la cargaison sur l’Île des Coquillages. Je ferai ensuite le point avec Oriel.",
+        "reward_renown": 4
       },
       {
         "id": "brume_carnet_lumiere",
@@ -747,7 +803,9 @@
             "brume_reperes_marees"
           ]
         },
-        "reward_bronze": 55
+        "reward_bronze": 55,
+        "journal_note": "Je veux éclaircir cette affaire : Lire le carnet sur l’Île du Phare; Lire la tablette des reflets au lac. Je ferai ensuite le point avec Oriel.",
+        "reward_renown": 5
       },
       {
         "id": "brume_balises_large",
@@ -777,7 +835,9 @@
           ]
         },
         "reward_title": "Éclaireur des Marées",
-        "reward_bronze": 70
+        "reward_bronze": 70,
+        "journal_note": "Je veux éclaircir cette affaire : Contrôler la balise de l’Île du Phare; Contrôler le registre sur l’Île de la Lanterne. Je ferai ensuite le point avec Oriel.",
+        "reward_renown": 5
       },
       {
         "id": "brume_slimes_delta",
@@ -792,13 +852,15 @@
         "category": "hunt",
         "quest_type": "side",
         "recommended_level": 3,
-        "description": "Vainquez 3 slimes bleus dans le Delta des Roseaux, puis revenez voir Élyne au port de Brume. Les slimes des autres cartes ne comptent pas.",
+        "description": "Trois slimes bleus obstruent notre chenal dans le Delta des Roseaux. Dégagez ce passage, puis venez me faire votre rapport au port de Brume.",
         "dialogue": {
-          "accept": "Vainquez 3 slimes bleus dans le Delta des Roseaux, puis revenez voir Élyne au port de Brume. Les slimes des autres cartes ne comptent pas.",
-          "active": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+          "accept": "Trois slimes bleus obstruent notre chenal dans le Delta des Roseaux. Dégagez ce passage, puis venez me faire votre rapport au port de Brume.",
+          "active": "Dégagez le passage dont nous avons parlé, puis revenez me donner des nouvelles.",
           "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
         },
-        "reward_bronze": 50
+        "reward_bronze": 50,
+        "journal_note": "Je me suis engagé à repousser 3 adversaires de l’espèce « Slime bleu » dans Delta des Roseaux. Je ferai ensuite le point avec Élyne.",
+        "reward_renown": 5
       },
       {
         "id": "brume_scarabees_plage",
@@ -816,10 +878,12 @@
         "description": "Vainquez 3 Scarabées des prés sur la Plage des Coquillages, puis revenez voir Élyne. Ils encombrent les passages utilisés par les porteurs.",
         "dialogue": {
           "accept": "Vainquez 3 Scarabées des prés sur la Plage des Coquillages, puis revenez voir Élyne. Ils encombrent les passages utilisés par les porteurs.",
-          "active": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+          "active": "Dégagez le passage dont nous avons parlé, puis revenez me donner des nouvelles.",
           "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
         },
-        "reward_bronze": 55
+        "reward_bronze": 55,
+        "journal_note": "Je me suis engagé à repousser 3 adversaires de l’espèce « Scarabée des prés » dans Plage des Coquillages. Je ferai ensuite le point avec Élyne.",
+        "reward_renown": 5
       },
       {
         "id": "brume_slimes_lagune",
@@ -837,7 +901,7 @@
         "description": "Vainquez 2 slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud, puis revenez voir Élyne. Les créatures du delta ne comptent pas pour cette mission.",
         "dialogue": {
           "accept": "Vainquez 2 slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud, puis revenez voir Élyne. Les créatures du delta ne comptent pas pour cette mission.",
-          "active": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+          "active": "Dégagez le passage dont nous avons parlé, puis revenez me donner des nouvelles.",
           "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
         },
         "requirements": {
@@ -845,7 +909,9 @@
             "brume_slimes_delta"
           ]
         },
-        "reward_bronze": 70
+        "reward_bronze": 70,
+        "journal_note": "Je me suis engagé à repousser 2 adversaires de l’espèce « Slime bleu » dans Lagune des Roseaux. Je ferai ensuite le point avec Élyne.",
+        "reward_renown": 5
       },
       {
         "id": "brume_bilan_littoral",
@@ -876,7 +942,9 @@
           ]
         },
         "reward_title": "Veilleur du Littoral",
-        "reward_bronze": 75
+        "reward_bronze": 75,
+        "journal_note": "Je veux éclaircir cette affaire : Faire le point avec Oriel sur le littoral. Je ferai ensuite le point avec Élyne.",
+        "reward_renown": 5
       }
     ],
     "achievements": [
@@ -885,91 +953,117 @@
         "name": "Victoire sans alerter d’ennemi",
         "condition": "silent",
         "threshold": 1,
-        "title": "Ombre silencieuse"
+        "title": "Ombre silencieuse",
+        "reward_xp": 60,
+        "difficulty": "standard"
       },
       {
         "id": "untouched",
         "name": "Victoire sans dégâts au groupe ni aux invocations",
         "condition": "untouched",
         "threshold": 1,
-        "title": "Intouchable"
+        "title": "Intouchable",
+        "reward_xp": 80,
+        "difficulty": "standard"
       },
       {
         "id": "fast",
         "name": "Victoire en 30 secondes réelles maximum",
         "condition": "fast",
         "threshold": 30,
-        "title": "Éclair de la lisière"
+        "title": "Éclair de la lisière",
+        "reward_xp": 80,
+        "difficulty": "standard"
       },
       {
         "id": "higher",
         "name": "Seul contre un ennemi de niveau supérieur",
         "condition": "higher",
         "threshold": 1,
-        "title": "Briseur de limites"
+        "title": "Briseur de limites",
+        "reward_xp": 80,
+        "difficulty": "standard"
       },
       {
         "id": "superiority",
         "name": "Victoire en supériorité numérique",
         "condition": "superiority",
         "threshold": 1,
-        "title": "Force du nombre"
+        "title": "Force du nombre",
+        "reward_xp": 40,
+        "difficulty": "easy"
       },
       {
         "id": "inferiority",
         "name": "Victoire en infériorité numérique",
         "condition": "inferiority",
         "threshold": 1,
-        "title": "Contre toute attente"
+        "title": "Contre toute attente",
+        "reward_xp": 120,
+        "difficulty": "hard"
       },
       {
         "id": "level_5",
         "name": "Atteindre le niveau 5",
         "condition": "level",
         "threshold": 5,
-        "title": "Aventurier confirmé"
+        "title": "Aventurier confirmé",
+        "reward_xp": 60,
+        "difficulty": "standard"
       },
       {
         "id": "level_10",
         "name": "Atteindre le niveau 10",
         "condition": "level",
         "threshold": 10,
-        "title": "Vétéran"
+        "title": "Vétéran",
+        "reward_xp": 100,
+        "difficulty": "standard"
       },
       {
         "id": "level_20",
         "name": "Atteindre le niveau 20",
         "condition": "level",
         "threshold": 20,
-        "title": "Légende vivante"
+        "title": "Légende vivante",
+        "reward_xp": 200,
+        "difficulty": "hard"
       },
       {
         "id": "kills_1",
         "name": "Vaincre une créature",
         "condition": "kills",
         "threshold": 1,
-        "title": "Première victoire"
+        "title": "Première victoire",
+        "reward_xp": 20,
+        "difficulty": "easy"
       },
       {
         "id": "kills_10",
         "name": "Vaincre 10 créatures",
         "condition": "kills",
         "threshold": 10,
-        "title": "Chasseur"
+        "title": "Chasseur",
+        "reward_xp": 80,
+        "difficulty": "standard"
       },
       {
         "id": "kills_50",
         "name": "Vaincre 50 créatures",
         "condition": "kills",
         "threshold": 50,
-        "title": "Chasseur aguerri"
+        "title": "Chasseur aguerri",
+        "reward_xp": 160,
+        "difficulty": "hard"
       },
       {
         "id": "kills_100",
         "name": "Vaincre 100 créatures",
         "condition": "kills",
         "threshold": 100,
-        "title": "Gardien des chemins"
+        "title": "Gardien des chemins",
+        "reward_xp": 200,
+        "difficulty": "hard"
       },
       {
         "id": "species_rat_des_champs_5",
@@ -977,7 +1071,9 @@
         "condition": "kills",
         "target": "rat_des_champs",
         "threshold": 5,
-        "title": "Veilleur des greniers novice"
+        "title": "Veilleur des greniers novice",
+        "reward_xp": 40,
+        "difficulty": "easy"
       },
       {
         "id": "species_rat_des_champs_25",
@@ -985,7 +1081,9 @@
         "condition": "kills",
         "target": "rat_des_champs",
         "threshold": 25,
-        "title": "Veilleur des greniers confirmé"
+        "title": "Veilleur des greniers confirmé",
+        "reward_xp": 80,
+        "difficulty": "standard"
       },
       {
         "id": "species_loup_gris_5",
@@ -993,7 +1091,9 @@
         "condition": "kills",
         "target": "loup_gris",
         "threshold": 5,
-        "title": "Pisteur des loups novice"
+        "title": "Pisteur des loups novice",
+        "reward_xp": 60,
+        "difficulty": "standard"
       },
       {
         "id": "species_loup_gris_25",
@@ -1001,7 +1101,9 @@
         "condition": "kills",
         "target": "loup_gris",
         "threshold": 25,
-        "title": "Pisteur des loups confirmé"
+        "title": "Pisteur des loups confirmé",
+        "reward_xp": 100,
+        "difficulty": "standard"
       },
       {
         "id": "species_scarabee_des_pres_5",
@@ -1009,7 +1111,9 @@
         "condition": "kills",
         "target": "scarabee_des_pres",
         "threshold": 5,
-        "title": "Sentinelle des prairies novice"
+        "title": "Sentinelle des prairies novice",
+        "reward_xp": 40,
+        "difficulty": "easy"
       },
       {
         "id": "species_scarabee_des_pres_25",
@@ -1017,7 +1121,9 @@
         "condition": "kills",
         "target": "scarabee_des_pres",
         "threshold": 25,
-        "title": "Sentinelle des prairies confirmé"
+        "title": "Sentinelle des prairies confirmé",
+        "reward_xp": 80,
+        "difficulty": "standard"
       },
       {
         "id": "species_slime_bleu_5",
@@ -1025,7 +1131,9 @@
         "condition": "kills",
         "target": "slime_bleu",
         "threshold": 5,
-        "title": "Gardien des eaux novice"
+        "title": "Gardien des eaux novice",
+        "reward_xp": 40,
+        "difficulty": "easy"
       },
       {
         "id": "species_slime_bleu_25",
@@ -1033,7 +1141,9 @@
         "condition": "kills",
         "target": "slime_bleu",
         "threshold": 25,
-        "title": "Gardien des eaux confirmé"
+        "title": "Gardien des eaux confirmé",
+        "reward_xp": 80,
+        "difficulty": "standard"
       },
       {
         "id": "species_garde_gobelin_5",
@@ -1041,7 +1151,9 @@
         "condition": "kills",
         "target": "garde_gobelin",
         "threshold": 5,
-        "title": "Briseur des patrouilles gobelines novice"
+        "title": "Briseur des patrouilles gobelines novice",
+        "reward_xp": 40,
+        "difficulty": "easy"
       },
       {
         "id": "species_garde_gobelin_25",
@@ -1049,7 +1161,9 @@
         "condition": "kills",
         "target": "garde_gobelin",
         "threshold": 25,
-        "title": "Briseur des patrouilles gobelines confirmé"
+        "title": "Briseur des patrouilles gobelines confirmé",
+        "reward_xp": 80,
+        "difficulty": "standard"
       },
       {
         "id": "species_golem_de_pierre_5",
@@ -1057,7 +1171,9 @@
         "condition": "kills",
         "target": "golem_de_pierre",
         "threshold": 5,
-        "title": "Tailleur de pierre novice"
+        "title": "Tailleur de pierre novice",
+        "reward_xp": 80,
+        "difficulty": "standard"
       },
       {
         "id": "species_golem_de_pierre_25",
@@ -1065,7 +1181,9 @@
         "condition": "kills",
         "target": "golem_de_pierre",
         "threshold": 25,
-        "title": "Tailleur de pierre confirmé"
+        "title": "Tailleur de pierre confirmé",
+        "reward_xp": 160,
+        "difficulty": "hard"
       },
       {
         "id": "goblin_woods_50",
@@ -1073,7 +1191,9 @@
         "condition": "kills",
         "target": "goblin",
         "threshold": 50,
-        "title": "Fléau des gobelins des bois"
+        "title": "Fléau des gobelins des bois",
+        "reward_xp": 160,
+        "difficulty": "hard"
       },
       {
         "id": "discover_brume",
@@ -1081,7 +1201,9 @@
         "condition": "discover",
         "map": "brume",
         "threshold": 1,
-        "title": "Hôte du port des Marées"
+        "title": "Hôte du port des Marées",
+        "reward_xp": 20,
+        "difficulty": "easy"
       },
       {
         "id": "discover_ravin_brume_grotte",
@@ -1089,7 +1211,9 @@
         "condition": "discover",
         "map": "ravin_brume_grotte",
         "threshold": 1,
-        "title": "Explorateur de la Cascade"
+        "title": "Explorateur de la Cascade",
+        "reward_xp": 20,
+        "difficulty": "easy"
       },
       {
         "id": "discover_brume_lac",
@@ -1097,7 +1221,9 @@
         "condition": "discover",
         "map": "brume_lac",
         "threshold": 1,
-        "title": "Promeneur des Reflets Salés"
+        "title": "Promeneur des Reflets Salés",
+        "reward_xp": 20,
+        "difficulty": "easy"
       },
       {
         "id": "discover_brume_ile_phare",
@@ -1105,7 +1231,9 @@
         "condition": "discover",
         "map": "brume_ile_phare",
         "threshold": 1,
-        "title": "Visiteur du Phare"
+        "title": "Visiteur du Phare",
+        "reward_xp": 20,
+        "difficulty": "easy"
       },
       {
         "id": "brume_relief",
@@ -1113,21 +1241,27 @@
         "threshold": 1,
         "name": "Achever La relève du littoral",
         "title": "Compagnon du littoral",
-        "target": "brume_bilan_littoral"
+        "target": "brume_bilan_littoral",
+        "reward_xp": 60,
+        "difficulty": "standard"
       },
       {
         "id": "craft_10",
         "condition": "craft",
         "threshold": 10,
         "name": "Fabriquer dix objets",
-        "title": "Artisan patient"
+        "title": "Artisan patient",
+        "reward_xp": 140,
+        "difficulty": "hard"
       },
       {
         "id": "quests_5",
         "condition": "quests",
         "threshold": 5,
         "name": "Terminer cinq quêtes différentes",
-        "title": "Voisin serviable"
+        "title": "Voisin serviable",
+        "reward_xp": 140,
+        "difficulty": "hard"
       }
     ],
     "economy": [
@@ -2192,6 +2326,24 @@
         "name": "griffe harpie des collines",
         "buy": 33,
         "sell": 11
+      },
+      {
+        "id": "bois",
+        "name": "Bûche",
+        "buy": 16,
+        "sell": 4
+      },
+      {
+        "id": "minerai_fer",
+        "name": "Morceau de minerai de fer",
+        "buy": 20,
+        "sell": 5
+      },
+      {
+        "id": "plante",
+        "name": "Plantes récoltées",
+        "buy": 6,
+        "sell": 1
       }
     ],
     "endgame": [],
@@ -2199,711 +2351,1263 @@
       "materials": {
         "peau": {
           "name": "Peau",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "croc": {
           "name": "Croc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "peau_gobelin": {
           "name": "Peau de gobelin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "material",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "croc_gobelin": {
           "name": "Croc de gobelin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "material",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "oreille_gobelin": {
           "name": "Oreille de gobelin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "material",
+          "stack_limit": 15,
+          "weight_grams": 20
         },
         "cristal_gobelin": {
           "name": "Cristal de gobelin",
-          "rare_chance": 0.08
+          "rare_chance": 0.08,
+          "category": "material",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "noyau_gobelin": {
           "name": "Noyau de gobelin",
-          "rare_chance": 0.02
+          "rare_chance": 0.02,
+          "category": "material",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "carapace_luciole": {
           "name": "Carapace de luciole",
-          "rare_chance": 0
+          "rare_chance": 0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "poudre_lumineuse": {
           "name": "Poudre lumineuse",
-          "rare_chance": 0
+          "rare_chance": 0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "cuir_roncier": {
           "name": "Cuir de sanglier roncier",
-          "rare_chance": 0
+          "rare_chance": 0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "epine_ronciere": {
           "name": "Épine roncière",
-          "rare_chance": 0
+          "rare_chance": 0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "plaque_schiste": {
           "name": "Plaque de schiste",
-          "rare_chance": 0
+          "rare_chance": 0,
+          "category": "loot",
+          "stack_limit": 2,
+          "weight_grams": 945
         },
         "coeur_mineral": {
           "name": "Cœur minéral",
-          "rare_chance": 0
+          "rare_chance": 0,
+          "category": "loot",
+          "stack_limit": 2,
+          "weight_grams": 945
         },
         "etoffe_veille": {
           "name": "Étoffe de veille",
-          "rare_chance": 0
+          "rare_chance": 0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "essence_veille": {
           "name": "Essence de veille",
-          "rare_chance": 0
+          "rare_chance": 0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "essence_spectre_des_brumes": {
           "name": "essence spectre des brumes",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "noyau_golem_d_argile": {
           "name": "noyau golem d argile",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "soie_matriarche_araignee": {
           "name": "soie matriarche araignee",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "croc_gobelin_berserker": {
           "name": "croc gobelin berserker",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_gobelin_berserker": {
           "name": "relique gobelin berserker",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "carapace_reine_scorpion": {
           "name": "carapace reine scorpion",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_dragon_whelp": {
           "name": "relique dragon whelp",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "os_squelette_errant": {
           "name": "os squelette errant",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "griffe_kobold_mineur": {
           "name": "griffe kobold mineur",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_golem_runique": {
           "name": "relique golem runique",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_rat_des_champs": {
           "name": "relique rat des champs",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "incisive_rat_des_champs": {
           "name": "incisive rat des champs",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "mandibule_scarabee_des_pres": {
           "name": "mandibule scarabee des pres",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_slime_bleu": {
           "name": "relique slime bleu",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "ecaille_dragon_whelp": {
           "name": "ecaille dragon whelp",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "ectoplasme_spectre_des_brumes": {
           "name": "ectoplasme spectre des brumes",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_champignon_anime": {
           "name": "relique champignon anime",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_gobelin_apprenti": {
           "name": "relique gobelin apprenti",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "os_liche_apprentie": {
           "name": "os liche apprentie",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "defense_orc": {
           "name": "defense orc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "peau_ogre_des_collines": {
           "name": "peau ogre des collines",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "pierre_golem_de_pierre": {
           "name": "pierre golem de pierre",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 2,
+          "weight_grams": 945
         },
         "essence_feu_follet": {
           "name": "essence feu follet",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "peau_troll_des_marais": {
           "name": "peau troll des marais",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "cendre_elementaire_de_braise": {
           "name": "cendre elementaire de braise",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "peau_garde_orc": {
           "name": "peau garde orc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "peau_orc_eclaireur": {
           "name": "peau orc eclaireur",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "relique_loup_gris": {
           "name": "relique loup gris",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "noyau_roi_des_slimes": {
           "name": "noyau roi des slimes",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_roi_des_slimes": {
           "name": "relique roi des slimes",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_scorpion_des_roches": {
           "name": "relique scorpion des roches",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_gobelin_chamane": {
           "name": "relique gobelin chamane",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_orc_chamane": {
           "name": "relique orc chamane",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_loup_alpha": {
           "name": "relique loup alpha",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "etoffe_gobelin_apprenti": {
           "name": "etoffe gobelin apprenti",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "fourrure_loup_alpha": {
           "name": "fourrure loup alpha",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "relique_orc": {
           "name": "relique orc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_chauve_souris": {
           "name": "relique chauve souris",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "etoffe_gobelin_chamane": {
           "name": "etoffe gobelin chamane",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "fourrure_loup_gris": {
           "name": "fourrure loup gris",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "peau_sanglier_des_bois": {
           "name": "peau sanglier des bois",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "seve_gardien_du_bosquet": {
           "name": "seve gardien du bosquet",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "ecaille_salamandre_de_braise": {
           "name": "ecaille salamandre de braise",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "fourrure_chef_des_rats": {
           "name": "fourrure chef des rats",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "carapace_scorpion_des_roches": {
           "name": "carapace scorpion des roches",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_harpie_des_collines": {
           "name": "relique harpie des collines",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_gardien_du_bosquet": {
           "name": "relique gardien du bosquet",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "gel_slime_bleu": {
           "name": "gel slime bleu",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "venin_araignee_des_bois": {
           "name": "venin araignee des bois",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "gel_slime_vert": {
           "name": "gel slime vert",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "peau_orc_guerrier": {
           "name": "peau orc guerrier",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "relique_chef_orc": {
           "name": "relique chef orc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "os_squelette_archer": {
           "name": "os squelette archer",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "croc_garde_gobelin": {
           "name": "croc garde gobelin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_dragonnet_rouge": {
           "name": "relique dragonnet rouge",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "essence_liche_apprentie": {
           "name": "essence liche apprentie",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_golem_d_argile": {
           "name": "relique golem d argile",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "carapace_scarabee_des_pres": {
           "name": "carapace scarabee des pres",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "essence_necromancien_errant": {
           "name": "essence necromancien errant",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "croc_ogre_des_collines": {
           "name": "croc ogre des collines",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_squelette_archer": {
           "name": "relique squelette archer",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "venin_reine_scorpion": {
           "name": "venin reine scorpion",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "noyau_golem_de_pierre": {
           "name": "noyau golem de pierre",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "cristal_gobelin_chamane": {
           "name": "cristal gobelin chamane",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "fibre_ronce_vivante": {
           "name": "fibre ronce vivante",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "fourrure_rat_des_champs": {
           "name": "fourrure rat des champs",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "peau_gobelin_eclaireur": {
           "name": "peau gobelin eclaireur",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "pierre_golem_runique": {
           "name": "pierre golem runique",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 2,
+          "weight_grams": 945
         },
         "relique_gobelin_eclaireur": {
           "name": "relique gobelin eclaireur",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "cristal_orc_chamane": {
           "name": "cristal orc chamane",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_gobelin_archer": {
           "name": "relique gobelin archer",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_chef_kobold": {
           "name": "relique chef kobold",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "ecaille_kobold_mineur": {
           "name": "ecaille kobold mineur",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "croc_loup_gris": {
           "name": "croc loup gris",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "peau_garde_gobelin": {
           "name": "peau garde gobelin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "bec_corbeau_des_bois": {
           "name": "bec corbeau des bois",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "peau_seigneur_gobelin": {
           "name": "peau seigneur gobelin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "etoffe_necromancien_errant": {
           "name": "etoffe necromancien errant",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "relique_ronce_vivante": {
           "name": "relique ronce vivante",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "griffe_chef_kobold": {
           "name": "griffe chef kobold",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "phalange_squelette_archer": {
           "name": "phalange squelette archer",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_kobold_mineur": {
           "name": "relique kobold mineur",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_troll_des_marais": {
           "name": "relique troll des marais",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "defense_garde_orc": {
           "name": "defense garde orc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "gel_roi_des_slimes": {
           "name": "gel roi des slimes",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_goblin": {
           "name": "relique goblin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "croc_loup_alpha": {
           "name": "croc loup alpha",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_chevalier_squelette": {
           "name": "relique chevalier squelette",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "phalange_squelette_errant": {
           "name": "phalange squelette errant",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "venin_basilic_juvenile": {
           "name": "venin basilic juvenile",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_elementaire_de_braise": {
           "name": "relique elementaire de braise",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_gobelin_boss": {
           "name": "relique gobelin boss",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_sanglier_des_bois": {
           "name": "relique sanglier des bois",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "plume_harpie_des_collines": {
           "name": "plume harpie des collines",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 20
         },
         "griffe_dragonnet_rouge": {
           "name": "griffe dragonnet rouge",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_chef_des_rats": {
           "name": "relique chef des rats",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_slime_vert": {
           "name": "relique slime vert",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "epine_ronce_vivante": {
           "name": "epine ronce vivante",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_squelette_errant": {
           "name": "relique squelette errant",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "oreille_gobelin_eclaireur": {
           "name": "oreille gobelin eclaireur",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 20
         },
         "os_chevalier_squelette": {
           "name": "os chevalier squelette",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "ecorce_gardien_du_bosquet": {
           "name": "ecorce gardien du bosquet",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 2,
+          "weight_grams": 1685
         },
         "relique_griffon_juvenile": {
           "name": "relique griffon juvenile",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_golem_de_pierre": {
           "name": "relique golem de pierre",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "phalange_chevalier_squelette": {
           "name": "phalange chevalier squelette",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "peau_orc": {
           "name": "peau orc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "relique_spectre_des_brumes": {
           "name": "relique spectre des brumes",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_garde_orc": {
           "name": "relique garde orc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_seigneur_gobelin": {
           "name": "relique seigneur gobelin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_matriarche_araignee": {
           "name": "relique matriarche araignee",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "essence_elementaire_de_braise": {
           "name": "essence elementaire de braise",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "plume_corbeau_des_bois": {
           "name": "plume corbeau des bois",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 20
         },
         "croc_troll_des_marais": {
           "name": "croc troll des marais",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "defense_orc_guerrier": {
           "name": "defense orc guerrier",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "ecaille_basilic_juvenile": {
           "name": "ecaille basilic juvenile",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "peau_gobelin_berserker": {
           "name": "peau gobelin berserker",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "noyau_slime_vert": {
           "name": "noyau slime vert",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_salamandre_de_braise": {
           "name": "relique salamandre de braise",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_liche_apprentie": {
           "name": "relique liche apprentie",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "griffe_dragon_whelp": {
           "name": "griffe dragon whelp",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_feu_follet": {
           "name": "relique feu follet",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "croc_seigneur_gobelin": {
           "name": "croc seigneur gobelin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "noyau_slime_bleu": {
           "name": "noyau slime bleu",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "peau_gobelin_archer": {
           "name": "peau gobelin archer",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "ecaille_chef_kobold": {
           "name": "ecaille chef kobold",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "defense_chef_orc": {
           "name": "defense chef orc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "soie_araignee_des_bois": {
           "name": "soie araignee des bois",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "relique_araignee_des_bois": {
           "name": "relique araignee des bois",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "poussiere_feu_follet": {
           "name": "poussiere feu follet",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "croc_salamandre_de_braise": {
           "name": "croc salamandre de braise",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_ogre_des_collines": {
           "name": "relique ogre des collines",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "venin_matriarche_araignee": {
           "name": "venin matriarche araignee",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "incisive_chef_des_rats": {
           "name": "incisive chef des rats",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_garde_gobelin": {
           "name": "relique garde gobelin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "tendon_gobelin_archer": {
           "name": "tendon gobelin archer",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 20
         },
         "ecaille_dragonnet_rouge": {
           "name": "ecaille dragonnet rouge",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "argile_golem_d_argile": {
           "name": "argile golem d argile",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 2,
+          "weight_grams": 945
         },
         "spore_champignon_anime": {
           "name": "spore champignon anime",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 30
         },
         "relique_basilic_juvenile": {
           "name": "relique basilic juvenile",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_scarabee_des_pres": {
           "name": "relique scarabee des pres",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_corbeau_des_bois": {
           "name": "relique corbeau des bois",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "plume_griffon_juvenile": {
           "name": "plume griffon juvenile",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 20
         },
         "defense_orc_eclaireur": {
           "name": "defense orc eclaireur",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "croc_gobelin_boss": {
           "name": "croc gobelin boss",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_reine_scorpion": {
           "name": "relique reine scorpion",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "cristal_gobelin_apprenti": {
           "name": "cristal gobelin apprenti",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "griffe_griffon_juvenile": {
           "name": "griffe griffon juvenile",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "relique_orc_eclaireur": {
           "name": "relique orc eclaireur",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "venin_scorpion_des_roches": {
           "name": "venin scorpion des roches",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "membrane_chauve_souris": {
           "name": "membrane chauve souris",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "croc_goblin": {
           "name": "croc goblin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "etoffe_orc_chamane": {
           "name": "etoffe orc chamane",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "relique_orc_guerrier": {
           "name": "relique orc guerrier",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "relique_necromancien_errant": {
           "name": "relique necromancien errant",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "peau_goblin": {
           "name": "peau goblin",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "peau_gobelin_boss": {
           "name": "peau gobelin boss",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "croc_chauve_souris": {
           "name": "croc chauve souris",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
         },
         "defense_sanglier_des_bois": {
           "name": "defense sanglier des bois",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "mycelium_champignon_anime": {
           "name": "mycelium champignon anime",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 30
         },
         "noyau_golem_runique": {
           "name": "noyau golem runique",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 200
         },
         "peau_chef_orc": {
           "name": "peau chef orc",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 15,
+          "weight_grams": 500
         },
         "griffe_harpie_des_collines": {
           "name": "griffe harpie des collines",
-          "rare_chance": 0.0
+          "rare_chance": 0.0,
+          "category": "loot",
+          "stack_limit": 5,
+          "weight_grams": 50
+        },
+        "bois": {
+          "name": "Bûche",
+          "rare_chance": 0,
+          "category": "material",
+          "stack_limit": 2,
+          "weight_grams": 1685
+        },
+        "minerai_fer": {
+          "name": "Morceau de minerai de fer",
+          "rare_chance": 0,
+          "category": "material",
+          "stack_limit": 2,
+          "weight_grams": 945
+        },
+        "plante": {
+          "name": "Plantes récoltées",
+          "rare_chance": 0,
+          "category": "material",
+          "stack_limit": 15,
+          "weight_grams": 30
         }
       },
       "slots": {
@@ -2928,7 +3632,12 @@
           "endurance": 1,
           "intelligence": 2,
           "sagesse": 1,
-          "set_id": "lisiere"
+          "set_id": "lisiere",
+          "weight_grams": 1500,
+          "sell_bronze": 10,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "veste": {
           "slot": "torso",
@@ -2940,7 +3649,12 @@
           },
           "hp": 10,
           "endurance": 3,
-          "set_id": "lisiere"
+          "set_id": "lisiere",
+          "weight_grams": 1800,
+          "sell_bronze": 18,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "gants": {
           "slot": "hands",
@@ -2953,7 +3667,12 @@
           "hp": 2,
           "endurance": 1,
           "force": 2,
-          "set_id": "lisiere"
+          "set_id": "lisiere",
+          "weight_grams": 350,
+          "sell_bronze": 14,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "jambieres": {
           "slot": "legs",
@@ -2966,7 +3685,12 @@
           "hp": 5,
           "endurance": 2,
           "force": 1,
-          "set_id": "lisiere"
+          "set_id": "lisiere",
+          "weight_grams": 1200,
+          "sell_bronze": 17,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "bottes": {
           "slot": "feet",
@@ -2979,7 +3703,12 @@
           "hp": 3,
           "endurance": 1,
           "sagesse": 1,
-          "set_id": "lisiere"
+          "set_id": "lisiere",
+          "weight_grams": 1000,
+          "sell_bronze": 10,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "ceinture": {
           "slot": "waist",
@@ -2993,7 +3722,12 @@
           "endurance": 1,
           "intelligence": 1,
           "sagesse": 2,
-          "set_id": "lisiere"
+          "set_id": "lisiere",
+          "weight_grams": 500,
+          "sell_bronze": 11,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "bottes_lucioles": {
           "name": "Bottes des Lucioles",
@@ -3005,7 +3739,12 @@
           },
           "hp": 4,
           "endurance": 1,
-          "sagesse": 2
+          "sagesse": 2,
+          "weight_grams": 1000,
+          "sell_bronze": 14,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "gants_ronciers": {
           "name": "Gants des Ronces",
@@ -3017,7 +3756,12 @@
           },
           "hp": 4,
           "force": 3,
-          "endurance": 1
+          "endurance": 1,
+          "weight_grams": 350,
+          "sell_bronze": 24,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "casque_schiste": {
           "name": "Casque de Schiste",
@@ -3028,7 +3772,12 @@
             "coeur_mineral": 1
           },
           "hp": 8,
-          "endurance": 3
+          "endurance": 3,
+          "weight_grams": 1500,
+          "sell_bronze": 33,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "manteau_veille": {
           "name": "Manteau de la Veille",
@@ -3040,7 +3789,12 @@
           },
           "hp": 8,
           "intelligence": 4,
-          "sagesse": 3
+          "sagesse": 3,
+          "weight_grams": 1800,
+          "sell_bronze": 43,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "epee_lisiere": {
           "slot": "weapon",
@@ -3055,7 +3809,12 @@
             "croc": 5
           },
           "force": 3,
-          "endurance": 1
+          "endurance": 1,
+          "weight_grams": 1300,
+          "sell_bronze": 26,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "arc_ronces": {
           "slot": "weapon",
@@ -3070,7 +3829,12 @@
             "epine_ronciere": 2
           },
           "force": 4,
-          "endurance": 1
+          "endurance": 1,
+          "weight_grams": 1000,
+          "sell_bronze": 32,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "baton_lucioles": {
           "slot": "weapon",
@@ -3087,7 +3851,12 @@
             "poudre_lumineuse": 2
           },
           "intelligence": 3,
-          "sagesse": 3
+          "sagesse": 3,
+          "weight_grams": 1200,
+          "sell_bronze": 19,
+          "discovery_maps": [
+            "rosee"
+          ]
         },
         "sceptre_veille": {
           "slot": "weapon",
@@ -3104,7 +3873,12 @@
             "essence_veille": 2
           },
           "intelligence": 5,
-          "sagesse": 5
+          "sagesse": 5,
+          "weight_grams": 1200,
+          "sell_bronze": 57,
+          "discovery_maps": [
+            "rosee"
+          ]
         }
       },
       "rules": {
@@ -3196,6 +3970,34 @@
           "map": "clearing",
           "x": 1,
           "y": 10
+        },
+        "inventory": {
+          "bag_slots": 40,
+          "bag_weight_grams": 1000,
+          "soft_load_grams": 21772,
+          "stop_load_factor": 1.5,
+          "coin_weight_grams": 5,
+          "upgrade_slots": 10,
+          "upgrade_levels": 4,
+          "upgrade_bronze": 200,
+          "upgrade_cost_factor": 3
+        },
+        "banks": {
+          "transfer_base_bronze": 2,
+          "transfer_step_bronze": 1,
+          "danger_divisor": 10,
+          "large_purchase_bronze": 200,
+          "permission_seconds": 30
+        },
+        "bestiary": {
+          "enabled": true,
+          "first_kills": 1,
+          "familiar_kills": 5,
+          "expert_kills": 15,
+          "guild_info_bronze": 40
+        },
+        "cartography": {
+          "enabled": true
         }
       },
       "rare_costs": [
@@ -3703,7 +4505,12 @@
             {
               "id": "routes",
               "label": "Comment rejoindre Rosée ?",
-              "text": "Depuis Forêt des Éveillés · sentier oublié, prends la sortie est « chemin vers la foret de Rosee ». Suis ensuite les panneaux : Rosée · place et portes. Suis le chemin jusqu’aux maisons. La route de Brume commence ensuite au sud de Rosée, dans le quartier des maisons."
+              "text": "Depuis Forêt des Éveillés · sentier oublié, prends la sortie est « chemin vers la foret de Rosee ». Suis ensuite les panneaux : Rosée · place et portes. Suis le chemin jusqu’aux maisons. La route de Brume commence ensuite au sud de Rosée, dans le quartier des maisons.",
+              "reveals_maps": [
+                "clearing",
+                "forest",
+                "rosee"
+              ]
             },
             {
               "id": "apres",
@@ -3729,12 +4536,27 @@
             {
               "id": "routes",
               "label": "Comment rejoindre le port de Brume ?",
-              "text": "Depuis Rosée · place et portes, prends la sortie sud « Rosée · quartier des maisons ». Suis ensuite les panneaux : Lisière méridionale → Grand Bois des Hêtres → Clairière des Haltes → Rives de l’Aulne → Bois des Hautes Racines → Ravin des Cascades · corniche → Passerelle des Vents → Forêt des Embruns → Estuaire de la Rivière Grise → Dunes de Brume → Brume · port des Marées. Le trajet traverse dix grandes cartes entre nos villes. Au Ravin des Cascades, reste sur la corniche pour continuer ; l’escalier permet une exploration facultative du fond et de sa grotte. Aucun contrat n’est nécessaire pour passer."
+              "text": "Depuis Rosée · place et portes, prends la sortie sud « Rosée · quartier des maisons ». Suis ensuite les panneaux : Lisière méridionale → Grand Bois des Hêtres → Clairière des Haltes → Rives de l’Aulne → Bois des Hautes Racines → Ravin des Cascades · corniche → Passerelle des Vents → Forêt des Embruns → Estuaire de la Rivière Grise → Dunes de Brume → Brume · port des Marées. Au Ravin des Cascades, reste sur la corniche pour continuer vers Brume. L’escalier descend au fond du ravin, où s’ouvre une grotte. Tu peux aussi garder le chemin du port.",
+              "reveals_maps": [
+                "rosee",
+                "rosee_habitations",
+                "route_brume_lisiere",
+                "route_brume_grand_bois",
+                "route_brume_clairiere",
+                "route_brume_riviere",
+                "route_brume_bois_hauts",
+                "route_brume_ravin",
+                "route_brume_passerelle",
+                "route_brume_foret_humide",
+                "route_brume_estuaire",
+                "route_brume_dunes",
+                "brume"
+              ]
             },
             {
               "id": "forge",
               "label": "Pourquoi la forge est-elle réservée ?",
-              "text": "Garrik travaille au nord-est de cette place, dans la forge. Son charbon sert d’abord aux réparations des patrouilles. Pour utiliser l’atelier, termine puis rends-moi « Protéger la lisière ». Ce contrat ouvre la forge, pas les routes du monde."
+              "text": "Garrik travaille au nord-est de cette place. Son charbon sert d’abord aux réparations des patrouilles. Aide-nous à protéger les porteurs dans la lisière, puis viens me faire ton rapport : je pourrai autoriser Garrik à réserver du charbon pour tes commandes."
             },
             {
               "id": "rusk",
@@ -3761,12 +4583,18 @@
             {
               "id": "camp",
               "label": "Où est le campement gobelin ?",
-              "text": "Depuis Rosée · place et portes, prends la sortie nord « Rosée · remparts et porte du Nord ». Suis ensuite les panneaux : Entrée de la lisière → Campement gobelin. Le camp est après l’Entrée de la lisière. Il ne se trouve pas sur la route côtière de Brume."
+              "text": "Depuis Rosée · place et portes, prends la sortie nord « Rosée · remparts et porte du Nord ». Suis ensuite les panneaux : Entrée de la lisière → Campement gobelin. Le camp est après l’Entrée de la lisière. Il ne se trouve pas sur la route côtière de Brume.",
+              "reveals_maps": [
+                "rosee",
+                "rosee_remparts",
+                "lisiere",
+                "hunt"
+              ]
             },
             {
               "id": "auberge",
               "label": "Où trouver une chambre ?",
-              "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Repère sa lune sur la carte. La chambre coûte 15 bronze pour sept jours du monde ; l’aubergiste peut aussi fixer ton unique point de réapparition."
+              "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Repère sa lune sur la carte. Une chambre coûte 15 bronze pour sept jours ; l’aubergiste pourra te garder un point de chute pour tes retours."
             }
           ],
           "greetings": [
@@ -3861,7 +4689,13 @@
             {
               "id": "carriere",
               "label": "Où trouver Néran et la carrière ?",
-              "text": "Depuis Rosée · place et portes, prends la sortie nord « Rosée · remparts et porte du Nord ». Suis ensuite les panneaux : Contreforts de Rosée → Carrière des Échos. Néran se tient près de l’abri du chantier. Le trajet reste accessible sans accepter son enquête."
+              "text": "Depuis Rosée · place et portes, prends la sortie nord « Rosée · remparts et porte du Nord ». Suis ensuite les panneaux : Contreforts de Rosée → Carrière des Échos. Néran se tient près de l’abri du chantier. Le trajet reste accessible sans accepter son enquête.",
+              "reveals_maps": [
+                "rosee",
+                "rosee_remparts",
+                "rosee_contreforts",
+                "rosee_carriere"
+              ]
             }
           ],
           "service": "forge",
@@ -3899,7 +4733,13 @@
             {
               "id": "verger",
               "label": "Où sont le verger et les prairies ?",
-              "text": "Depuis Rosée · place et portes, prends la sortie est « Rosée · quartier des artisans ». Suis ensuite les panneaux : Prairies des Lucioles → Verger des Ronces. Traverse les Prairies des Lucioles avant d’entrer dans le verger. Les panneaux des sorties reprennent ces noms."
+              "text": "Depuis Rosée · place et portes, prends la sortie est « Rosée · quartier des artisans ». Suis ensuite les panneaux : Prairies des Lucioles → Verger des Ronces. Traverse les Prairies des Lucioles avant d’entrer dans le verger. Les panneaux des sorties reprennent ces noms.",
+              "reveals_maps": [
+                "rosee",
+                "rosee_marche",
+                "rosee_prairies",
+                "rosee_verger"
+              ]
             }
           ],
           "greetings": [
@@ -3930,7 +4770,13 @@
             {
               "id": "rosee",
               "label": "Comment revenir à Rosée ?",
-              "text": "Depuis Carrière des Échos, prends la sortie nord « Contreforts de Rosée ». Suis ensuite les panneaux : Rosée · remparts et porte du Nord → Rosée · place et portes. Mira est sur la place, à l’intérieur des remparts. Garrik travaille à la forge de cette même carte."
+              "text": "Depuis Carrière des Échos, prends la sortie nord « Contreforts de Rosée ». Suis ensuite les panneaux : Rosée · remparts et porte du Nord → Rosée · place et portes. Mira est sur la place, à l’intérieur des remparts. Garrik travaille à la forge, au nord-est de cette place.",
+              "reveals_maps": [
+                "rosee_carriere",
+                "rosee_contreforts",
+                "rosee_remparts",
+                "rosee"
+              ]
             }
           ],
           "greetings": [
@@ -3964,7 +4810,12 @@
             {
               "id": "rosee",
               "label": "Comment rejoindre Mira ?",
-              "text": "Depuis Forêt des Éveillés · sentier oublié, prends la sortie est « chemin vers la foret de Rosee ». Suis ensuite les panneaux : Rosée · place et portes. Parle à Mira sur la place. Tu n’as pas besoin de traverser la Grotte des Oubliés pour atteindre le village."
+              "text": "Depuis Forêt des Éveillés · sentier oublié, prends la sortie est « chemin vers la foret de Rosee ». Suis ensuite les panneaux : Rosée · place et portes. Parle à Mira sur la place. Tu n’as pas besoin de traverser la Grotte des Oubliés pour atteindre le village.",
+              "reveals_maps": [
+                "clearing",
+                "forest",
+                "rosee"
+              ]
             }
           ],
           "greetings": [
@@ -4013,7 +4864,7 @@
             {
               "id": "accord",
               "label": "Décider de l’avenir de la Veille",
-              "text": "Nous avons deux façons de confier la cloche. Les deux préservent l’accès aux régions et les mêmes récompenses. Ce choix est définitif pour ton récit : prends le temps de lire les deux propositions.",
+              "text": "Nous pouvons restaurer l’ancien accord ou organiser une relève différente. Les villages devront tenir parole dans les deux cas. Après avoir entendu Mira, Garrik et Élyne, quelle voie souhaitez-vous défendre ?",
               "requires": [
                 "voix_commande"
               ],
@@ -4025,7 +4876,7 @@
               "choices": [
                 {
                   "id": "restaurer",
-                  "label": "Confirmer : rétablir l’ancien accord",
+                  "label": "Rétablissons l’ancien accord.",
                   "description": "Réparer les attaches, préserver les échos et instaurer une relève commune.",
                   "text": "Alors nous conservons ce qui a tenu. Mais nous écrivons aussi pourquoi cela a cédé. Les villages partageront la garde ; Garrik réparera l’attache avec leur accord.",
                   "ending": "restaurer",
@@ -4035,7 +4886,7 @@
                 },
                 {
                   "id": "partager",
-                  "label": "Confirmer : partager autrement la Veille",
+                  "label": "Organisons une nouvelle relève commune.",
                   "description": "Créer des relais communs et recopier les noms avant de laisser s’éteindre certains échos.",
                   "text": "Alors nous garderons les noms, même quand les voix ne reviendront plus. Il faudra écouter les vivants à leur place. Les deux villages entretiendront ensemble les nouveaux relais.",
                   "ending": "partager",
@@ -4061,22 +4912,39 @@
             {
               "id": "lac",
               "label": "Comment rejoindre le lac et le delta ?",
-              "text": "Depuis Brume · port des Marées, prends la sortie nord « Lac des Reflets Salés ». Sur le lac, la sortie est mène au Delta des Roseaux. Les repères portent les noms de leurs cartes."
+              "text": "Depuis Brume · port des Marées, prends la sortie nord « Lac des Reflets Salés ». Depuis les rives du lac, le sentier de l’est mène au Delta des Roseaux. Suis les panneaux portant ces noms.",
+              "reveals_maps": [
+                "brume",
+                "brume_lac"
+              ]
             },
             {
               "id": "plage",
               "label": "Où est la plage ?",
-              "text": "Depuis Brume · port des Marées, prends la sortie sud « Plage des Coquillages ». La plage donne ensuite accès à l’Océan de Brume. Suis les pontons et les embarcadères indiqués sur la carte."
+              "text": "Depuis Brume · port des Marées, prends la sortie sud « Plage des Coquillages ». La plage donne ensuite accès à l’Océan de Brume. Suis les pontons et les embarcadères indiqués sur la carte.",
+              "reveals_maps": [
+                "brume",
+                "brume_plage"
+              ]
             },
             {
               "id": "phare",
               "label": "Comment rejoindre l’île du Phare ?",
-              "text": "Depuis Brume · port des Marées, prends la sortie sud « Plage des Coquillages ». Suis ensuite les panneaux : Océan de Brume · archipel des Marées → Île du Phare. Sur l’archipel, reste sur les passages praticables entre les îles. Le carnet et la balise sont sur l’Île du Phare."
+              "text": "Depuis Brume · port des Marées, prends la sortie sud « Plage des Coquillages ». Suis ensuite les panneaux : Océan de Brume · archipel des Marées → Île du Phare. Sur l’archipel, reste sur les passages praticables entre les îles. Le carnet et la balise sont sur l’Île du Phare.",
+              "reveals_maps": [
+                "brume",
+                "brume_plage",
+                "brume_ocean",
+                "brume_ile_phare"
+              ]
             },
             {
               "id": "auberge",
               "label": "Où se reposer au port ?",
-              "text": "Tu es déjà à Brume · port des Marées. L’Auberge de l’Ancre Dorée se trouve au sud du Relais de Brume. Sa lune sur la carte distingue l’auberge du cheval des diligences. Une chambre coûte 15 bronze pour sept jours du monde."
+              "text": "Tu es déjà à Brume · port des Marées. L’Auberge de l’Ancre Dorée se trouve au sud du Relais de Brume. Sa lune sur la carte distingue l’auberge du cheval des diligences. Une chambre coûte 15 bronze pour sept jours du monde.",
+              "reveals_maps": [
+                "brume"
+              ]
             }
           ],
           "greetings": [
@@ -4118,12 +4986,28 @@
             {
               "id": "chemin_sanctuaire",
               "label": "Quel chemin mène au Sanctuaire ?",
-              "text": "Depuis Brume · port des Marées, prends la sortie est « Marais des Feux Follets ». Suis ensuite les panneaux : Ruines de la Veille → Ravin des Cendres → Sanctuaire des Racines. Le Ravin des Cendres est après les ruines. Ne le confonds pas avec le Ravin des Cascades sur la route de Rosée."
+              "text": "Depuis Brume · port des Marées, prends la sortie est « Marais des Feux Follets ». Suis ensuite les panneaux : Ruines de la Veille → Ravin des Cendres → Sanctuaire des Racines. Le Ravin des Cendres est après les ruines. Ne le confonds pas avec le Ravin des Cascades sur la route de Rosée.",
+              "reveals_maps": [
+                "brume",
+                "brume_marais",
+                "brume_ruines",
+                "brume_ravin",
+                "brume_sanctuaire"
+              ]
             },
             {
               "id": "descente_ravin",
               "label": "Comment explorer le Ravin des Cascades ?",
-              "text": "Depuis Brume · port des Marées, prends la sortie ouest « Dunes de Brume ». Suis ensuite les panneaux : Estuaire de la Rivière Grise → Forêt des Embruns → Passerelle des Vents → Ravin des Cascades · corniche → Ravin des Cascades · fond et escalier. Sur la corniche, prends l’escalier vers le fond. En bas, le passage est mène à la Grotte de la Cascade, puis à la Galerie des Sources. Reviens par l’escalier pour reprendre la route des villes."
+              "text": "Depuis Brume · port des Marées, prends la sortie ouest « Dunes de Brume ». Suis ensuite les panneaux : Estuaire de la Rivière Grise → Forêt des Embruns → Passerelle des Vents → Ravin des Cascades · corniche → Ravin des Cascades · fond et escalier. Sur la corniche, prends l’escalier vers le fond. En bas, le passage est mène à la Grotte de la Cascade, puis à la Galerie des Sources. Reviens par l’escalier pour reprendre la route des villes.",
+              "reveals_maps": [
+                "brume",
+                "route_brume_dunes",
+                "route_brume_estuaire",
+                "route_brume_foret_humide",
+                "route_brume_passerelle",
+                "route_brume_ravin",
+                "ravin_brume_descente"
+              ]
             }
           ],
           "greetings": [

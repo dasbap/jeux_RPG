@@ -92,6 +92,12 @@ def enter(party, identifier, entry, now, pursuers=()):
     )
     party["position"] = identifier
     party["field_map"] = identifier
+    from . import forge
+
+    forge.discover(party, identifier)
+    from . import cartography
+
+    cartography.explore(party, identifier)
     if identifier == "rosee" and party["step"] == "road":
         party["step"] = "village"
     if identifier == "brume":
@@ -361,7 +367,7 @@ def interactions(party, player):
 def execute(party, player, action, params, now, error, random):
     from . import economy, forge, tutorial
 
-    if action in ("buy", "sell"):
+    if action in ("buy", "sell", "bag_upgrade"):
         from .free_movement import report_attack_position
 
         report_attack_position(
@@ -373,6 +379,10 @@ def execute(party, player, action, params, now, error, random):
             error,
         )
     nearby = interactions(party, player)
+    if action == "talk":
+        counter = next((site for site in nearby if site["id"] == params.get("npc") and any(site.get(key) for key in ("municipal_service", "bank", "lore_seller"))), None)
+        if counter:
+            return [counter.get("dialogue", "Les registres sont disponibles au comptoir.")], False
     if action == "talk" and any(
         site.get("inn") and site["id"] == params.get("npc") for site in nearby
     ):
@@ -407,7 +417,7 @@ def execute(party, player, action, params, now, error, random):
             )
         ], False
 
-    site = params.get("npc") if action in ("talk", "buy", "sell") else "forge"
+    site = params.get("npc") if action in ("talk", "buy", "sell", "bag_upgrade") else "forge"
     if site not in {item["id"] for item in nearby}:
         raise error("wrong_location", "Approchez-vous du lieu pour interagir.", 409)
     unit = party["battle"]["players"][player]
@@ -430,7 +440,14 @@ def execute(party, player, action, params, now, error, random):
             params["quantity"],
             error,
             unit_price=params.get("unit_price"),
+            now=now,
+            bank_permission=params.get("bank_permission"),
         ), False
+    if action == "bag_upgrade":
+        from . import carrying
+
+        merchant = next(item for item in nearby if item["id"] == site)
+        return carrying.purchase_upgrade(party, player, merchant, params["unit_price"], error, now=now, bank_permission=params.get("bank_permission")), False
     battle, position = party["battle"], party["position"]
     party.update(battle=None, position=site)
     try:

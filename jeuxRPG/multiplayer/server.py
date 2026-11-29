@@ -11,6 +11,7 @@ from time import perf_counter
 from urllib.parse import urlsplit
 
 from .browser_solo_assets import client_csp, engine_archive
+from .client_assets import JOURNAL_ASSETS
 from .command_queue import CommandQueue
 from .local_state import LocalRateLimiter as RateLimiter
 from .network_log import create_logger, write
@@ -29,6 +30,7 @@ CLIENT_MODULES = (
     "sprites.js",
     "app_core.js",
     "app_world.js",
+    "journal_ui.js",
     "app_skills.js",
     "app_tutorial.js",
     "app_battle.js",
@@ -42,6 +44,11 @@ CLIENT_MODULES = (
 CLIENT_STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/journal.css": ("journal.css", "text/css; charset=utf-8"),
+    **{
+        f"/{name}": (name, "image/png" if name.endswith(".png") else "image/svg+xml")
+        for name in JOURNAL_ASSETS
+    },
     "/map_artwork.js": ("map_artwork.js", "text/javascript; charset=utf-8"),
     "/mobile_controls.js": ("mobile_controls.js", "text/javascript; charset=utf-8"),
     "/realtime.js": ("realtime.js", "text/javascript; charset=utf-8"),

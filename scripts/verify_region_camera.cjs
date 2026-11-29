@@ -29,8 +29,8 @@ const files=["map_artwork.js","mobile_controls.js",...require("./client_source.c
     refresh=async()=>{};scheduleRefresh=()=>{};window.sentTravel=0;tutorialCommand=()=>{window.sentTravel++;};
     renderGame(adventure);showView("map",{toggle:false});
    },structuredClone(fixture));
-   await page.locator('#region-map [data-atlas-detail]').click();
-   await page.locator('#region-center').click();
+   await page.locator('#region-map [data-atlas-detail]:visible, .journal-map-levels [data-selector="[data-atlas-detail]"]').click();
+   await page.locator('#region-map > svg[data-map]:not([hidden])').press("Home");
    const map=page.locator('#region-map > svg[data-map^="detail:"]');
    const box=()=>map.getAttribute("viewBox");
    const initial=await box();
@@ -52,14 +52,14 @@ const files=["map_artwork.js","mobile_controls.js",...require("./client_source.c
    await page.mouse.move(x-65,y-35,{steps:4});await page.mouse.up();
    assert.notEqual(await box(),during,"Le glisser continue malgré un rafraîchissement");
    assert.equal(await page.evaluate(()=>window.sentTravel),0,"Glisser n’ordonne aucun déplacement au personnage");
-   await page.locator("#region-center").click();assert.equal(await box(),initial);
-   await page.locator("#region-in").click();const zoomed=await box();assert.notEqual(zoomed,initial);
-   await page.locator("#region-out").click();
-   await page.locator("#region-center").click();assert.equal(await box(),initial);
+   await page.locator('#region-map > svg[data-map]:not([hidden])').press("Home");assert.equal(await box(),initial);
+   await page.locator('#region-map > svg[data-map]:not([hidden])').press("+");const zoomed=await box();assert.notEqual(zoomed,initial);
+   await page.locator('#region-map > svg[data-map]:not([hidden])').press("-");
+   await page.locator('#region-map > svg[data-map]:not([hidden])').press("Home");assert.equal(await box(),initial);
    await map.focus();await page.keyboard.press("ArrowRight");assert.notEqual(await box(),initial);
    await page.keyboard.press("Home");assert.equal(await box(),initial);
    ({x,y}=await pointerPosition());await page.mouse.move(x,y);await page.mouse.wheel(0,-100);assert.notEqual(await box(),initial);
-   await page.locator("#region-center").click();
+   await page.locator('#region-map > svg[data-map]:not([hidden])').press("Home");
    // Actual touch events, rather than synthesized mouse events.
    const cdp=await context.newCDPSession(page);
    ({x,y}=await pointerPosition());
@@ -67,14 +67,14 @@ const files=["map_artwork.js","mobile_controls.js",...require("./client_source.c
    await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x-40,y:y-25}]});
    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
    assert.notEqual(await box(),initial,"Le glisser fonctionne au doigt");
-   await page.locator("#region-center").click();
+   await page.locator('#region-map > svg[data-map]:not([hidden])').press("Home");
    const point=map.locator("[data-point]").first();await point.scrollIntoViewIfNeeded();const pointRect=await point.locator("circle").boundingBox();
    await page.waitForTimeout(510);
    await page.mouse.move(pointRect.x+pointRect.width/2,pointRect.y+pointRect.height/2);
    await page.mouse.down();await page.mouse.move(pointRect.x+pointRect.width/2+45,pointRect.y+pointRect.height/2+20,{steps:5});await page.mouse.up();
    assert.equal(await point.getAttribute("aria-pressed"),"false","Glisser depuis un point ne le sélectionne pas");
    assert.equal(await page.evaluate(()=>window.sentTravel),0);
-   await page.locator("#region-center").click();
+   await page.locator('#region-map > svg[data-map]:not([hidden])').press("Home");
    await page.waitForTimeout(510);await point.click();
    assert(await page.locator('#map-points button[aria-pressed="true"]').count(),"Un clic simple sélectionne toujours un point");
    await page.screenshot({path:path.join(root,`.data/region-camera-${width}.png`)});

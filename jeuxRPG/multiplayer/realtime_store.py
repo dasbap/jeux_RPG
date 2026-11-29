@@ -79,6 +79,12 @@ def progress_signature(party):
     }
     value = {
         "inventory": party.get("inventory"),
+        "known_equipment": party.get("known_equipment"),
+        "bank_accounts": party.get("bank_accounts"),
+        "bank_permissions": party.get("bank_permissions"),
+        "bestiary_notes": party.get("bestiary_notes"),
+        "cartography": party.get("cartography"),
+        "bags": party.get("bags"),
         "equipment": party.get("equipment"),
         "characters": {
             key: [value.get("name"), value.get("level"), value.get("exp")]

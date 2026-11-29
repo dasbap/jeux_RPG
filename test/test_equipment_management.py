@@ -4,7 +4,7 @@ import pytest
 from test_tutorial import command, reach_forge
 from test_tutorial import game as tutorial_game
 
-from jeuxRPG.multiplayer import forge, tutorial
+from jeuxRPG.multiplayer import carrying, forge, tutorial
 from jeuxRPG.multiplayer.service import GameError
 
 game = tutorial_game
@@ -12,6 +12,9 @@ game = tutorial_game
 
 @pytest.fixture
 def equipped(monkeypatch):
+    # This fixture isolates stat recalculation with an unlimited materials stock.
+    # Real bag limits and rejected equipment changes are covered in test_carrying.
+    monkeypatch.setattr(carrying, "rules", lambda: None)
     monkeypatch.setattr(forge, "rosee_unlocked", lambda *args: True)
     recipes = deepcopy(forge.RECIPES)
     recipes["replacement_veste"] = {**recipes["veste"], "name": "Veste de rechange"}

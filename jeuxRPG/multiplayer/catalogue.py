@@ -1,6 +1,13 @@
 from functools import lru_cache
 
 
+def class_profile(identifier):
+    from .content import DATA
+
+    model = next((item for item in DATA.get("templates", {}).get("classes", []) if identifier == item["id"] or identifier in item.get("previous_ids", [])), {})
+    return {"name": model.get("name", identifier), "description": model.get("description", "")}
+
+
 @lru_cache(maxsize=1)
 def catalogue():
     from jeuxRPG._class.res.character.class_models import playable

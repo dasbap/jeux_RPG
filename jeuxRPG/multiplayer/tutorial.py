@@ -245,7 +245,8 @@ def status_view(party, key, effects, now):
     ]
 
 
-def _players_view(party, result, now):
+def _players_view(party, result, now, viewer):
+    from . import carrying, catalogue, reputation
     players = []
     characters = {key: unpack(value) for key, value in party["characters"].items()}
     enemies = {m["combat_id"]: unpack(m) for m in result["mobs"]}
@@ -273,6 +274,8 @@ def _players_view(party, result, now):
                 "id": player_id,
                 "name": character.name,
                 "class_name": character.char_class,
+                "class_description": catalogue.class_profile(character.char_class)["description"],
+                "reputation": reputation.view(party, player_id),
                 "level": character.level,
                 "exp": character.exp,
                 "next_level_exp": progression.required(character.level),
@@ -292,9 +295,11 @@ def _players_view(party, result, now):
                 "casting": tactics.cast_view(party, player_id, now),
                 "energies": data["energies"],
                 "inventory": party["inventory"][player_id],
+                "bag": carrying.view(party, player_id),
                 "gold": party["gold"][player_id],
                 "coins": money.coins(party["gold"][player_id]),
                 "market": economy.catalogue(),
+                "gear_market": forge.sales(party, player_id),
                 "market_max_quantity": content.WORLD["trade_max_quantity"],
                 "equipment": " · ".join(
                     f"{v['name']} +{v['level']}"
@@ -311,7 +316,7 @@ def _players_view(party, result, now):
                 "equipment_sets": forge.set_catalogue(
                     party["equipment"].get(player_id, {}), include_inactive=True
                 ),
-                "forge": forge.catalogue(party, player_id),
+                "forge": forge.catalogue(party, player_id) if player_id == viewer else [],
                 "attack_range": progression.attack_range(character),
                 "cooldown_real_seconds": max(0, party["ready"][player_id] - now)
                 / progression.RATIO,
@@ -358,7 +363,7 @@ def _players_view(party, result, now):
                     {"level": int(level.split()[1]), "name": s.name}
                     for level, skills in character.class_skills_dict.items()
                     if level.startswith("level ")
-                    and int(level.split()[1]) > character.level
+                    and character.level < int(level.split()[1]) <= character.level + 5
                     for s in skills.values()
                 ],
                 "invocations": [
@@ -407,6 +412,12 @@ def view(party, me, now, traveller=None):
                     "mobs",
                     "mob",
                     "narrative_state",
+                    "bank_accounts",
+                    "bank_permissions",
+                    "bestiary_notes",
+                    "known_equipment",
+                    "bags",
+                    "cartography",
                 )
             },
             ensure_ascii=False,
@@ -537,6 +548,9 @@ def view(party, me, now, traveller=None):
         else None
     )
     result["battle"] = tactics.view(party, now, me)
+    from . import cartography
+
+    cartography.project_exits(party, me, result["battle"])
     result["mobs"] = [
         deepcopy(m) for m in party["mobs"] if tactics.visible(party, me, m)
     ]
@@ -546,7 +560,14 @@ def view(party, me, now, traveller=None):
         ) + bleeding.status(enemy, now)
         enemy["stunned"] = enemy.get("stunned_until", 0) > now
     result["mob"] = result["mobs"][0] if result["mobs"] else None
-    result["players"] = _players_view(party, result, now)
+    result["players"] = _players_view(party, result, now, me)
+    from . import banks
+
+    result["bank"] = banks.view(party, me)
+    result["bank_permission"] = banks.permission(party, me, now)
+    from . import bestiary_notes
+
+    result["guild_lore"] = bestiary_notes.guild_view(party, me)
     if result["battle"]:
         for key, unit in result["battle"]["summons"].items():
             unit["effects"] = status_view(party, key, unit.get("effects", []), now)
@@ -900,6 +921,8 @@ def arrive(party, destination, messages):
     # Arrival must persist even when both points belong to the same zone.
     party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
     zone = world.zone_of(destination)
+    if destination == "forge":
+        forge.discover(party, zone)
     party["visited"] = sorted(set(party["visited"]) | {zone})
     messages.append(f"Vous arrivez à {world.point_name(destination)}.")
     if destination == "rosee" and party["step"] == "road":
@@ -1194,14 +1217,30 @@ def _execute_travel(party, player_id, params, now, error, random):
     return messages, party["step"] == "complete"
 
 
+def _merchant_command(party, player_id, action, params, error, now):
+    from . import carrying
+
+    if party["battle"] or party.get("transit") or party["position"] != params["npc"]:
+        raise error("wrong_location", "Rejoignez le marchand avant d’échanger.", 409)
+    merchant = next((site for definition in fields.MAPS.values() for site in definition.get("sites", []) if site["id"] == params["npc"]), None)
+    if action == "bag_upgrade":
+        return carrying.purchase_upgrade(party, player_id, merchant, params["unit_price"], error, now=now, bank_permission=params.get("bank_permission")), False
+    return economy.execute(party, player_id, merchant, action, params["item"], params["quantity"], error, unit_price=params.get("unit_price"), now=now, bank_permission=params.get("bank_permission")), False
+
+
 def execute(party, player_id, action, params, now, error, random):
     migrate(party, now)
     progression.resources(party, now)
     messages = []
+    from . import banks, bestiary_notes, carrying
+
+    carrying.sync(party, now)
+    if action in ("bank", "inn", "lore"):
+        return {"bank": banks.command, "inn": inns.command, "lore": bestiary_notes.command}[action](party, player_id, params, now, error)
+    if action == "discard":
+        return carrying.discard(party, player_id, params["item"], params["quantity"], error), False
     from . import narrative
 
-    if action == "inn":
-        return inns.command(party, player_id, params, now, error)
     if narrative.enabled() and (
         action == "story"
         or action == "talk"
@@ -1227,7 +1266,7 @@ def execute(party, player_id, action, params, now, error, random):
         return forge.change_equipment(
             party, player_id, action, params.get("recipe"), error
         )
-    if party.get("field_map") and action in ("talk", "craft", "upgrade", "buy", "sell"):
+    if party.get("field_map") and action in ("talk", "craft", "upgrade", "buy", "sell", "bag_upgrade"):
         return fields.execute(party, player_id, action, params, now, error, random)
     if action in ("travel", "move"):
         return _execute_travel(party, player_id, params, now, error, random)
@@ -1251,34 +1290,8 @@ def execute(party, player_id, action, params, now, error, random):
     position = party["position"]
     if party["transit"] and not party["battle"]:
         raise error("moving", "Attendez votre arrivée pour interagir.", 409)
-    if action in ("buy", "sell"):
-        if (
-            party["battle"]
-            or party.get("transit")
-            or party["position"] != params["npc"]
-        ):
-            raise error(
-                "wrong_location", "Rejoignez le marchand avant d’échanger.", 409
-            )
-        merchant = next(
-            (
-                site
-                for definition in fields.MAPS.values()
-                for site in definition.get("sites", [])
-                if site["id"] == params["npc"]
-            ),
-            None,
-        )
-        return economy.execute(
-            party,
-            player_id,
-            merchant,
-            action,
-            params["item"],
-            params["quantity"],
-            error,
-            unit_price=params.get("unit_price"),
-        ), False
+    if action in ("buy", "sell", "bag_upgrade"):
+        return _merchant_command(party, player_id, action, params, error, now)
     if action == "talk" and params["npc"] == "leon":
         merchant = npc(now)
         if (
@@ -1320,6 +1333,9 @@ def execute(party, player_id, action, params, now, error, random):
 def advance(party, now, random):
     migrate(party, now)
     progression.resources(party, now)
+    from . import carrying
+
+    carrying.sync(party, now)
     messages = fields.advance(party, now)
     messages.extend(tactics.complete_casts(party, now, random))
     messages.extend(bleeding.advance(party, now, random))
@@ -1391,4 +1407,6 @@ def advance(party, now, random):
             "Vous rejoignez votre allié sur la route. Reprenez le trajet quand vous le souhaitez."
         )
     achievements.record(party)
+    messages.extend(achievements.settle(party))
+    carrying.sync(party, now)
     return messages

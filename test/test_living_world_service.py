@@ -329,7 +329,8 @@ def test_physical_caravan_proximity_and_fog_are_authoritative(game):
         tuple(round(c) for c in actor["position"]) in explored
         for actor in view["living_world"]["nearby"]
     )
-    offer = view["living_world"]["merchant"]["stock"][0]
+    assert view["living_world"]["merchant"]["stock"] == []
+    offer = game.world_life.view(1, game.clock.now(), town)["merchant"]["stock"][0]
     with pytest.raises(GameError) as error:
         game.command(
             alice["token"],
@@ -413,8 +414,11 @@ def test_living_world_changes_survive_the_delta_protocol(game):
     state = game.state(alice["token"])
     first = encode(state)
     key = "session/tutorial/living_world"
-    assert first["bundles"][key]["towns"]
+    assert first["bundles"][key]["towns"] == []
+    assert first["bundles"][key]["administration"] is None
     game.clock.value = 7200
     game.tick()
     delta = encode(game.state(alice["token"]), json.dumps(first["hashes"]))
-    assert delta["bundles"][key]["towns"][0]["raid"]
+    assert delta["bundles"][key]["towns"] == []
+    assert delta["bundles"][key]["administration"] is None
+    assert game.world_life.view(1, game.clock.now())["towns"][0]["raid"]

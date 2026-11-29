@@ -915,6 +915,9 @@ class MapEditor:
                 "dialogue": "Bonjour !",
                 "owner": "",
                 "merchant": False,
+                "municipal_service": "",
+                "bank": False,
+                "lore_seller": False,
                 "inn": False,
                 "interaction": "talk",
                 **(existing or {}),
@@ -1073,6 +1076,9 @@ class MapEditor:
                 "dialogue": "Dialogue",
                 "owner": "Joueur lié (leader ou ID, vide = fixe)",
                 "merchant": "Marchand",
+                "bank": "Banque : dépôts et retraits",
+                "lore_seller": "Guilde : consultation des relevés de créatures",
+                "municipal_service": "Service municipal : administration ou warehouse (entrepôt)",
                 "inn": "Auberge : chambres et point de réapparition",
                 "zone_id": "Zone de rattachement (ID)",
                 "level": "Niveau local (vide = héritage)",
@@ -1121,6 +1127,8 @@ class MapEditor:
                 "dungeon_final",
                 "dungeon_lock",
                 "merchant",
+                "bank",
+                "lore_seller",
             ):
                 variable = tk.BooleanVar(value=bool(value))
                 ttk.Checkbutton(window, variable=variable).grid(
@@ -1129,7 +1137,9 @@ class MapEditor:
                 entries[key] = variable
                 continue
             choices = (
-                ["exploration", "combat"]
+                ["", "administration", "warehouse"]
+                if key == "municipal_service"
+                else ["exploration", "combat"]
                 if key == "map_kind"
                 else []
                 if key in ("from_entry", "to_entry")

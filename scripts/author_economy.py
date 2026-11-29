@@ -62,7 +62,7 @@ def add_market(project, map_id, identifier, name):
             "position": position[:],
             "merchant": True,
             "interaction": "talk",
-            "dialogue": "Je rachète vos ressources et fournis les matériaux de forge. Mes prix sont indiqués en bronze, argent et or : 20 bronze font un argent, 100 argent font un or.",
+            "dialogue": "Je rachète vos ressources et fournis les matériaux de forge. Dites-moi ce qu’il vous faut ; je vous montrerai mes marchandises.",
         }
     )
     data["terrain_version"] = data.get("terrain_version", 0) + 1

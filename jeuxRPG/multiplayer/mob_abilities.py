@@ -190,6 +190,9 @@ def advance(party, mob, target, characters, units, preset, now, messages):
             "concentration": ability.get("concentration", True),
         }
         mob["intent"] = "Va utiliser " + ability["name"]
+        from . import bestiary_notes
+
+        bestiary_notes.observe(party, mob, ability)
         messages.append(f"{mob['name']} prépare {ability['name']}.")
         return True
     return False

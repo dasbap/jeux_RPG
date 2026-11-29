@@ -1,0 +1,96 @@
+{
+  "before": null,
+  "after": {
+    "method": "exact AST / 3 statements / >=20 AST nodes, overlapping windows possible",
+    "groups": 21,
+    "extra_occurrences": 23,
+    "locations": [
+      [
+        "jeuxRPG\\_class\\_event\\confrontation\\encounter\\fight.py:204-207",
+        "jeuxRPG\\_class\\_event\\confrontation\\encounter\\fight.py:215-218"
+      ],
+      [
+        "jeuxRPG\\_class\\res\\team\\alliance.py:15-17",
+        "jeuxRPG\\_class\\res\\team\\team.py:31-33"
+      ],
+      [
+        "jeuxRPG\\_class\\universal_character.py:12-14",
+        "jeuxRPG\\multiplayer\\skill_catalog.py:329-333"
+      ],
+      [
+        "jeuxRPG\\_class\\universal_character.py:13-15",
+        "jeuxRPG\\multiplayer\\skill_catalog.py:330-334"
+      ],
+      [
+        "jeuxRPG\\adventure\\catalog.py:332-335",
+        "jeuxRPG\\adventure\\catalog.py:342-345"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\accounts.py:457-459",
+        "jeuxRPG\\multiplayer\\accounts.py:609-611"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\accounts.py:1002-1004",
+        "jeuxRPG\\multiplayer\\tutorial.py:946-948"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\controller_editors.py:456-458",
+        "jeuxRPG\\multiplayer\\controller_editors.py:605-607",
+        "jeuxRPG\\multiplayer\\controller_editors.py:659-661"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\controller_editors.py:457-459",
+        "jeuxRPG\\multiplayer\\controller_editors.py:606-608",
+        "jeuxRPG\\multiplayer\\controller_editors.py:660-662"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\controller_editors.py:604-606",
+        "jeuxRPG\\multiplayer\\controller_editors.py:658-660"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\controller_project.py:734-736",
+        "jeuxRPG\\multiplayer\\project_storage.py:52-54"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\map_assembly.py:164-167",
+        "jeuxRPG\\multiplayer\\map_world_editor.py:139-142"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\map_assembly.py:215-217",
+        "jeuxRPG\\multiplayer\\map_objects.py:155-157"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\map_assembly.py:216-218",
+        "jeuxRPG\\multiplayer\\map_objects.py:156-158"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\map_assembly.py:220-222",
+        "jeuxRPG\\multiplayer\\map_layout_editor.py:179-181"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\map_assembly.py:416-418",
+        "jeuxRPG\\multiplayer\\map_assembly.py:430-432"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\map_editor.py:376-379",
+        "jeuxRPG\\multiplayer\\map_editor.py:1319-1322"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\map_layout_editor.py:515-518",
+        "jeuxRPG\\multiplayer\\map_layout_editor.py:544-547"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\network_log.py:26-28",
+        "jeuxRPG\\multiplayer\\network_log.py:11-13"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\serverless.py:264-266",
+        "jeuxRPG\\multiplayer\\service.py:573-575"
+      ],
+      [
+        "jeuxRPG\\multiplayer\\tactics.py:638-640",
+        "jeuxRPG\\multiplayer\\tactics.py:1631-1633"
+      ]
+    ]
+  }
+}

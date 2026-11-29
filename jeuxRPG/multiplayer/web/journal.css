@@ -1,0 +1,155 @@
+/* The journal reuses live views and their original controls. No rasterized copy. */
+#rpg-journal{--atlas-gold:#60472d;position:fixed;inset:0;z-index:160;overflow:auto;overscroll-behavior:contain;background:rgba(11,24,25,.91);backdrop-filter:blur(5px);color:#302015;isolation:isolate;font-family:system-ui,sans-serif}
+#rpg-journal[hidden]{display:none!important}
+#rpg-journal .journal-controls{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:10px 14px;background:rgba(15,29,31,.94)}
+#rpg-journal .journal-controls button{min-height:40px;padding:8px 15px;background:#25383f;color:#f6e9c8;border:1px solid #63726c;border-radius:7px;font-size:14px}
+#rpg-journal .journal-caption{color:#f6e9c8;font-family:Georgia,serif;font-size:19px}
+#rpg-journal .journal-window{position:relative;isolation:isolate;width:min(1400px,calc(100vw - 196px));aspect-ratio:1604/906;margin:104px auto 40px;background:url('/journal_book.png') center/100% 100% no-repeat}
+#rpg-journal .journal-content{position:absolute;inset:8% 6% 8%;min-width:0;min-height:0;overflow:hidden}
+#rpg-journal .journal-active-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9%;height:100%;min-height:0;background:none;border:0;padding:0;margin:0;color:#302015;animation:none;transform:none}
+#rpg-journal .journal-leaf{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ac9167 transparent;padding:4px 6px 12px;color:#302015}
+#rpg-journal h3,#rpg-journal h4,#rpg-journal h5{color:#302015;line-height:1.2}
+#rpg-journal h3{font:700 clamp(22px,2.4vw,36px)/1.1 Georgia,serif;text-align:center;margin:4px 0 18px}
+#rpg-journal h4{font-size:18px;margin:12px 0}
+#rpg-journal p,#rpg-journal label,#rpg-journal dt,#rpg-journal dd,#rpg-journal small,#rpg-journal li{color:#483320;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+#rpg-journal p{margin:8px 0 14px}
+#rpg-journal .muted{color:#685239}
+#rpg-journal .atlas-menu{--atlas-gold:#60472d}
+#rpg-journal summary,#rpg-journal .atlas-navigation .atlas-eyebrow,#rpg-journal [data-atlas-count]{color:#483320}
+#rpg-journal .atlas-wallet{color:#483320!important}
+#rpg-journal input::placeholder{color:#685239;opacity:1}
+#rpg-journal a{color:#31545e;text-decoration:underline}
+#rpg-journal .atlas-heading{display:block;padding:0;margin:0 0 16px;border:0}
+#rpg-journal .atlas-heading .atlas-eyebrow,#rpg-journal .atlas-heading h3+p{display:none}
+#rpg-journal .atlas-count,#rpg-journal .atlas-badge{background:#e4d4ae;color:#49311d;border-color:#ac9368}
+#rpg-journal .badge-green,#rpg-journal .status-active{background:#547055;color:#fff3d5}
+#rpg-journal button{max-width:100%;color:#f8ecd1;background:#4f6b54;border:1px solid #8b704d;border-radius:6px;padding:8px 11px;font-size:14px;min-height:36px;white-space:normal;line-height:1.25}
+#rpg-journal button:disabled{opacity:.5;cursor:default}
+#rpg-journal button:focus-visible,#rpg-journal input:focus-visible,#rpg-journal select:focus-visible,#rpg-journal [tabindex]:focus-visible{outline:3px solid #af6819;outline-offset:2px}
+#rpg-journal input,#rpg-journal select{background:#f6ebd0;color:#332414;border:1px solid #9c845d;border-radius:5px;padding:7px;width:100%;max-width:100%;min-width:0;font-size:14px}
+#rpg-journal input[type=checkbox],#rpg-journal input[type=range]{width:auto}
+#rpg-journal input[type=range]{max-width:100%}
+#rpg-journal fieldset{min-width:0;border:1px solid #b6a077;border-radius:8px;margin:10px 0;padding:12px}
+#rpg-journal legend{color:#45301c}
+#rpg-journal table{color:#372819;font-size:14px;background:transparent}
+#rpg-journal th,#rpg-journal td{border-color:#c6b28a;padding:9px;color:#372819;white-space:normal}
+#rpg-journal .table-scroll{max-width:100%;overflow:auto}
+#rpg-journal .atlas-icon{color:currentColor;flex-shrink:0}
+#rpg-journal .journal-context{position:absolute;bottom:95%;left:4%;right:4%;z-index:1;max-height:96px;overflow:auto;display:flex;align-items:flex-end;gap:6px;padding:4px 0 0;scrollbar-width:thin;color:#f8ecd1}
+#rpg-journal .journal-native-controls,#rpg-journal .journal-extra-controls{display:flex;align-items:flex-end;gap:6px;min-width:0}
+#rpg-journal .journal-native-controls{flex:1}
+#rpg-journal .journal-native-controls:empty,#rpg-journal .journal-extra-controls:empty{display:none}
+#rpg-journal .journal-filter-chips{display:flex;gap:3px;align-items:flex-end;flex:none}
+#rpg-journal .journal-context .atlas-toolbar{display:flex;align-items:flex-end;gap:6px;flex:1;min-width:0;background:#79553a;border:0;border-radius:7px 7px 0 0;padding:5px 7px;margin:0}
+#rpg-journal .journal-context .atlas-toolbar label{min-width:110px;flex:1}
+#rpg-journal .journal-context label{display:block;color:#f8ecd1;font-size:11px;flex:1;min-width:100px;max-width:210px;margin:0}
+#rpg-journal .journal-context input,#rpg-journal .journal-context select{margin-top:2px;padding:6px;min-height:31px;font-size:13px}
+#rpg-journal .journal-native-select{display:none!important}
+#rpg-journal .journal-context button.journal-filter,#rpg-journal .journal-context .atlas-tabs button,#rpg-journal .journal-context .journal-map-levels button{flex:none;border:8px solid transparent;border-image:url('/journal_tab_normal.svg') 18 fill / 8px / 0 stretch;background:none;border-radius:0;color:#fff0d3;padding:3px 5px 8px;min-height:43px;font-size:13px;white-space:nowrap}
+#rpg-journal .journal-context button[aria-pressed=true]{border-image-source:url('/journal_tab_active.svg');font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#rpg-journal .journal-context .atlas-tabs,#rpg-journal .journal-context .journal-map-levels{display:flex;gap:3px;margin:0;flex:none}
+#rpg-journal .journal-context .bestiary-preview-modes{display:flex;gap:3px;white-space:nowrap}
+#rpg-journal .journal-creature-pages{display:flex;align-items:center;gap:6px;flex:none;color:#f6e9ca;background:#6e4b32;padding:3px 5px;border-radius:5px}
+#rpg-journal .journal-creature-pages button{padding:2px 8px;min-height:32px;background:none;border:0;font-size:22px}
+#rpg-journal .journal-bookmarks{position:absolute;top:7%;bottom:5%;width:112px;display:flex;flex-direction:column;gap:4px;overflow:auto;scrollbar-width:thin;z-index:1}
+#rpg-journal .journal-bookmarks-left{right:96.5%}
+#rpg-journal .journal-bookmarks-right{left:96.5%}
+#rpg-journal .journal-bookmark{position:relative;isolation:isolate;flex:none;width:100%;display:flex;align-items:center;justify-content:center;gap:5px;min-height:49px;border:0;border-radius:0;padding:5px 8px 5px 19px;color:#fff1d4;background:none;font-size:12px}
+#rpg-journal .journal-bookmark::before{content:"";position:absolute;inset:0;z-index:-1;background:url('/journal_bookmark_normal.svg') center/100% 100% no-repeat}
+#rpg-journal .journal-bookmark:nth-child(even)::before{background-image:url('/journal_bookmark_blue.svg')}
+#rpg-journal .journal-bookmark[aria-current=page]::before{background-image:url('/journal_bookmark_active.svg')}
+#rpg-journal .journal-bookmark[aria-current=page]{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#rpg-journal .journal-bookmark .atlas-icon{width:23px;height:23px}
+#rpg-journal .journal-bookmarks-left .journal-bookmark{padding:5px 19px 5px 8px}
+#rpg-journal .journal-bookmarks-left .journal-bookmark::before{transform:scaleX(-1)}
+#rpg-journal .gear-card,#rpg-journal .material-card,#rpg-journal .codex-card,#rpg-journal .quest-card,#rpg-journal .loadout-panel,#rpg-journal .reserve-panel{background:#e4d2a533;color:#3f2d1e;border-color:#b7a17a;box-shadow:none}
+#rpg-journal .gear-card strong,#rpg-journal .gear-card h4,#rpg-journal .material-card strong{color:#352414}
+#rpg-journal .comparison-row,#rpg-journal .item-set-tier{color:#483320;border-color:#c5b08b}
+#rpg-journal .stat-positive{color:#315638}
+#rpg-journal .stat-negative{color:#8a3022}
+#rpg-journal #inventory-gear,#rpg-journal #inventory-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#rpg-journal #inventory-gear .gear-card,#rpg-journal #inventory-details .material-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:105px;cursor:pointer;padding:9px;border:0;background:url('/journal_slot_normal.svg') center/100% 100% no-repeat}
+#rpg-journal #inventory-gear [aria-pressed=true],#rpg-journal #inventory-details [aria-pressed=true]{background-image:url('/journal_slot_active.svg')}
+#rpg-journal #inventory-gear .gear-card>*:not(.gear-card-heading),#rpg-journal #inventory-gear .gear-card-heading>div,#rpg-journal #inventory-gear .gear-card-heading>.atlas-badge,#rpg-journal #inventory-details .material-card>.muted{display:none}
+#rpg-journal #inventory-gear .item-icon .atlas-icon,#rpg-journal #inventory-details .item-icon .atlas-icon{width:48px;height:48px}
+#rpg-journal #inventory-details .material-card strong{font-size:12px;text-align:center}
+#rpg-journal #inventory-details .atlas-badge{font-size:12px;padding:2px 5px}
+#rpg-journal #inventory-view .atlas-wallet{margin:5px 0 14px;background:none;color:#3f2d1e;border:0;border-bottom:1px solid #bca77f;padding:8px 0;border-radius:0}
+#rpg-journal .journal-item-detail>.atlas-icon{display:block;width:110px;height:110px;margin:30px auto;color:#7c5e3c}
+#rpg-journal .journal-item-detail .gear-card{border:0;padding:0;background:none}
+#rpg-journal .journal-item-detail .gear-card-heading{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+#rpg-journal .journal-item-detail .item-icon .atlas-icon{width:100px;height:100px}
+#rpg-journal .journal-item-detail .item-icon{display:grid;place-items:center;width:104px;height:104px;flex:none}
+#rpg-journal .journal-item-detail details{margin:10px 0}
+#rpg-journal .journal-leaf .atlas-toolbar{background:#dcc89e44;border-color:#baa27a}
+#rpg-journal .journal-commerce{margin-top:22px;padding-top:12px;border-top:1px solid #bca77f}
+#rpg-journal .journal-commerce>summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:36px}
+#rpg-journal .item-icon{background:none;box-shadow:none;border:0}
+#rpg-journal .journal-action{display:block;margin:18px auto;border:10px solid transparent;border-image:url('/journal_button.svg') 16 fill / 10px / 0 stretch;background:none;padding:5px 10px}
+#rpg-journal #equipment-view{display:block}
+#rpg-journal #equipment-view>.atlas-heading,#rpg-journal #equipment-status,#rpg-journal #equipment-set-details{display:none}
+#rpg-journal #equipment-details{height:100%}
+#rpg-journal .loadout-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9%;height:100%;min-height:0}
+#rpg-journal .loadout-panel,#rpg-journal .reserve-panel{min-width:0;overflow:auto;max-height:100%;padding:4px 6px 12px;border:0;background:none}
+#rpg-journal .equipment-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#rpg-journal .equipment-slot{min-width:0;min-height:96px;background:#e8d8b5;color:#40301f;white-space:normal}
+#rpg-journal .equipment-slot strong,#rpg-journal .equipment-slot .slot-label{color:#40301f;white-space:normal;font-size:13px}
+#rpg-journal .gear-grid{grid-template-columns:minmax(0,1fr)}
+#rpg-journal .quest-card{padding:12px;gap:7px;margin:8px 0}
+#rpg-journal .quest-card p,#rpg-journal .quest-meta,#rpg-journal .quest-status{color:#5c452d}
+#rpg-journal #quest-list .quest-card{cursor:pointer}
+#rpg-journal #quest-list .quest-card>p,#rpg-journal #quest-list .quest-card>.quest-steps{display:none}
+#rpg-journal #quest-list .quest-card[aria-current=true]{outline:2px solid #547055}
+#rpg-journal #bestiary-view{display:block}
+#rpg-journal #bestiary-view>.atlas-heading{display:none}
+#rpg-journal #bestiary-details,#rpg-journal .bestiary-layout{display:block;height:100%;min-width:0}
+#rpg-journal .bestiary-selected{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9%;height:100%;background:none;border:0;padding:0}
+#rpg-journal .bestiary-rail{display:none}
+#rpg-journal .bestiary-hero{display:flex;flex-direction:column;gap:16px;text-align:center;background:none;border:0;box-shadow:none}
+#rpg-journal .bestiary-large-portrait{width:100%;min-height:180px;max-width:none;background:none}
+#rpg-journal .bestiary-large-portrait .sprite-preview{width:160px;height:160px;image-rendering:pixelated}
+#rpg-journal .bestiary-model3d{width:100%;height:230px}
+#rpg-journal .bestiary-information{display:block}
+#rpg-journal .bestiary-information section{background:none;border-color:#bea77e;padding:10px 0}
+#rpg-journal .bestiary-stat-grid,#rpg-journal .bestiary-affinity-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#rpg-journal .bestiary-stat-grid>div,#rpg-journal .bestiary-affinity-grid>section{background:#e4d2a544;border-color:#bea77e;padding:8px}
+#rpg-journal #region-view{display:block}
+#rpg-journal #region-view>.atlas-heading,#rpg-journal #region-view>h3,#rpg-journal #map-details,#rpg-journal #world-life-view{display:none!important}
+#rpg-journal #region-map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:9%;height:100%;max-height:100%;min-width:0;min-height:0;overflow:hidden;background:none;border:0;padding:0}
+#rpg-journal #region-map>.atlas-navigation{grid-column:1;grid-row:1;height:100%;min-height:0;max-height:100%;overflow:auto;border:0;padding:4px 6px;background:none;color:#3f2e1e;min-width:0}
+#rpg-journal #region-map>.zone-map{grid-column:2;grid-row:1;align-self:stretch;width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden;margin:0;background:transparent!important;background-image:none!important;border:0;border-radius:0;box-shadow:none}
+#rpg-journal #region-map>.zone-map text{fill:#38291a;stroke:none}
+#rpg-journal #region-map>.zone-map:focus{outline:none}
+#rpg-journal #region-map>.zone-map:focus-visible{outline:2px dashed #805d35;outline-offset:-2px}
+#rpg-journal #region-map .known-route{stroke:#725b3f;vector-effect:non-scaling-stroke;stroke-width:1.5}
+#rpg-journal .atlas-navigation>.atlas-levels,#rpg-journal .atlas-navigation>.atlas-zone-picker,#rpg-journal .atlas-directory>label{display:none}
+#rpg-journal .atlas-navigation .atlas-map-legend{color:#46301d;background:none}
+#rpg-journal .atlas-navigation .atlas-map-legend span{background:#e9d9b6;color:#49351f;border-radius:4px;padding:2px 4px}
+#rpg-journal .atlas-point-button{background:#e9dbbd;color:#3c2b1e}
+#rpg-journal .atlas-point-button strong,#rpg-journal .atlas-point-button small{color:#3c2b1e}
+#rpg-journal #adaptive-guide{position:static!important;inset:auto!important;width:auto!important;max-width:100%!important;max-height:none!important;background:none;border:0;padding:0;box-shadow:none;margin:10px 0;color:#3d2a1a}
+#rpg-journal #adaptive-guide strong{color:#3d2a1a}
+body.journal-visible #back-view,body.journal-visible .adventure-grid{display:none!important}
+body.journal-visible #adaptive-guide:not(#rpg-journal #adaptive-guide){visibility:hidden}
+@media(max-width:1050px){
+ #rpg-journal .journal-window{width:calc(100vw - 156px);margin-top:106px}
+ #rpg-journal .journal-bookmarks{width:90px;gap:3px;top:5%}
+ #rpg-journal .journal-bookmark{font-size:11px;min-height:43px;gap:3px;padding:4px 7px 4px 16px}
+ #rpg-journal .journal-bookmark .atlas-icon{width:18px;height:18px}
+ #rpg-journal .journal-bookmarks-left .journal-bookmark{padding:4px 16px 4px 7px}
+ #rpg-journal p,#rpg-journal label,#rpg-journal dt,#rpg-journal dd,#rpg-journal li{font-size:14px}
+ #rpg-journal .journal-context{left:2%;right:2%;max-height:100px}
+ #rpg-journal .journal-context .atlas-toolbar label{min-width:100px}
+ #rpg-journal .journal-context button.journal-filter{font-size:12px}
+ #rpg-journal .journal-content{inset:8% 5.8% 8%}
+ #rpg-journal .journal-leaf{padding:2px 3px 10px}
+ #rpg-journal #inventory-gear,#rpg-journal #inventory-details{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #rpg-journal .equipment-slots{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #rpg-journal .journal-window{width:calc(100vw - 150px);margin-top:104px;margin-bottom:20px}
+ #rpg-journal .journal-controls{padding:5px 10px}
+ #rpg-journal .journal-controls button{min-height:34px;padding:6px 10px}
+ #rpg-journal .bestiary-model3d{height:150px}
+}
+@media(max-width:500px){#rpg-journal .journal-window{width:calc(100vw - 90px);min-height:420px;aspect-ratio:auto;background-size:100% 100%}#rpg-journal .journal-bookmarks{width:61px}#rpg-journal .journal-bookmark{font-size:10px;flex-direction:column;min-height:52px;padding:3px 8px}#rpg-journal .journal-context{max-height:110px}#rpg-journal .journal-content{inset:7% 6%}#rpg-journal h3{font-size:19px}#rpg-journal .journal-caption{font-size:15px}}

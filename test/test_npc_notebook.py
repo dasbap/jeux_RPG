@@ -1,0 +1,50 @@
+from copy import deepcopy
+
+from jeuxRPG.multiplayer import content, npc_notes
+
+
+def person(identifier, name, role="garde", important=False):
+    return {"id": identifier, "name": name, "rp_profile": {"kind": "person", "role": role, "social_class": "milieu modeste", "important": important, "persona": "Protège les habitants et préfère désamorcer les conflits." if important else "", "stats": {"hp": 20, "force": 4}}}
+
+
+def test_notebook_contains_only_met_people_and_groups_ordinary_roles_by_place():
+    party = {"characters": {"p": {}}, "narrative_state": {"p": {"quests": {}}}}
+    assert npc_notes.view(party, "p")["people"] == []
+    for site in [person("g1", "Garde 1"), person("g2", "Garde 2"), person("g1", "Garde 1")]:
+        npc_notes.remember(party, "p", site, "rosee", "Rosée")
+    npc_notes.remember(party, "p", person("mira", "Mira", "capitaine", True), "rosee", "Rosée")
+    entries = npc_notes.view(party, "p")["people"]
+    assert len(entries) == 2
+    grouped = next(entry for entry in entries if not entry["important"])
+    assert grouped["count"] == 2 and grouped["place"] == "Rosée"
+    assert all(entry["id"] != "g3" for entry in entries)
+    assert npc_notes.view(party, "q")["people"] == []
+
+
+def test_quest_services_are_personal_and_trust_is_an_estimate(monkeypatch):
+    data = deepcopy(content.DATA)
+    data["quests"] = [{"id": "help", "name": "La patrouille", "npc": "mira"}]
+    monkeypatch.setattr(content, "DATA", data)
+    party = {"characters": {"p": {}}, "narrative_state": {"p": {"quests": {"help": {"status": "completed"}}}}}
+    npc_notes.remember(party, "p", person("mira", "Mira", "capitaine", True), "rosee", "Rosée")
+    entry = npc_notes.view(party, "p")["people"][0]
+    assert entry["completed_quests"] == [{"id": "help", "name": "La patrouille"}]
+    assert entry["trust"]["estimated"] is True and entry["trust"]["services"] == 1
+    assert "persona" not in entry, "A notebook is not a view into an NPC's private motives"
+
+
+def test_heard_adventurer_location_stays_at_the_last_report_without_new_information():
+    party = {"characters": {"p": {}}}
+    npc_notes.hear(party, "p", {"id": "rusk", "name": "Rusk", "location": "Brume", "affiliation": "Éclaireurs"})
+    first = deepcopy(npc_notes.view(party, "p")["adventurers"])
+    assert npc_notes.view(party, "p")["adventurers"] == first
+    assert first[0]["location"] == "Brume"
+    assert npc_notes.view(party, "q")["adventurers"] == []
+    npc_notes.hear(party, "p", {"id": "rusk", "name": "Rusk", "location": "Rosée", "affiliation": "Éclaireurs"})
+    assert npc_notes.view(party, "p")["adventurers"][0]["location"] == "Rosée"
+
+
+def test_objects_do_not_become_people_in_the_notebook():
+    party = {"characters": {"p": {}}}
+    npc_notes.remember(party, "p", {"id": "stone", "name": "Borne", "interaction": "inspect", "rp_profile": {"kind": "object"}}, "forest", "Forêt")
+    assert npc_notes.view(party, "p")["people"] == []

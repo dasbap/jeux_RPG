@@ -68,8 +68,8 @@ def valid_step(preset, source, destination):
     )
 
 
-def step_time(source, destination, duration=MOVE_TIME):
-    return duration * distance(source, destination)
+def step_time(source, destination, duration=MOVE_TIME, unit=None):
+    return duration * distance(source, destination) / max(1e-6, (unit or {}).get("carry_speed_factor", 1))
 
 
 def path(preset, source, destination):
@@ -539,7 +539,7 @@ def advance_summons(party, characters, now, random, messages):
                 if unit["route"] and unit["next_move"] <= now:
                     unit["position"] = unit["route"].pop(0)
                     unit["next_move"] = now + (
-                        step_time(unit["position"], unit["route"][0])
+                        step_time(unit["position"], unit["route"][0], unit=unit)
                         if unit["route"]
                         else MOVE_TIME
                     )
@@ -929,7 +929,7 @@ def control(party, player, action, params, now, error):
         unit["order"] = {"type": order, "target": deepcopy(target)}
         unit["route"] = deepcopy(routes.get(key, []))
         if unit["route"]:
-            duration = step_time(unit["position"], unit["route"][0])
+            duration = step_time(unit["position"], unit["route"][0], unit=unit)
             unit["next_move"] = now + (
                 max(0, unit["next_move"] - now)
                 * duration
@@ -1126,6 +1126,9 @@ def view(party, now, player=None):
     if not party.get("environment", {}).get("enabled"):
         result.pop("visible_cells", None)
     for key, unit in result["players"].items():
+        from . import carrying
+
+        unit["carry_speed_factor"] = carrying.speed_factor(party, key) if key in party["characters"] else 1
         unit["can_hide"] = can_hide(party, key)
         unit["detected"] = any(mob.get("target") == key for mob in party["mobs"])
     result["intents"] = [
@@ -1193,6 +1196,9 @@ def can_hide(party, player, position=None, retaining=False):
 
 
 def ready(party, player, now, error, redirect=False, moving_cast=False):
+    from . import carrying
+
+    carrying.sync(party, now)
     from .tutorial import unpack
 
     actor = unpack(party["characters"][player])
@@ -1218,6 +1224,8 @@ def ready(party, player, now, error, redirect=False, moving_cast=False):
 
 
 def _battle_move(party, player, params, now, error, actor):
+    if party["battle"]["players"][player].get("carry_speed_factor", 1) == 0:
+        raise error("overloaded", "La charge portée vous empêche de marcher. Allégez votre sac.", 409)
     unit = party["battle"]["players"][player]
     preset = PRESETS[party["battle"]["preset"]]
     destination = [params["x"], params["y"]]
@@ -1243,7 +1251,7 @@ def _battle_move(party, player, params, now, error, actor):
         previous = point
     moving = bool(unit["route"])
     previous_duration = (
-        step_time(unit["position"], unit["route"][0]) if moving else MOVE_TIME
+        step_time(unit["position"], unit["route"][0], unit=unit) if moving else MOVE_TIME
     )
     unit["route"] = deepcopy(route)
     if moving and route:
@@ -1337,10 +1345,9 @@ def execute(party, player, action, params, now, error):
             raise error("too_far", "Approchez-vous du corps pour le dépecer.", 409)
         if corpse["harvested"]:
             raise error("already_harvested", "Vous avez déjà dépecé ce corps.", 409)
-        for key in party["characters"]:
-            for item, quantity in corpse["loot"].items():
-                inventory = party["inventory"][key]
-                inventory[item] = inventory.get(item, 0) + quantity
+        from . import carrying
+
+        carrying.share_loot(party, corpse["loot"], error)
         corpse["harvested"].append(player)
         messages = [
             f"{actor.name} dépèce {corpse['name']} : "
@@ -1757,8 +1764,10 @@ def recover_defeat(party, characters, now, messages):
 
 
 def advance(party, now, random):
+    from . import carrying
     from .tutorial import pack, unpack
 
+    carrying.sync(party, now)
     battle = party.get("battle")
     if not battle or now < battle.get("next_brain", 0):
         return []
@@ -1797,6 +1806,7 @@ def advance(party, now, random):
                     if unit.get("hidden")
                     and can_hide(party, key, unit["route"][0], retaining=True)
                     else MOVE_TIME,
+                    unit=unit,
                 )
                 if unit["route"]
                 else MOVE_TIME

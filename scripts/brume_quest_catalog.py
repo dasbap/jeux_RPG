@@ -57,7 +57,7 @@ def hunt(key, name, mob, map_id, zone, count, xp, level, description, requires=(
         "description": description,
         "dialogue": {
             "accept": description,
-            "active": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+            "active": "Dégagez le passage dont nous avons parlé, puis revenez me donner des nouvelles.",
             "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient.",
         },
     }
@@ -205,7 +205,7 @@ QUESTS = [
         3,
         350,
         3,
-        "Vainquez 3 slimes bleus dans le Delta des Roseaux, puis revenez voir Élyne au port de Brume. Les slimes des autres cartes ne comptent pas.",
+        "Trois slimes bleus obstruent notre chenal dans le Delta des Roseaux. Dégagez ce passage, puis venez me faire votre rapport au port de Brume.",
     ),
     hunt(
         "brume_scarabees_plage",

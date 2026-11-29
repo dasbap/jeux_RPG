@@ -132,7 +132,7 @@ def _visible_routes(known, step, fighting, moving):
     return routes
 
 
-def _bestiary_view(party, visited, mobs):
+def _bestiary_view(party, visited, mobs, player=None):
     bestiary = []
     if "goblin" in mobs:
         advantages = goblin_table["advantage"]
@@ -222,6 +222,7 @@ def _bestiary_view(party, visited, mobs):
             "attack_range", content.DATA["gameplay"]["rules"]["ai"]["melee_range"]
         )
         creature["attack_name"] = definition.get("attack_name", "Entaille")
+        creature["behavior"] = "Hostile : surveille son territoire et poursuit les intrus." if definition.get("hostile", True) else "Neutre : ne combat que si elle est provoquée."
         rules = drop_rules(definition, RARE_DROPS)
         creature["loot"] = [
             {
@@ -273,14 +274,19 @@ def _bestiary_view(party, visited, mobs):
                 for config in spawners(MAPS[item["id"]])
             )
         ]
-    return bestiary
+    from . import bestiary_notes
+
+    return [bestiary_notes.filter_entry(party, player, entry) for entry in bestiary] if player is not None else bestiary
 
 
 def view(party, me, traveller=None):
-    from . import inns
+    from . import cartography, inns
 
     inn_services = inns.catalogue()
     visited, mobs = discovery(party)
+    from . import bestiary_notes
+
+    mobs |= set(bestiary_notes.notes(party, me))
     visited = {zone_of(point) for point in visited} - {None}
     step = party["step"]
     known = _known_places(visited, step)
@@ -364,7 +370,7 @@ def view(party, me, traveller=None):
                     point["action"] = "explore"
         places.append(place)
     routes = _visible_routes(known, step, fighting, moving)
-    bestiary = _bestiary_view(party, visited, mobs)
+    bestiary = _bestiary_view(party, visited, mobs, me)
     current_zone = zone_of(party.get("position", CURRENT[step]))
     if current_zone not in {p["id"] for p in places}:
         definition = PLACES[current_zone]
@@ -376,7 +382,7 @@ def view(party, me, traveller=None):
                 "passages": zone_passages(WORLD_MAP_DATA, current_zone),
             }
         )
-    return {
+    return cartography.project(party, me, {
         "current": zone_of(party.get("position", CURRENT[step])),
         "position": party.get("position", CURRENT[step]),
         "places": places,
@@ -390,7 +396,7 @@ def view(party, me, traveller=None):
             for point in place["points"]
             if any(quest.get("npc") == point["id"] for quest in content.DATA["quests"])
         ],
-    }
+    })
 
 
 ROAD_POINTS = {

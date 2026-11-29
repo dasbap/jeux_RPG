@@ -1,0 +1,71 @@
+"""Personal encounters and reports; no remote, live NPC directory."""
+from copy import deepcopy
+
+from . import content
+
+
+def profile(site):
+    source = site.get("rp_profile", {})
+    person = site.get("interaction") != "inspect" or any(site.get(key) for key in ("bank", "lore_seller", "municipal_service", "inn"))
+    return {"kind": "person" if person else "object", "role": "habitant", "social_class": "milieu non identifié", "important": any(quest["npc"] == site["id"] for quest in content.DATA["quests"]), "persona": "", "stats": {}, "adventurer": False, "affiliation": "", **deepcopy(source)}
+
+
+def _book(party, player, create=False):
+    if create:
+        return party.setdefault("npc_notes", {}).setdefault(player, {"people": {}, "adventurers": {}})
+    return party.get("npc_notes", {}).get(player, {"people": {}, "adventurers": {}})
+
+
+def hear(party, player, report):
+    _book(party, player, True)["adventurers"][report["id"]] = {key: deepcopy(report.get(key, "")) for key in ("id", "name", "location", "affiliation")}
+
+
+def remember(party, player, site, place_id, place_name):
+    identity = profile(site)
+    if identity["kind"] != "person":
+        return
+    key = site["id"] if identity["important"] else f"role:{place_id}:{identity['role']}"
+    people = _book(party, player, True)["people"]
+    previous = people.get(key, {})
+    seen = sorted(set(previous.get("seen", [])) | {site["id"]})
+    stats = deepcopy(previous.get("stats", {}))
+    for name, value in identity["stats"].items():
+        low, high = stats.get(name, [value, value])
+        stats[name] = [min(low, value), max(high, value)]
+    people[key] = {"id": key, "name": site["name"] if identity["important"] else identity.get("collective_name", identity["role"].capitalize()), "place_id": place_id, "place": place_name, "role": identity["role"], "social_class": identity["social_class"], "important": identity["important"], "seen": seen, "count": len(seen), "stats": stats, "affiliation": identity["affiliation"]}
+    if identity["adventurer"]:
+        hear(party, player, {"id": site["id"], "name": site["name"], "location": place_name, "affiliation": identity["affiliation"]})
+
+
+def observe_fields(party):
+    from . import fields, lighting, tactics
+
+    battle = party.get("battle")
+    if not battle or not party.get("field_map"):
+        return
+    definition = fields.MAPS[party["field_map"]]
+    place_id = definition.get("settlement", party["field_map"])
+    place_name = fields.MAPS.get(place_id, definition)["name"].split(" · ", 1)[0]
+    for player, unit in battle["players"].items():
+        if party["characters"][player]["stats"]["hp"]["current"] <= 0:
+            continue
+        for site in definition.get("sites", []):
+            if lighting.can_see(party, definition, unit, site, tactics.PLAYER_VISION):
+                remember(party, player, site, place_id, place_name)
+
+
+def _services(party, player, npc):
+    states = party.get("narrative_state", {}).get(player, {}).get("quests", {})
+    return [{"id": quest["id"], "name": quest["name"]} for quest in content.DATA["quests"] if quest["npc"] == npc and any(states.get(key, {}).get("status") == "completed" for key in [quest["id"], *quest.get("previous_ids", [])])]
+
+
+def view(party, player):
+    saved = _book(party, player)
+    people = []
+    for recorded in saved["people"].values():
+        entry = {key: deepcopy(value) for key, value in recorded.items() if key != "seen"}
+        services = _services(party, player, entry["id"]) if entry["important"] else []
+        entry["completed_quests"] = services
+        entry["trust"] = {"estimated": True, "services": len(services), "label": "J’estime avoir gagné sa confiance." if len(services) >= 3 else "Nos échanges me semblent plus familiers." if services else "Je connais encore peu cette personne."} if entry["important"] else None
+        people.append(entry)
+    return {"people": sorted(people, key=lambda entry: (entry["place"], entry["name"])), "adventurers": sorted(deepcopy(list(saved["adventurers"].values())), key=lambda entry: entry["name"])}
