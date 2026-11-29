@@ -88,7 +88,7 @@ def path(preset, source, destination):
     return None if result is None else [list(point) for point in result]
 
 
-@lru_cache(maxsize=4096)
+@lru_cache(maxsize=128)
 def cached_path(width, height, cover, source, destination):
     from array import array
 
@@ -99,7 +99,10 @@ def cached_path(width, height, cover, source, destination):
         return None
     first = source[0] * height + source[1]
     goal = destination[0] * height + destination[1]
-    blocked = frozenset(cover)
+    blocked = bytearray(width * height)
+    for x, y in cover:
+        if 0 <= x < width and 0 <= y < height:
+            blocked[x * height + y] = 1
     costs = array("d", [math.inf]) * (width * height)
     previous = array("i", [-1]) * (width * height)
     costs[first] = 0
@@ -129,11 +132,11 @@ def cached_path(width, height, cover, source, destination):
             nx, ny = x + dx, y + dy
             if not (0 <= nx < width and 0 <= ny < height):
                 continue
-            if (nx, ny) in blocked:
-                continue
-            if dx and dy and ((nx, y) in blocked or (x, ny) in blocked):
-                continue
             point = nx * height + ny
+            if blocked[point]:
+                continue
+            if dx and dy and (blocked[nx * height + y] or blocked[x * height + ny]):
+                continue
             next_cost = cost + (diagonal if dx and dy else 1.0)
             if next_cost < costs[point]:
                 costs[point] = next_cost

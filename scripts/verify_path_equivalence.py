@@ -80,6 +80,8 @@ if __name__ == "__main__":
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
     report = measure(args.baseline)
+    Path(args.output).write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report), flush=True)
     if not report["memory_budget_met"]:
         raise SystemExit(
             "Path allocation peak exceeds 1 MiB on the differential workload"
@@ -88,5 +90,3 @@ if __name__ == "__main__":
         raise SystemExit(
             "Cold CPU regression greater than 25% on the differential workload"
         )
-    Path(args.output).write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps(report))

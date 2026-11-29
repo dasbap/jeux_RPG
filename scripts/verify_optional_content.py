@@ -216,7 +216,7 @@ if __name__ == "__main__":
         p = party()
         fields.start(p, 0)
         fields.enter(p, "rosee", [43, 12], 0)
-        p["inventory"]["p"] = dict.fromkeys(content.gameplay()["materials"], 1000)
+        p["inventory"]["p"] = {}
         dialogue(p, "mira")
         dialogue(p, "forge")
         locked = tutorial.view(p, "p", 0)
@@ -226,6 +226,7 @@ if __name__ == "__main__":
         p.pop("field_map", None)
         p.update(battle=None, mobs=[], mob=None, position="forge")
         for _, _, recipe, _ in NEW_CONTENT:
+            p["inventory"]["p"] = dict(forge.RECIPES[recipe]["cost"])
             forge.execute(p, "p", "craft", recipe, GameError)
         dialogue(p, "forge")
         dialogue(p, "forge")
@@ -233,12 +234,11 @@ if __name__ == "__main__":
         scenes = {"locked": locked, "unlocked": tutorial.view(p, "p", 0)}
         panoplie = party()
         unlock(panoplie)
-        panoplie["inventory"]["p"] = dict.fromkeys(
-            content.gameplay()["materials"], 1000
-        )
         for recipe in ("casque", "veste", "gants", "jambieres", "bottes"):
+            panoplie["inventory"]["p"] = dict(forge.RECIPES[recipe]["cost"])
             forge.execute(panoplie, "p", "craft", recipe, GameError)
         scenes["panoplie"] = tutorial.view(panoplie, "p", 0)
+        panoplie["inventory"]["p"] = dict(forge.RECIPES["bottes_lucioles"]["cost"])
         forge.execute(panoplie, "p", "craft", "bottes_lucioles", GameError)
         scenes["panoplie_mixed"] = tutorial.view(panoplie, "p", 0)
         args.ui_fixtures.write_text(
