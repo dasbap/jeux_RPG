@@ -77,11 +77,16 @@ const fixture=fixtures.combat;
    await page.locator('#back-view').click();
    await page.locator('#game-menu-toggle').click();
    await page.locator('#show-map').click();
-   const places=await page.locator('#map-place option').evaluateAll(nodes=>nodes.map(node=>node.value));
+   // L'atlas expose son propre sélecteur de zone ; l'ancien #map-place est dans des détails repliés.
+   const zonePicker=page.locator('#region-map [data-atlas-zone]');
+   const places=await zonePicker.locator('option').evaluateAll(nodes=>nodes.map(node=>node.value));
    if(places.length>1){
-    await page.locator('#map-place').selectOption(places[1]);
+    const current=await zonePicker.inputValue();
+    const other=places.find(value=>value!==current);
+    await zonePicker.selectOption(other);
     assert(await page.locator('#region-view').isVisible(),'Changer de lieu actualise la carte sans fermer le menu');
-    await page.locator('#map-place').selectOption(places[0]);
+    assert.equal(await zonePicker.inputValue(),other,'Le sélecteur de zone conserve le lieu consulté');
+    await zonePicker.selectOption(current);
    }
    await page.locator('#back-view').click();
    if(mobile){
