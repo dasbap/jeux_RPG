@@ -360,7 +360,7 @@ function renderBattleMapSvg(adventure, me) {
     svg.append(cell);
   }
   decorateMap(svg, map, element, {left, top, width, height}, explored);
-  const lightDefs=element("defs",{}),glow=element("radialGradient",{id:"night-torch-glow"});glow.append(element("stop",{offset:"0%","stop-color":"#ffc576","stop-opacity":.35}),element("stop",{offset:"100%","stop-color":"#ffc576","stop-opacity":0}));lightDefs.append(glow);svg.append(lightDefs);
+  const lightDefs=svg.querySelector("defs")||svg.appendChild(element("defs",{})),glow=element("radialGradient",{id:"night-torch-glow"});glow.append(element("stop",{offset:"0%","stop-color":"#ffc576","stop-opacity":.35}),element("stop",{offset:"100%","stop-color":"#ffc576","stop-opacity":0}));lightDefs.append(glow);
   for(const light of battle.light_sources||[])if(inView(light.position)){
     const [x,y]=light.position.map(v=>v*40+20);svg.append(element("circle",{cx:x,cy:y,r:light.radius*40,fill:"url(#night-torch-glow)","pointer-events":"none"}));
     if(light.carrier)svg.append(element("path",{class:"torch-flame",d:`M${x+12} ${y-28}q-8 12-3 16q10 4 9-9q-6 5-6-7`,fill:"#ffbc47","pointer-events":"none"}));

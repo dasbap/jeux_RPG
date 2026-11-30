@@ -174,9 +174,11 @@ try {
   near.battle.summons = {"p0:summon:0": {position: [8, 4], name: "Squelette", hp: 10, max_hp: 10}};
   render(near);
   assert.equal(el("corpse-actions").querySelectorAll('button').length, 1);
-  assert(el("corpse-actions").textContent.includes("Gobelin frais"));
-  assert(!el("corpse-actions").textContent.includes("Déjà dépecé"));
-  assert(!el("corpse-actions").textContent.includes("Corps vide"));
+  const corpseLabels = () => [...el("corpse-actions").querySelectorAll("button")].map(b => b.getAttribute("aria-label") || "").join(" ");
+  assert.equal(el("corpse-actions").querySelector("button").textContent, "✂");
+  assert(corpseLabels().includes("Gobelin frais"));
+  assert(!corpseLabels().includes("Déjà dépecé"));
+  assert(!corpseLabels().includes("Corps vide"));
   assert(unit("p0:summon:0"));
   const far = JSON.parse(JSON.stringify(near));
   far.battle.players.p0.position = [0, 0];
@@ -359,9 +361,14 @@ try {
   const authoredGeneral = el("world-map").querySelector('[data-map="general"]');
   const authoredDetail = el("world-map").querySelector('[data-map^="detail:"]');
   assert(Number(authoredGeneral.getAttribute("viewBox").split(" ")[2]) > 800);
-  assert(Number(authoredDetail.getAttribute("viewBox").split(" ")[3]) > 700);
-  assert.equal(authoredDetail.querySelector("circle").getAttribute("cx"), "120");
-  assert.equal(authoredDetail.querySelector('[data-point="clearing_fight"] circle').getAttribute("cy"), "700");
+  // Le plan local suit la disposition en branches de l'atlas : les x/y édités à la main n'y pilotent plus la position.
+  const detailBox = authoredDetail.getAttribute("viewBox").split(" ").map(Number);
+  assert(detailBox.every(Number.isFinite) && detailBox[2] >= 610 && detailBox[3] >= 220);
+  assert(authoredDetail.querySelector("[data-atlas-entry] , circle[data-atlas-entry]"));
+  const authoredNode = authoredDetail.querySelector('[data-point="clearing_fight"] circle');
+  assert(authoredNode);
+  const [nodeX, nodeY] = [Number(authoredNode.getAttribute("cx")), Number(authoredNode.getAttribute("cy"))];
+  assert(nodeX >= detailBox[0] && nodeX <= detailBox[0] + detailBox[2] && nodeY >= detailBox[1] && nodeY <= detailBox[1] + detailBox[3]);
   assert(authoredDetail.textContent.includes("Point modifié"));
   if (fixtures.field_village) {
     render(fixtures.field_village);
