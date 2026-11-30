@@ -103,7 +103,18 @@ const fixture=fixtures.combat;
    await page.locator('#mob-list-toggle').click();
    assert(await page.locator('#combat-enemy-panel').isVisible(),'Liste réouvrable hors menu');
    await page.evaluate(()=>window.eval('window.cameraRequests=0;window.savedTutorialCommand=tutorialCommand;tutorialCommand=()=>{window.cameraRequests++;};'));
-   const dragX=width*.45,dragY=height*.5;
+   // Le guide de découverte et les commandes peuvent recouvrir le centre de l'écran en paysage mobile :
+   // le glissement part d'un point où la carte est réellement la cible du toucher.
+   const dragPoint=await page.evaluate(({width,height})=>{
+    const map=document.getElementById('world-map');
+    for(const fy of [.5,.6,.4,.7,.3,.8])for(const fx of [.45,.55,.35,.65,.25,.75]){
+     const x=width*fx,y=height*fy,target=document.elementFromPoint(x,y);
+     if(target&&map.contains(target)&&!target.closest('.rpg-scene3d')&&document.elementFromPoint(x-60,y+30)&&map.contains(document.elementFromPoint(x-60,y+30)))return {x,y};
+    }
+    return null;
+   },{width,height});
+   assert(dragPoint,'Zone de carte libre pour le glissement');
+   const dragX=dragPoint.x,dragY=dragPoint.y;
    if(mobile){
     const cdp=await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:dragX,y:dragY}]});
