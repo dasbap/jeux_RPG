@@ -34,9 +34,9 @@ retravaillé de la prise CC0, avec des fondus.
 ```powershell
 .venv-reprise/Scripts/python.exe -m pip install --target .data/audio-tools numpy soundfile
 .venv-reprise/Scripts/python.exe -m scripts.compose_foley
-.venv-reprise/Scripts/python.exe -m pytest -q test/test_foley_pack.py
-node --test scripts/verify_audio.cjs
-node scripts/preview_entity_audio.cjs
+.venv-reprise/Scripts/python.exe -m pytest -q test/assets/test_foley_pack.py
+node --test test/e2e/node/verify_audio.cjs
+node test/e2e/browser/preview_entity_audio.cjs
 ```
 
 `recipes.json` définit les superpositions. Le compositeur vérifie les sources,
