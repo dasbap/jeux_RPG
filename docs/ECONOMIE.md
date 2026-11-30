@@ -93,9 +93,9 @@ sans écraser les réglages existants. Après édition, utiliser le chemin habit
 de validation et `scripts.export_builder_project`.
 
 Contrôles sans build : tests Python d’économie/récompenses/monde vivant, pilotes
-`scripts.verify_economy` et `scripts.verify_economy_browser`, moteur Pyodide avec
-`scripts/verify_economy_pyodide.cjs`, et ancienne sauvegarde isolée avec
-`scripts.verify_economy_migration --baseline a0303c3`. Ce dernier vérifie un solde
+`test/checks/verify_economy.py` et `test/e2e/browser/verify_economy_browser.py`, moteur Pyodide avec
+`test/e2e/node/verify_economy_pyodide.cjs`, et ancienne sauvegarde isolée avec
+`test/checks/verify_economy_migration.py --baseline a0303c3`. Ce dernier vérifie un solde
 de 2 345 bronze et sept peaux conservés, avec la quête passée toujours terminée
 et sans paiement supplémentaire.
 

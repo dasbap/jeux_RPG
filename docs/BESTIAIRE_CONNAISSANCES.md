@@ -38,7 +38,7 @@ et les offres de la guilde proche. Les actions ne construisent aucune applicatio
 
 Validation : `test_bestiary_knowledge`, `test_authored_bestiary_notes`,
 `test_state_bundles`, `test_online_save_export` et `verify_bestiary.cjs`.
-`scripts.verify_banks_browser` couvre également la guilde : fiche inconnue,
+`test/e2e/browser/verify_banks_browser.py` couvre également la guilde : fiche inconnue,
 aperçu 3D, achat réel et fiche renseignée avec zéro élimination.
 `verify_carrying_pyodide.cjs` vérifie achat, paiement, sauvegarde et reprise
 avec le moteur source chargé en mémoire.

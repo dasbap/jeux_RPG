@@ -414,4 +414,4 @@ les chemins praticables et l’affichage des cartes dans leur zone sont vérifi�
 Les scénarios particuliers (quête, boss, labyrinthe) conservent leurs règles.
 
 Après ajout et export du projet vers `jeuxRPG/maps/`, vérifier ces invariants avec
-`python -m pytest test/test_world_connectivity.py test/test_builder_zone_views.py test/test_logical_zones.py test/test_region_extensions.py -q`.
+`python -m pytest test/world/test_world_connectivity.py test/builder/test_builder_zone_views.py test/world/test_logical_zones.py test/world/test_region_extensions.py -q`.

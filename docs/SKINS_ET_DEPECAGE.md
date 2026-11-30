@@ -31,9 +31,9 @@ Galerie locale : `.data/skin-checks/index.html` ; rapport numérique :
 `.data/skin-checks/report.json`.
 
 ```powershell
-python -m pytest -q test/test_skin_clearance.py test/test_blender_pack.py
-node --test scripts/verify_blender_runtime.cjs scripts/verify_scene3d.cjs scripts/verify_keybindings.cjs
-node scripts/verify_skin_browser.cjs .data/brume-quests-fixtures.json
+python -m pytest -q test/assets/test_skin_clearance.py test/assets/test_blender_pack.py
+node --test test/e2e/node/verify_blender_runtime.cjs test/e2e/node/verify_scene3d.cjs test/e2e/ui/verify_keybindings.cjs
+node test/e2e/browser/verify_skin_browser.cjs .data/brume-quests-fixtures.json
 ```
 
 Le client Windows est reconstruit. Le test natif crée un archer, vérifie son

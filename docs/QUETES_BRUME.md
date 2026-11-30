@@ -42,9 +42,9 @@ Builder. Les lectures déjà effectuées sont reconnues, y compris après repris
 ## Vérification locale
 
 ```powershell
-python -m pytest -q test/test_brume_quests.py test/test_narrative.py test/test_quest_requirements.py test/test_quest_types.py test/test_optional_content.py test/test_export_catalog_history.py test/test_brume_coast.py test/test_world_expansion.py
-python -m scripts.verify_brume_quests --output .data/brume-quests-fixtures.json
-node scripts/verify_brume_quests_browser.cjs .data/brume-quests-fixtures.json
+python -m pytest -q test/story/test_brume_quests.py test/story/test_narrative.py test/story/test_quest_requirements.py test/story/test_quest_types.py test/builder/test_optional_content.py test/builder/test_export_catalog_history.py test/world/test_brume_coast.py test/world/test_world_expansion.py
+python test/checks/verify_brume_quests.py --output .data/brume-quests-fixtures.json
+node test/e2e/browser/verify_brume_quests_browser.cjs .data/brume-quests-fixtures.json
 ```
 
 Les 55 tests ciblés passent. Les huit quêtes sont acceptées, progressées et

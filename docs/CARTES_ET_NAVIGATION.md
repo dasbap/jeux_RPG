@@ -61,12 +61,12 @@ Un retour indirect ne garantit pas un passage réciproque au même endroit.
 ## Reproduire
 
 ```powershell
-python -m scripts.verify_optional_content --ui-fixtures .data/quest-ui.json
-node --test scripts/verify_navigation.cjs scripts/verify_atlas.cjs
-node scripts/verify_atlas_browser.cjs .data/quest-ui.json
-python -m scripts.audit_map_links --output .data/map-links.json
-python -m pytest -q test/test_zone_navigation.py test/test_map_playability.py test/test_builder_world_topology.py test/test_navigation.py
-python -m scripts.verify_coaches_browser --passages
+python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
+node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs
+node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
+python test/checks/audit_map_links.py --output .data/map-links.json
+python -m pytest -q test/world/test_zone_navigation.py test/world/test_map_playability.py test/builder/test_builder_world_topology.py test/world/test_navigation.py
+python test/e2e/browser/verify_coaches_browser.py --passages
 ```
 
 Résultats : 20 tests Node et 33 tests Python ciblés réussis ; contrôles Chromium

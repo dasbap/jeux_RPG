@@ -52,10 +52,10 @@ cases cochées entre appareils.
 ## Vérifications
 
 ```powershell
-node --test scripts/verify_adaptive_guide.cjs
-python -m scripts.verify_onboarding --output .data/onboarding-profiles.json
-python -m scripts.verify_optional_content --ui-fixtures .data/quest-ui.json
-node scripts/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
+node --test test/e2e/node/verify_adaptive_guide.cjs
+python test/checks/verify_onboarding.py --output .data/onboarding-profiles.json
+python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
+node test/e2e/browser/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
 ```
 
 Le test couvre les cinq classes jouables actuelles et un `BardeFutur` avec une

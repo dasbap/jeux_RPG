@@ -20,7 +20,7 @@ quête. Après modification des cartes, relancer cet auteur, valider le projet
 et exporter avec `scripts.export_builder_project`.
 
 `test_authored_directions.py` compare les indications livrées aux passages
-actuels et vérifie les retours possibles. `scripts.verify_directions` ouvre tous
+actuels et vérifie les retours possibles. `test/checks/verify_directions.py` ouvre tous
 les nouveaux sujets avec les commandes solo et contrôle la reprise de la
 conversation après sauvegarde. Le pilote navigateur vérifie les trois grands
 itinéraires sur ordinateur et mobile, avec défilement du dialogue.

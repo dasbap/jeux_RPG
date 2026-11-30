@@ -48,9 +48,9 @@ livrés l’utilisent : leur lumière suit leur déplacement, leur détection es
 supérieure à celle d’une nuit sans torche, et reste inférieure à celle du jour.
 Leur torche occupe la main libre ; un bouclier est rangé pendant son port.
 
-Vérifications sans build : `python -m scripts.verify_torches`,
-`node scripts/verify_torches_browser.cjs` et
-`node scripts/verify_torches_pyodide.cjs`. Captures : `.data/torches/`.
+Vérifications sans build : `python test/checks/verify_torches.py`,
+`node test/e2e/browser/verify_torches_browser.cjs` et
+`node test/e2e/node/verify_torches_pyodide.cjs`. Captures : `.data/torches/`.
 
 Le moteur utilise ce rayon pour révéler le terrain et filtrer les ennemis,
 leurs intentions, les événements de combat et les corps accessibles au ciblage.
@@ -84,10 +84,10 @@ pour calculer le cycle ; les délais de combat conservent leurs unités.
 ## Vérification
 
 ```powershell
-python -m pytest -q test/test_day_night.py test/test_tactics.py
-python -m scripts.verify_day_night --output .data/day-night-fixtures.json
-node scripts/verify_day_night_browser.cjs .data/day-night-fixtures.json
-node scripts/verify_desktop_day_night.cjs
+python -m pytest -q test/world/test_day_night.py test/combat/test_tactics.py
+python test/checks/verify_day_night.py --output .data/day-night-fixtures.json
+node test/e2e/browser/verify_day_night_browser.cjs .data/day-night-fixtures.json
+node test/e2e/browser/verify_desktop_day_night.cjs
 ```
 
 La suite générale passe : **2 294 tests Python réussis**, huit ignorés, un

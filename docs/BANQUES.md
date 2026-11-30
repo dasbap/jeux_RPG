@@ -40,7 +40,7 @@ en cours sont exclues de la copie en ligne vers solo ; les dépôts et les fonds
 personnels, eux, sont conservés.
 
 Contrôles sans build : `test_banks`, `test_bank_commands`, `test_authored_banks`,
-`test_online_save_export` et `test_state_bundles`. `scripts.verify_banks_browser`
+`test_online_save_export` et `test_state_bundles`. `test/e2e/browser/verify_banks_browser.py`
 effectue les dépôts, retraits, transport et consentements avec des comptes
 éphémères en HTTP/Chromium. `verify_carrying_pyodide.cjs` vérifie les mêmes
 fondations dans Pyodide, avec sauvegarde et reprise. Captures et rapport :

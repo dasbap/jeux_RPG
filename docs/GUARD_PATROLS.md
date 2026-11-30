@@ -76,8 +76,8 @@ centaines de coups à la reprise.
 ## Vérifications locales
 
 ```powershell
-.\.venv-reprise\Scripts\python.exe -m pytest test/test_guard_patrols.py -q
-.\.venv-reprise\Scripts\python.exe scripts/verify_living_world_browser.py --guards
+.\.venv-reprise\Scripts\python.exe -m pytest test/combat/test_guard_patrols.py -q
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --guards
 ```
 
 Le scénario navigateur utilise une base temporaire et bloque les connexions

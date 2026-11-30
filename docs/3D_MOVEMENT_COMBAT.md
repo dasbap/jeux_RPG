@@ -123,15 +123,15 @@ Les performances sur téléphones anciens et avec 40 joueurs restent à mesurer.
 ## Vérification locale
 
 ```powershell
-.\.venv-reprise\Scripts\python.exe -m pytest test/test_free_movement.py test/test_combat_visuals.py test/test_tactics.py -q
-node scripts/verify_scene3d.cjs
-node scripts/verify_motion_client.cjs
-.\.venv-reprise\Scripts\python.exe -m scripts.verify_living_world_browser --attack-sync
-.\.venv-reprise\Scripts\python.exe scripts/verify_living_world_browser.py --3d
-.\.venv-reprise\Scripts\python.exe scripts/verify_living_world_browser.py --jitter
-.\.venv-reprise\Scripts\python.exe scripts/verify_living_world_browser.py --zone-transitions
-node scripts/verify_free_controls.cjs
-node scripts/verify_desktop.cjs --packaged
+.\.venv-reprise\Scripts\python.exe -m pytest test/world/test_free_movement.py test/assets/test_combat_visuals.py test/combat/test_tactics.py -q
+node test/e2e/node/verify_scene3d.cjs
+node test/e2e/node/verify_motion_client.cjs
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --attack-sync
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --3d
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --jitter
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --zone-transitions
+node test/e2e/ui/verify_free_controls.cjs
+node test/e2e/browser/verify_desktop.cjs --packaged
 ```
 
 Le scénario navigateur utilise une base temporaire et bloque le réseau externe.

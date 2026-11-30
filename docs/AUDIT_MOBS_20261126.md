@@ -115,9 +115,9 @@ catalogue des créatures ; renommer un corps partagé ne renomme pas les mobs.
 ```powershell
 # Choisir un navigateur installé si Playwright n'utilise pas son Chromium par défaut.
 $env:RPG_BROWSER_EXECUTABLE = (Resolve-Path '.data/browser-binaries/chromium-1194/chrome-win/chrome.exe').Path
-node scripts/audit_mob_visuals.cjs
-node --test scripts/verify_blender_runtime.cjs
-.venv-reprise/Scripts/python.exe -m pytest -q test/test_mob_visual_identity.py test/test_entity_sprite_art.py test/test_sprites.py -k 'not tk_editor'
+node test/e2e/browser/audit_mob_visuals.cjs
+node --test test/e2e/node/verify_blender_runtime.cjs
+.venv-reprise/Scripts/python.exe -m pytest -q test/assets/test_mob_visual_identity.py test/assets/test_entity_sprite_art.py test/assets/test_sprites.py -k 'not tk_editor'
 ```
 
 L'audit produit `.data/mob-visual-audit/index.html`, une galerie autonome avec

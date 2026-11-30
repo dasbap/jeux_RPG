@@ -9,6 +9,19 @@ import pytest
 repo_root = Path(__file__).parent.parent
 sys.path.insert(0, str(repo_root))
 
+# Les tests sont rangés par domaine (test/combat, test/world, ...) mais partagent des modules
+# d'aide importés par leur nom (`from test_controller import ...`, `import verify_x`) :
+# chaque dossier de test est donc ajouté au chemin d'import.
+_NOT_IMPORTABLE = {"__pycache__", "fixtures", "load"}
+for _folder in sorted(Path(__file__).parent.rglob("*")):
+    if (
+        _folder.is_dir()
+        and not _NOT_IMPORTABLE.intersection(_folder.parts)
+        and any(_folder.glob("*.py"))
+        and str(_folder) not in sys.path
+    ):
+        sys.path.append(str(_folder))
+
 
 os.environ.setdefault(
     "RPG_MAPS_FILE", str(Path(__file__).parent / "fixtures" / "reference_world")

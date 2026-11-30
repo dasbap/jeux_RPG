@@ -42,6 +42,6 @@ Les deux auberges actuelles réutilisent des bâtiments existants : Premières
 Lueurs à Rosée et Ancre Dorée à Brume. Le Builder expose le drapeau `inn` sur
 les PNJ ; une nouvelle ville peut donc recevoir le même service sans nouveau code.
 
-Validation locale : `scripts.verify_inns` (API réelle, navigateur, SQLite),
-`scripts/verify_inns_pyodide.cjs` (moteur solo et reprise), tests `test_inns.py`,
+Validation locale : `test/checks/verify_inns.py` (API réelle, navigateur, SQLite),
+`test/e2e/node/verify_inns_pyodide.cjs` (moteur solo et reprise), tests `test_inns.py`,
 `test_money.py`, `test_state_bundles.py` et régressions économie/combat.

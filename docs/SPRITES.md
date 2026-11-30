@@ -36,7 +36,7 @@ Les invocations transmettent leur propre `class_name` dans l'état public du
 combat. Un squelette du nécromancien résout ainsi `class:Squelette`, avec le
 corps `corps_skeleton` et l'épée `arme_sword`, en 2D comme en 3D. Cette identité
 est resynchronisée depuis l'invocation du personnage au chargement des anciennes
-sauvegardes. `node scripts/verify_summon_visuals.cjs` vérifie une invocation et
+sauvegardes. `node test/e2e/browser/verify_summon_visuals.cjs` vérifie une invocation et
 sa reprise dans Pyodide, puis son rendu WebGL, sans construire le jeu.
 
 Renommer un sprite dans le Maker réaffecte ses associations. Le supprimer demande
@@ -153,10 +153,10 @@ Les anciens dessins dont l'index 14 utilise une autre couleur restent compatible
 ## Vérifier localement
 
 ```powershell
-.\.venv-reprise\Scripts\python.exe -m pytest test/test_sprites.py test/test_entity_sprite_art.py -q
-node scripts/verify_sprites.cjs
-node scripts/verify_desktop.cjs --packaged
-node scripts/preview_entity_sprites.cjs
+.\.venv-reprise\Scripts\python.exe -m pytest test/assets/test_sprites.py test/assets/test_entity_sprite_art.py -q
+node test/e2e/ui/verify_sprites.cjs
+node test/e2e/browser/verify_desktop.cjs --packaged
+node test/e2e/browser/preview_entity_sprites.cjs
 ```
 
 Les tests couvrent les données invalides, le budget, les coups de pinceau,

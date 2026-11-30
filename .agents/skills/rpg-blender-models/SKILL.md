@@ -25,7 +25,7 @@ inspecter sa silhouette et sa palette avant une génération complète.
 Les squelettes Blender sont Z-up et font face à -Y ; les GLB sont Y-up/+Z.
 
 Vérifier les fichiers avec `scripts/verify_blender_pack.py` et le validateur
-Khronos `scripts/verify_blender_gltf.cjs`. Utiliser
+Khronos `test/e2e/node/verify_blender_gltf.cjs`. Utiliser
 `scripts/blender_rpg_preview.py --motion` pour réimporter le GLB livré et
 inspecter les cinq clips. Les quaternions q et -q représentent la même rotation.
 

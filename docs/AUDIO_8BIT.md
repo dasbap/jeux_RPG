@@ -78,7 +78,7 @@ d'appel ne joue qu'une fois. Les déplacements des créatures ont un délai par
 acteur et un budget par mise à jour ; leur volume baisse avec la distance.
 Une entrée de carte ou une reprise d'onglet ne rejoue pas l'historique des sons.
 
-`node scripts/preview_entity_audio.cjs` produit quarante-sept exemples WAV et un
+`node test/e2e/browser/preview_entity_audio.cjs` produit quarante-sept exemples WAV et un
 lecteur dans `.data/entity-audio/index.html`. Le rendu utilise le véritable
 graphe Web Audio, sans périphérique sonore ni build. Il vérifie que chaque effet
 est non silencieux, sans écrêtage, et que le golem et le loup sont distincts.
@@ -121,7 +121,7 @@ Les boucles durent environ 23 à 66 secondes. Aucun extrait de BO n'est utilisé
 # Actualiser les sources après une retouche de partition, sans build du jeu.
 .venv-reprise/Scripts/python.exe -m scripts.compile_zone_music
 .venv-reprise/Scripts/python.exe -m scripts.compile_zone_music --check
-.venv-reprise/Scripts/python.exe -m pytest -q test/test_zone_music.py
+.venv-reprise/Scripts/python.exe -m pytest -q test/assets/test_zone_music.py
 
 # Export WAV/MIDI avec le moteur du skill.
 .venv-reprise/Scripts/python.exe .agents/skills/chiptune/scripts/render.py projects/audio/port.json .data/chiptune-skill
@@ -132,8 +132,8 @@ solo, Electron et Android. La lecture ne dépend ni du skill ni de ses WAV/MIDI.
 Un exécutable déjà construit reste inchangé jusqu'au prochain build demandé.
 
 ```powershell
-node --test scripts/verify_audio.cjs
-node scripts/preview_zone_audio.cjs
+node --test test/e2e/node/verify_audio.cjs
+node test/e2e/browser/preview_zone_audio.cjs
 ```
 
 Le second contrôle produit `.data/audio-preview/index.html`, deux passages

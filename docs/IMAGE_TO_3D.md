@@ -53,9 +53,9 @@ python -m pip install -e ".[art]"
 ## Vérification visuelle
 
 ```powershell
-node scripts/preview_entity_sprites.cjs
-node scripts/preview_entity_models.cjs
-node scripts/preview_entity_models.cjs --converted
+node test/e2e/browser/preview_entity_sprites.cjs
+node test/e2e/browser/preview_entity_models.cjs
+node test/e2e/browser/preview_entity_models.cjs --converted
 ```
 
 Les deux dernières commandes écrivent `.data/entity-models.png` et

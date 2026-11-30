@@ -117,8 +117,8 @@ Annuler l'attente d'une requête ne signifie pas annuler une mutation déjà env
 - Ruff sur `jeuxRPG/`, syntaxe JavaScript et `git diff --check` réussissent.
   Les cartes éditables et leur export n'ont aucun diff.
 
-Les pilotes reproductibles sont `scripts/verify_solo_browser.cjs` et
-`scripts/verify_desktop.cjs`. Ils utilisent leurs propres contextes/profils.
+Les pilotes reproductibles sont `test/e2e/browser/verify_solo_browser.cjs` et
+`test/e2e/browser/verify_desktop.cjs`. Ils utilisent leurs propres contextes/profils.
 Le Chromium attendu par la version locale de Playwright était absent ; le
 headless shell 1248 déjà installé a été fourni explicitement à `chromium.launch`
 pour cette vérification. Le test Electron porte sur les sources préparées,

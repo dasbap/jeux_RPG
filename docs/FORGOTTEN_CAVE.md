@@ -42,8 +42,8 @@ python -m scripts.export_builder_project
 Vérifications :
 
 ```powershell
-python -m pytest -q test/test_forgotten_cave.py test/test_authored_project.py test/test_map_links.py test/test_map_layout_editor.py
-python -m scripts.verify_cave_browser
+python -m pytest -q test/world/test_forgotten_cave.py test/builder/test_authored_project.py test/world/test_map_links.py test/builder/test_map_layout_editor.py
+python test/e2e/browser/verify_cave_browser.py
 ```
 
 Le scénario navigateur utilise une base temporaire et le vrai client WebGL.

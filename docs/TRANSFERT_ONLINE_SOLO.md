@@ -35,9 +35,9 @@ du moteur partagé. Aucun état sérialisé provenant du client n'est accepté e
 Tests ciblés :
 
 ```powershell
-.venv-reprise/Scripts/python.exe -m pytest test/test_online_save_export.py test/test_online_save_transport.py test/test_browser_solo.py -q
-node --test scripts/verify_online_save.cjs scripts/verify_solo_transport.cjs
-.venv-reprise/Scripts/python.exe -m scripts.verify_online_save_browser
+.venv-reprise/Scripts/python.exe -m pytest test/persistence/test_online_save_export.py test/persistence/test_online_save_transport.py test/persistence/test_browser_solo.py -q
+node --test test/e2e/ui/verify_online_save.cjs test/e2e/node/verify_solo_transport.cjs
+.venv-reprise/Scripts/python.exe test/e2e/browser/verify_online_save_browser.py
 ```
 
 Le dernier pilote crée un compte et une base temporaires, télécharge réellement

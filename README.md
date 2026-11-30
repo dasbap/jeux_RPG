@@ -112,7 +112,7 @@ Pour vérifier également les interactions de l'interface, démarrer le serveur 
 
 ```bash
 npm install --prefix .ui-test --no-audit --no-fund jsdom@26.1.0
-NODE_PATH="$PWD/.ui-test/node_modules" node scripts/verify_ui.cjs
+NODE_PATH="$PWD/.ui-test/node_modules" node test/e2e/ui/verify_ui.cjs
 ```
 
 Ce test crée deux personnages de démonstration. Il exécute le JavaScript de l'interface dans jsdom contre le vrai serveur HTTP ; il vérifie le parcours fonctionnel et le rendu sûr du texte utilisateur, mais ne remplace pas un contrôle visuel dans un navigateur réel.
@@ -254,7 +254,7 @@ Pour reproduire le parcours HTTP de deux clients avec un DOM jsdom (Node.js requ
 
 ```bash
 npm install --prefix .ui-test jsdom@26.1.0
-python scripts/verify_http_ui.py
+python test/checks/verify_http_ui.py
 ```
 
 Ce script démarre un serveur de test local avec une base temporaire, une horloge accélérée et des tirages déterministes. Il accélère aussi la fenêtre du limiteur de requêtes pour suivre l’horloge du scénario. Les protections HTTP avec leurs limites réelles et les délais du jeu sont testés séparément par `python -m pytest -q`. Le scénario jsdom vérifie les comportements et le DOM ; il ne constitue pas une vérification visuelle dans un navigateur.
@@ -347,9 +347,9 @@ Le champ de bataille possède une case Sortie au bord gauche. Un joueur vivant q
 
 Le navigateur demande des blocs JSON avec `X-RPG-Bundles: 1` et renvoie leurs empreintes dans `X-RPG-Bundle-Hashes`. Le serveur prépare les blocs et ne retransmet que les valeurs modifiées ; la carte, les statistiques et les intentions conservent leur interface tant que leurs données ne changent pas. Les autres clients conservent les réponses complètes de l’API. Les actions restent validées par le serveur. Le premier chargement reçoit toujours tous les blocs et une reconnexion avec un nouveau personnage réinitialise les empreintes.
 
-Pour reproduire le test de charge sur une base temporaire : `python scripts/verify_load.py --seconds 45`. Il lance 30 clients HTTP locaux (15 combats indépendants avec IA active et 15 joueurs en ville), avec une actualisation par seconde et des déplacements en combat toutes les quatre secondes. Les PV des joueurs de test sont augmentés pour maintenir les combats. Le rapport est enregistré dans `test/load/30_users.json`. Ce test ne mesure pas la latence d’un tunnel ou d’un hébergement distant. Le serveur limite les requêtes d’état à 300 par minute et par personnage et les commandes à 60 par minute ; la limite IP globale tient compte de plusieurs joueurs derrière un proxy.
+Pour reproduire le test de charge sur une base temporaire : `python test/checks/verify_load.py --seconds 45`. Il lance 30 clients HTTP locaux (15 combats indépendants avec IA active et 15 joueurs en ville), avec une actualisation par seconde et des déplacements en combat toutes les quatre secondes. Les PV des joueurs de test sont augmentés pour maintenir les combats. Le rapport est enregistré dans `test/load/30_users.json`. Ce test ne mesure pas la latence d’un tunnel ou d’un hébergement distant. Le serveur limite les requêtes d’état à 300 par minute et par personnage et les commandes à 60 par minute ; la limite IP globale tient compte de plusieurs joueurs derrière un proxy.
 
-Mesures locales : 30 joueurs mixtes pendant 45 s, 1 350 états et 180 déplacements, aucune erreur, p95 111 ms ; 30 joueurs tous en combat pendant 30 s, 900 états et 240 déplacements, aucune erreur, p95 156 ms. Les réponses différentielles réduisent respectivement le volume moyen de 64,6 % et 58 % par rapport au premier chargement. Reproduction du second scénario : `python scripts/verify_load.py --seconds 30 --combat-users 30 --output test/load/30_combat_users.json`. Les actions du navigateur reçoivent désormais une confirmation courte ; la lecture d’état transmet ensuite les blocs modifiés. Les autres clients peuvent conserver une réponse complète.
+Mesures locales : 30 joueurs mixtes pendant 45 s, 1 350 états et 180 déplacements, aucune erreur, p95 111 ms ; 30 joueurs tous en combat pendant 30 s, 900 états et 240 déplacements, aucune erreur, p95 156 ms. Les réponses différentielles réduisent respectivement le volume moyen de 64,6 % et 58 % par rapport au premier chargement. Reproduction du second scénario : `python test/checks/verify_load.py --seconds 30 --combat-users 30 --output test/load/30_combat_users.json`. Les actions du navigateur reçoivent désormais une confirmation courte ; la lecture d’état transmet ensuite les blocs modifiés. Les autres clients peuvent conserver une réponse complète.
 
 
 Version 0.10.20 : le client calcule les itinéraires de combat et les trajets entre lieux, y compris les chemins possibles depuis les extrémités d’un trajet en cours. Le serveur vérifie les cases, les liaisons connues, la destination, les droits, l’état du personnage et les délais ; il conserve le contrôle de la vitesse, des rencontres et de l’IA. Les clients qui ne proposent pas d’itinéraire gardent le calcul serveur pour compatibilité.
@@ -363,7 +363,7 @@ Le test de charge lance le serveur dans un processus séparé des clients et con
 | 30 combats, 45 s, 4 états/s/joueur | 5 400 | 360 | 31,56 ms | 37,01 ms | 0 |
 | 15 combats + 15 en ville, 30 s, 4 états/s/joueur | 3 600 | 120 | 25,78 ms | 29,63 ms | 0 |
 
-Le maximum observé pour les états est respectivement 68,22 ms et 59,97 ms. Rapports : `test/load/30_combat_optimized.json` et `test/load/30_mixed_optimized.json`. Reproduction : `python scripts/verify_load.py --seconds 45 --combat-users 30 --poll-interval .25 --max-p95 40 --output test/load/30_combat_optimized.json`, puis `python scripts/verify_load.py --seconds 30 --combat-users 15 --poll-interval .25 --max-p95 40 --output test/load/30_mixed_optimized.json`.
+Le maximum observé pour les états est respectivement 68,22 ms et 59,97 ms. Rapports : `test/load/30_combat_optimized.json` et `test/load/30_mixed_optimized.json`. Reproduction : `python test/checks/verify_load.py --seconds 45 --combat-users 30 --poll-interval .25 --max-p95 40 --output test/load/30_combat_optimized.json`, puis `python test/checks/verify_load.py --seconds 30 --combat-users 15 --poll-interval .25 --max-p95 40 --output test/load/30_mixed_optimized.json`.
 
 
 Version 0.10.21 : les messages du général sont distribués uniquement aux connexions actives dans le même périmètre. Une nouvelle connexion de navigateur commence avec une file vide, même pour un personnage déjà connecté dans un autre onglet. Les messages du général ne sont pas stockés en base et ne reviennent pas après un redémarrage. Leur texte complet est conservé en lignes JSON dans `.logs/chat.log`, sans jeton d’accès. Les anciens messages généraux présents en base sont transférés dans ce log au démarrage, puis retirés de la table. Les files expirent après 60 secondes sans requête et sont limitées à 50 messages, huit connexions par personnage et 2 048 connexions au total. Le navigateur reçoit les messages à l’actualisation automatique suivante. Le chat du groupe garde son fonctionnement précédent.
@@ -378,7 +378,7 @@ Les terrains, obstacles et positions initiales des ennemis de ces zones sont pr�
 
 Une sortie vers une autre carte transporte le groupe et ses invocations. Seuls les ennemis alertés qui voient le personnage franchir cette sortie et peuvent agir le poursuivent. Une sortie complète vers la vue générale arrête la poursuite. Les interactions avec Mira et la forge demandent de se trouver près de leurs positions sur la carte, sans ennemi qui menace le personnage. Pour une partie déjà commencée, « Explorer à pied » ouvre la carte fixe du lieu depuis la vue générale. L’API `tutorial` accepte `field_mode: true` ; sans ce paramètre, les intégrations existantes conservent leur parcours précédent.
 
-Test de charge des cartes fixes : `python scripts/verify_load.py --fixed-zones --seconds 30 --combat-users 15 --poll-interval .25 --output test/load/30_fixed_zones.json`.
+Test de charge des cartes fixes : `python test/checks/verify_load.py --fixed-zones --seconds 30 --combat-users 15 --poll-interval .25 --output test/load/30_fixed_zones.json`.
 
 Les gobelins vaincus dans les zones de Rosée avant d’accepter la quête de Mira sont pris en compte, afin qu’une zone déjà débarrassée de ses ennemis ne bloque pas le tutoriel. Les poursuivants atteignent la carte suivante après le temps nécessaire pour rejoindre la sortie.
 

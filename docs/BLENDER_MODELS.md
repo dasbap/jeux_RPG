@@ -82,9 +82,9 @@ manuelles. Il ne réécrit pas les catalogues, sprites ou sauvegardes du jeu.
 
 ```powershell
 .venv-reprise\Scripts\python.exe scripts/verify_blender_pack.py dist/blender-rpg
-.venv-reprise\Scripts\python.exe -m pytest -q test/test_blender_pack.py
+.venv-reprise\Scripts\python.exe -m pytest -q test/assets/test_blender_pack.py
 npm install --prefix .data/blender/validator --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
-node scripts/verify_blender_gltf.cjs dist/blender-rpg
+node test/e2e/node/verify_blender_gltf.cjs dist/blender-rpg
 .venv-reprise\Scripts\python.exe scripts/present_blender_pack.py dist/blender-rpg
 ```
 
@@ -135,7 +135,7 @@ Les lames et outils sont inclinés de 30° vers l'avant et de 12° vers l'extér
 les longs bâtons et lances utilisent 20° vers l'avant. La transformation pivote
 sur la prise et précède le compactage chibi, dans les modèles équipés comme dans
 les armes isolées utilisées pour un remplacement. L'arc et le bouclier gardent
-leurs montages spécifiques. `node scripts/verify_weapon_placements.cjs` contrôle
+leurs montages spécifiques. `node test/e2e/browser/verify_weapon_placements.cjs` contrôle
 les 46 associations armées du catalogue et produit les vues des cinq animations
 de face et de profil dans `.data/weapon-audit/index.html`.
 La mort couche les humanoïdes sur le dos et retourne les animaux/insectes ventre
@@ -144,7 +144,7 @@ La chute démarre lorsque le client observe le passage de vivant à mort. Un cor
 déjà mort à son premier affichage utilise la pose finale : sortir de la portée
 de vision puis revenir, ou recréer la scène, ne rejoue pas sa mort. Une entité
 ressuscitée peut de nouveau jouer sa chute lors d'une nouvelle mort.
-`node scripts/verify_corpse_visibility_browser.cjs` vérifie ce parcours dans le
+`node test/e2e/browser/verify_corpse_visibility_browser.cjs` vérifie ce parcours dans le
 rendu WebGL et capture les poses avant/après dans `.data/corpse-visibility/`.
 Le scarabée garde six pattes compactes. La luciole cuirassée possède une variante
 allongée avec un abdomen clair, tout en conservant son association de catalogue.
@@ -161,18 +161,18 @@ indépendamment du cadrage et de l'exploration. Le modèle de pont isolé du pac
 reste disponible pour les aperçus Blender. La palette extérieure reprend celle
 du diorama.
 
-`node --test scripts/verify_bridge_groups.cjs` contrôle les ponts larges,
+`node --test test/e2e/node/verify_bridge_groups.cjs` contrôle les ponts larges,
 tournés, irréguliers et partiellement visibles, ainsi que la hauteur du sol
-sous les planches. `node scripts/verify_bridge_browser.cjs` produit leurs
+sous les planches. `node test/e2e/browser/verify_bridge_browser.cjs` produit leurs
 captures WebGL dans `.data/bridge-groups/`, sans build du jeu.
 
 Après une nouvelle génération des GLB, compiler puis vérifier :
 
 ```powershell
 .venv-reprise/Scripts/python.exe -m scripts.compile_blender_models
-node --test scripts/verify_blender_runtime.cjs
-.venv-reprise/Scripts/python.exe -m pytest -q test/test_blender_weapon_mounts.py
-node scripts/verify_blender_browser.cjs
+node --test test/e2e/node/verify_blender_runtime.cjs
+.venv-reprise/Scripts/python.exe -m pytest -q test/assets/test_blender_weapon_mounts.py
+node test/e2e/browser/verify_blender_browser.cjs
 ```
 
 Les données compilées sont livrées avec les sources web : une construction

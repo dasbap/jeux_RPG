@@ -74,10 +74,10 @@ filtres, le suivi des quêtes et les paliers de panoplie sont vérifiés.
 ## Vérifications reproductibles
 
 ```powershell
-.venv-reprise/Scripts/python.exe -m scripts.audit_builder_content --output .data/builder-inventory.json
-.venv-reprise/Scripts/python.exe -m pytest -q test/test_builder_requirement_cycles.py test/test_builder_content_inventory.py test/test_quest_requirements.py test/test_equipment_sets.py test/test_class_weapons.py
-.venv-reprise/Scripts/python.exe -m scripts.verify_optional_content --ui-fixtures .data/quest-ui.json
-node scripts/verify_quest_ui.cjs .data/quest-ui.json
+.venv-reprise/Scripts/python.exe test/checks/audit_builder_content.py --output .data/builder-inventory.json
+.venv-reprise/Scripts/python.exe -m pytest -q test/builder/test_builder_requirement_cycles.py test/builder/test_builder_content_inventory.py test/story/test_quest_requirements.py test/economy/test_equipment_sets.py test/combat/test_class_weapons.py
+.venv-reprise/Scripts/python.exe test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
+node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json
 .venv-reprise/Scripts/python.exe -m ruff check jeuxRPG scripts test
 ```
 

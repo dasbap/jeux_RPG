@@ -64,7 +64,7 @@ inactivité n'est activé par cette étape.
 ## Préproduction isolée
 
 Les tests Python utilisent un substitut D1 en mémoire, sans secrets ni réseau.
-`scripts/verify_d1_worker.mjs` exécute le véritable Worker sur SQLite local,
+`test/e2e/node/verify_d1_worker.mjs` exécute le véritable Worker sur SQLite local,
 avec lots atomiques, restauration, générations successives et rejet des anciens
 moteurs. Ces seuls tests ne valident pas Oracle ni Cloudflare D1 réel.
 
@@ -86,7 +86,7 @@ pour disposer du client HTTP utilisé par la recette.
 
 ```sh
 python -m scripts.deploy_oracle_test --wrangler-js CHEMIN_VERS_WRANGLER_JS
-python -m scripts.verify_single_preview --users 40 --combat-users 20 --seconds 60
+python test/e2e/browser/verify_single_preview.py --users 40 --combat-users 20 --seconds 60
 ```
 
 La recette crée ses comptes fictifs hors de la période mesurée, ouvre de vrais
@@ -102,7 +102,7 @@ séparément. Sur ce poste, ils sont disponibles sous `.data/browser-tools` et
 `.data/browser-binaries` :
 
 ```sh
-python -m scripts.verify_single_browser --playwright-module .data/browser-tools/node_modules/playwright
+python test/e2e/browser/verify_single_browser.py --playwright-module .data/browser-tools/node_modules/playwright
 ```
 
 Le navigateur vérifie la connexion, le choix du personnage, l'affichage et le
@@ -129,8 +129,8 @@ La séparation de l'interface Vercel sera traitée avec le routage et le réveil
 Vérifications locales reproductibles :
 
 ```sh
-python -m pytest test/test_single_runtime.py test/test_d1_client.py test/test_d1_configuration.py test/test_redis_configuration.py test/test_realtime_failures.py test/test_realtime.py test/test_realtime_health.py test/test_account_security.py test/test_accounts_social.py -q
-node scripts/verify_d1_worker.mjs
+python -m pytest test/deploy/test_single_runtime.py test/persistence/test_d1_client.py test/persistence/test_d1_configuration.py test/test_redis_configuration.py test/server/test_realtime_failures.py test/server/test_realtime.py test/server/test_realtime_health.py test/server/test_account_security.py test/server/test_accounts_social.py -q
+node test/e2e/node/verify_d1_worker.mjs
 ```
 
 ## Suite de la migration

@@ -55,15 +55,15 @@ restent celles de l’atlas existant.
 
 ## Validation sans build
 
-- `node --test scripts/verify_journal.cjs` : vues réelles, unicité des identifiants,
+- `node --test test/e2e/ui/verify_journal.cjs` : vues réelles, unicité des identifiants,
   filtres natifs, saisie conservée, navigation, fermeture et contrôles de carte.
-- `python -m scripts.verify_journal_browser` : serveur local temporaire, compte
+- `python test/e2e/browser/verify_journal_browser.py` : serveur local temporaire, compte
   de test éphémère, dix rubriques, transactions équiper/déséquiper, bestiaire 3D,
   contraste du texte, attaches des marque-pages, cadrage complet, zoom et
   glissement, absence de barre et carte transparente contenue dans la page.
 - Le pilote navigateur contrôle les formats 1440 × 960, 1920 × 1080 et 844 × 390.
   Il écrit ses captures et son rapport dans `.data/journal-integration/`.
-- `pytest test/test_journal_assets.py` : accès aux fichiers statiques sans ouvrir
+- `pytest test/assets/test_journal_assets.py` : accès aux fichiers statiques sans ouvrir
   la base des joueurs. Les fichiers du journal sont déclarés pour le serveur et
   la préparation des clients embarqués ; les types PNG et SVG sont reconnus
   dans Electron et Android.

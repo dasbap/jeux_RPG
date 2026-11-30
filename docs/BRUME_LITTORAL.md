@@ -78,11 +78,11 @@ modifier les cartes installées, utiliser le Builder. L'export conserve les
 empreintes précédentes du catalogue pour la migration des sauvegardes.
 
 ```powershell
-python -m pytest -q test/test_brume_coast.py
-python -m scripts.verify_brume_coast --output .data/brume-coast-fixtures.json
-node scripts/preview_brume_coast.cjs .data/brume-coast-fixtures.json
-python -m scripts.audit_map_links --output .data/brume-map-links.json
-node --test scripts/verify_scene3d.cjs scripts/verify_audio.cjs
+python -m pytest -q test/world/test_brume_coast.py
+python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
+node test/e2e/browser/preview_brume_coast.cjs .data/brume-coast-fixtures.json
+python test/checks/audit_map_links.py --output .data/brume-map-links.json
+node --test test/e2e/node/verify_scene3d.cjs test/e2e/node/verify_audio.cjs
 ```
 
 [L'inventaire des connexions](brume-coast-20261127/links.json) détaille les

@@ -36,10 +36,10 @@ empreintes des catalogues précédents pour les sauvegardes existantes.
 ## Vérification
 
 ```powershell
-python -m pytest -q test/test_world_expansion.py test/test_brume_coast.py test/test_forgotten_cave.py
-python -m scripts.audit_map_links --output .data/world-expansion-links.json
-python -m scripts.verify_world_expansion --output .data/world-expansion-fixtures.json
-node scripts/preview_brume_coast.cjs .data/world-expansion-fixtures.json .data/world-expansion-preview
+python -m pytest -q test/world/test_world_expansion.py test/world/test_brume_coast.py test/world/test_forgotten_cave.py
+python test/checks/audit_map_links.py --output .data/world-expansion-links.json
+python test/checks/verify_world_expansion.py --output .data/world-expansion-fixtures.json
+node test/e2e/browser/preview_brume_coast.cjs .data/world-expansion-fixtures.json .data/world-expansion-preview
 ```
 
 L'audit vérifie que chaque carte est accessible depuis le départ et permet d'y

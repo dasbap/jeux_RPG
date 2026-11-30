@@ -20,4 +20,4 @@ Dans l’outil Spawner, choisir un profil rapide ou renseigner un cycle personna
 
 L’ancien réglage global `world.repop_seconds` reste disponible pour les catalogues historiques sans profils. Les profils publiés remplacent ce mécanisme de remplissage instantané après absence. Changer uniquement une durée ou un profil ne réinitialise pas les créatures déjà vivantes.
 
-Vérifications : `pytest test/test_spawn_cycles.py`, `node --test scripts/verify_keybindings.cjs`, `python -m scripts.verify_coaches_browser --harvest`. Le scénario navigateur vérifie ciblage, approche, dépeçage, absence de double butin et persistance de l’inventaire.
+Vérifications : `pytest test/combat/test_spawn_cycles.py`, `node --test test/e2e/ui/verify_keybindings.cjs`, `python test/e2e/browser/verify_coaches_browser.py --harvest`. Le scénario navigateur vérifie ciblage, approche, dépeçage, absence de double butin et persistance de l’inventaire.

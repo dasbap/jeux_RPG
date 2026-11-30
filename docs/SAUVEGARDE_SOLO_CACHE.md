@@ -37,11 +37,11 @@ lu dans le profil, sans récupérer des actions qui n'auraient pas été enregis
 
 ## Vérifications
 
-`test/test_solo_save_cache.py` vérifie le compactage, le chargement d'un journal
+`test/persistence/test_solo_save_cache.py` vérifie le compactage, le chargement d'un journal
 dépassant 32 Mio, la conservation des données et des identifiants anti-duplication,
 le rejeu d'une commande et le refus d'écraser un fichier pendant la réparation.
 
-`scripts/verify_solo_cache_pyodide.cjs` vérifie la copie dans le runtime Pyodide
+`test/e2e/node/verify_solo_cache_pyodide.cjs` vérifie la copie dans le runtime Pyodide
 existant, en chargeant les sources corrigées en mémoire. Il teste les commandes,
 leur rejeu et un nouveau chargement, sans build et sans modifier le profil réel.
 

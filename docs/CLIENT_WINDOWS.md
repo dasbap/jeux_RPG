@@ -74,8 +74,8 @@ Contrôles automatisés :
 ```powershell
 npm --prefix desktop test
 npm install --prefix .ui-test playwright@1.56.1
-node scripts/verify_desktop.cjs
-node scripts/verify_portable_windows.cjs
+node test/e2e/browser/verify_desktop.cjs
+node test/e2e/browser/verify_portable_windows.cjs
 ```
 
 Le dernier contrôle nécessite une construction préalable. Il lance le portable

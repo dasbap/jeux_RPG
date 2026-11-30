@@ -17,7 +17,7 @@ plus écartées après 2,5 secondes de retard. Aucun changement des dégâts ou 
 la résolution du combat : ce guidage concerne seulement l'animation client.
 
 Validation locale : 13 tests de régression ajoutés par TDD, 48 tests JavaScript
-et 33 tests Python réussis. Le scénario `scripts/verify_projectile_browser.cjs`
+et 33 tests Python réussis. Le scénario `test/e2e/browser/verify_projectile_browser.cjs`
 vérifie le rendu WebGL réel dans Chromium, avec une cible mobile, les deux
 types de projectiles, cinq effets de soutien et une interruption d'incantation.
 Il utilise des événements contrôlés sans réseau, pas une partie multijoueur
@@ -93,14 +93,14 @@ personnage. Cette vérification ne modifie pas ce choix de fonctionnement.
 
 - 35 tests JavaScript réussis : effets, déduplication, fin d'effet, changement
   de rencontre, contrôles et déplacements.
-- 4 tests Python de `test/test_combat_visuals.py` réussis : action autorisée,
+- 4 tests Python de `test/assets/test_combat_visuals.py` réussis : action autorisée,
   préparation/résolution, interruption, file bornée et visibilité.
 - Scénarios numériques avec déplacement de cible pour flèches, magie, soin,
   résurrection, renforcement, affaiblissement et invocation.
 - Huit rendus ciblés dans Chromium/WebGL avec les vrais scripts du client,
   sans accès réseau et sans erreur JavaScript. Captures sous
   `.data/projectile-*.png` et relevé `.data/animation-tracking-report.json`.
-- Le scénario complet `scripts.verify_living_world_browser --3d` a validé la
+- Le scénario complet `test/e2e/browser/verify_living_world_browser.py --3d` a validé la
   réponse visuelle au déplacement, le WebGL réel et la caméra fixe, puis a
   expiré en attendant une requête `strike` après le raccourci Espace. Sa partie
   attaque/incantation intégrée n'est donc pas validée par cette exécution.

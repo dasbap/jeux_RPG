@@ -118,9 +118,9 @@ mono-instance). Cette activation en ligne ne fait pas partie de cette recette.
 ## Vérifications locales
 
 ```powershell
-.\.venv-reprise\Scripts\python.exe -m pytest test/test_living_world.py test/test_living_world_service.py -q
-node scripts/verify_living_world.cjs
-.\.venv-reprise\Scripts\python.exe -m scripts.verify_living_world_browser
+.\.venv-reprise\Scripts\python.exe -m pytest test/world/test_living_world.py test/server/test_living_world_service.py -q
+node test/e2e/ui/verify_living_world.cjs
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py
 ```
 
 Les tests Python bloquent les connexions réseau. Ils couvrent le rattrapage
