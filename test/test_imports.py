@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -48,4 +49,6 @@ def test_runtime_has_single_physical_source_tree():
             f"{name} doit exister uniquement sous jeuxRPG/"
         )
     assert Path(jeuxRPG.__file__).resolve().parent == (root / "jeuxRPG").resolve()
-    assert list(jeuxRPG.__path__) == [str((root / "jeuxRPG").resolve())]
+    assert [os.path.normcase(os.path.realpath(path)) for path in jeuxRPG.__path__] == [
+        os.path.normcase(os.path.realpath(root / "jeuxRPG"))
+    ]
