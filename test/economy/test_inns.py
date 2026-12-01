@@ -119,7 +119,9 @@ def test_expired_room_cannot_heal_and_quote_change_requires_a_new_confirmation(s
     assert data["gold"]["p"] == 2000
 
 
-def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(stay):
+def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(stay, monkeypatch):
+    rules = dict(fatigue.DEFAULT_RULES, enabled=True)
+    monkeypatch.setattr(fatigue, "settings", lambda: rules)
     data, _ = stay
     data["gold"]["p"] = 3
     inns.execute(data, "p", "inn_test", "rent", "bronze", 3, 0, GameError)
@@ -129,7 +131,13 @@ def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(stay):
     assert data["characters"]["p"]["stats"]["hp"]["current"] == 1
     assert data["fatigue"]["p"]["mode"] == "inn"
     assert data["battle"]["players"]["p"]["in_inn"]
-    inns.execute(data, "p", "inn_test", "leave", "auto", 0, 2, GameError)
+    record = data["fatigue"]["p"]
+    record["current"] = 0
+    now = 1 + 60 * progression.RATIO
+    fatigue.tick(data, now, progression.RATIO, progression.RULES["time"], force=True)
+    assert record["current"] == pytest.approx(record["max"] / 2)
+    assert data["characters"]["p"]["stats"]["hp"]["current"] > 1
+    inns.execute(data, "p", "inn_test", "leave", "auto", 0, now, GameError)
     assert data["fatigue"]["p"]["mode"] == "idle"
     assert not data["battle"]["players"]["p"].get("in_inn")
 

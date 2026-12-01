@@ -23,8 +23,16 @@ const {chromium}=require("../../../.ui-test/node_modules/playwright");
   assert((await page.locator("#inn-payment option:checked").textContent()).includes("1 argent → rendu 5 bronze"));
   assert((await page.locator("#inn-cost").textContent()).includes("15 bronze"));
   assert(await page.locator('[data-inn-action="bind"]').isDisabled());
-  await page.locator('[data-inn-action="rest"]').click();await page.waitForFunction(()=>!busy);
-  await page.reload();await page.waitForFunction(()=>Boolean(session?.tutorial?.inns?.nearby?.[0]?.active_respawn));
+  await page.locator('[data-inn-action="rest"]').click();
+  await page.waitForFunction(() => session?.tutorial?.players.find(p => p.id === session.me)?.fatigue?.activity === "inn");
+  assert(await page.locator("#inn-leave-hud").isVisible());
+  assert(!(await panel.isVisible()));
+  await page.reload();
+  await page.waitForFunction(() => session?.tutorial?.players.find(p => p.id === session.me)?.fatigue?.activity === "inn");
+  assert(await page.locator("#inn-leave-hud").isVisible());
+  await page.locator("#inn-leave-hud").click();
+  await page.waitForFunction(() => session?.tutorial?.players.find(p => p.id === session.me)?.fatigue?.activity === "idle");
+  await page.waitForFunction(() => Boolean(session?.tutorial?.inns?.nearby?.[0]?.active_respawn));
   assert.equal(await page.evaluate(()=>session.tutorial.players.find(p=>p.id===session.me).gold),20);
   for(const [width,height] of [[1440,900],[844,390]]){
    await page.setViewportSize({width,height});await page.evaluate(()=>toggleGameMenu(false));
