@@ -36,9 +36,9 @@
     return snapshotRevisions.get(s.tutorial);
   }
   function visionMatches(s, patch) {
-    return s?.id === patch?.sessionId &&
+    return Boolean(s && patch && s.id === patch.sessionId &&
       s.tutorial?.encounter_number === patch.encounter &&
-      s.tutorial?.battle?.map?.id === patch.map;
+      s.tutorial?.battle?.map?.id === patch.map);
   }
   function applyVision(s, patch) {
     const battle = s.tutorial.battle;
