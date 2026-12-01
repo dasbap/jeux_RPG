@@ -86,3 +86,7 @@ Les écarts A111-01, A111-02 et A111-04 reçoivent des régressions complémenta
 - [Religions](audit-20261201/05B-RELIGIONS.md)
 
 Ne pas inventer les paramètres chiffrés différés. Ne pas modifier les sauvegardes réelles ni les services en ligne. Aucun build manuel sans demande explicite.
+
+## Revue Copilot — auberges
+
+Les quatre remarques sont prises en compte : interruption du séjour avec checkpoint unique (sortie et expiration), exclusion des occupants de la présence spatiale serveur, masquage du marqueur allié dans l’atlas. Tests de restauration du snapshot et de présence entre deux sessions ajoutés. A111-03 et A111-11 restent ouverts jusqu’à validation CI. Les commentaires de revue ne sont pas clôturés avant cette validation.

@@ -388,6 +388,8 @@ def interrupt(party, player):
     religion.clear_prayer(party, player)
     record = party.get("fatigue", {}).get(player)
     if record:
+        if record.get("mode") == "inn":
+            party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
         record["mode"] = "idle"
         record.pop("inn_id", None)
         record.pop("inn_until", None)

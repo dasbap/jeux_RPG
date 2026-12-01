@@ -1016,7 +1016,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     svg.append(group);
   }
   for (const member of socialState?.team?.members || []) {
-    if (!member.online || member.player_id === me.id) continue;
+    if (!member.online || member.in_inn || member.player_id === me.id) continue;
     const place = generalPositions.get(member.zone);
     if (!place) continue;
     const group = svgElement("g", {class: "world-player world-ally", "data-ally": member.player_id});

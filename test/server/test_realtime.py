@@ -581,3 +581,57 @@ def test_catalogue_does_not_start_a_database_or_coordinator(monkeypatch):
         assert home.status_code == 200
         assert "{{CLASS_OPTIONS}}" not in home.text
         assert 'value="Knight"' in home.text
+
+
+@pytest.mark.parametrize("automatic", [False, True])
+def test_inn_exit_survives_runtime_snapshot_restore(monkeypatch, automatic):
+    from jeuxRPG.multiplayer import fatigue, inns
+    from jeuxRPG.multiplayer.service import GameError
+
+    rules = dict(fatigue.DEFAULT_RULES, enabled=True)
+    monkeypatch.setattr(fatigue, "settings", lambda: rules)
+    store = RuntimeStore(ENV)
+    restored = None
+    try:
+        player, room = adventure(store)
+        identifier = player["player"]["id"]
+
+        def enter(party):
+            record = fatigue.state(party, identifier, 0, rules)
+            record.update(mode="inn", inn_id="test_inn", inn_until=180)
+            party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
+
+        mutate(store, room, enter)
+        store.capture()
+        store.saved(store.pending_batch())
+
+        def leave(party):
+            if automatic:
+                fatigue.tick(
+                    party,
+                    180,
+                    3,
+                    {"resource_interval_real": 1},
+                    force=True,
+                )
+            else:
+                inns.execute(
+                    party, identifier, "test_inn", "leave", "auto", 0, 1, GameError
+                )
+
+        mutate(store, room, leave)
+        store.capture()
+        assert ("tutorials", (room,)) in store.pending
+        restored = RuntimeStore(ENV, durable=json.loads(store.snapshot()))
+        saved = json.loads(
+            restored.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (room,)
+            ).fetchone()[0]
+        )
+        assert saved["fatigue"][identifier]["mode"] == "idle"
+        assert "inn_until" not in saved["fatigue"][identifier]
+        assert "inn_id" not in saved["fatigue"][identifier]
+    finally:
+        if restored:
+            restored.close()
+        store.close()

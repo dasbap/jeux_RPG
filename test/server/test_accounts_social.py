@@ -583,3 +583,32 @@ def test_team_invitation_from_departed_owner_cannot_create_membership(game):
         game.social_action(bob["token"], "team_accept", {"invite_id": identifier})
     assert failure.value.code == "not_found"
     assert game.social_view(bob["token"])["team"] is None
+
+
+def test_inn_occupancy_hides_other_session_without_disconnect(game):
+    alice, bob = [account(game, name) for name in ("InnAlice", "InnBob")]
+    first, second = [start(game, p, field=True) for p in (alice, bob)]
+    team(game, [alice, bob])
+    game.state(alice["token"])
+    game.state(bob["token"])
+    identifier = bob["player_id"]
+
+    def nearby():
+        return {
+            entry["id"]
+            for entry in game.world_presence({"id": alice["player_id"]})["nearby"]
+        }
+
+    assert first != second
+    assert identifier in nearby()
+    party(game, second, fatigue={identifier: {"mode": "inn"}})
+    assert identifier not in nearby()
+    assert identifier in game.runtime_presence
+    assert game._character_location(identifier)["position"] is None
+    assert game._character_location(identifier)["mode"] == "inn"
+    members = game.social_view(alice["token"])["team"]["members"]
+    assert any(m["player_id"] == identifier and m["online"] for m in members)
+    game.location_cache.clear()
+    assert identifier not in nearby()
+    party(game, second, fatigue={identifier: {"mode": "idle"}})
+    assert identifier in nearby()
