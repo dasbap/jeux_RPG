@@ -228,6 +228,12 @@ class MapEditor:
         ttk.Radiobutton(
             assets, text="Placer un modèle 3D", variable=self.tool, value="Modèle 3D"
         ).pack(anchor="w")
+        ttk.Radiobutton(
+            assets,
+            text="Tourner un modèle de 90°",
+            variable=self.tool,
+            value="Rotation modèle 3D",
+        ).pack(anchor="w", pady=4)
         ttk.Label(
             assets, text="Choisir un modèle du pack compilé.", wraplength=180
         ).pack(anchor="w", pady=4)
@@ -691,6 +697,7 @@ class MapEditor:
             "Spawn",
             "Patrouille",
             "Rotation pont",
+            "Rotation modèle 3D",
             "Modèle 3D",
         ):
             self.click(event, record=False)
@@ -724,6 +731,19 @@ class MapEditor:
                 self.draw()
                 self.status.set("Modèle 3D entier effacé. Ctrl+Z pour annuler.")
                 return
+        if tool == "Rotation modèle 3D":
+            from .decoration_catalog import rotate_asset
+
+            try:
+                updated = rotate_asset(data, point)
+            except (ValueError, KeyError, OSError) as exc:
+                self.status.set(f"Rotation refusée : {exc}")
+                return
+            self.remember()
+            self.maps[self.selected.get()] = updated
+            self.draw()
+            self.status.set("Modèle tourné de 90°. Ctrl+Z pour annuler.")
+            return
         if tool == "Rotation pont":
             from .map_preview import rotate_bridge
 

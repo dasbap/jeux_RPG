@@ -72,3 +72,26 @@ def test_erase_click_removes_whole_model_without_brush_or_neighbors():
     editor.click(SimpleNamespace(point=[5, 4]), record=False)
     assert data["decorations"] == [neighbor]
     assert data["cover"] == [[5, 4]]
+
+
+def test_rotate_model_updates_collision_without_mutating_original(monkeypatch):
+    monkeypatch.setattr(decoration_catalog, "catalog", lambda: {"bank": "Banque"})
+    monkeypatch.setattr(
+        decoration_catalog, "asset_offsets", lambda item: [[0, 0], [0, -1]]
+    )
+    data = {"width": 10, "height": 10, "cover": [], "decorations": []}
+    item = {
+        "kind": "asset:bank",
+        "position": [3, 3],
+        "footprint": [[0, 0], [1, 0]],
+        "solid": True,
+    }
+    decoration_catalog.add_asset(data, item)
+    rotated = decoration_catalog.rotate_asset(data, [4, 3])
+    assert rotated["decorations"][0]["rotation"] == 90
+    assert rotated["cover"] == [[3, 3], [3, 2]]
+    assert data["cover"] == [[3, 3], [4, 3]]
+    data["cover"].append([3, 2])
+    with pytest.raises(ValueError):
+        decoration_catalog.rotate_asset(data, [3, 3])
+    assert data["cover"] == [[3, 3], [4, 3], [3, 2]]
