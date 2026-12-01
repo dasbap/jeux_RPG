@@ -48,6 +48,7 @@ Référentiel annoncé : `agents-skills/rpg-normalisation/SKILL.md`, non accessi
 | A111-11 | Majeur | Expiration, interruption et récupération en auberge après sauvegarde/reconnexion ; contrôler durée de location et absence de saut temporel, en solo et en ligne. |
 
 | A111-12 | Majeur | Normalisation des couleurs du journal : éliminer les fonds bleus inadaptés et les textes illisibles, harmoniser toutes les rubriques avec le thème du livre et contrôler les contrastes sur ordinateur et mobile. |
+| A111-13 | Majeur | Carte mondiale : le libellé Forêt des Éveillés déborde du viewBox dans verify_journal_browser.cjs. Correction candidate : bornes tenant compte des libellés centrés, multilignes et des cercles, avec marge ; test unitaire ajouté et assertion navigateur conservée. Validation CI requise. |
 
 ### A111-12 — Critères de réussite visuels du journal
 

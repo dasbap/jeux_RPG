@@ -93,3 +93,19 @@ test("clicking a world node keeps the detail level active on the next refresh",(
 test("coach stops have their own horse icon and directory category",()=>{
  const s=setup();try{const a=fixture(),place=a.world.places.find(p=>p.points.some(q=>q.id.startsWith('coach_')));assert(place);s.w.drawAtlas(a);const nav=s.d.querySelector('#region-map [data-atlas-navigation]'),zone=nav.querySelector('[data-atlas-zone]');zone.value=place.id;zone.dispatchEvent(new s.w.Event('change'));const filter=nav.querySelector('[data-atlas-filter]');filter.value='coach';filter.dispatchEvent(new s.w.Event('change'));assert(nav.querySelector('[data-atlas-point][data-map-kind="coach"]'));assert.equal(s.d.querySelector('#region-map [data-point][data-map-kind="coach"] .point-icon').textContent,'♞');assert(s.d.querySelector('#region-map [data-service="coach"] .point-icon'));}finally{s.close();}
 });
+
+
+test("overview bounds include centered labels that extend beyond the nominal map", () => {
+  const s = setup();
+  try {
+    const svg = s.d.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.innerHTML = '<text class="place-label" x="90" y="119"><tspan x="90">Forêt des Éveillés</tspan></text><text class="place-label" x="600" y="375"><tspan>Un autre lieu</tspan><tspan dy="21">Deuxième ligne</tspan></text>';
+    const bounds = s.w.eval("atlasOverviewBounds")(svg, 610, 385, text => text.length * 12);
+    assert(bounds[0] < 0, "The left edge must include the first centered label");
+    assert(bounds[0] + bounds[2] > 610, "The right edge must include the last label");
+    assert(bounds[1] + bounds[3] > 396, "The bottom edge must include the second line");
+    assert.deepEqual(Array.from(s.w.eval("atlasOverviewBounds")(svg, 610, 385, text => text.length * 12)), Array.from(bounds));
+  } finally {
+    s.close();
+  }
+});

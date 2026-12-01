@@ -545,6 +545,38 @@ function paragraphs(container, texts) {
     $(container).append(p);
   }
 }
+function atlasOverviewBounds(svg, width, height, measure = null) {
+  const padding = 12;
+  let left = 0;
+  let top = 0;
+  let right = width;
+  let bottom = height;
+  const extend = (x, y, w, h) => {
+    left = Math.min(left, x - padding);
+    top = Math.min(top, y - padding);
+    right = Math.max(right, x + w + padding);
+    bottom = Math.max(bottom, y + h + padding);
+  };
+  const textWidth = measure || (text => Array.from(text).length * 22);
+  for (const text of svg.querySelectorAll("text.place-label")) {
+    const x = Number(text.getAttribute("x"));
+    const y = Number(text.getAttribute("y"));
+    const lines = [...text.querySelectorAll("tspan")];
+    const labels = lines.length ? lines.map(line => line.textContent) : [text.textContent];
+    const labelWidth = Math.max(...labels.map(textWidth));
+    extend(x - labelWidth / 2, y - 25, labelWidth, 32 + (labels.length - 1) * 21);
+  }
+  for (const circle of svg.querySelectorAll("circle")) {
+    const x = Number(circle.getAttribute("cx"));
+    const y = Number(circle.getAttribute("cy"));
+    const radius = Number(circle.getAttribute("r"));
+    extend(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  left = Math.floor(left);
+  top = Math.floor(top);
+  return [left, top, Math.ceil(right) - left, Math.ceil(bottom) - top];
+}
+
 function mountWorldMap(source, container = $("world-map")) {
   source.dataset.mapBounds = source.getAttribute("viewBox");
   const retained = [...container.children].find(node => node.dataset.map === source.dataset.map);
@@ -999,6 +1031,15 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     if (position) svg.append(svgElement("circle", {cx: position.x, cy: position.y, r: 24, class: "objective-ring", "aria-label": "Objectif à découvrir ou rejoindre"}));
   }
   svg.dataset.map = "general";
+  let measure = null;
+  if (typeof globalThis.CanvasRenderingContext2D === "function") {
+    const context = document.createElement("canvas").getContext("2d");
+    if (context) {
+      context.font = "600 22px system-ui, sans-serif";
+      measure = text => context.measureText(text).width + 4;
+    }
+  }
+  svg.setAttribute("viewBox", atlasOverviewBounds(svg, generalWidth, generalHeight, measure).join(" "));
   const worldMapNodes = [atlasNavigation(mapContainer,adventure,place,overview,{selectPoint:choosePoint,visitPoint,locked}),...(overview ? [mountWorldMap(svg, mapContainer)] : [])];
   {
     const passages=place.passages||[],localNodes=[{id:place.id},...place.points,...passages.map(passage=>({...passage,id:"atlas-passage:"+passage.id}))],links=[];
