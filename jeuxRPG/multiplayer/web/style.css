@@ -536,7 +536,17 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
 @media(prefers-reduced-motion:reduce){#journey-player svg{animation:none}#journey-player{transition:none}}
 @media(max-width:750px){#journey-view{top:32%;padding:16px 24px}}
 .route-badge circle{fill:#172b3c;stroke:#afc6d4;stroke-width:1.5}.route-badge text{fill:#fff;font-size:13px;font-weight:700;text-anchor:middle}.world-route-legend{display:grid;gap:7px;margin:4px 0 18px;text-align:left}.world-route-legend p{margin:0;padding:7px 10px;border-left:3px solid #73d9af;background:#101923;border-radius:5px;color:#d5e3eb;font-size:.85rem;line-height:1.5;overflow-wrap:anywhere}.combat-active #world-map>.world-route-legend{display:none}
-.combat-active #character-menu #game-menu-toggle{position:fixed;left:auto;right:12px;top:12px}
+.combat-active #character-menu {
+  --hud-control-top: 12px;
+  --hud-control-right: 12px;
+  --hud-control-step: 56px;
+}
+.combat-active #character-menu #game-menu-toggle {
+  position: fixed;
+  left: auto;
+  right: var(--hud-control-right);
+  top: var(--hud-control-top);
+}
 .combat-active #character-menu{backdrop-filter:none;-webkit-backdrop-filter:none}
 .combat-active #character-menu #back-view{left:auto;right:72px;top:12px}
 .combat-active #game-menu-items{left:auto;right:12px;top:236px;width:320px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 416px)}
@@ -545,23 +555,37 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
 .combat-active.hud-menu-open #field-camera{visibility:hidden}
 .combat-active #battle:not(.combat-mode) #field-camera{right:76px}
 @media(max-width:750px){
- .combat-active #character-menu #game-menu-toggle{right:8px;top:10px}
+ .combat-active #character-menu {
+   --hud-control-top: 10px;
+   --hud-control-right: 8px;
+   --hud-control-step: 52px;
+ }
  .combat-active #character-menu #back-view{left:auto;right:62px;top:10px}
  .combat-active #game-menu-items,.combat-active.hud-menu-open .combat-mode .adventure-grid,.combat-active.hud-menu-open #battle:not(.combat-mode) .adventure-grid{left:auto;right:8px;top:236px;width:calc(100vw - 16px);max-height:calc(100dvh - 456px)}
 }
 @media(max-height:500px) and (orientation:landscape){
- .combat-active #character-menu #game-menu-toggle{right:8px;top:8px}
+ .combat-active #character-menu {
+   --hud-control-top: 8px;
+   --hud-control-right: 8px;
+   --hud-control-step: 52px;
+ }
  .combat-active #character-menu #back-view{left:auto;right:62px;top:8px}
  .combat-active #game-menu-items,.combat-active.hud-menu-open .combat-mode .adventure-grid,.combat-active.hud-menu-open #battle:not(.combat-mode) .adventure-grid{left:auto;right:8px;top:168px;width:calc(50vw - 24px);max-height:calc(100dvh - 270px)}
 }
 .exit-caption rect{fill:#13202ff2;stroke:#f1d489}.exit-caption text{fill:#fff;font-family:system-ui,sans-serif;font-weight:600;paint-order:stroke;stroke:#13202f;stroke-width:.2px}
 .exit-caption{visibility:hidden}.exit-marker:hover .exit-caption,.exit-marker:focus-visible .exit-caption{visibility:visible}
 .combat-active #character-menu{left:auto;right:12px;padding:0;border:0;background:transparent}
-.combat-active #character-menu #mob-list-toggle{position:fixed;left:auto;right:68px;top:12px;margin:0}
+.combat-active #character-menu #mob-list-toggle {
+  position: fixed;
+  left: auto;
+  right: calc(var(--hud-control-right) + var(--hud-control-step));
+  top: var(--hud-control-top);
+  margin: 0;
+}
 .combat-active #character-menu #back-view{right:124px}
 .combat-active #battle:not(.combat-mode) #field-camera{right:128px}
-@media(max-width:750px){.combat-active #character-menu #mob-list-toggle{right:60px;top:10px}.combat-active #character-menu #back-view{right:112px}}
-@media(max-height:500px) and (orientation:landscape){.combat-active #character-menu #mob-list-toggle{right:60px;top:8px}.combat-active #character-menu #back-view{right:346px}.combat-active .combat-mode #combat-enemy-panel{right:116px}}
+@media(max-width:750px){.combat-active #character-menu #back-view{right:112px}}
+@media(max-height:500px) and (orientation:landscape){.combat-active #character-menu #back-view{right:346px}.combat-active .combat-mode #combat-enemy-panel{right:116px}}
 .set-tier{color:#b9c4d8}.set-tier.active{color:#8fe1be;font-weight:650}.set-total{border-top:1px solid #455064;padding-top:8px;color:#f4dc9c}.set-membership{color:#c8b7ff}
 .route-name{pointer-events:none}.route-name rect{fill:#111d29;stroke:#607b89;stroke-width:1}.route-name text{fill:#e6f0f5;font:600 12px system-ui;text-anchor:middle}
 .field-clue path{fill:#f1cf77;stroke:#665226;stroke-width:2}
@@ -903,6 +927,7 @@ svg.zone-map[hidden]{display:none!important}
 #recovery-menu {
   position: relative;
   display: inline-block;
+  margin: 0;
 }
 #recovery-menu[hidden],
 #recovery-menu:not([open]) #recovery-actions,
@@ -928,15 +953,15 @@ svg.zone-map[hidden]{display:none!important}
 }
 .combat-active #character-menu #recovery-menu {
   position: fixed;
-  right: 124px;
-  top: 12px;
+  right: calc(var(--hud-control-right) + 2 * var(--hud-control-step));
+  top: var(--hud-control-top);
   z-index: 85;
 }
 #recovery-actions {
   position: absolute;
   top: 50px;
   right: 0;
-  width: min(280px, calc(100vw - 24px));
+  width: min(280px, calc(100vw - var(--hud-control-right, 12px) - 2 * var(--hud-control-step, 56px) - 12px));
   max-height: calc(100dvh - 80px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -960,18 +985,6 @@ svg.zone-map[hidden]{display:none!important}
 .combat-active.hud-menu-open #recovery-menu,
 .combat-active:has(#game-menu-toggle[aria-expanded="true"]) #recovery-menu {
   display: none !important;
-}
-@media (max-width: 750px) {
-  .combat-active #character-menu #recovery-menu {
-    right: 112px;
-    top: 10px;
-  }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .combat-active #character-menu #recovery-menu {
-    right: 112px;
-    top: 8px;
-  }
 }
 #inn-leave-hud {
   position: fixed;

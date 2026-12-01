@@ -44,7 +44,7 @@ Référentiel annoncé : `agents-skills/rpg-normalisation/SKILL.md`, non accessi
 | A111-07 | Majeur | Mémoire sociale, confiance, reconnaissance et circulation des nouvelles : reprendre P27–P30. |
 | A111-08 | Majeur | Résurrection des PNJ et fonctions religieuses spécifiques : RL06–RL08, décisions D16/D19/D20 ; ne pas inventer les coûts. |
 | A111-09 | Mineur | Dialogues et quêtes : formulations RP et cohérence des auteurs, sans changement des effets métier. |
-| A111-10 | Mineur | Menu récupération : géométrie mobile, clavier, focus, absence de chevauchement avec carte et HUD. |
+| A111-10 | Mineur | Alignement des trois commandes HUD corrigé (marge globale details supprimée, coordonnées communes, largeur du menu bornée). Test de géométrie ajouté ; CI, clavier et absence de chevauchement à confirmer. |
 | A111-11 | Majeur | Expiration, interruption et récupération en auberge après sauvegarde/reconnexion ; contrôler durée de location et absence de saut temporel, en solo et en ligne. |
 
 | A111-12 | Majeur | Normalisation des couleurs du journal : éliminer les fonds bleus inadaptés et les textes illisibles, harmoniser toutes les rubriques avec le thème du livre et contrôler les contrastes sur ordinateur et mobile. |
