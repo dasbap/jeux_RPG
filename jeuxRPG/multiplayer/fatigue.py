@@ -415,13 +415,9 @@ def walk(party, player, distance, now):
         return
     record = state(party, player, now, rules)
     multiplier = rules["stamina_run_multiplier"] if running(party, player) else 1
-    record["current"] = max(
-        0.0, record["current"] - distance * rules["stamina_walk_cost"] * multiplier
+    _consume_effort(
+        party, player, record, distance * rules["stamina_walk_cost"] * multiplier
     )
-    if record["current"] <= 0:
-        record["pace"] = "walk"
-    interrupt(party, player)
-    sync_unit(party, player)
 
 
 def attack_cost(actor, skill=None):
@@ -441,27 +437,31 @@ def attack_cost(actor, skill=None):
     )
 
 
-def check_effort(party, player, cost, now, error):
+def _effort_record(party, player, now):
     rules = settings()
-    if not rules:
-        return
-    record = state(party, player, now, rules)
-    if record["current"] + 1e-9 < cost:
+    return state(party, player, now, rules) if rules else None
+
+
+def check_effort(party, player, cost, now, error):
+    record = _effort_record(party, player, now)
+    if record is not None and record["current"] + 1e-9 < cost:
         raise error(
             "stamina_empty", "Vous êtes trop fatigué pour cet effort physique.", 409
         )
 
 
-def spend_effort(party, player, cost, now):
-    rules = settings()
-    if not rules:
-        return
-    record = state(party, player, now, rules)
+def _consume_effort(party, player, record, cost):
     record["current"] = max(0.0, record["current"] - cost)
     if record["current"] <= 0:
         record["pace"] = "walk"
     interrupt(party, player)
     sync_unit(party, player)
+
+
+def spend_effort(party, player, cost, now):
+    record = _effort_record(party, player, now)
+    if record is not None:
+        _consume_effort(party, player, record, cost)
 
 
 def spend_attack(party, player, actor, skill, now, error):
