@@ -90,3 +90,7 @@ Ne pas inventer les paramètres chiffrés différés. Ne pas modifier les sauveg
 ## Revue Copilot — auberges
 
 Les quatre remarques sont prises en compte : interruption du séjour avec checkpoint unique (sortie et expiration), exclusion des occupants de la présence spatiale serveur, masquage du marqueur allié dans l’atlas. Tests de restauration du snapshot et de présence entre deux sessions ajoutés. A111-03 et A111-11 restent ouverts jusqu’à validation CI. Les commentaires de revue ne sont pas clôturés avant cette validation.
+
+## Régression vente d’équipement
+
+A111-14 : le parcours navigateur échoue après la vente du casque car une recette à découverte peut disparaître du catalogue quand la dernière pièce est vendue. La vente conserve désormais la connaissance de la recette, sans conserver la possession. Test serveur et assertions navigateur renforcés ; validation CI requise.

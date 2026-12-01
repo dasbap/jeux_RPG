@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from jeuxRPG.multiplayer import banks, carrying, economy, money, tutorial
+from jeuxRPG.multiplayer import banks, carrying, economy, forge, money, tutorial
 from jeuxRPG.multiplayer.service import GameError
 
 
@@ -75,3 +75,28 @@ def test_full_bag_does_not_spend_bank_funds_or_consume_permission(monkeypatch):
         )
     assert error.value.code == "inventory_full"
     assert party == before
+
+
+def test_sold_discovery_equipment_remains_known_but_not_owned(monkeypatch):
+    party = customer()
+    recipe = "casque"
+    definitions = deepcopy(forge.RECIPES)
+    definitions[recipe]["discovery_maps"] = ["undiscovered_test_map"]
+    monkeypatch.setattr(forge, "RECIPES", definitions)
+    party.setdefault("known_equipment", {})["p"] = []
+    piece = forge.piece(recipe, 2)
+    party["stored_equipment"]["p"][recipe] = piece
+    price = forge.sale_price(piece)
+    before = party["gold"]["p"]
+    forge.sell(party, "p", recipe, 1, price, GameError)
+    assert party["gold"]["p"] == before + price
+    assert forge.owned_piece(party, "p", recipe) is None
+    assert recipe in party["known_equipment"]["p"]
+    entry = next(
+        item for item in forge.catalogue(party, "p") if item["recipe"] == recipe
+    )
+    assert entry["owned"] is None
+    assert entry["equipped"] is None
+    with pytest.raises(GameError) as failure:
+        forge.change_equipment(party, "p", "equip", recipe, GameError)
+    assert failure.value.code == "missing_equipment"

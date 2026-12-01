@@ -125,7 +125,15 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
   await page.waitForFunction(()=>!busy&&!session.tutorial.players.find(p=>p.id===session.me).stored_gear.some(piece=>piece.recipe==="casque"));
   assert.equal(await page.evaluate(()=>session.tutorial.players.find(p=>p.id===session.me).gold),beforeSale.gold+beforeSale.price);
   await page.keyboard.press("Escape");await page.evaluate(()=>showView("equipment",{toggle:false}));
-  assert(await page.locator('#equipment-view [data-recipe="casque"] .gear-action').isDisabled());
+  const soldHelmet = await page.evaluate(() => {
+   const actor = session.tutorial.players.find(p => p.id === session.me);
+   return actor.forge.find(piece => piece.recipe === "casque");
+  });
+  assert(soldHelmet && !soldHelmet.owned && !soldHelmet.equipped, "Sold equipment remains known but not owned");
+  const soldAction = page.locator('#equipment-view [data-recipe="casque"] .gear-action');
+  assert.equal(await soldAction.count(), 1, "Known sold equipment remains in the catalogue");
+  assert.equal(await soldAction.innerText(), "Non possédé");
+  assert(await soldAction.isDisabled());
   await page.locator('[data-journal-view="inventory"]').click();await page.locator('[data-journal-view="guide"]').click();await page.locator("#journal-back").click();
   assert.equal(await page.evaluate(()=>currentView),"inventory");
   await page.keyboard.press("Escape");assert(await page.locator("#rpg-journal").isHidden());
