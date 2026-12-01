@@ -84,6 +84,7 @@ def test_sold_discovery_equipment_remains_known_but_not_owned(monkeypatch):
     definitions[recipe]["discovery_maps"] = ["undiscovered_test_map"]
     monkeypatch.setattr(forge, "RECIPES", definitions)
     party.setdefault("known_equipment", {})["p"] = []
+    forge.migrate(party)
     piece = forge.piece(recipe, 2)
     party["stored_equipment"]["p"][recipe] = piece
     price = forge.sale_price(piece)
