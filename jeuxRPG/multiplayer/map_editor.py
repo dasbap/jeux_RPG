@@ -701,6 +701,29 @@ class MapEditor:
         if not 0 <= point[0] < data["width"] or not 0 <= point[1] < data["height"]:
             return
         tool = self.tool.get()
+        if record:
+            self.erased_model = False
+        if tool == "Effacer":
+            from .decoration_catalog import PREFIX, footprint, remove_asset
+
+            if getattr(self, "erased_model", False):
+                return
+            model = next(
+                (
+                    item
+                    for item in data.get("decorations", [])
+                    if item["kind"].startswith(PREFIX) and point in footprint(item)
+                ),
+                None,
+            )
+            if model is not None:
+                if record:
+                    self.remember()
+                remove_asset(data, model)
+                self.erased_model = True
+                self.draw()
+                self.status.set("Modèle 3D entier effacé. Ctrl+Z pour annuler.")
+                return
         if tool == "Rotation pont":
             from .map_preview import rotate_bridge
 
@@ -740,6 +763,8 @@ class MapEditor:
 
                 for dy in range(int(self.brush.get())):
                     for dx in range(int(self.brush.get())):
+                        if getattr(self, "erased_model", False):
+                            break
                         self.click(
                             SimpleNamespace(
                                 x=event.x + dx * self.size, y=event.y + dy * self.size
@@ -1451,6 +1476,7 @@ class MapEditor:
         return key
 
     def drop_object(self, event):
+        self.erased_model = False
         selected = getattr(self, "moving_object", None)
         self.moving_object = None
         self.canvas.delete("move-preview")

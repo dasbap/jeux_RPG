@@ -38,3 +38,37 @@ def test_footprint_collision_and_removal():
     decoration_catalog.remove_asset(data, item)
     assert not data["cover"]
     assert not data["decorations"]
+
+
+def test_erase_click_removes_whole_model_without_brush_or_neighbors():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_editor import MapEditor
+
+    model = {
+        "kind": "asset:bank",
+        "position": [3, 3],
+        "footprint": [[0, 0], [1, 0], [0, 1], [1, 1]],
+        "solid": True,
+    }
+    neighbor = {"kind": "tree", "position": [5, 4]}
+    data = {
+        "width": 10,
+        "height": 10,
+        "cover": [[5, 4]],
+        "decorations": [neighbor],
+    }
+    decoration_catalog.add_asset(data, model)
+    editor = MapEditor.__new__(MapEditor)
+    editor.maps = {"test": data}
+    editor.selected = SimpleNamespace(get=lambda: "test")
+    editor.tool = SimpleNamespace(get=lambda: "Effacer")
+    editor.brush = SimpleNamespace(get=lambda: "3")
+    editor.coordinates = lambda event: event.point
+    editor.remember = lambda: None
+    editor.draw = lambda: None
+    editor.status = SimpleNamespace(set=lambda value: None)
+    editor.click(SimpleNamespace(point=[4, 4]))
+    editor.click(SimpleNamespace(point=[5, 4]), record=False)
+    assert data["decorations"] == [neighbor]
+    assert data["cover"] == [[5, 4]]
