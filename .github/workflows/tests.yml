@@ -89,6 +89,7 @@ jobs:
       - run: node test/e2e/browser/verify_blender_browser.cjs
       - run: node test/e2e/browser/audit_mob_visuals.cjs
       - run: node --test test/e2e/ui/verify_keybindings.cjs
+      - run: node --test test/e2e/ui/verify_journal.cjs test/e2e/ui/verify_menu_options.cjs
       - run: node --test test/e2e/node/verify_audio.cjs test/e2e/node/verify_adaptive_guide.cjs
       - run: python test/checks/audit_builder_content.py --output .data/builder-inventory.json
       - run: python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json

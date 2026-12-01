@@ -36,6 +36,65 @@ function favoriteSkill(me, category, skills) {
 function saveFavoriteSkill(me, category, skill) {
   rpgLocalStorage.setItem(favoriteSkillKey(me, category), skill.name);
 }
+function favoriteSkillChoices(me, category) {
+  return (me.skills || []).filter(skill => skillCategory(skill) === category);
+}
+function skillHudChoices(me, category) {
+  const skills = favoriteSkillChoices(me, category);
+  const visible = skills.slice(0, 5);
+  const favorite = favoriteSkill(me, category, skills);
+  if (favorite && !visible.includes(favorite)) visible[visible.length - 1] = favorite;
+  return visible;
+}
+function renderFavoriteSkillOptions(me, onChange) {
+  const root = $("options-view");
+  if (!root || !me) return;
+  let panel = $("favorite-skill-options");
+  if (!panel) {
+    panel = document.createElement("fieldset");
+    panel.id = "favorite-skill-options";
+    const title = document.createElement("legend");
+    title.textContent = "Compétences favorites";
+    const help = document.createElement("p");
+    help.textContent = "Choisissez une compétence acquise par famille. Ce réglage modifie les raccourcis et les icônes de combat, sans lancer de compétence.";
+    panel.append(title, help);
+    for (const [category, name] of [["offense", "Offensive"], ["buff", "Renforcement et soutien"], ["debuff", "Affaiblissement"]]) {
+      const label = document.createElement("label"), select = document.createElement("select");
+      select.id = `favorite-skill-${category}`;
+      label.htmlFor = select.id;
+      label.textContent = name;
+      label.append(select);
+      panel.append(label);
+    }
+    root.append(panel);
+  }
+  for (const category of ["offense", "buff", "debuff"]) {
+    const select = $(`favorite-skill-${category}`);
+    const skills = favoriteSkillChoices(me, category);
+    const names = skills.map(skill => skill.name);
+    const signature = JSON.stringify(names);
+    if (select.dataset.signature !== signature) {
+      select.replaceChildren();
+      const choices = names.length ? names : [""];
+      for (const name of choices) {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name || "Aucune compétence acquise";
+        select.append(option);
+      }
+      select.dataset.signature = signature;
+    }
+    const value = favoriteSkill(me, category, skills)?.name || "";
+    if (select.value !== value) select.value = value;
+    select.disabled = !skills.length;
+    select.onchange = () => {
+      const skill = skills.find(item => item.name === select.value);
+      if (!skill) return;
+      saveFavoriteSkill(me, category, skill);
+      onChange?.();
+    };
+  }
+}
 function skillTargets(adventure, me, skill, mob) {
   const enemies = (adventure.mobs ?? (adventure.mob ? [{...adventure.mob, combat_id: "mob"}] : [])).map(m => ({id:m.combat_id,name:m.name,position:m.position,hp:m.stats.hp.current,max_hp:m.stats.hp.max,enemy:true}));
   const allies = adventure.players.map(player => ({...player, enemy:false}));
@@ -58,9 +117,9 @@ function renderSkillHud(adventure, me, mob, canAttack, selected) {
   const root = $("skill-hud");
   if (!root) return;
   const categories = {
-    offense: me.skills.filter(skill => skillCategory(skill) === "offense").slice(0, 5),
-    buff: me.skills.filter(skill => skillCategory(skill) === "buff").slice(0, 5),
-    debuff: me.skills.filter(skill => skillCategory(skill) === "debuff").slice(0, 5),
+    offense: skillHudChoices(me, "offense"),
+    buff: skillHudChoices(me, "buff"),
+    debuff: skillHudChoices(me, "debuff"),
   };
   const popover = $("skill-popover"), tooltip = $("skill-tooltip");
   let openCategory = root.dataset.openCategory || "";

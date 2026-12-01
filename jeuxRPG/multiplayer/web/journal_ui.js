@@ -117,7 +117,7 @@
    for(const card of cards){const key=card.dataset.recipe?`gear:${card.dataset.recipe}`:`material:${card.dataset.material}`;card.dataset.journalItem=key;card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label",card.querySelector("strong,h4")?.textContent||"Consulter cet objet");card.onclick=()=>{selectedItem=key;detailSignature="";inventoryDetail();};card.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click();}};}
    if(!cards.some(card=>card.dataset.journalItem===selectedItem))selectedItem=cards[0]?.dataset.journalItem||"";
    for(const card of cards)card.setAttribute("aria-pressed",String(card.dataset.journalItem===selectedItem));
-   const signature=JSON.stringify([selectedItem,me.gear,me.stored_gear,me.equipment_sets,me.inventory,me.bag,me.market]);if(signature===detailSignature)return;detailSignature=signature;detail.replaceChildren();
+   const signature=JSON.stringify([selectedItem,me.gear,me.stored_gear,me.equipment_sets,me.inventory,me.bag]);if(signature===detailSignature)return;detailSignature=signature;detail.replaceChildren();
    if(!selectedItem){detail.append(make("h3","","Votre sac"),make("p","","Sélectionnez un objet pour consulter ses informations."));return;}
    const [type,id]=selectedItem.split(":");
    if(type==="gear"){
@@ -127,7 +127,6 @@
     const action=make("button","journal-action","Voir dans Équipement");action.type="button";action.onclick=()=>onInspectEquipment?onInspectEquipment(id):onNavigate?.("equipment");detail.append(action);
    }else{
     const name=state.adventure?.material_names?.[id]||id;detail.append(make("h3","",name));if(icon)detail.append(icon("crafting"));detail.append(make("p","",`Quantité portée : ${me.inventory?.[id]||0}`));
-    const price=me.market?.find(p=>p.id===id);if(price)detail.append(make("p","",`Revente à l’unité : ${price.sell} bronze`));
     const item=me.bag?.items.find(item=>item.id===id);if(item){detail.append(make("p","",`Poids unitaire : ${(item.weight_grams/1000).toLocaleString("fr-FR")} kg`));
      if(item.category!=="quest"&&onDiscard){const form=make("form","journal-discard"),label=make("label","","Quantité à jeter "),input=make("input"),button=make("button","journal-action","Jeter");input.type="number";input.min="1";input.max=String(item.quantity);input.step="1";input.value="1";input.required=true;label.append(input);button.type="submit";form.append(label,button);form.onsubmit=event=>{event.preventDefault();const quantity=Number(input.value);if(Number.isInteger(quantity)&&quantity>0&&quantity<=item.quantity)onDiscard(id,quantity);};detail.append(form);}
     }

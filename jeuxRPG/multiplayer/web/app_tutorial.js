@@ -195,6 +195,7 @@ function renderGame(adventure, preserveBattle = false) {
     `Expérience : ${me.exp}/${me.next_level_exp} · niveau ${me.level}`,
     `Prochain niveau : encore ${Math.max(0,me.next_level_exp-me.exp)} XP`,
     `Renommée globale : ${me.reputation?.points||0} · ${me.reputation?.known_services?.length||0} service(s) reconnu(s)`,
+    "Cette renommée résume vos exploits ; elle ne signifie pas que chaque habitant vous reconnaît. Les nouvelles connues localement restent distinctes.",
     `Invocations : ${me.invocations.map(i => `${i.name} (${i.hp} PV)`).join(", ") || "aucune"}`,
     `Statuts : ${statusText(me)}`,
     `Compétences acquises : ${me.skills.map(s => `${s.name} (${s.cost} ${s.energy})`).join(", ")}`,
@@ -351,6 +352,9 @@ function renderGame(adventure, preserveBattle = false) {
   $("combat-actions").hidden = !controlledHud;
   $("skills").hidden = !controlledHud;
   if (fighting && !controlledHud) renderSkillHud(adventure, me, mob, canAttack, selected);
+  if (currentView === "options") renderFavoriteSkillOptions(me, () => {
+    if (session?.tutorial) renderGame(session.tutorial);
+  });
   renderHudNavigation(adventure);
   renderMarket(adventure,me);
   renderBank(adventure,me);

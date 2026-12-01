@@ -3,6 +3,7 @@ globalThis.RPGAudio=globalThis.createRpgAudio?.({storage:rpgLocalStorage});
 globalThis.RPGTutorialGuide=globalThis.createRpgGuide?.({storage:rpgLocalStorage,classLabel:id=>classes[id]||id,labels:()=>Object.fromEntries(["target","attack","stats","harvest","inventory","talk","quest","equipment"].map(id=>[id,globalThis.RPGKeybindings?.label(id)]))});
 globalThis.RPGJournal=globalThis.createRpgJournal?.({document,icon:menuIcon,describeEquipment:equipmentCard,onDiscard:(item,quantity)=>tutorialCommand("discard",{item,quantity}),onNavigate:view=>showView(view,{toggle:false}),onInspectEquipment:recipe=>{equipmentMenuState.recipe=recipe;showView("equipment",{toggle:false});},onClose:()=>{toggleGameMenu(false);document.body.classList.remove("hud-menu-open");currentView="map";if(session?.tutorial)renderGame(session.tutorial);}});
 RPGAudio?.mount($("options-view"));
+mountFullscreenOption();
 RPGTutorialGuide?.mount($("battle"));
 if(RPGTutorialGuide){const reopen=document.createElement("button");reopen.id="reopen-tutorial-guide";reopen.type="button";reopen.textContent="Reprendre le guide de ma classe";reopen.onclick=()=>{RPGTutorialGuide.reopen();showView(globalThis.RPGJournal?"guide":"options",{toggle:false});};($("guide-view")||$("options-view")).append(reopen);}
 initAtlasMenus();
