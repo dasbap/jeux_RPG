@@ -119,7 +119,9 @@ def test_expired_room_cannot_heal_and_quote_change_requires_a_new_confirmation(s
     assert data["gold"]["p"] == 2000
 
 
-def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(stay, monkeypatch):
+def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(
+    stay, monkeypatch
+):
     rules = dict(fatigue.DEFAULT_RULES, enabled=True)
     monkeypatch.setattr(fatigue, "settings", lambda: rules)
     data, _ = stay

@@ -76,7 +76,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
    assert(colors.every(item => item.warm && item.contrast >= 4.5 && item.backgroundImage === "none"), JSON.stringify(colors));
    assert(result.visible,JSON.stringify(result));assert.equal(result.bookmarkCount,10);assert.equal(result.active,1);assert(result.contextAbovePages,JSON.stringify(result));assert(!result.horizontalOverflow,view);assert.deepEqual(result.duplicateIds,[],view);results.push(result);
    await assertBookAttachments();
-   if(["inventory","equipment","quest","map","bestiary","guide","options"].includes(view))await page.screenshot({path:path.join(out,`${view}-1440.png`),animations:"disabled"});
+   await page.screenshot({path:path.join(out,`${view}-1440.png`),animations:"disabled"});
    if(view==="map"){
     const headingContrast=await page.locator(".atlas-navigation .atlas-eyebrow").evaluate(node=>{const rgb=getComputedStyle(node).color.match(/[\d.]+/g).slice(0,3).map(Number),lum=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0),a=lum(rgb),b=lum([237,220,186]);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);});assert(headingContrast>=4.5,`Map heading contrast ${headingContrast}`);
     assert.equal(await page.locator("#region-camera").count(),0,"The recenter toolbar must be removed");

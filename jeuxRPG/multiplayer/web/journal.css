@@ -339,3 +339,22 @@ body.journal-visible #adaptive-guide:not(#rpg-journal #adaptive-guide){visibilit
 #rpg-journal .atlas-menu .vitals-hp::-webkit-progress-value {
   background: #45b881;
 }
+
+#rpg-journal .journal-context .atlas-toolbar {
+  background: var(--journal-leather);
+}
+
+#rpg-journal .journal-content .atlas-point-button {
+  background: var(--journal-panel);
+  color: var(--journal-ink);
+}
+
+#rpg-journal .journal-content .atlas-point-button:hover:not(:disabled),
+#rpg-journal .journal-content .atlas-point-button[aria-pressed="true"] {
+  background: var(--journal-raised);
+  color: var(--journal-ink);
+}
+
+#rpg-journal .journal-content .atlas-point-button :is(strong, small) {
+  color: inherit;
+}
