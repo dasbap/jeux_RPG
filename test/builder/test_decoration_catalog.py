@@ -21,3 +21,20 @@ def test_asset_parameters(monkeypatch):
         decoration_catalog.validate_asset(dict(item, scale=0))
     with pytest.raises(ValueError):
         decoration_catalog.validate_asset(dict(item, kind="asset:missing"))
+
+
+def test_footprint_collision_and_removal():
+    data = {"width": 10, "height": 10, "cover": [], "decorations": []}
+    item = {
+        "kind": "asset:bank",
+        "position": [3, 3],
+        "footprint": [[0, 0], [1, 0], [0, 1], [1, 1]],
+        "solid": True,
+    }
+    decoration_catalog.add_asset(data, item)
+    assert data["cover"] == [[3, 3], [4, 3], [3, 4], [4, 4]]
+    with pytest.raises(ValueError):
+        decoration_catalog.add_asset(data, dict(item, position=[4, 4]))
+    decoration_catalog.remove_asset(data, item)
+    assert not data["cover"]
+    assert not data["decorations"]

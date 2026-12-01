@@ -427,3 +427,5 @@ Copier les GLB dans `dist/blender-rpg/environment/`, puis lancer `python -m scri
 ### Aperçu navigateur 3D
 
 L’aperçu autonome embarque le pack de modèles compilé et réutilise la géométrie du moteur de jeu. La vue 3D s’ouvre par défaut si WebGL est disponible ; le bouton permet de revenir à la vue 2D. La molette règle le zoom, le glissement déplace la caméra et les repères PNJ/spawns/TP peuvent être masqués. Les modifications non enregistrées sont incluses dans l’instantané. Recompiler les nouveaux GLB avant d’ouvrir l’aperçu.
+
+Les modèles importés occupent désormais une emprise calculée depuis les sommets du pack, l’échelle et la rotation. Le Builder affiche ses cases, bloque les chevauchements, déplace et efface l’ensemble du modèle. La collision facultative concerne toute l’emprise. Les anciens placements sans emprise restent compatibles (une case) ; les replacer pour calculer leur emprise. Déplacer est l’outil initial ; glisser le fond déplace la vue, glisser un objet le déplace, Échap quitte l’outil de peinture.

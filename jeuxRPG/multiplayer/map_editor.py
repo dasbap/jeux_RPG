@@ -84,7 +84,7 @@ class MapEditor:
         )
         self.history = []
         self.size = 24
-        self.tool = tk.StringVar(value="Sol")
+        self.tool = tk.StringVar(value="Déplacer")
         self.selected = tk.StringVar(value=next(iter(self.maps)))
         self.status = tk.StringVar()
         self.search = tk.StringVar()
@@ -249,7 +249,7 @@ class MapEditor:
             ttk.Label(self.asset_controls, text=label).pack(anchor="w")
             ttk.Entry(self.asset_controls, textvariable=variable).pack(fill="x")
         ttk.Checkbutton(
-            self.asset_controls, text="Case centrale bloquée", variable=self.asset_solid
+            self.asset_controls, text="Emprise bloquante", variable=self.asset_solid
         ).pack(anchor="w")
         self.brush_controls = ttk.Frame(self.tool_options)
         ttk.Label(self.brush_controls, text="Pinceau").pack(side="left")
@@ -301,6 +301,7 @@ class MapEditor:
         self.canvas.bind("<ButtonRelease-1>", self.drop_object)
         root.bind("<Control-z>", lambda event: self.undo())
         root.bind("<Control-s>", lambda event: self.save())
+        root.bind("<Escape>", lambda event: self.tool.set("Déplacer"))
         ttk.Label(root, textvariable=self.status, padding=6).pack(fill="x")
         self.draw()
 
@@ -319,7 +320,7 @@ class MapEditor:
             self.asset_choice.set(next(iter(self.asset_labels), ""))
 
     def asset_at(self, point):
-        from .decoration_catalog import PREFIX, validate_asset
+        from .decoration_catalog import PREFIX, asset_offsets, validate_asset
 
         item = {
             "position": point,
@@ -330,6 +331,7 @@ class MapEditor:
             "solid": self.asset_solid.get(),
         }
         validate_asset(item)
+        item["footprint"] = asset_offsets(item)
         return item
 
     def update_tool_options(self):
@@ -613,9 +615,17 @@ class MapEditor:
             "lighthouse": "◉",
             "torch": "♨",
         }
+        from .decoration_catalog import PREFIX, footprint
+
         for decoration in (
             data.get("decorations", []) if self.visible_layer("Décor") else []
         ):
+            if decoration["kind"].startswith(PREFIX):
+                for x, y in footprint(decoration):
+                    self.canvas.create_rectangle(
+                        x * size, y * size, (x + 1) * size, (y + 1) * size,
+                        outline="#ffd47a", width=2,
+                    )
             self.label(
                 decoration["position"], icons.get(decoration["kind"], "3D"), "#e4dfb8"
             )
@@ -658,6 +668,9 @@ class MapEditor:
 
     def drag(self, event):
         if self.tool.get() == "Déplacer":
+            if not getattr(self, "moving_object", None):
+                self.canvas.scan_dragto(event.x, event.y, gain=1)
+                return
             point = self.coordinates(event)
             self.canvas.delete("move-preview")
             self.canvas.create_oval(
@@ -700,6 +713,9 @@ class MapEditor:
                 self.messages.showerror("Pont", str(exc))
             return
         if tool == "Déplacer":
+            self.moving_object = None
+            self.pan_origin = None
+            self.canvas.scan_mark(event.x, event.y)
             return self._move_selection(point, data)
         if (
             hasattr(self, "brush")
@@ -757,17 +773,13 @@ class MapEditor:
 
         objects = objects_at(data, point)
         if not objects:
+            self.pan_origin = (self.canvas.canvasx(0), self.canvas.canvasy(0))
             self.status.set(
                 "Aucun objet ici. Choisissez un PNJ, TP, spawner, décor ou point de patrouille."
             )
             return
-        chosen = objects[0]
-        if len(objects) > 1:
-            self.object_choices = {item[0]: item for item in objects}
-            result = self.form("Objet à déplacer", {"object_choice": objects[0][0]})
-            if not result:
-                return
-            chosen = self.object_choices[result["object_choice"]]
+        chosen = next((item for item in objects if item[1] == "decorations"), objects[0])
+        self.move_origin = point[:]
         self.moving_object = (self.selected.get(), chosen[1], chosen[2], chosen[3])
         self.status.set("Glissez puis relâchez sur la case destination.")
         return
@@ -823,23 +835,29 @@ class MapEditor:
         return
 
     def _paint_cell(self, point, data, tool):
+        from .decoration_catalog import PREFIX, add_asset, footprint, remove_asset
+
         if tool == "Modèle 3D":
             try:
-                item = self.asset_at(point)
-                if any(
-                    existing["position"] == point
-                    for field in ("sites", "exits", "spawners", "decorations")
-                    for existing in data.get(field, [])
-                ) or point in data.get("spawns", []):
-                    raise ValueError("Choisissez une case libre.")
-                if not tactics.walkable(data, point):
-                    raise ValueError("Choisissez une case praticable.")
-            except (ValueError, KeyError) as exc:
-                self.messages.showerror("Modèle 3D", str(exc))
+                add_asset(data, self.asset_at(point))
+            except (ValueError, KeyError, OSError) as exc:
+                self.status.set(str(exc))
                 return False
-            data.setdefault("decorations", []).append(item)
-            if item["solid"]:
-                data.setdefault("cover", []).append(point)
+            self.tool.set("Déplacer")
+            return True
+        custom = next(
+            (
+                item
+                for item in data.get("decorations", [])
+                if item["kind"].startswith(PREFIX) and point in footprint(item)
+            ),
+            None,
+        )
+        if custom:
+            if tool != "Effacer":
+                self.status.set("Cette case appartient à un modèle 3D.")
+                return False
+            remove_asset(data, custom)
             return True
         if tool in ("Téléportation", "PNJ"):
             if not self._edit_portal_or_site(point, data, tool):
@@ -1438,16 +1456,26 @@ class MapEditor:
         self.canvas.delete("move-preview")
         if not selected:
             return
+        target = self.coordinates(event)
+        origin = getattr(self, "move_origin", target)
+        if target == origin:
+            return
         from .map_objects import move_object
 
         try:
-            updated = move_object(self.maps, *selected, self.coordinates(event))
+            map_id, field, index, waypoint = selected
+            if field == "decorations":
+                anchor = self.maps[map_id][field][index]["position"]
+                target = [
+                    anchor[i] + target[i] - origin[i] for i in range(2)
+                ]
+            updated = move_object(self.maps, *selected, target)
             self.remember()
             self.maps = updated
             self.draw()
             self.status.set("Objet déplacé. Ctrl+Z pour annuler.")
         except (ValueError, IndexError) as exc:
-            self.messages.showerror("Déplacement", str(exc))
+            self.status.set(f"Déplacement refusé : {exc}")
 
     def portal_by_click(self):
         from .map_objects import pick_cell

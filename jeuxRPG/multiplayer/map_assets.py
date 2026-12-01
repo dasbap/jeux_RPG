@@ -112,7 +112,7 @@ def _validate_map_objects(key, definition, width, height, point):
             point(item.get("position"))
             if field == "sites" and type(item.get("inn", False)) is not bool:
                 raise ValueError(f"{key} : service d’auberge invalide.")
-            from .decoration_catalog import validate_asset
+            from .decoration_catalog import footprint, validate_asset
 
             custom = field == "decorations" and validate_asset(item)
             if field == "decorations" and not custom and item.get("kind") not in {
@@ -133,10 +133,11 @@ def _validate_map_objects(key, definition, width, height, point):
                 "torch",
             }:
                 raise ValueError(f"{key} : décor inconnu.")
-            if custom and item.get("solid", False) != (
-                item["position"] in definition["cover"]
-            ):
-                raise ValueError(f"{key} : collision du modèle incohérente.")
+            if custom:
+                for cell in footprint(item):
+                    point(cell)
+                    if item.get("solid", False) != (cell in definition["cover"]):
+                        raise ValueError(f"{key} : collision du modèle incohérente.")
             if (
                 field == "decorations"
                 and item.get("kind") in {"wall", "barricade"}
