@@ -202,7 +202,11 @@ def activity(party, player, record, instant, hostile):
 
 def rates(mode, rules):
     if mode == "inn":
-        return (min(100, 5 * rules["health_rest_percent"]), min(100, 5 * rules["stamina_rest_percent"]), min(100, 5 * rules["energy_idle_percent"]))
+        return (
+            min(100, 5 * rules["health_rest_percent"]),
+            min(100, 5 * rules["stamina_rest_percent"]),
+            min(100, 5 * rules["energy_idle_percent"]),
+        )
     health = (
         rules["health_rest_percent"] if mode == "rest" else rules["health_idle_percent"]
     )

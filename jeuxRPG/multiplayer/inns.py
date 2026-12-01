@@ -161,7 +161,9 @@ def execute(party, player, inn_id, operation, coin, expected_cost, now, error):
     record = party.get("fatigue", {}).get(player, {})
     if operation == "leave":
         if record.get("mode") != "inn" or record.get("inn_id") != inn_id:
-            raise error("inn_unavailable", "Vous ne séjournez pas dans cette auberge.", 409)
+            raise error(
+                "inn_unavailable", "Vous ne séjournez pas dans cette auberge.", 409
+            )
         fatigue.interrupt(party, player)
         fatigue.sync_unit(party, player)
         return ["Vous quittez l’auberge."], False
@@ -195,12 +197,16 @@ def execute(party, player, inn_id, operation, coin, expected_cost, now, error):
             )
         rules = fatigue.settings()
         if not rules:
-            raise error("inn_unavailable", "La récupération progressive est désactivée.", 409)
+            raise error(
+                "inn_unavailable", "La récupération progressive est désactivée.", 409
+            )
         from .free_movement import stop
 
         fatigue.set_mode(party, player, "rest", now, error)
         record = fatigue.state(party, player, now, rules)
-        record.update(mode="inn", inn_id=inn_id, inn_until=state["rooms"][inn_id]["until"], at=now)
+        record.update(
+            mode="inn", inn_id=inn_id, inn_until=state["rooms"][inn_id]["until"], at=now
+        )
         stop(party["battle"]["players"][player], now)
         fatigue.sync_unit(party, player)
         message = "Vous vous reposez dans votre chambre."

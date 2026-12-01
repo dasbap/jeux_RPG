@@ -142,8 +142,12 @@ function moveControlled(adventure, me, destination) {
     return tutorialCommand("unit_order", {units: controlled.map(([id]) => id), order: "move", target: destination, paths});
   }
   const unit = adventure.battle.players[me.id];
-  if(me.fatigue?.activity==="inn")return message("Quittez l’auberge pour vous déplacer.");
-  if(unit.carry_speed_factor===0)return message("La charge portée vous empêche de marcher.");
+  if (me.fatigue?.activity === "inn") {
+    return message("Quittez l’auberge pour vous déplacer.");
+  }
+  if (unit.carry_speed_factor === 0) {
+    return message("La charge portée vous empêche de marcher.");
+  }
   const site=adventure.battle.map.sites?.find(site=>site.position.join(",")===destination.join(","));
   if(site?.dialogue) {
     if(Math.hypot(unit.position[0]-destination[0],unit.position[1]-destination[1])<=1.5)return tutorialCommand("talk",{npc:site.id});

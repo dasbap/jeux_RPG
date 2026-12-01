@@ -496,7 +496,10 @@
     constructor(position,route,at,rules,unit,gameNow,previous){
       this.route=route;
       this.at=at;
-      this.speed=(unit.hidden?rules.stealth_speed:rules.speed)*rules.ratio/1000*(unit.carry_speed_factor??1)*(unit.fatigue_speed_factor??1);
+      this.speed = (unit.hidden ? rules.stealth_speed : rules.speed)
+        * rules.ratio / 1000
+        * (unit.carry_speed_factor ?? 1)
+        * (unit.fatigue_speed_factor ?? 1);
       this.slowFor=Math.max(0,Math.max(unit.attack_slow_until||0,unit.casting?.ends_at||0)-gameNow)*1000/rules.ratio;
       this.slowFactor=rules.attack_factor;
       this.points=[position,...route];

@@ -362,10 +362,17 @@ function renderGame(adventure, preserveBattle = false) {
     }
     for (const control of recoveryPanel.querySelectorAll("button[id^=show-]")) {
       const shortcut = globalThis.RPGKeybindings?.label(control.id.slice(5));
-      if (shortcut) { control.title = `${control.textContent} (${shortcut})`; control.setAttribute("aria-keyshortcuts", shortcut === "Espace" ? "Space" : shortcut); }
+      if (shortcut) {
+        control.title = `${control.textContent} (${shortcut})`;
+        control.setAttribute("aria-keyshortcuts", shortcut === "Espace" ? "Space" : shortcut);
+      }
     }
     renderReligionActions(me, recoveryPanel, moving);
-  } else if (recoveryPanel) { recoveryPanel.hidden = true; $("recovery-menu").hidden = true; $("recovery-menu").open = false; }
+  } else if (recoveryPanel) {
+    recoveryPanel.hidden = true;
+    $("recovery-menu").hidden = true;
+    $("recovery-menu").open = false;
+  }
   $("standby-title").textContent = adventure.moving ? "En chemin" : "Exploration";
   $("standby-description").textContent = adventure.moving ? "Vous marchez vers votre destination. Une rencontre peut interrompre le trajet." : ["clearing", "clearing_fight", "lisiere", "hunt", "training"].includes(adventure.position) ? "Explorez les alentours pour rencontrer des créatures." : adventure.position === "rosee" ? "Cliquez sur Mira pour parler de sa quête, ou sur la forge pour consulter son accès." : "Choisissez un point sur la carte pour poursuivre votre aventure.";
   if (!fighting && !adventure.moving) {

@@ -1247,10 +1247,27 @@ function navigateZonePassage(adventure,me,passage) {
 
 function renderInnServices(adventure){
   let panel=$("inn-services");if(!panel){panel=document.createElement("section");panel.id="inn-services";$("npc-view").append(panel);}
-  const data=adventure.inns,me=adventure.players?.find(p=>p.id===session.me),staying=me?.fatigue?.activity==="inn";
-  let leave=$("inn-leave-hud");if(!leave){leave=menuNode("button","","Quitter l’auberge");leave.id="inn-leave-hud";leave.type="button";$("battle").append(leave);}
-  leave.hidden=!staying;leave.disabled=busy;leave.onclick=()=>tutorialCommand("inn",{inn:me.fatigue.inn_id,operation:"leave",payment:"auto",expected_cost:0});
-  const inn=data?.nearby?.[0];panel.hidden=!inn||staying;if(panel.hidden)return;
+  const data = adventure.inns;
+  const me = adventure.players?.find(player => player.id === session.me);
+  const staying = me?.fatigue?.activity === "inn";
+  let leave = $("inn-leave-hud");
+  if (!leave) {
+    leave = menuNode("button", "", "Quitter l’auberge");
+    leave.id = "inn-leave-hud";
+    leave.type = "button";
+    $("battle").append(leave);
+  }
+  leave.hidden = !staying;
+  leave.disabled = busy;
+  leave.onclick = () => tutorialCommand("inn", {
+    inn: me.fatigue.inn_id,
+    operation: "leave",
+    payment: "auto",
+    expected_cost: 0,
+  });
+  const inn = data?.nearby?.[0];
+  panel.hidden = !inn || staying;
+  if (panel.hidden) return;
   const days=Math.ceil(inn.remaining_game_seconds/data.day_game_seconds),choices=inn.payments||[inn.quote],previous=panel.querySelector("select")?.value;
   if(!sectionChanged("inn-services",[session.id,inn.id,days,choices,inn.active_respawn,inn.locked_reason,busy]))return;
   panel.replaceChildren();const heading=menuNode("h4","",inn.name),wallet=menuNode("p","",`Chambre : ${data.price_bronze} bronze pour ${data.days} jours en jeu.`),status=menuNode("p","",days?`Votre chambre reste disponible ${days} jour(s).`:"Aucune chambre active ici.");panel.append(heading,wallet,status);

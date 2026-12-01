@@ -900,13 +900,90 @@ svg.zone-map[hidden]{display:none!important}
 .local-service-content{display:flex;flex-wrap:wrap;gap:12px}
 .local-service-content p{width:100%}
 
-#recovery-menu{position:relative;display:inline-block}#recovery-menu[hidden],#recovery-menu:not([open]) #recovery-actions,#recovery-actions [hidden]{display:none!important}
-#recovery-menu-toggle{display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;cursor:pointer;list-style:none;background:#252d3a;color:#e4edf6;border:1px solid #596478;border-radius:8px;font-size:1.2rem}#recovery-menu-toggle::-webkit-details-marker{display:none}
-.combat-active #character-menu #recovery-menu{position:fixed;right:124px;top:12px;z-index:85}
-#recovery-actions{position:absolute;top:50px;right:0;width:min(280px,calc(100vw - 24px));max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;display:grid;gap:6px;padding:12px;box-sizing:border-box;background:#152632;border:1px solid #596478;border-radius:8px;box-shadow:0 6px 20px #0008}
-#recovery-actions button{width:100%;min-height:36px}#recovery-actions button[aria-pressed="true"]{outline:2px solid #73d9af;outline-offset:-2px}
-.combat-active.hud-menu-open #recovery-menu,.combat-active:has(#game-menu-toggle[aria-expanded="true"]) #recovery-menu{display:none!important}
-@media(max-width:750px){.combat-active #character-menu #recovery-menu{right:112px;top:10px}}
-@media(max-height:500px) and (orientation:landscape){.combat-active #character-menu #recovery-menu{right:112px;top:8px}}
-
-#inn-leave-hud{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:95;min-height:44px;background:#253b49;color:#fff;border:1px solid #e5c370}#inn-leave-hud[hidden]{display:none!important}
+#recovery-menu {
+  position: relative;
+  display: inline-block;
+}
+#recovery-menu[hidden],
+#recovery-menu:not([open]) #recovery-actions,
+#recovery-actions [hidden] {
+  display: none !important;
+}
+#recovery-menu-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  cursor: pointer;
+  list-style: none;
+  background: #252d3a;
+  color: #e4edf6;
+  border: 1px solid #596478;
+  border-radius: 8px;
+  font-size: 1.2rem;
+}
+#recovery-menu-toggle::-webkit-details-marker {
+  display: none;
+}
+.combat-active #character-menu #recovery-menu {
+  position: fixed;
+  right: 124px;
+  top: 12px;
+  z-index: 85;
+}
+#recovery-actions {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  width: min(280px, calc(100vw - 24px));
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  box-sizing: border-box;
+  background: #152632;
+  border: 1px solid #596478;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px #0008;
+}
+#recovery-actions button {
+  width: 100%;
+  min-height: 36px;
+}
+#recovery-actions button[aria-pressed="true"] {
+  outline: 2px solid #73d9af;
+  outline-offset: -2px;
+}
+.combat-active.hud-menu-open #recovery-menu,
+.combat-active:has(#game-menu-toggle[aria-expanded="true"]) #recovery-menu {
+  display: none !important;
+}
+@media (max-width: 750px) {
+  .combat-active #character-menu #recovery-menu {
+    right: 112px;
+    top: 10px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .combat-active #character-menu #recovery-menu {
+    right: 112px;
+    top: 8px;
+  }
+}
+#inn-leave-hud {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  min-height: 44px;
+  background: #253b49;
+  color: #fff;
+  border: 1px solid #e5c370;
+}
+#inn-leave-hud[hidden] {
+  display: none !important;
+}

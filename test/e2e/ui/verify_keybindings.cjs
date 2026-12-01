@@ -112,17 +112,48 @@ test("new corpse shortcuts preserve existing custom keys without collisions",()=
  }finally{s.close();}
 });
 
-test("recovery shortcuts reuse enabled controls and preserve rebinding",()=>{
- const s=setup();try{
-  const menu=s.d.getElementById("recovery-menu");menu.hidden=false;s.w.session.tutorial.players[0].fatigue={};
-  for(const [id,key] of [["recovery_rest","4"],["recovery_meditation","5"],["recovery_prayer","6"],["recovery_idle","7"],["pace","8"]]){
-   const control=s.d.createElement("button");control.id="show-"+id;control.onclick=()=>s.calls.push([id]);menu.append(control);
-   s.key(key,"Digit"+key);assert.equal(s.calls.at(-1)[0],id);const count=s.calls.length;
-   control.disabled=true;s.key(key,"Digit"+key);assert.equal(s.calls.length,count);control.disabled=false;
-   control.hidden=true;s.key(key,"Digit"+key);assert.equal(s.calls.length,count);control.hidden=false;
+test("recovery shortcuts reuse enabled controls and preserve rebinding", () => {
+  const s = setup();
+  try {
+    const menu = s.d.getElementById("recovery-menu");
+    menu.hidden = false;
+    s.w.session.tutorial.players[0].fatigue = {};
+    const shortcuts = [
+      ["recovery_rest", "4"],
+      ["recovery_meditation", "5"],
+      ["recovery_prayer", "6"],
+      ["recovery_idle", "7"],
+      ["pace", "8"],
+    ];
+    for (const [id, key] of shortcuts) {
+      const control = s.d.createElement("button");
+      control.id = "show-" + id;
+      control.onclick = () => s.calls.push([id]);
+      menu.append(control);
+      s.key(key, "Digit" + key);
+      assert.equal(s.calls.at(-1)[0], id);
+      const count = s.calls.length;
+      control.disabled = true;
+      s.key(key, "Digit" + key);
+      assert.equal(s.calls.length, count);
+      control.disabled = false;
+      control.hidden = true;
+      s.key(key, "Digit" + key);
+      assert.equal(s.calls.length, count);
+      control.hidden = false;
+    }
+    assert(s.w.RPGKeybindings.bind("pace", "v"));
+    s.key("v", "KeyV");
+    assert.equal(s.calls.at(-1)[0], "pace");
+    const count = s.calls.length;
+    s.w.busy = true;
+    s.key("v", "KeyV");
+    assert.equal(s.calls.length, count);
+    s.w.busy = false;
+    menu.hidden = true;
+    s.key("v", "KeyV");
+    assert.equal(s.calls.length, count);
+  } finally {
+    s.close();
   }
-  assert(s.w.RPGKeybindings.bind("pace","v"));s.key("v","KeyV");assert.equal(s.calls.at(-1)[0],"pace");
-  const count=s.calls.length;s.w.busy=true;s.key("v","KeyV");assert.equal(s.calls.length,count);
-  s.w.busy=false;menu.hidden=true;s.key("v","KeyV");assert.equal(s.calls.length,count);
- }finally{s.close();}
 });
