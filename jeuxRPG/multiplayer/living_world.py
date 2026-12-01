@@ -272,8 +272,9 @@ class WorldSimulation:
             raise ValueError("Type d'événement inconnu")
 
     def _economy(self, town):
-        for key, quantity in (("food", 6), ("wood", 4), ("stone", 2), ("gold", 3)):
+        for key, quantity in (("food", 6), ("wood", 4), ("stone", 2)):
             town[key] = min(500, town[key] + quantity)
+        town["gold"] += min(3, max(0, 500 - town["gold"]))
         if not town["raid"]:
             if town["integrity"] < 100 and town["wood"] >= 3 and town["stone"] >= 2:
                 town["wood"] -= 3
@@ -369,7 +370,7 @@ class WorldSimulation:
             merchant["stock"][key] += quantity
             merchant["gold"] -= quantity * price
             town["goods"][key] -= quantity
-            town["gold"] = min(500, town["gold"] + quantity * price)
+            town["gold"] += quantity * price
         schedule(
             state,
             at + self.rules["merchant_stay"],

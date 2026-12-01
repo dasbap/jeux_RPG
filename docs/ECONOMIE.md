@@ -29,10 +29,24 @@ détermine le prix. Le prix d’achat d’un nouveau matériau vaut trois fois s
 prix de revente. Les prix livrés vont de 2 à 144 bronze en revente et de 6 à
 432 bronze à l’achat. Ils restent modifiables dans le Builder.
 
-Le sac affiche la valeur unitaire et celle du lot possédé. Le bestiaire affiche
+Le sac affiche les quantités, emplacements et poids ; les tarifs de revente
+sont consultables dans le dialogue de commerce. Le bestiaire affiche encore
 la valeur de revente des ressources communes et rares. Les recettes consomment
 les matériaux affichés à la forge ; vendre une ressource diminue la quantité
 disponible pour fabriquer ou améliorer un équipement.
+
+## Économie du monde vivant
+
+Lors du réapprovisionnement de la caravane, la monnaie versée est intégralement
+créditée à la localité. Le plafond historique de 500 bronze concerne désormais
+la création passive de monnaie, pas l’encaissement d’un paiement. Une trésorerie
+qui dépasse ce seuil à la suite d’un échange ne génère pas de monnaie passive
+supplémentaire ; elle ne perd pas non plus ses recettes commerciales.
+
+La caravane reste limitée par ses fonds, son stock disponible et sa capacité
+existante. Les prix, quantités, échéances et catalogues ne sont pas modifiés.
+Consulter le [plan économique](PLAN_ECONOMIQUE.md) pour les mécanismes encore
+à définir ; ce plan ne constitue pas un nouveau barème actif.
 
 ## Quêtes et revenus
 

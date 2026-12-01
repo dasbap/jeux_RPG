@@ -44,6 +44,17 @@ def test_room_payment_matches_bronze_silver_and_gold_change(
     assert quote["cost_bronze"] == cost
 
 
+def test_inn_rejects_barter_without_consuming_goods_or_granting_a_room(stay):
+    data, _ = stay
+    data["gold"]["p"] = 0
+    data["inventory"]["p"] = {"peau": 3}
+    before = deepcopy(data)
+    with pytest.raises(GameError) as error:
+        inns.execute(data, "p", "inn_test", "rent", "barter", 0, 0, GameError)
+    assert error.value.code == "invalid_inn"
+    assert data == before
+
+
 def test_rent_lasts_seven_game_days_and_records_one_active_respawn(stay):
     data, _ = stay
     state = inns.migrate(data)["p"]

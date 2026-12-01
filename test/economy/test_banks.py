@@ -78,6 +78,25 @@ def test_consultation_is_free_and_out_of_range_commands_are_rejected(customer):
     assert error.value.code == "wrong_location" and customer == before
 
 
+def test_bank_transport_requires_money_and_never_uses_goods_or_bank_funds(customer):
+    act(customer, "deposit_money", 100)
+    act(customer, "deposit", 2, "peau")
+    customer["position"] = "bank_b"
+    rate = banks.transfer_rate("bank_a", "bank_b")
+    price = banks.rules()["transfer_base_bronze"] + rate
+    before = deepcopy(customer)
+    with pytest.raises(GameError) as error:
+        act(customer, "transport", 1, "peau", "bank_a", price)
+    assert error.value.code == "missing_gold"
+    assert customer == before
+
+    act(customer, "withdraw_money", price)
+    act(customer, "transport", 1, "peau", "bank_a", price)
+    assert customer["gold"]["p"] == 0
+    assert banks.stock(customer, "p", "bank_a")["materials"]["peau"] == 1
+    assert banks.stock(customer, "p", "bank_b")["materials"]["peau"] == 1
+
+
 def test_depositing_and_withdrawing_gear_preserves_piece_and_does_not_heal(customer):
     piece = forge.piece("veste", 2)
     customer.setdefault("stored_equipment", {})["p"] = {"veste": piece}

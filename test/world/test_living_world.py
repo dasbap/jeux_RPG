@@ -233,6 +233,57 @@ def test_caravan_waits_out_a_siege_and_arrives_exactly_once(catalog):
     assert count == 0 and same == state
 
 
+@pytest.mark.parametrize(
+    "town_gold,merchant_gold,stock,goods,quantity",
+    [
+        (499, 200, 5, 12, 4),
+        (500, 200, 5, 12, 4),
+        (80, 5, 5, 12, 1),
+        (80, 0, 5, 12, 0),
+        (80, 200, 29, 12, 1),
+        (80, 200, 30, 12, 0),
+        (80, 200, 5, 2, 2),
+        (80, 200, 5, 0, 0),
+    ],
+)
+def test_caravan_restock_conserves_money_and_goods(
+    catalog, town_gold, merchant_gold, stock, goods, quantity
+):
+    catalog["rules"].update(economy_period=30, raid_period=1000)
+    catalog["goods"]["wood"]["sell"] = 3
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    state["towns"]["b"].update(gold=town_gold, goods={"wood": goods})
+    state["merchant"].update(gold=merchant_gold, stock={"wood": stock})
+
+    arrived = finish(simulation, json.loads(json.dumps(state)), 25)
+    merchant, town = arrived["merchant"], arrived["towns"]["b"]
+    assert merchant["town"] == "b" and merchant["visits"] == 1
+    assert merchant["gold"] == merchant_gold - quantity * 3
+    assert town["gold"] == town_gold + quantity * 3
+    assert merchant["gold"] + town["gold"] == merchant_gold + town_gold
+    assert merchant["stock"]["wood"] == stock + quantity
+    assert town["goods"]["wood"] == goods - quantity
+    assert merchant["stock"]["wood"] + town["goods"]["wood"] == stock + goods
+    repeated, count = simulation.advance(arrived, 25)
+    assert count == 0 and repeated == arrived
+
+    resumed = finish(simulation, json.loads(json.dumps(arrived)), 30)
+    expected = town["gold"] + min(3, max(0, 500 - town["gold"]))
+    assert resumed["towns"]["b"]["gold"] == expected
+
+
+def test_passive_treasury_income_stops_at_cap_without_removing_trade_income(catalog):
+    simulation = WorldSimulation(catalog)
+    town = simulation.create(0)["towns"]["a"]
+    town["gold"] = 499
+    simulation._economy(town)
+    assert town["gold"] == 500
+    town["gold"] = 512
+    simulation._economy(town)
+    assert town["gold"] == 512
+
+
 def test_active_positions_move_without_changing_the_dormant_simulation(catalog):
     simulation = WorldSimulation(catalog)
     state = simulation.create(0)
