@@ -33,7 +33,7 @@ ADVICE = [
         "carriere",
         "Où trouver Néran et la carrière ?",
         "rosee_carriere",
-        "Néran se tient près de l’abri du chantier. Le trajet reste accessible sans accepter son enquête.",
+        "Néran se tient près de l’abri du chantier. Tu peux te rendre à la carrière sans avoir pris d’engagement auprès de lui.",
     ),
     (
         "seve",
@@ -68,7 +68,7 @@ ADVICE = [
         "plage",
         "Où est la plage ?",
         "brume_plage",
-        "La plage donne ensuite accès à l’Océan de Brume. Suis les pontons et les embarcadères indiqués sur la carte.",
+        "La plage donne ensuite accès à l’Océan de Brume. Suis les pontons et les embarcadères.",
     ),
     (
         "oriel",
@@ -82,7 +82,7 @@ ADVICE = [
         "auberge",
         "Où se reposer au port ?",
         "brume",
-        "L’Auberge de l’Ancre Dorée se trouve au sud du Relais de Brume. Sa lune sur la carte distingue l’auberge du cheval des diligences. Une chambre coûte 15 bronze pour sept jours du monde.",
+        "L’Auberge de l’Ancre Dorée se trouve au sud du Relais de Brume. Une chambre coûte 15 bronze pour sept jours.",
     ),
     (
         "elyne",
@@ -192,7 +192,7 @@ def author(project, *, save=True):
         {
             "id": "auberge",
             "label": "Où trouver une chambre ?",
-            "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Repère sa lune sur la carte. Une chambre coûte 15 bronze pour sept jours ; l’aubergiste pourra te garder un point de chute pour tes retours.",
+            "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Une chambre coûte 15 bronze pour sept jours ; l’aubergiste pourra te garder un point de chute pour tes retours.",
         }
     )
     project.validate()

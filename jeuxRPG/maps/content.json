@@ -465,10 +465,10 @@
         "reward_xp": 150,
         "category": "dialogue",
         "zone": "",
-        "description": "Demandez à Garrik qui a fabriqué l’outil et choisissez comment lui répondre. Toutes les réponses permettent de poursuivre l’enquête.",
+        "description": "Tu veux savoir qui a fabriqué cet outil ? Écoute ce que j’ai à te dire, puis dis-moi ce que tu en penses.",
         "recommended_level": 5,
         "dialogue": {
-          "accept": "Demandez à Garrik qui a fabriqué l’outil et choisissez comment lui répondre. Toutes les réponses permettent de poursuivre l’enquête.",
+          "accept": "Tu veux savoir qui a fabriqué cet outil ? Écoute ce que j’ai à te dire, puis dis-moi ce que tu en penses.",
           "active": "Prenez le temps qu’il vous faut. Revenez quand vous aurez terminé.",
           "complete": "Merci d’avoir écouté. Il reste une attache à comprendre et deux villages à prévenir."
         },
@@ -875,9 +875,9 @@
         "category": "hunt",
         "quest_type": "side",
         "recommended_level": 4,
-        "description": "Vainquez 3 Scarabées des prés sur la Plage des Coquillages, puis revenez voir Élyne. Ils encombrent les passages utilisés par les porteurs.",
+        "description": "Trois scarabées des prés encombrent les passages des porteurs sur la Plage des Coquillages. Repoussez-les, puis revenez me faire votre rapport.",
         "dialogue": {
-          "accept": "Vainquez 3 Scarabées des prés sur la Plage des Coquillages, puis revenez voir Élyne. Ils encombrent les passages utilisés par les porteurs.",
+          "accept": "Trois scarabées des prés encombrent les passages des porteurs sur la Plage des Coquillages. Repoussez-les, puis revenez me faire votre rapport.",
           "active": "Dégagez le passage dont nous avons parlé, puis revenez me donner des nouvelles.",
           "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
         },
@@ -898,9 +898,9 @@
         "category": "hunt",
         "quest_type": "side",
         "recommended_level": 5,
-        "description": "Vainquez 2 slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud, puis revenez voir Élyne. Les créatures du delta ne comptent pas pour cette mission.",
+        "description": "Je vous demande de repousser deux slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud. C’est là que j’ai besoin de vous, et non dans le delta. Revenez me faire votre rapport.",
         "dialogue": {
-          "accept": "Vainquez 2 slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud, puis revenez voir Élyne. Les créatures du delta ne comptent pas pour cette mission.",
+          "accept": "Je vous demande de repousser deux slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud. C’est là que j’ai besoin de vous, et non dans le delta. Revenez me faire votre rapport.",
           "active": "Dégagez le passage dont nous avons parlé, puis revenez me donner des nouvelles.",
           "complete": "Le passage est plus sûr. Les habitants de Brume vous remercient."
         },
@@ -4515,7 +4515,7 @@
             {
               "id": "apres",
               "label": "Ta tournée est terminée ?",
-              "text": "J’ai terminé ma tournée sans oublier personne. Pour une fois, c’est une bonne nouvelle qui ne voyage pas toute seule.",
+              "text": "J’ai terminé ma tournée sans oublier personne.",
               "requires": [
                 "accord_vivants"
               ]
@@ -4594,7 +4594,7 @@
             {
               "id": "auberge",
               "label": "Où trouver une chambre ?",
-              "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Repère sa lune sur la carte. Une chambre coûte 15 bronze pour sept jours ; l’aubergiste pourra te garder un point de chute pour tes retours."
+              "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Une chambre coûte 15 bronze pour sept jours ; l’aubergiste pourra te garder un point de chute pour tes retours."
             }
           ],
           "greetings": [
@@ -4607,12 +4607,12 @@
           ]
         },
         "forge": {
-          "greeting": "Je peux regarder ton équipement. Pour utiliser l’atelier, rends d’abord « Protéger la lisière » à Mira : elle répartit notre réserve de charbon.",
+          "greeting": "Je peux examiner ton équipement. Notre charbon sert d’abord aux patrouilles. Demande à Mira l’autorisation d’en réserver pour tes commandes.",
           "topics": [
             {
               "id": "metier",
               "label": "Parle-moi de ton métier",
-              "text": "On peut battre un métal jusqu’à ce qu’il cède. On peut aussi apprendre à entendre quand il va céder. La seconde méthode coûte moins de doigts."
+              "text": "Le bruit du métal m’indique quand il risque de céder. Il faut écouter chaque coup et travailler avec soin."
             },
             {
               "id": "panoplie",
@@ -4689,7 +4689,7 @@
             {
               "id": "carriere",
               "label": "Où trouver Néran et la carrière ?",
-              "text": "Depuis Rosée · place et portes, prends la sortie nord « Rosée · remparts et porte du Nord ». Suis ensuite les panneaux : Contreforts de Rosée → Carrière des Échos. Néran se tient près de l’abri du chantier. Le trajet reste accessible sans accepter son enquête.",
+              "text": "Depuis Rosée · place et portes, prends la sortie nord « Rosée · remparts et porte du Nord ». Suis ensuite les panneaux : Contreforts de Rosée → Carrière des Échos. Néran se tient près de l’abri du chantier. Tu peux te rendre à la carrière sans avoir pris d’engagement auprès de lui.",
               "reveals_maps": [
                 "rosee",
                 "rosee_remparts",
@@ -4752,7 +4752,7 @@
           ]
         },
         "neran": {
-          "greeting": "Parle depuis ce côté de l’abri. Le gardien a déjà transformé deux brouettes en cailloux plus petits.",
+          "greeting": "Parle depuis ce côté de l’abri. Le gardien a déjà détruit deux brouettes.",
           "topics": [
             {
               "id": "travail",
@@ -4789,7 +4789,7 @@
           ]
         },
         "rusk": {
-          "greeting": "Si tu viens pour le chef, je ne suis plus avec lui. Si tu viens pour ma couverture, c’est la seule chose que je possède.",
+          "greeting": "Si tu viens pour le chef, je ne suis plus avec lui. Cette couverture est tout ce que je possède.",
           "topics": [
             {
               "id": "partir",
@@ -4921,7 +4921,7 @@
             {
               "id": "plage",
               "label": "Où est la plage ?",
-              "text": "Depuis Brume · port des Marées, prends la sortie sud « Plage des Coquillages ». La plage donne ensuite accès à l’Océan de Brume. Suis les pontons et les embarcadères indiqués sur la carte.",
+              "text": "Depuis Brume · port des Marées, prends la sortie sud « Plage des Coquillages ». La plage donne ensuite accès à l’Océan de Brume. Suis les pontons et les embarcadères.",
               "reveals_maps": [
                 "brume",
                 "brume_plage"
@@ -4941,7 +4941,7 @@
             {
               "id": "auberge",
               "label": "Où se reposer au port ?",
-              "text": "Tu es déjà à Brume · port des Marées. L’Auberge de l’Ancre Dorée se trouve au sud du Relais de Brume. Sa lune sur la carte distingue l’auberge du cheval des diligences. Une chambre coûte 15 bronze pour sept jours du monde.",
+              "text": "Tu es déjà à Brume · port des Marées. L’Auberge de l’Ancre Dorée se trouve au sud du Relais de Brume. Une chambre coûte 15 bronze pour sept jours.",
               "reveals_maps": [
                 "brume"
               ]
@@ -4970,7 +4970,7 @@
             {
               "id": "sanctuaire",
               "label": "Qui tient la cloche du Sanctuaire ?",
-              "text": "Le Seigneur gobelin veut imposer sa voix aux autres clans. Il profite d’une attache déjà rompue ; il n’a pas créé la catastrophe. Le Sanctuaire reste accessible, que tu acceptes ou non mon enquête."
+              "text": "Le Seigneur gobelin veut imposer sa voix aux autres clans. Il profite d’une attache déjà rompue ; il n’a pas créé la catastrophe. Le chemin du Sanctuaire reste ouvert."
             },
             {
               "id": "accord",

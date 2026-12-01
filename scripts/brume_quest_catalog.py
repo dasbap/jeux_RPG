@@ -216,7 +216,7 @@ QUESTS = [
         3,
         350,
         4,
-        "Vainquez 3 Scarabées des prés sur la Plage des Coquillages, puis revenez voir Élyne. Ils encombrent les passages utilisés par les porteurs.",
+        "Trois scarabées des prés encombrent les passages des porteurs sur la Plage des Coquillages. Repoussez-les, puis revenez me faire votre rapport.",
     ),
     hunt(
         "brume_slimes_lagune",
@@ -227,7 +227,7 @@ QUESTS = [
         2,
         450,
         5,
-        "Vainquez 2 slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud, puis revenez voir Élyne. Les créatures du delta ne comptent pas pour cette mission.",
+        "Je vous demande de repousser deux slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud. C’est là que j’ai besoin de vous, et non dans le delta. Revenez me faire votre rapport.",
         ("brume_slimes_delta",),
     ),
     story(

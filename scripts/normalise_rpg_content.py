@@ -6,6 +6,21 @@ from scripts.author_directions import author as author_directions
 def normalise(project):
     author_directions(project, save=False)
     npcs = project.content["narrative"]["npcs"]
+    greetings = {
+        "forge": "Je peux examiner ton équipement. Notre charbon sert d’abord aux patrouilles. Demande à Mira l’autorisation d’en réserver pour tes commandes.",
+        "neran": "Parle depuis ce côté de l’abri. Le gardien a déjà détruit deux brouettes.",
+        "rusk": "Si tu viens pour le chef, je ne suis plus avec lui. Cette couverture est tout ce que je possède.",
+    }
+    for npc_id, greeting in greetings.items():
+        npcs[npc_id]["greeting"] = greeting
+    topic_replies = {
+        ("clearing:0", "apres"): "J’ai terminé ma tournée sans oublier personne.",
+        ("forge", "metier"): "Le bruit du métal m’indique quand il risque de céder. Il faut écouter chaque coup et travailler avec soin.",
+        ("elyne", "sanctuaire"): "Le Seigneur gobelin veut imposer sa voix aux autres clans. Il profite d’une attache déjà rompue ; il n’a pas créé la catastrophe. Le chemin du Sanctuaire reste ouvert.",
+    }
+    for (npc_id, topic_id), reply in topic_replies.items():
+        topic = next(t for t in npcs[npc_id]["topics"] if t["id"] == topic_id)
+        topic["text"] = reply
     agreement = next(
         topic for topic in npcs["oriel"]["topics"] if topic["id"] == "accord"
     )
@@ -22,6 +37,9 @@ def normalise(project):
         "accord_vivants": "Recueillez les avis de Mira, Garrik et Élyne. Revenez ensuite me dire comment vous souhaitez organiser la relève de la Veille ; nous en parlerons ensemble.",
         "patrouille_veteran": "Des maraudeurs reviennent dans la Lisière. Si vous pouvez reprendre la patrouille, repoussez cinq gobelins ordinaires puis revenez me donner des nouvelles.",
         "brume_slimes_delta": "Trois slimes bleus obstruent notre chenal dans le Delta des Roseaux. Dégagez ce passage, puis venez me faire votre rapport au port de Brume.",
+        "prix_outil": "Tu veux savoir qui a fabriqué cet outil ? Écoute ce que j’ai à te dire, puis dis-moi ce que tu en penses.",
+        "brume_scarabees_plage": "Trois scarabées des prés encombrent les passages des porteurs sur la Plage des Coquillages. Repoussez-les, puis revenez me faire votre rapport.",
+        "brume_slimes_lagune": "Je vous demande de repousser deux slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud. C’est là que j’ai besoin de vous, et non dans le delta. Revenez me faire votre rapport.",
     }
     locations = {
         site["id"]: (key, site)
