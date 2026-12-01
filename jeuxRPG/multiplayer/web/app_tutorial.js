@@ -329,15 +329,18 @@ function renderGame(adventure, preserveBattle = false) {
         const control = document.createElement("button");
         control.type = "button";
         control.dataset.recovery = mode;
+        control.id = `show-recovery_${mode}`;
         control.textContent = label;
         recoveryPanel.append(control);
       }
       const pace = document.createElement("button");
       pace.type = "button";
       pace.dataset.pace = "true";
+      pace.id = "show-pace";
       recoveryPanel.append(pace);
     }
-    const parent = fighting ? $("combat-action-panel") : document.querySelector(".zone-actions");
+    const parent = $("recovery-menu");
+    parent.hidden = false;
     if (recoveryPanel.parentElement !== parent) parent.append(recoveryPanel);
     recoveryPanel.hidden = false;
     const labels = {idle: "Inactif", rest: "Repos", meditation: "Méditation", prayer: "Prière"};
@@ -357,8 +360,12 @@ function renderGame(adventure, preserveBattle = false) {
       control.disabled = busy || mode === me.fatigue.activity || (mode !== "idle" && (me.hp <= 0 || me.stunned || me.casting || me.cooldown_real_seconds > 0 || moving));
       control.onclick = () => tutorialCommand("recovery", {mode});
     }
+    for (const control of recoveryPanel.querySelectorAll("button[id^=show-]")) {
+      const shortcut = globalThis.RPGKeybindings?.label(control.id.slice(5));
+      if (shortcut) { control.title = `${control.textContent} (${shortcut})`; control.setAttribute("aria-keyshortcuts", shortcut === "Espace" ? "Space" : shortcut); }
+    }
     renderReligionActions(me, recoveryPanel, moving);
-  } else if (recoveryPanel) recoveryPanel.hidden = true;
+  } else if (recoveryPanel) { recoveryPanel.hidden = true; $("recovery-menu").hidden = true; $("recovery-menu").open = false; }
   $("standby-title").textContent = adventure.moving ? "En chemin" : "Exploration";
   $("standby-description").textContent = adventure.moving ? "Vous marchez vers votre destination. Une rencontre peut interrompre le trajet." : ["clearing", "clearing_fight", "lisiere", "hunt", "training"].includes(adventure.position) ? "Explorez les alentours pour rencontrer des créatures." : adventure.position === "rosee" ? "Cliquez sur Mira pour parler de sa quête, ou sur la forge pour consulter son accès." : "Choisissez un point sur la carte pour poursuivre votre aventure.";
   if (!fighting && !adventure.moving) {

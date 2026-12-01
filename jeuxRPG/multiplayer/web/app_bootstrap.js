@@ -66,6 +66,9 @@ for (const [view, label] of Object.entries({social:"Social", options:"Options", 
   button.replaceChildren(menuIcon({social:"social",options:"settings",stats:"head",equipment:"torso",quest:"quest",bestiary:"beast",inventory:"waist",map:"map",achievements:"star"}[view]),menuNode("span","",label));
 }
 
+const recoveryMenu=$("recovery-menu");
+document.addEventListener("pointerdown",event=>{if(recoveryMenu.open&&!recoveryMenu.contains(event.target))recoveryMenu.open=false;});
+window.addEventListener("keydown",event=>{if(event.key==="Escape"&&recoveryMenu.open){recoveryMenu.open=false;event.preventDefault();event.stopImmediatePropagation();$("recovery-menu-toggle").focus();}},true);
 $("mob-list-toggle").addEventListener("click", () => {
   const collapsed = document.body.classList.toggle("mobs-collapsed");
   $("mob-list-toggle").setAttribute("aria-expanded", String(!collapsed));
@@ -99,6 +102,11 @@ globalThis.RPGKeybindings=globalThis.createRpgKeybindings?.({
     {id:"buff",name:"Renforcement favori",key:"2",combat:true},
     {id:"debuff",name:"Affaiblissement favori",key:"3",combat:true},
     {id:"help",name:"Aide des touches",key:"h"},
+    {id:"recovery_rest",name:"Se reposer",key:"4",combat:true},
+    {id:"recovery_meditation",name:"Méditer",key:"5",combat:true},
+    {id:"recovery_prayer",name:"Prier",key:"6",combat:true},
+    {id:"recovery_idle",name:"Reprendre son activité",key:"7",combat:true},
+    {id:"pace",name:"Courir / Marcher",key:"8",combat:true},
   ],
   available:action=>{
     const a=session?.tutorial,me=a?.players.find(p=>p.id===session.me);
@@ -111,6 +119,11 @@ globalThis.RPGKeybindings=globalThis.createRpgKeybindings?.({
     if(!action.combat){
       if(action.id==="chat"){globalThis.RPGMotion?.set([0,0]);if(!document.body.classList.contains("chat-open"))$("chat-toggle").click();else $("chat-message").focus();return;}
       if(action.id==="help")return RPGKeybindings.help();globalThis.RPGMotion?.set([0,0]);return showView(action.id);}
+    if(action.id.startsWith("recovery_")||action.id==="pace") {
+      const control=$(`show-${action.id}`);
+      if(!busy&&me.fatigue&&control&&!control.disabled&&!control.hidden&&!$("recovery-menu").hidden)control.click();
+      return;
+    }
     if(action.id==="recenter"){if(a.battle){fieldCamera={...(fieldCamera||{}),follow:true};returnCameraToPlayer();}return;}
     if(action.id==="harvest_target")return cycleHarvestTarget(a,me,direction);
     if(action.id==="harvest")return harvestSelectedCorpse(a,me);
