@@ -1431,10 +1431,14 @@ def execute(party, player_id, action, params, now, error, random):
         return messages, party["step"] == "complete"
     if action in ("craft", "upgrade"):
         return forge.execute(party, player_id, action, params["recipe"], error, now=now)
-    return _execute_local_action(party, player_id, action, params, now, error, random, messages)
+    return _execute_local_action(
+        party, player_id, action, params, now, error, random, messages
+    )
 
 
-def _execute_local_action(party, player_id, action, params, now, error, random, messages):
+def _execute_local_action(
+    party, player_id, action, params, now, error, random, messages
+):
     position = party["position"]
     if party["transit"] and not party["battle"]:
         raise error("moving", "Attendez votre arrivée pour interagir.", 409)
