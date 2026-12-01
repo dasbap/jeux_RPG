@@ -98,3 +98,7 @@ A111-14 : le parcours navigateur échoue après la vente du casque car une recet
 ## Vercel Web Analytics
 
 Intégration native du script de mesure d’audience sur les hôtes HTTPS publics jeux-rpg.vercel.app et mmo.dasbap.fr. Initialisation après restauration du mode, sans React, sans dépendance npm et sans modification CSP. Aucun chargement initial en solo, en local ou sur les previews. Une visite déjà enregistrée en ligne ne peut pas être annulée en passant en solo. Activation du service dans le tableau de bord Vercel et vérification de la route de collecte après déploiement nécessaires.
+
+## Synchronisation du brouillard de guerre
+
+A111-15 : découverte recalculée après les déplacements acceptés, état de vision ajouté aux acquittements compacts, conservation de la vision la plus récente face aux snapshots retardés (sans modifier les positions ni les règles de validation). Test client ajouté ; mesure de latence et validation CI à réaliser.

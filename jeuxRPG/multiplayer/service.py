@@ -1325,10 +1325,27 @@ class GameService(AccountMixin, LivingWorldMixin):
         messages, finished = tutorial.execute(
             party, player_id, action, params, now, GameError, self.random
         )
-        from . import achievements, carrying
+        from . import achievements, carrying, fields, tactics
 
         messages.extend(achievements.settle(party))
         carrying.sync(party, now)
+        vision = None
+        if action in ("walk", "battle_move", "move_axis", "stop_move") and party.get(
+            "battle"
+        ):
+            battle = party["battle"]
+            fields.reveal(party)
+            if party.get("environment", {}).get("enabled"):
+                tactics.vision_cells(party)
+            if compact:
+                vision = {
+                    "encounter": party["encounter_number"],
+                    "map": tactics.PRESETS[battle["preset"]]["id"],
+                }
+                if party.get("field_map"):
+                    vision["explored"] = battle.get("explored", [])
+                if party.get("environment", {}).get("enabled"):
+                    vision["visible_cells"] = battle.get("visible_cells", [])
         self.record_party_locations(party)
         self.db.execute(
             "UPDATE tutorials SET data=? WHERE session_id=?",
@@ -1340,11 +1357,14 @@ class GameService(AccountMixin, LivingWorldMixin):
         )
         for message in messages:
             self._event(session["id"], now, message)
-        return {
+        result = {
             "session": self._snapshot(
                 player, self._session(player, session["id"]), now, compact=compact
             )
         }
+        if vision is not None:
+            result["vision"] = vision
+        return result
 
     def _execute_create(self, player, action, params, now, compact):
         player_id = player["id"]

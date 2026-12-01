@@ -5,6 +5,7 @@
   let predicted=null,lastFrame=0,mapKey="",solids=new Set(),generation=0,lastServerTime=null;
   let controlled=false,correctionPending=false,clockOffset=Infinity,cachedUnit=null;
   let snapshotRevisions=new WeakMap();
+  let latestVision = null;
   let positionSequence=0;
   const diagnostics={hardResets:0,staleSnapshots:0,maxCorrectionStep:0,speedRetries:0};
   const context=()=>typeof session!=="undefined"&&session?.tutorial?.battle?`${session.id}:${session.tutorial.encounter_number}:${session.tutorial.field_map||session.tutorial.battle.map.id}`:"";
@@ -28,25 +29,55 @@
     }
     return result;
   }
-  function reset(nextKey){key=nextKey;axis=[0,0];predicted=null;pending=null;lastFrame=0;lastSent=-Infinity;retryAt=0;lastServerTime=null;clockOffset=Infinity;cachedUnit=null;mapKey="";solids=new Set();controlled=false;correctionPending=false;snapshotRevisions=new WeakMap();generation++;}
+  function reset(nextKey){key=nextKey;axis=[0,0];predicted=null;pending=null;lastFrame=0;lastSent=-Infinity;retryAt=0;lastServerTime=null;clockOffset=Infinity;cachedUnit=null;mapKey="";solids=new Set();controlled=false;correctionPending=false;snapshotRevisions=new WeakMap();latestVision=null;generation++;}
   function snapshotRevision(s){
     if(!s?.tutorial||typeof s.tutorial!=="object")return s?.revision;
     if(!snapshotRevisions.has(s.tutorial))snapshotRevisions.set(s.tutorial,s.revision);
     return snapshotRevisions.get(s.tutorial);
   }
+  function visionMatches(s, patch) {
+    return s?.id === patch?.sessionId &&
+      s.tutorial?.encounter_number === patch.encounter &&
+      s.tutorial?.battle?.map?.id === patch.map;
+  }
+  function applyVision(s, patch) {
+    const battle = s.tutorial.battle;
+    for (const field of ["explored", "visible_cells"]) {
+      if (Array.isArray(patch[field])) battle[field] = patch[field];
+    }
+  }
+  function receiveVision(s, response) {
+    const ack = response?.session;
+    if (!ack || !response.vision) return false;
+    const patch = {...response.vision, sessionId: ack.id, revision: ack.revision};
+    if (!visionMatches(s, patch) || patch.revision < snapshotRevision(s) ||
+        (visionMatches(s, latestVision) && patch.revision < latestVision.revision)) return false;
+    latestVision = patch;
+    applyVision(s, patch);
+    return true;
+  }
+  function preserveVision(next) {
+    if (!visionMatches(next, latestVision)) {
+      latestVision = null;
+      return;
+    }
+    if (next.revision < latestVision.revision) applyVision(next, latestVision);
+    else latestVision = null;
+  }
   function accept(previous,next){
-    if(!previous||!next||previous.id!==next.id){snapshotRevision(next);return true;}
+    if(!previous||!next||previous.id!==next.id){snapshotRevision(next);preserveVision(next);return true;}
     const a=previous.tutorial,b=next.tutorial;
     if(a?.battle?.movement_model==="continuous-v1"&&b?.battle?.movement_model==="continuous-v1"&&a.encounter_number!==b.encounter_number){
       if(b.encounter_number<a.encounter_number||next.revision<snapshotRevision(previous)){diagnostics.staleSnapshots++;return false;}
-      snapshotRevision(next);return true;
+      snapshotRevision(next);preserveVision(next);return true;
     }
     if(a?.battle?.movement_model==="continuous-v1"&&b?.battle?.movement_model==="continuous-v1"&&a.encounter_number===b.encounter_number&&a.battle.map.id===b.battle.map.id){
       if(next.revision<snapshotRevision(previous)||b.battle.visual_now<a.battle.visual_now-1e-7){diagnostics.staleSnapshots++;return false;}
-      snapshotRevision(next);return true;
+      snapshotRevision(next);preserveVision(next);return true;
     }
     if(next.revision<previous.revision)return false;
     snapshotRevision(next);
+    if (next.tutorial) preserveVision(next);
     return true;
   }
   async function pump(){
@@ -63,7 +94,11 @@
       if(epoch!==generation||task.key!==context())return;
       if(data.session?.id===session.id&&accept(session,data.session)){
         if(data.session.tutorial){session=data.session;if(typeof renderGame==="function")renderGame(session.tutorial);}
-        else session={...session,revision:data.session.revision};
+        else {
+          const changed = receiveVision(session, data);
+          session = {...session, revision: Math.max(session.revision, data.session.revision)};
+          if (changed && typeof renderGame === "function") renderGame(session.tutorial);
+        }
       }
       if(!globalThis.rpgRealtime?.connected)void refresh(true);
     }catch(error){
@@ -146,5 +181,5 @@
     const current=position(session?.tutorial,session?.me);
     return current?{position:current,position_seq:++positionSequence}:{};
   }
-  globalThis.RPGMotion={set,sync,sample,accept,position,report,rebase:()=>reset(context()),fits:(map,p)=>fits(map,p),get diagnostics(){return {...diagnostics};},get axis(){return [...axis];},get pending(){return inFlight||!!pending;}};
+  globalThis.RPGMotion={set,sync,sample,accept,position,report,receiveVision,rebase:()=>reset(context()),fits:(map,p)=>fits(map,p),get diagnostics(){return {...diagnostics};},get axis(){return [...axis];},get pending(){return inFlight||!!pending;}};
 })();

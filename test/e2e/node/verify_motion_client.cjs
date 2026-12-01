@@ -180,3 +180,35 @@ test("jittery snapshots cannot pull a walking model backwards each packet",async
   assert(last[0]>4.6);assert.equal(s.motion.diagnostics.hardResets,0);
   assert(s.motion.diagnostics.maxCorrectionStep<=.65*.016+1e-7);
 });
+
+
+test("compact movement acknowledgements update fog without rewinding the player", async () => {
+  const s = setup();
+  s.adventure.battle.explored = [[4, 4]];
+  s.motion.set([1, 0]);
+  s.setTime(116);
+  const position = s.frame();
+  s.resolves[0]({
+    session: {id: "test", revision: 3, acknowledged: true},
+    vision: {encounter: 1, map: "arena", explored: [[4, 4], [5, 4]], visible_cells: [[5, 4]]}
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.context.session.tutorial.battle.explored.length, 2);
+  assert.deepEqual(Array.from(s.frame()), Array.from(position));
+  const delayed = JSON.parse(JSON.stringify(s.context.session));
+  delayed.revision = 2;
+  delayed.tutorial.battle.explored = [[4, 4]];
+  delayed.tutorial.battle.visible_cells = [[4, 4]];
+  assert.equal(s.motion.accept(s.context.session, delayed), true);
+  assert.equal(delayed.tutorial.battle.explored.length, 2);
+  assert.equal(delayed.tutorial.battle.visible_cells[0][0], 5);
+  const next = JSON.parse(JSON.stringify(delayed));
+  next.revision = 4;
+  next.tutorial.battle.visible_cells = [[6, 4]];
+  assert.equal(s.motion.accept(delayed, next), true);
+  assert.equal(next.tutorial.battle.visible_cells[0][0], 6);
+  assert.equal(s.motion.receiveVision(next, {
+    session: {id: "test", revision: 5},
+    vision: {encounter: 2, map: "other", explored: [[19, 19]]}
+  }), false);
+});

@@ -106,7 +106,10 @@ async function command(action, params = {}) {
       }
     }
     if (data.session.acknowledged) {
-      if (session?.id === data.session.id && data.session.revision >= session.revision) session = {...session, revision: data.session.revision, state: data.session.state};
+      if (session?.id === data.session.id && data.session.revision >= session.revision) {
+        globalThis.RPGMotion?.receiveVision(session, data);
+        session = {...session, revision: data.session.revision, state: data.session.state};
+      }
     } else if (globalThis.RPGMotion?RPGMotion.accept(session,data.session):(!session || session.id !== data.session.id || data.session.revision >= session.revision)) session = data.session;
     if (!session) return;
     globalThis.RPGTutorialGuide?.record(action,params);
