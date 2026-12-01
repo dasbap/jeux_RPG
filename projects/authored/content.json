@@ -4182,12 +4182,6 @@
           "to": "coach_rosee",
           "duration_seconds": 45
         },
-        "foret_rosee": {
-          "name": "Relais des Éveillés → Relais de Rosée",
-          "from": "coach_foret",
-          "to": "coach_rosee",
-          "duration_seconds": 6
-        },
         "rosee_foret": {
           "name": "Relais de Rosée → Relais des Éveillés",
           "from": "coach_rosee",
@@ -4246,7 +4240,10 @@
           "name": "Aucune réapparition",
           "seconds": 0
         }
-      }
+      },
+      "deities": {},
+      "churches": {},
+      "worship_sites": {}
     },
     "narrative": {
       "title": "Les Cloches sous les racines",
