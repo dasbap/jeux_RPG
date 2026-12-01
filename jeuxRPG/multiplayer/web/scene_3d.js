@@ -144,6 +144,17 @@
     for(const item of map.decorations||[]){
       const [x,z]=item.position;
       if(item.kind==="roof"||!visible(x,z)||seen&&!seen.has(item.position.join()))continue;
+      if (item.kind.startsWith("asset:")) {
+        const rendered = globalThis.RPGModels3D?.scenery(
+          mesh, item.kind.slice(6), x, z, {
+            scale: item.scale ?? 1,
+            yaw: (item.rotation ?? 0) * Math.PI / 180,
+            y: item.elevation ?? 0
+          }
+        );
+        if (!rendered) mesh.box(x, 0, z, .6, .6, .6, rgb("#b28a64"));
+        continue;
+      }
       if(theme.cave&&item.kind==="rock"){
         const exposed=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>!sets.cover.has(`${x+dx},${z+dz}`));
         const cutaway=z>camera.z+.5,fullHeight=exposed?.75+(Math.sin(x*2.3+z*1.7)+1)*.28:1.35,height=cutaway?Math.min(.55,fullHeight):fullHeight;

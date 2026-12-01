@@ -419,3 +419,7 @@ Après ajout et export du projet vers `jeuxRPG/maps/`, vérifier ces invariants 
 ### Atelier de création — navigation
 
 Les catalogues sont regroupés par domaine dans la navigation latérale. Sélectionnez une ligne pour voir son nom, son identifiant et son résumé ; double-cliquez pour modifier. Les opérations avancées et destructives sont dans les menus secondaires. Enregistrer et Vérifier le projet restent disponibles en haut. Le Builder de cartes reste accessible depuis la navigation.
+
+### Modèles 3D importés
+
+Copier les GLB dans `dist/blender-rpg/environment/`, puis lancer `python -m scripts.compile_blender_models`. Dans le Builder, ouvrir Modèles 3D importés, actualiser le catalogue, choisir le modèle et l’outil de placement. Régler l’échelle, la rotation en degrés et la hauteur en cases. La collision facultative bloque uniquement la case centrale ; pour un grand bâtiment, peindre les autres cases de collision séparément. Les anciens décors restent inchangés. Le pack compilé doit accompagner les cartes exportées.

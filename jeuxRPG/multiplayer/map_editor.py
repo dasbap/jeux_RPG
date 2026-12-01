@@ -93,6 +93,11 @@ class MapEditor:
         self.max_level = tk.StringVar()
         self.brush = tk.StringVar(value="1")
         self.bridge_rotation = tk.StringVar(value="0")
+        self.asset_choice = tk.StringVar()
+        self.asset_scale = tk.StringVar(value="0.5")
+        self.asset_rotation = tk.StringVar(value="0")
+        self.asset_elevation = tk.StringVar(value="0")
+        self.asset_solid = tk.BooleanVar(value=True)
         self.layers = {
             name: tk.BooleanVar(value=True)
             for name in ("Décor", "Spawns", "PNJ", "Passages")
@@ -219,7 +224,33 @@ class MapEditor:
                     variable=self.tool,
                     value=label,
                 ).pack(anchor="w", pady=2)
+        assets = fold(tools, "Modèles 3D importés", True)
+        ttk.Radiobutton(
+            assets, text="Placer un modèle 3D", variable=self.tool, value="Modèle 3D"
+        ).pack(anchor="w")
+        ttk.Label(
+            assets, text="Choisir un modèle du pack compilé.", wraplength=180
+        ).pack(anchor="w", pady=4)
+        self.asset_selector = ttk.Combobox(
+            assets, textvariable=self.asset_choice, state="readonly", width=20
+        )
+        self.asset_selector.pack(fill="x")
+        ttk.Button(
+            assets, text="Actualiser le catalogue", command=self.refresh_assets
+        ).pack(fill="x", pady=4)
+        self.refresh_assets()
         self.tool_options = fold(tools, "Réglages de l’outil", True)
+        self.asset_controls = ttk.Frame(self.tool_options)
+        for label, variable in (
+            ("Échelle (0,1 à 4)", self.asset_scale),
+            ("Rotation (degrés)", self.asset_rotation),
+            ("Hauteur (cases)", self.asset_elevation),
+        ):
+            ttk.Label(self.asset_controls, text=label).pack(anchor="w")
+            ttk.Entry(self.asset_controls, textvariable=variable).pack(fill="x")
+        ttk.Checkbutton(
+            self.asset_controls, text="Case centrale bloquée", variable=self.asset_solid
+        ).pack(anchor="w")
         self.brush_controls = ttk.Frame(self.tool_options)
         ttk.Label(self.brush_controls, text="Pinceau").pack(side="left")
         ttk.Combobox(
@@ -277,6 +308,30 @@ class MapEditor:
     def messages(self):
         return self._messages if hasattr(self, "_messages") else globals()["messagebox"]
 
+    def refresh_assets(self):
+        from .decoration_catalog import catalog
+
+        self.asset_labels = {
+            f"{name} [{key}]": key for key, name in catalog().items()
+        }
+        self.asset_selector.configure(values=list(self.asset_labels))
+        if self.asset_choice.get() not in self.asset_labels:
+            self.asset_choice.set(next(iter(self.asset_labels), ""))
+
+    def asset_at(self, point):
+        from .decoration_catalog import PREFIX, validate_asset
+
+        item = {
+            "position": point,
+            "kind": PREFIX + self.asset_labels[self.asset_choice.get()],
+            "scale": float(self.asset_scale.get().replace(",", ".")),
+            "rotation": float(self.asset_rotation.get().replace(",", ".")),
+            "elevation": float(self.asset_elevation.get().replace(",", ".")),
+            "solid": self.asset_solid.get(),
+        }
+        validate_asset(item)
+        return item
+
     def update_tool_options(self):
         painting = self.tool.get() in (
             "Sol",
@@ -297,6 +352,11 @@ class MapEditor:
             "Phare",
             "Effacer",
         )
+        if hasattr(self, "asset_controls"):
+            if self.tool.get() == "Modèle 3D":
+                self.asset_controls.pack(fill="x")
+            else:
+                self.asset_controls.pack_forget()
         for widget, visible in (
             (self.brush_controls, painting),
             (self.bridge_controls, self.tool.get() in ("Pont", "Rotation pont")),
@@ -557,7 +617,7 @@ class MapEditor:
             data.get("decorations", []) if self.visible_layer("Décor") else []
         ):
             self.label(
-                decoration["position"], icons.get(decoration["kind"], "?"), "#e4dfb8"
+                decoration["position"], icons.get(decoration["kind"], "3D"), "#e4dfb8"
             )
         for position in data.get("spawns", []) if self.visible_layer("Spawns") else []:
             config = next(
@@ -618,6 +678,7 @@ class MapEditor:
             "Spawn",
             "Patrouille",
             "Rotation pont",
+            "Modèle 3D",
         ):
             self.click(event, record=False)
 
@@ -646,6 +707,7 @@ class MapEditor:
             and tool
             not in (
                 "Inspecter",
+                "Modèle 3D",
                 "PNJ",
                 "Téléportation",
                 "Spawn",
@@ -761,6 +823,24 @@ class MapEditor:
         return
 
     def _paint_cell(self, point, data, tool):
+        if tool == "Modèle 3D":
+            try:
+                item = self.asset_at(point)
+                if any(
+                    existing["position"] == point
+                    for field in ("sites", "exits", "spawners", "decorations")
+                    for existing in data.get(field, [])
+                ) or point in data.get("spawns", []):
+                    raise ValueError("Choisissez une case libre.")
+                if not tactics.walkable(data, point):
+                    raise ValueError("Choisissez une case praticable.")
+            except (ValueError, KeyError) as exc:
+                self.messages.showerror("Modèle 3D", str(exc))
+                return False
+            data.setdefault("decorations", []).append(item)
+            if item["solid"]:
+                data.setdefault("cover", []).append(point)
+            return True
         if tool in ("Téléportation", "PNJ"):
             if not self._edit_portal_or_site(point, data, tool):
                 return
