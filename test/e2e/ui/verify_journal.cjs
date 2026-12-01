@@ -85,3 +85,19 @@ test("map select mirrors preserve native handlers without assigning the read-onl
  const fresh=nav.cloneNode(true);nav.replaceWith(fresh);let selections=0;fresh.querySelector("[data-atlas-detail]").onclick=()=>selections++;sync();
  document.querySelector('.journal-map-levels [data-selector="[data-atlas-detail]"]').click();assert.equal(selections,1,"The context controls must resolve the current map navigation");
 });
+
+test("journal palette defines scoped warm surfaces and readable contrast", () => {
+  const css = fs.readFileSync("jeuxRPG/multiplayer/web/journal.css", "utf8");
+  const palette = Object.fromEntries([...css.matchAll(/--journal-([a-z]+):\s*(#[0-9a-f]{6});/g)].map(match => [match[1], match[2]]));
+  const luminance = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const [fg, bg] of [["ink", "paper"], ["ink", "panel"], ["ink", "raised"], ["muted", "panel"], ["light", "leather"], ["light", "hover"]]) {
+    const a = luminance(palette[fg]);
+    const b = luminance(palette[bg]);
+    assert((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5, fg + "/" + bg);
+  }
+  assert.match(css, /#rpg-journal #character-details > p/);
+  assert.match(css, /#rpg-journal #social-content \.social-row/);
+  assert.match(css, /#rpg-journal #options-view > button/);
+});

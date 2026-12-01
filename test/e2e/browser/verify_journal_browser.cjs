@@ -47,6 +47,33 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
     const ids=[...document.querySelectorAll("[id]")].map(node=>node.id);
     return {view,visible:!!root&&!root.hidden&&!!root.closest("#rpg-journal"),bookmarkCount:document.querySelectorAll(".journal-bookmark").length,active:document.querySelectorAll('.journal-bookmark[aria-current="page"]').length,contextAbovePages:context.bottom<=body.top,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,duplicateIds:ids.filter((id,index)=>ids.indexOf(id)!==index)};
    },view);
+   const colors = await page.evaluate(() => {
+    const selectors = [
+     "#character-details > p", ".character-stat-grid > div",
+     "#social-search", "#guild-create", ".social-row",
+     "#options-view > button", ".quest-card", ".atlas-menu th",
+     ".equipment-slot", ".atlas-point-button", ".status-badge"
+    ];
+    const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const luminance = value => rgb(value).map(v => v / 255)
+     .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+     .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    return [...document.querySelectorAll(selectors.map(s => "#rpg-journal " + s).join(","))]
+     .filter(node => node.getClientRects().length)
+     .map(node => {
+      const style = getComputedStyle(node);
+      const fg = luminance(style.color);
+      const bg = luminance(style.backgroundColor);
+      const [r, g, blue] = rgb(style.backgroundColor);
+      return {
+       element: node.id || node.className,
+       contrast: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05),
+       warm: r >= g && g >= blue,
+       backgroundImage: style.backgroundImage
+      };
+     });
+   });
+   assert(colors.every(item => item.warm && item.contrast >= 4.5 && item.backgroundImage === "none"), JSON.stringify(colors));
    assert(result.visible,JSON.stringify(result));assert.equal(result.bookmarkCount,10);assert.equal(result.active,1);assert(result.contextAbovePages,JSON.stringify(result));assert(!result.horizontalOverflow,view);assert.deepEqual(result.duplicateIds,[],view);results.push(result);
    await assertBookAttachments();
    if(["inventory","equipment","quest","map","bestiary","guide","options"].includes(view))await page.screenshot({path:path.join(out,`${view}-1440.png`),animations:"disabled"});

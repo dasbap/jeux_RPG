@@ -51,15 +51,15 @@ Référentiel annoncé : `agents-skills/rpg-normalisation/SKILL.md`, non accessi
 
 ### A111-12 — Critères de réussite visuels du journal
 
-- [ ] Inventorier les couleurs héritées du HUD et des anciens menus, notamment les fonds bleus des cartes, panneaux, tableaux et contrôles.
-- [ ] Définir une palette commune au journal : parchemin, brun, encre sombre et accents dorés discrets ; adapter les surfaces et le texte à chaque contexte.
-- [ ] Centraliser les couleurs dans des variables CSS propres au journal, sans changer involontairement le HUD, la carte ou les dialogues externes.
+- [x] Inventorier les couleurs héritées du HUD et des anciens menus, notamment les fonds bleus des cartes, panneaux, tableaux et contrôles.
+- [x] Définir une palette commune au journal : parchemin, brun, encre sombre et accents dorés discrets ; adapter les surfaces et le texte à chaque contexte.
+- [x] Centraliser les couleurs dans des variables CSS propres au journal, sans changer involontairement le HUD, la carte ou les dialogues externes.
 - [ ] Harmoniser les dix rubriques, les titres, textes secondaires, bordures, boutons, filtres, champs, listes, infobulles et états sélectionnés, survolés, désactivés et de focus.
 - [ ] Conserver les couleurs sémantiques nécessaires (rareté, PV, mana, aura, foi, endurance, erreurs et succès), avec des libellés lisibles et sans dépendre uniquement de la couleur.
 - [ ] Viser un contraste WCAG AA de 4,5:1 pour le texte courant, 3:1 pour le grand texte et les composants concernés ; contrôler le fond de parchemin réel, y compris les textures et transparences.
 - [ ] Vérifier toutes les rubriques et leurs sous-panneaux avec captures navigateur sur ordinateur et mobile paysage, ainsi que les états interactifs. Ajouter des régressions de contraste et de styles lorsque possible.
 
-La palette est une orientation de conception, pas une validation des teintes définitives. Le défaut de lisibilité est signalé par l'utilisateur ; l'inventaire des sélecteurs et les captures restent à réaliser. Aucun changement de styles n'est effectué par cette entrée documentaire.
+Correction candidate : palette chaude centralisée dans journal.css, surcharge des fonds hérités de style.css (Personnage, Social, Options, Quêtes, tableaux et équipements), conservation des couleurs d'énergie, carte transparente et signets non bleus. Régressions de palette et de styles calculés ajoutées ; captures et résultats CI restent à valider avant clôture. Les teintes sont un choix de conception à confirmer visuellement.
 
 Les écarts A111-01, A111-02 et A111-04 reçoivent des régressions complémentaires dans ce commit ; ils ne sont pas fermés avant résultats. A111-03 est un risque établi par lecture du rendu, pas une reproduction réseau. Les autres points nécessitent les parcours ou décisions cités. Ressources : fixtures temporaires Python, Chromium/Playwright, Pyodide, tests de présence à deux sessions et catalogues Builder existants.
 
