@@ -636,6 +636,25 @@ class ControllerGameplayMixin:
             return None
         return result.pop("id"), result
 
+    def equipment_set_form(self, key, old):
+        result = self.form(
+            "Panoplie",
+            {"id": key or "", "name": (old or {}).get("name", "Nouvelle panoplie")},
+        )
+        if result is None:
+            return None
+        result["bonuses"] = {}
+        for threshold in (2, 4, 5):
+            initial = (old or {}).get("bonuses", {}).get(str(threshold), {})
+            bonus = self.form(
+                f"Bonus ajouté à {threshold} pièces (cumulatif)",
+                {stat: initial.get(stat, 0) for stat in STATS},
+            )
+            if bonus is None:
+                return None
+            result["bonuses"][str(threshold)] = bonus
+        return result
+
     def gameplay_form(self, section, key, new):
         values = catalog(self.project, section)
         old = (
@@ -654,22 +673,7 @@ class ControllerGameplayMixin:
                 },
             )
         elif section == "equipment_sets":
-            result = self.form(
-                "Panoplie",
-                {"id": key or "", "name": (old or {}).get("name", "Nouvelle panoplie")},
-            )
-            if result is None:
-                return None
-            result["bonuses"] = {}
-            for threshold in (2, 4, 5):
-                initial = (old or {}).get("bonuses", {}).get(str(threshold), {})
-                bonus = self.form(
-                    f"Bonus ajouté à {threshold} pièces (cumulatif)",
-                    {stat: initial.get(stat, 0) for stat in STATS},
-                )
-                if bonus is None:
-                    return None
-                result["bonuses"][str(threshold)] = bonus
+            result = self.equipment_set_form(key, old)
         elif section == "recipes":
             initial = old or {
                 "name": "Nouvel équipement",
