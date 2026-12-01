@@ -1345,7 +1345,10 @@ def _recovery_command(party, player_id, action, params, now, error):
     if action == "religion":
         return religion.command(party, player_id, params, now, error)
     if action == "pace":
-        return fatigue.set_pace(party, player_id, params.get("pace"), now, error), False
+        return (
+            fatigue.set_pace(party, player_id, params.get("pace"), now, error, params),
+            False,
+        )
     if action == "recovery" or action == "rest" and fatigue.settings():
         mode = params.get("mode") if action == "recovery" else "rest"
         return fatigue.set_mode(party, player_id, mode, now, error), False

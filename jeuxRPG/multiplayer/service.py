@@ -864,6 +864,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             "leave_battle": {"session_id", "revision"},
         }
         tactical_actions = {
+            "pace",
             "lore",
             "bank",
             "bag_upgrade",
@@ -903,6 +904,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                     in (
                         "move_axis",
                         "stop_move",
+                        "pace",
                         "strike",
                         "skill",
                         "harvest",

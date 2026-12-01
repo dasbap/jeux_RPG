@@ -1,4 +1,14 @@
 "use strict";
+function ensureFieldCamera(map, unit) {
+  if (fieldCamera?.map === map.id) return;
+  fieldCamera = {
+    map: map.id,
+    span: fieldCamera?.span ?? 24,
+    x: unit.position[0],
+    y: unit.position[1],
+    follow: true
+  };
+}
 function adjustFieldCamera(action, source = null) {
   if (!session?.tutorial) return;
   if (!session.tutorial.battle || source?.dataset.map) {

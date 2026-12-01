@@ -319,7 +319,7 @@ function renderBattleMapSvg(adventure, me) {
   const svg = document.createElementNS(ns, "svg");
   svg.dataset.phase=battle.environment?.enabled?battle.environment.phase:"day";
   const currentVision=battle.environment?.enabled?new Set((battle.visible_cells||[]).map(p=>p.join())):null;
-  if (fieldCamera?.map !== map.id) fieldCamera = {map: map.id, span: Math.min(map.width, 24), x: unit.position[0], y: unit.position[1], follow: true};
+  ensureFieldCamera(map, unit);
   if (fieldCamera.follow) { fieldCamera.x = unit.position[0]; fieldCamera.y = unit.position[1]; }
   const bounds = $("world-map").getBoundingClientRect();
   const measured = bounds.width > 0 && bounds.height > 0;
@@ -536,7 +536,7 @@ function renderBattle(adventure, me) {
   const battle = adventure.battle, map = battle.map;
   const unit = battle.players[me.id];
   const disabled = Boolean(me.casting) || me.hp <= 0 || me.stunned;
-  if(fieldCamera?.map!==map.id)fieldCamera={map:map.id,span:24,x:unit.position[0],y:unit.position[1],follow:true};
+  ensureFieldCamera(map, unit);
   const drawn=battle.movement_model==="continuous-v1" && globalThis.renderRpgScene3D?.(adventure,me);
   if(!drawn)renderBattleMapSvg(adventure,me);
   const retainedCards = new Set();

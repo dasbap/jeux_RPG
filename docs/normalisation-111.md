@@ -102,3 +102,7 @@ Intégration native du script de mesure d’audience sur les hôtes HTTPS public
 ## Synchronisation du brouillard de guerre
 
 A111-15 : découverte recalculée après les déplacements acceptés, état de vision ajouté aux acquittements compacts, conservation de la vision la plus récente face aux snapshots retardés (sans modifier les positions ni les règles de validation). Test client ajouté ; mesure de latence et validation CI à réaliser.
+
+## Zoom et allure en déplacement
+
+A111-16 : conserver le span de caméra en mémoire entre les zones, recentrer à l’arrivée ; autoriser marche/course pendant le déplacement avec un délai serveur de 1 seconde réelle entre les basculements. Conserver la route et les entrées directionnelles, comptabiliser le déplacement antérieur à l’ancienne allure. Tests ajoutés ; validation CI et ressenti navigateur requis.

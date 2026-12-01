@@ -352,7 +352,10 @@ function renderGame(adventure, preserveBattle = false) {
     pace.hidden = !fighting;
     pace.textContent = running ? "Marcher" : "Courir";
     pace.setAttribute("aria-pressed", String(running));
-    pace.disabled = busy || me.fatigue.activity==="inn" || moving || !unit || me.hp <= 0 || me.stunned || Boolean(me.casting) || (!running && (!me.fatigue.can_run || unit.hidden));
+    const paceCooling = (me.fatigue.pace_ready_at || 0) > (adventure.battle?.visual_now || 0);
+    pace.disabled = busy || me.fatigue.activity === "inn" || paceCooling ||
+      !unit || me.hp <= 0 || me.stunned || Boolean(me.casting) ||
+      (!running && (!me.fatigue.can_run || unit.hidden));
     pace.onclick = () => tutorialCommand("pace", {pace: running ? "walk" : "run"});
     for (const control of recoveryPanel.querySelectorAll("[data-recovery]")) {
       const mode = control.dataset.recovery;
