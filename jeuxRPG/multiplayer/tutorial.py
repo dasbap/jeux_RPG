@@ -1363,6 +1363,12 @@ def execute(party, player_id, action, params, now, error, random):
     from . import banks, bestiary_notes, carrying
 
     carrying.sync(party, now)
+    if party.get("fatigue", {}).get(player_id, {}).get("mode") == "inn":
+        if action == "inn" and params.get("operation") == "leave":
+            return inns.command(party, player_id, params, now, error)
+        if action == "stop_move":
+            return [], False
+        raise error("in_inn", "Quittez l’auberge avant de reprendre vos activités.", 409)
     recovery = _recovery_command(party, player_id, action, params, now, error)
     if recovery is not None:
         return recovery

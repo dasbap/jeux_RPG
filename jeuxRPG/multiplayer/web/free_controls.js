@@ -8,7 +8,7 @@
     const a=typeof session!=="undefined"?session?.tutorial:null;
     if(document.body.classList.contains("rpg-loading")||typing(document.activeElement)||document.querySelector("dialog[open]")||!a?.battle||a.battle.movement_model!=="continuous-v1"||document.hidden||document.body.classList.contains("hud-menu-open"))return null;
     const me=a.players.find(p=>p.id===session.me);
-    return me&&me.hp>0&&!me.stunned?{a,me,key:`${session.id}:${a.encounter_number}:${a.field_map}`} : null;
+    return me&&me.hp>0&&!me.stunned&&me.fatigue?.activity!=="inn"?{a,me,key:`${session.id}:${a.encounter_number}:${a.field_map}`} : null;
   }
   function halt(){keys.clear();last="";context="";if(timer!==null)clearInterval(timer);timer=null;}
   function tick(){

@@ -14,7 +14,7 @@ for(const id of ["inventory-kind","inventory-search"])$(id).addEventListener(id=
 const touchControls = globalThis.createRpgTouchControls?.({
   state: () => {
     const adventure = session?.tutorial, actor = adventure?.battle?.players[session.me];
-    return {active: Boolean(actor)&&!globalThis.RPGLandscape?.blocked&&!document.body.classList.contains("rpg-loading"), busy:adventure?.battle?.movement_model==="continuous-v1"?false:busy, continuous:adventure?.battle?.movement_model==="continuous-v1", key: `${session?.id}:${adventure?.encounter_number}`, actor};
+    return {active: Boolean(actor)&&adventure?.players.find(p=>p.id===session.me)?.fatigue?.activity!=="inn"&&!globalThis.RPGLandscape?.blocked&&!document.body.classList.contains("rpg-loading"), busy:adventure?.battle?.movement_model==="continuous-v1"?false:busy, continuous:adventure?.battle?.movement_model==="continuous-v1", key: `${session?.id}:${adventure?.encounter_number}`, actor};
   },
   move: direction => {
     const adventure = session?.tutorial, actor = adventure?.battle?.players[session.me];
@@ -111,7 +111,7 @@ globalThis.RPGKeybindings=globalThis.createRpgKeybindings?.({
   available:action=>{
     const a=session?.tutorial,me=a?.players.find(p=>p.id===session.me);
     if(!a||!me||["social","chat"].includes(action.id)&&gameMode==="solo")return false;
-    return !action.combat||!document.body.classList.contains("hud-menu-open")&&me.hp>0&&!me.stunned;
+    return !action.combat||me.fatigue?.activity!=="inn"&&!document.body.classList.contains("hud-menu-open")&&me.hp>0&&!me.stunned;
   },
   help:()=>showView(globalThis.RPGJournal?"guide":"options",{toggle:false}),
   run:(action,direction)=>{

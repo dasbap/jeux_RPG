@@ -135,6 +135,10 @@ def sync_unit(party, player):
         if record and unit.get("hidden"):
             record["pace"] = "walk"
         unit["fatigue_speed_factor"] = speed_factor(party, player)
+        if record and record.get("mode") == "inn":
+            unit["in_inn"] = True
+        else:
+            unit.pop("in_inn", None)
 
 
 def view(party, player):
@@ -147,6 +151,7 @@ def view(party, player):
         "max": record["max"],
         "current": round(record["current"], 4),
         "activity": record["mode"],
+        "inn_id": record.get("inn_id"),
         "duration_factor": duration_factor(party, player),
         "pace": record.get("pace", "walk"),
         "can_run": record["current"] > 0
@@ -190,10 +195,14 @@ def activity(party, player, record, instant, hostile):
         or instant < (unit.get("casting") or {}).get("ends_at", 0)
     ):
         return "combat"
+    if record["mode"] == "inn" and instant >= record.get("inn_until", 0):
+        return "idle"
     return record["mode"]
 
 
 def rates(mode, rules):
+    if mode == "inn":
+        return (min(100, 5 * rules["health_rest_percent"]), min(100, 5 * rules["stamina_rest_percent"]), min(100, 5 * rules["energy_idle_percent"]))
     health = (
         rules["health_rest_percent"] if mode == "rest" else rules["health_idle_percent"]
     )
@@ -333,6 +342,7 @@ def tick(party, now, ratio, time_rules, force=False):
                         (unit.get("casting") or {}).get("ends_at", 0),
                         transit.get("started_at", 0),
                         transit.get("ready_at", 0),
+                        record.get("inn_until", 0),
                     )
                     if start < end < now
                 ),
@@ -362,6 +372,9 @@ def tick(party, now, ratio, time_rules, force=False):
                 else:
                     amount = energy["max"] * energy_rate * seconds / 6000
                 changed |= gain(energy, amount, record["fractions"], energy["type"])
+        if record["mode"] == "inn" and now >= record.get("inn_until", 0):
+            interrupt(party, player)
+            changed = True
         record.update(at=now, hp=hp["current"])
         sync_unit(party, player)
     return changed
@@ -372,6 +385,10 @@ def interrupt(party, player):
     record = party.get("fatigue", {}).get(player)
     if record:
         record["mode"] = "idle"
+        record.pop("inn_id", None)
+        record.pop("inn_until", None)
+        unit = (party.get("battle") or {}).get("players", {}).get(player, {})
+        unit.pop("in_inn", None)
 
 
 def set_mode(party, player, mode, now, error):

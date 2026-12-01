@@ -908,3 +908,5 @@ svg.zone-map[hidden]{display:none!important}
 .combat-active.hud-menu-open #recovery-menu,.combat-active:has(#game-menu-toggle[aria-expanded="true"]) #recovery-menu{display:none!important}
 @media(max-width:750px){.combat-active #character-menu #recovery-menu{right:112px;top:10px}}
 @media(max-height:500px) and (orientation:landscape){.combat-active #character-menu #recovery-menu{right:112px;top:8px}}
+
+#inn-leave-hud{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:95;min-height:44px;background:#253b49;color:#fff;border:1px solid #e5c370}#inn-leave-hud[hidden]{display:none!important}

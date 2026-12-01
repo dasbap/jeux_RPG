@@ -4,7 +4,7 @@ from copy import deepcopy
 import pytest
 import test_day_night
 
-from jeuxRPG.multiplayer import content, fields, inns, progression
+from jeuxRPG.multiplayer import content, fatigue, fields, inns, progression
 from jeuxRPG.multiplayer.service import GameError
 
 scene = test_day_night.scene
@@ -126,4 +126,14 @@ def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(stay):
     assert data["gold"]["p"] == 0
     data["characters"]["p"]["stats"]["hp"]["current"] = 1
     inns.execute(data, "p", "inn_test", "rest", "auto", 0, 1, GameError)
-    assert data["characters"]["p"]["stats"]["hp"]["current"] > 1
+    assert data["characters"]["p"]["stats"]["hp"]["current"] == 1
+    assert data["fatigue"]["p"]["mode"] == "inn"
+    assert data["battle"]["players"]["p"]["in_inn"]
+    inns.execute(data, "p", "inn_test", "leave", "auto", 0, 2, GameError)
+    assert data["fatigue"]["p"]["mode"] == "idle"
+    assert not data["battle"]["players"]["p"].get("in_inn")
+
+
+def test_inn_recovery_rates_are_five_times_normal():
+    rules = fatigue.DEFAULT_RULES
+    assert fatigue.rates("inn", rules) == (75, 50, 10)

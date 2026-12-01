@@ -343,7 +343,7 @@ function renderGame(adventure, preserveBattle = false) {
     parent.hidden = false;
     if (recoveryPanel.parentElement !== parent) parent.append(recoveryPanel);
     recoveryPanel.hidden = false;
-    const labels = {idle: "Inactif", rest: "Repos", meditation: "Méditation", prayer: "Prière"};
+    const labels = {idle: "Inactif", rest: "Repos", meditation: "Méditation", prayer: "Prière", inn: "Repos en auberge"};
     recoveryPanel.firstElementChild.textContent = `${labels[me.fatigue.activity] || "Inactif"} · Endurance ${me.fatigue.current.toFixed(1)}/${me.fatigue.max} · Durée des actions ×${me.fatigue.duration_factor.toFixed(2)}`;
     const unit = adventure.battle?.players?.[me.id];
     const moving = Boolean(adventure.moving || unit?.route?.length || (unit?.motion_axis?.some(Boolean) && unit.motion_until > adventure.battle.visual_now) || globalThis.RPGMotion?.axis?.some(Boolean) || globalThis.RPGMotion?.pending);
@@ -352,12 +352,12 @@ function renderGame(adventure, preserveBattle = false) {
     pace.hidden = !fighting;
     pace.textContent = running ? "Marcher" : "Courir";
     pace.setAttribute("aria-pressed", String(running));
-    pace.disabled = busy || moving || !unit || me.hp <= 0 || me.stunned || Boolean(me.casting) || (!running && (!me.fatigue.can_run || unit.hidden));
+    pace.disabled = busy || me.fatigue.activity==="inn" || moving || !unit || me.hp <= 0 || me.stunned || Boolean(me.casting) || (!running && (!me.fatigue.can_run || unit.hidden));
     pace.onclick = () => tutorialCommand("pace", {pace: running ? "walk" : "run"});
     for (const control of recoveryPanel.querySelectorAll("[data-recovery]")) {
       const mode = control.dataset.recovery;
       control.setAttribute("aria-pressed", String(mode === me.fatigue.activity));
-      control.disabled = busy || mode === me.fatigue.activity || (mode !== "idle" && (me.hp <= 0 || me.stunned || me.casting || me.cooldown_real_seconds > 0 || moving));
+      control.disabled = busy || me.fatigue.activity==="inn" || mode === me.fatigue.activity || (mode !== "idle" && (me.hp <= 0 || me.stunned || me.casting || me.cooldown_real_seconds > 0 || moving));
       control.onclick = () => tutorialCommand("recovery", {mode});
     }
     for (const control of recoveryPanel.querySelectorAll("button[id^=show-]")) {

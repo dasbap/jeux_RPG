@@ -496,7 +496,7 @@
     constructor(position,route,at,rules,unit,gameNow,previous){
       this.route=route;
       this.at=at;
-      this.speed=(unit.hidden?rules.stealth_speed:rules.speed)*rules.ratio/1000;
+      this.speed=(unit.hidden?rules.stealth_speed:rules.speed)*rules.ratio/1000*(unit.carry_speed_factor??1)*(unit.fatigue_speed_factor??1);
       this.slowFor=Math.max(0,Math.max(unit.attack_slow_until||0,unit.casting?.ends_at||0)-gameNow)*1000/rules.ratio;
       this.slowFactor=rules.attack_factor;
       this.points=[position,...route];
@@ -657,6 +657,7 @@
         this.camera.x=followed.display[0];this.camera.z=followed.display[1];
       }
       for(const a of this.items){
+        if(a.unit?.in_inn)continue;
         if(Math.abs(a.display[0]-this.camera.x)>this.camera.halfW+2||Math.abs(a.display[1]-this.camera.z)>this.camera.halfH/TILT+3)continue;
         if(this.seen&&!this.seen.has(a.position.map(Math.round).join()))continue;
         if(this.visibleNow&&!this.visibleNow.has(a.position.map(Math.round).join()))continue;

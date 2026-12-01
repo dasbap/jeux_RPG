@@ -180,6 +180,8 @@ def sight(preset, source, target, target_obstacle=False):
 
 
 def sees(preset, mob, unit, party=None):
+    if unit.get("in_inn"):
+        return False
     base = (
         AI_RULES["hidden_detection_range"]
         if unit.get("hidden")
