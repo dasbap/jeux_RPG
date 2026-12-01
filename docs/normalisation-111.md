@@ -94,3 +94,7 @@ Les quatre remarques sont prises en compte : interruption du séjour avec checkp
 ## Régression vente d’équipement
 
 A111-14 : le parcours navigateur échoue après la vente du casque car une recette à découverte peut disparaître du catalogue quand la dernière pièce est vendue. La vente conserve désormais la connaissance de la recette, sans conserver la possession. Test serveur et assertions navigateur renforcés ; validation CI requise.
+
+## Vercel Web Analytics
+
+Intégration native du script de mesure d’audience sur les hôtes HTTPS publics jeux-rpg.vercel.app et mmo.dasbap.fr. Initialisation après restauration du mode, sans React, sans dépendance npm et sans modification CSP. Aucun chargement initial en solo, en local ou sur les previews. Une visite déjà enregistrée en ligne ne peut pas être annulée en passant en solo. Activation du service dans le tableau de bord Vercel et vérification de la route de collecte après déploiement nécessaires.

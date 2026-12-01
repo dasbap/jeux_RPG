@@ -100,6 +100,7 @@ async function switchGameMode(mode, {resume = false, importBytes} = {}) {
       bindTransport();
     }
     rpgLocalStorage.setItem("rpg-mode", gameMode);
+    if (gameMode === "online") startWebAnalytics();
     resumeSelected = gameMode === "solo" && resume && Boolean(accountState.selected) && accountState.characters.length <= 1;
     stateEpoch++;
     session = null; sessionId = ""; lastPlayer = null; socialState = null; presenceState = null;
@@ -202,4 +203,24 @@ async function restoreGameMode() {
     if (databases.some(database => database.name === "jeux-rpg-solo")) await switchGameMode("solo", {resume: true});
   } catch (error) { message("Reprise solo : " + error.message, true); }
 }
-restoreGameMode();
+function startWebAnalytics() {
+  const publicHosts = new Set(["jeux-rpg.vercel.app", "mmo.dasbap.fr"]);
+  if (
+    gameMode !== "online" ||
+    location.protocol !== "https:" ||
+    !publicHosts.has(location.hostname) ||
+    navigator.onLine === false ||
+    document.getElementById("rpg-web-analytics")
+  ) return;
+  globalThis.va = globalThis.va || function () {
+    (globalThis.vaq = globalThis.vaq || []).push(arguments);
+  };
+  const script = document.createElement("script");
+  script.id = "rpg-web-analytics";
+  script.src = "/_vercel/insights/script.js";
+  script.defer = true;
+  document.head.append(script);
+}
+
+restoreGameMode().then(startWebAnalytics);
+
