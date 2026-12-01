@@ -22,7 +22,8 @@ ferme le journal et le focus reste dans le dialogue ouvert.
 L’inventaire affiche les objets possédés, les piles par type, les emplacements
 communs et la charge totale, y compris l’équipement porté et la monnaie.
 Les objets de quête n’occupent pas d’emplacement. Les filtres distinguent
-consommables, objets de quête, butin, matériaux et équipement. Le détail d’une
+consommables, objets de quête, ressources et équipement. Le filtre Ressources
+regroupe les matériaux récoltés et les butins de monstres sans sous-catégorie. Le détail d’une
 ressource permet de jeter une quantité choisie ; le marchand propose les sacs
 plus grands dans son dialogue de commerce, séparé du journal. Les règles et poids
 sont éditables dans le Builder, voir [le sac](SAC_ET_CHARGE.md).

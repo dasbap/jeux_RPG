@@ -31,7 +31,7 @@ test("state refresh preserves search identity, focus, value and selection",()=>{
 
 test("context filters dispatch the original select change event",()=>{
  const {document,view,sync,window}=setup();view.open=true;sync();const select=document.getElementById("inventory-kind");let changes=0;select.addEventListener("change",()=>changes++);
- document.querySelector('[data-journal-filter="materials"]').click();assert.equal(select.value,"materials");assert.equal(changes,1);
+ document.querySelector('[data-journal-filter="resources"]').click();assert.equal(select.value,"resources");assert.equal(changes,1);
  select.value="gear";select.dispatchEvent(new window.Event("change"));sync();assert.equal(document.querySelector('[data-journal-filter="gear"]').getAttribute("aria-pressed"),"true");
 });
 

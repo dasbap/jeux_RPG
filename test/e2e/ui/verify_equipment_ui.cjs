@@ -77,7 +77,7 @@ test("inventory and equipment share exact set bonuses, current thresholds and pr
  const preview=context.itemSetBonuses({recipe:"casque",slot:"head",set_id:"lisiere"},me);assert.match(preview.textContent,/S’activera avec cette pièce/);
  me.equipment_sets[0].tiers[0].active=true;me.equipment_sets[0].pieces=2;render();context.renderInventory(adventure,me);
  assert.equal(document.querySelectorAll('#inventory-view .item-set-tier.active').length,2);
- document.getElementById("inventory-kind").value="materials";context.renderInventory(adventure,me);
+ document.getElementById("inventory-kind").value="resources";context.renderInventory(adventure,me);
  assert.equal(document.querySelectorAll('#inventory-gear .gear-card').length,0);assert.match(document.getElementById("inventory-details").textContent,/bois/);
 });
 test("search and slot selection filter immediately, comparisons and focus survive unchanged updates",()=>{
@@ -110,4 +110,16 @@ test("weapon slots and shared class requirements are shown, incompatible equipme
  me.class_name="Priest";render();assert(!button().disabled);
  me.class_name="Mage";render();assert(!button().disabled);
  me.class_name="Necromancien";render();assert(!button().disabled);
+});
+
+test("resources combine harvested materials and monster loot without including other categories",()=>{
+ const {context,document,me,adventure}=setup();
+ me.bag={stacks:[{id:"bois",name:"Bois",quantity:3,category:"material"},{id:"crocs",name:"Crocs",quantity:2,category:"loot"},{id:"potion",name:"Potion",quantity:1,category:"consumable"},{id:"lettre",name:"Lettre",quantity:1,category:"quest"}]};
+ const select=document.getElementById("inventory-kind");
+ assert.deepEqual([...select.options].map(option=>option.value),["","consumable","quest","resources","gear"]);
+ select.value="resources";context.renderInventory(adventure,me);
+ assert.deepEqual([...document.querySelectorAll("#inventory-details [data-material]")].map(card=>card.dataset.material),["bois","crocs"]);
+ assert.equal(document.getElementById("inventory-gear").childElementCount,0);
+ document.getElementById("inventory-search").value="crocs";context.renderInventory(adventure,me);
+ assert.deepEqual([...document.querySelectorAll("#inventory-details [data-material]")].map(card=>card.dataset.material),["crocs"]);
 });

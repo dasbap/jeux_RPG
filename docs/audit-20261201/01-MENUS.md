@@ -30,7 +30,7 @@ Services hors journal : commerce chez un marchand, forge, banque, guilde et aube
 | M03 | Partiel | Matrice des dix rubriques ci-dessus ; inventaire détaillé restant |
 | M05 | À revérifier | Le commerce se trouve dans `trade-view` ; test `verify_journal.cjs` et navigateur |
 | M06 | Correction proposée | Retrait des tarifs de revente des listes et détails du sac ; ils restent chez le marchand. Test `verify_menu_options.cjs` |
-| M07 | Proposition | Conserver Matériaux comme filtre séparé du butin de monstres ; aucun changement de catégorie moteur. À confirmer |
+| M07 | Validé (tests UI locaux) | Décision utilisateur : un filtre Ressources regroupe les matériaux récoltés et les butins de monstres, sans sous-catégorie. Régression `verify_equipment_ui.cjs`, navigation `verify_journal.cjs`. |
 | M08–M09 | À revérifier | `equipmentCard` distingue les états possédé/connu ; aucun changement dans ce lot |
 | M11 | Ouvert | Le marchand expose les ventes de pièces possédées ; une offre d’achat d’équipement et sa comparaison restent à étudier |
 | M12 | À revérifier | `test/economy/test_equipment_sales.py` vérifie vente portée/rangée, refus atomique et absence de soin ; la vente d’un casque reste à couvrir spécifiquement |

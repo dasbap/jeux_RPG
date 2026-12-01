@@ -225,8 +225,8 @@ function renderInventory(adventure,me) {
   const pieces=kind&&kind!=="gear"?[]:gear.filter(item=>matches(item.name));
   for(const piece of pieces)$("inventory-gear").append(equipmentCard(piece,me));
   const stacks=me.bag?.stacks||Object.entries(me.inventory||{}).map(([id,quantity])=>({id,quantity,name:adventure.material_names?.[id]||id,category:"material"}));
-  const materials=kind==="gear"?[]:stacks.filter(item=>item.quantity>0&&matches(item.name)&&(!kind||item.category===(kind==="materials"?"material":kind)));
-  const categories={consumable:"Consommable",loot:"Butin",material:"Matériau"};
+  const materials=kind==="gear"?[]:stacks.filter(item=>item.quantity>0&&matches(item.name)&&(!kind||(kind==="resources"?["material","loot"].includes(item.category):item.category===kind)));
+  const categories={consumable:"Consommable",loot:"Ressource",material:"Ressource"};
   for(const item of materials){const card=menuNode("article","material-card"),icon=menuNode("span","item-icon");icon.append(menuIcon(item.category==="quest"?"quest":"crafting"));card.dataset.material=item.id;card.dataset.quantity=item.quantity;card.append(icon,menuNode("strong","",item.name),menuBadge(`× ${item.quantity}`),menuNode("p","muted",item.category==="quest"?"Objet de quête · sans emplacement":`${item.stack_limit?`Pile de ${item.stack_limit} au maximum · `:""}${categories[item.category]||"Ressource"}`));$("inventory-details").append(card);}
   $("inventory-empty").hidden=Boolean(pieces.length+materials.length);
   $("inventory-equipment-title").hidden=!pieces.length;$("inventory-materials-title").hidden=!materials.length;
