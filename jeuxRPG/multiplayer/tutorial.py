@@ -33,9 +33,16 @@ STEPS = {
 
 
 def create_character(player):
-    return progression.configure(
+    from . import fatigue
+
+    actor = progression.configure(
         Character.create(player["class_name"], player["id"], player["name"])
     )
+    if fatigue.settings():
+        for energy in actor.energie:
+            if type(energy).__name__ == "Foie":
+                energy.current_value = 0
+    return actor
 
 
 def pack(character):
@@ -57,6 +64,7 @@ def pack(character):
                     }
                 )
     return {
+        **({"religion": deepcopy(character._religion)} if getattr(character, "_religion", None) else {}),
         "class_name": character.char_class,
         "id": character.user_id,
         "name": character.name,
@@ -115,6 +123,7 @@ def unpack(data, master=None):
     character.user_id = data["id"]
     character.level = data["level"]
     character.exp = data["exp"]
+    character._religion = deepcopy(data.get("religion", {}))
     for key, value in data["stats"].items():
         stat = getattr(character, key)
         stat.value = value["max"]
@@ -153,9 +162,12 @@ def unpack(data, master=None):
 
 
 def recover(character):
+    from . import fatigue
+
     character.hp.current_value = character.hp.value
     for energy in character.energie:
-        energy.current_value = energy.value
+        if not fatigue.settings() or type(energy).__name__ != "Foie":
+            energy.current_value = energy.value
     for skill in character.skills.values():
         skill.reset_cooldown()
 
@@ -246,7 +258,7 @@ def status_view(party, key, effects, now):
 
 
 def _players_view(party, result, now, viewer):
-    from . import carrying, catalogue, reputation
+    from . import carrying, catalogue, fatigue, religion, reputation
 
     players = []
     characters = {key: unpack(value) for key, value in party["characters"].items()}
@@ -257,6 +269,7 @@ def _players_view(party, result, now, viewer):
     targets = {**characters, **enemies}
     for player_id, data in party["characters"].items():
         character = characters[player_id]
+        recovery = fatigue.view(party, player_id)
         for name, skill in character.skills.items():
             skill.current_cooldown = max(
                 0,
@@ -292,11 +305,18 @@ def _players_view(party, result, now, viewer):
                 "stunned": character.is_stunned(),
                 "invocation_limit": character.invocations.get_limit(),
                 "can_attack": actionable
+                and fatigue.can_afford(party, player_id, character)
                 and not party["battle"]["players"][player_id].get("casting")
                 if party["battle"]
                 else False,
                 "casting": tactics.cast_view(party, player_id, now),
-                "energies": data["energies"],
+                "energies": data["energies"] + (
+                    [{key: recovery[key] for key in ("type", "current", "max")}]
+                    if recovery else []
+                ),
+                "fatigue": recovery,
+                "religion": religion.view(party, player_id) if player_id == viewer else None,
+                "attack_stamina_cost": fatigue.attack_cost(character),
                 "inventory": party["inventory"][player_id],
                 "bag": carrying.view(party, player_id),
                 "gold": party["gold"][player_id],
@@ -331,9 +351,11 @@ def _players_view(party, result, now, viewer):
                         "description": s.description,
                         "type": s.skill_type.name,
                         "range": progression.attack_range(character, s),
-                        "cast_seconds": progression.casting(s)["seconds"],
+                        "cast_seconds": progression.casting(s)["seconds"]
+                        * fatigue.duration_factor(party, player_id),
                         "concentration": progression.casting(s)["concentration"],
                         "cost": s.energie_cost,
+                        "stamina_cost": fatigue.attack_cost(character, s),
                         "energy": s.energie_target.__name__,
                         "cooldown": max(
                             0,
@@ -360,7 +382,8 @@ def _players_view(party, result, now, viewer):
                         .get(player_id, {})
                         .get(s.name, 0)
                         <= now
-                        and s.can_afford(character),
+                        and s.can_afford(character)
+                        and fatigue.can_afford(party, player_id, character, s),
                     }
                     for s in character.skills.values()
                 ],
@@ -423,6 +446,7 @@ def view(party, me, now, traveller=None):
                     "known_equipment",
                     "bags",
                     "cartography",
+                    "fatigue",
                 )
             },
             ensure_ascii=False,
@@ -609,6 +633,8 @@ def _attack_survivors(
 
 
 def _execute_attack(party, player_id, action, params, now, error, random, resolved):
+    from . import fatigue
+
     characters = {key: unpack(value) for key, value in party["characters"].items()}
     actor = characters[player_id]
     messages = []
@@ -617,6 +643,7 @@ def _execute_attack(party, player_id, action, params, now, error, random, resolv
         from .free_movement import report_attack_position
 
         report_attack_position(party, player_id, params, actor, now, error)
+    duration_factor = fatigue.duration_factor(party, player_id)
     enemies = {m["combat_id"]: unpack(m) for m in party["mobs"]}
     for target in [*characters.values(), *enemies.values()]:
         target.drop_xp = lambda killer: ""
@@ -642,6 +669,8 @@ def _execute_attack(party, player_id, action, params, now, error, random, resolv
         before_hp = target.hp.current_value
         from .free_movement import attacking
 
+        if not resolved:
+            fatigue.spend_attack(party, player_id, actor, None, now, error)
         attacking(party, player_id, now)
         target.lose_hp(actor, progression.simple_damage(actor))
         messages.append(
@@ -675,7 +704,9 @@ def _execute_attack(party, player_id, action, params, now, error, random, resolv
         ):
             raise error("out_of_range", "La cible est hors de portée ou masquée.", 409)
         if not resolved:
+            fatigue.spend_attack(party, player_id, actor, skill, now, error)
             timing = progression.casting(skill)
+            timing["seconds"] *= duration_factor
             unit = party["battle"]["players"][player_id]
             from .free_movement import attacking
 
@@ -698,7 +729,7 @@ def _execute_attack(party, player_id, action, params, now, error, random, resolv
                 unit["casting"]["ends_at"] + skill.cooldown * progression.RATIO
             )
             party["ready"][player_id] = (
-                now + progression.ACTION_SECONDS * progression.RATIO
+                now + progression.ACTION_SECONDS * progression.RATIO * duration_factor
             )
             from .combat_visuals import emit
 
@@ -768,7 +799,9 @@ def _execute_attack(party, player_id, action, params, now, error, random, resolv
     for data in defeated:
         tactics.defeated(party, data, now, random, messages)
     if not resolved:
-        party["ready"][player_id] = now + progression.ACTION_SECONDS * progression.RATIO
+        party["ready"][player_id] = (
+            now + progression.ACTION_SECONDS * progression.RATIO * duration_factor
+        )
     return messages, False
 
 
@@ -964,11 +997,19 @@ def arrive(party, destination, messages):
 
 
 def continue_journey(party, now, random, messages):
+    from . import fatigue
+
     if party["battle"] or party["mobs"]:
         return
     party["field_now"] = now
     transit = party["transit"]
     if transit:
+        if (
+            fatigue.settings() and not transit.get("waiting")
+            and transit.get("paused_at") is None
+            and (transit["remaining"] <= 0 or now >= transit["ready_at"])
+        ):
+            fatigue.tick(party, now, progression.RATIO, progression.RULES["time"], force=True)
         if transit.get("waiting"):
             if transit.get("next_encounter", now + 1) <= now:
                 transit["next_encounter"] = now + 150
@@ -1002,7 +1043,8 @@ def continue_journey(party, now, random, messages):
     if party["journey"] and not party["mobs"] and not party.get("battle"):
         destination = party["journey"].pop(0)
         source = party["position"]
-        duration = world.walking_seconds(source, destination)
+        travel_factor = fatigue.travel_factor(party)
+        duration = world.walking_seconds(source, destination) * travel_factor
         first_segment = min(
             TRAVEL_RULES["segment_max_seconds"],
             duration
@@ -1028,6 +1070,8 @@ def continue_journey(party, now, random, messages):
             "segment": first_segment,
             "hazard": dangerous,
         }
+        if fatigue.settings():
+            party["transit"]["fatigue_travel_factor"] = travel_factor
         entry = world.travel_entry(source, destination)
         if entry is not None:
             party["transit"]["field_entry"] = entry
@@ -1055,6 +1099,8 @@ def proposed_path(start, destination, known, paths, error):
 def redirect_journey(
     party, destination, known, now, random, messages, error, paths=None
 ):
+    from . import fatigue
+
     transit = party["transit"]
     if not transit:
         route = proposed_path(party["position"], destination, known, paths, error)
@@ -1102,7 +1148,7 @@ def redirect_journey(
             cost = duration
             previous = endpoint
             for point in route:
-                cost += world.walking_seconds(previous, point)
+                cost += world.walking_seconds(previous, point) * fatigue.travel_factor(party)
                 previous = point
             detours = world.dungeon_detours(source, destination, [endpoint, *route])
             candidates.append((detours, cost, endpoint, duration, route))
@@ -1115,6 +1161,8 @@ def redirect_journey(
     _, _, endpoint, duration, route = min(candidates, key=lambda item: item[:2])
     reverse = endpoint == source
     segment = min(duration, max(0, transit["ready_at"] - now))
+    if fatigue.settings():
+        fatigue.tick(party, now, progression.RATIO, progression.RULES["time"], force=True)
     party["journey"] = route
     party["transit"] = {
         "source": transit["destination"] if reverse else source,
@@ -1125,6 +1173,7 @@ def redirect_journey(
         "ready_at": now + segment,
         "segment": segment,
         "hazard": transit["hazard"],
+        **({"fatigue_travel_factor": transit.get("fatigue_travel_factor", 1.0)} if fatigue.settings() else {}),
     }
     messages.append(
         f"Vous {'faites demi-tour' if reverse else 'changez d’itinéraire'} vers {world.point_name(destination)}."
@@ -1267,11 +1316,22 @@ def _merchant_command(party, player_id, action, params, error, now):
 
 def execute(party, player_id, action, params, now, error, random):
     migrate(party, now)
-    progression.resources(party, now)
+    progression.resources(party, now, force=True)
     messages = []
-    from . import banks, bestiary_notes, carrying
+    from . import banks, bestiary_notes, carrying, fatigue, religion
 
     carrying.sync(party, now)
+    if action == "religion":
+        return religion.command(party, player_id, params, now, error)
+    if action == "pace":
+        return fatigue.set_pace(party, player_id, params.get("pace"), now, error), False
+    if action == "recovery" or action == "rest" and fatigue.settings():
+        mode = params.get("mode") if action == "recovery" else "rest"
+        return fatigue.set_mode(party, player_id, mode, now, error), False
+    if action not in ("move_axis", "stop_move") or (
+        action == "move_axis" and (params.get("x") or params.get("y"))
+    ):
+        fatigue.interrupt(party, player_id)
     if action in ("bank", "inn", "lore"):
         return {
             "bank": banks.command,
@@ -1336,7 +1396,7 @@ def execute(party, player_id, action, params, now, error, random):
             continue_journey(party, now, random, messages)
         return messages, party["step"] == "complete"
     if action in ("craft", "upgrade"):
-        return forge.execute(party, player_id, action, params["recipe"], error)
+        return forge.execute(party, player_id, action, params["recipe"], error, now=now)
     position = party["position"]
     if party["transit"] and not party["battle"]:
         raise error("moving", "Attendez votre arrivée pour interagir.", 409)

@@ -127,7 +127,7 @@
     const gameNow=Number.isFinite(clockOffset)?(now-clockOffset)/1000*ratio:adventure.battle.visual_now;
     const slowUntil=Math.max(unit.attack_slow_until||0,unit.casting?.ends_at||0);
     const base=(unit.hidden?(rules.stealth_speed||.4166667):(rules.speed||.8333333))*ratio;
-    return base*(unit.carry_speed_factor??1)*(gameNow<slowUntil?(rules.attack_factor||.55):1);
+    return base*(unit.carry_speed_factor??1)*(unit.fatigue_speed_factor??1)*(gameNow<slowUntil?(rules.attack_factor||.55):1);
   }
   function sample(adventure,me,now){
     if(!predicted||key!==context()||!controlled)return null;

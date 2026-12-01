@@ -41,6 +41,7 @@ PARTY_KEYS = frozenset(
         "resource_at",
         "hp_regen",
         "regen_fraction",
+        "fatigue",
         "rules_version",
         "battle",
         "mobs",

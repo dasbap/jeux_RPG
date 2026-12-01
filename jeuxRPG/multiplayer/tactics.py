@@ -72,7 +72,11 @@ def step_time(source, destination, duration=MOVE_TIME, unit=None):
     return (
         duration
         * distance(source, destination)
-        / max(1e-6, (unit or {}).get("carry_speed_factor", 1))
+        / max(
+            1e-6,
+            (unit or {}).get("carry_speed_factor", 1)
+            * (unit or {}).get("fatigue_speed_factor", 1),
+        )
     )
 
 
@@ -1154,11 +1158,13 @@ def view(party, now, player=None):
     if not party.get("environment", {}).get("enabled"):
         result.pop("visible_cells", None)
     for key, unit in result["players"].items():
-        from . import carrying
+        from . import carrying, fatigue
 
         unit["carry_speed_factor"] = (
             carrying.speed_factor(party, key) if key in party["characters"] else 1
         )
+        if fatigue.settings() and key in party["characters"]:
+            unit["fatigue_speed_factor"] = fatigue.speed_factor(party, key)
         unit["can_hide"] = can_hide(party, key)
         unit["detected"] = any(mob.get("target") == key for mob in party["mobs"])
     result["intents"] = [
@@ -1226,9 +1232,11 @@ def can_hide(party, player, position=None, retaining=False):
 
 
 def ready(party, player, now, error, redirect=False, moving_cast=False):
-    from . import carrying
+    from . import carrying, fatigue
 
     carrying.sync(party, now)
+    if fatigue.settings():
+        fatigue.sync_unit(party, player)
     from .tutorial import unpack
 
     actor = unpack(party["characters"][player])
@@ -1294,7 +1302,7 @@ def _battle_move(party, player, params, now, error, actor):
         unit["next_move"] = (
             now
             + max(0, unit["next_move"] - now)
-            * step_time(unit["position"], route[0])
+            * step_time(unit["position"], route[0], unit=unit)
             / previous_duration
         )
     if not moving:
@@ -1306,6 +1314,7 @@ def _battle_move(party, player, params, now, error, actor):
                 if unit.get("hidden")
                 and can_hide(party, player, route[0], retaining=True)
                 else MOVE_TIME,
+                unit=unit,
             )
             if route
             else MOVE_TIME
@@ -1319,13 +1328,13 @@ def execute(party, player, action, params, now, error):
     if not battle:
         raise error("not_fighting", "Aucun champ de bataille actif.", 409)
     if action == "stop_move":
-        from .free_movement import report_position, stop
+        from .free_movement import report_player_position, stop
 
         if "position" in params:
             actor = ready(party, player, now, error, redirect=True, moving_cast=True)
-            accepted = report_position(
-                battle["players"][player],
-                PRESETS[battle["preset"]],
+            accepted = report_player_position(
+                party,
+                player,
                 actor,
                 params["position"],
                 now,
@@ -1368,6 +1377,10 @@ def execute(party, player, action, params, now, error):
             )
         unit["route"] = []
         unit["hidden"] = True
+        from . import fatigue
+
+        if fatigue.settings():
+            fatigue.sync_unit(party, player)
         messages = [f"{actor.name} se cache derrière une couverture."]
     elif action == "harvest":
         corpse = next(
@@ -1381,10 +1394,12 @@ def execute(party, player, action, params, now, error):
             raise error("too_far", "Approchez-vous du corps pour le dépecer.", 409)
         if corpse["harvested"]:
             raise error("already_harvested", "Vous avez déjà dépecé ce corps.", 409)
-        from . import carrying
+        from . import carrying, fatigue
 
+        effort = fatigue.prepare_work(party, player, "harvest", now, error)
         carrying.share_loot(party, corpse["loot"], error)
         corpse["harvested"].append(player)
+        fatigue.finish_work(party, player, effort, now, progression.ACTION_SECONDS, progression.RATIO)
         messages = [
             f"{actor.name} dépèce {corpse['name']} : "
             + ", ".join(f"{v} {k}" for k, v in corpse["loot"].items())
@@ -1403,8 +1418,13 @@ def execute(party, player, action, params, now, error):
         return leave_field(party)
     else:
         raise error("invalid_command", "Action tactique inconnue.")
-    if action != "battle_move":
-        party["ready"][player] = now + progression.ACTION_SECONDS * progression.RATIO
+    if action != "battle_move" and (action != "harvest" or effort is None):
+        from . import fatigue
+
+        party["ready"][player] = (
+            now + progression.ACTION_SECONDS * progression.RATIO
+            * fatigue.duration_factor(party, player)
+        )
     return messages
 
 
@@ -1827,7 +1847,11 @@ def advance(party, now, random):
             and not actor.is_stunned()
             and unit["next_move"] <= now
         ):
+            from . import fatigue
+
+            source = list(unit["position"])
             unit["position"] = unit["route"].pop(0)
+            fatigue.walk(party, key, distance(source, unit["position"]), now)
             if unit.get("hidden"):
                 unit["hidden"] = can_hide(party, key, retaining=True)
                 if not unit["hidden"]:

@@ -73,7 +73,7 @@ def segment(preset, source, target, solids=None):
 
 
 def command(party, player, action, params, now, error):
-    from . import tactics
+    from . import fatigue, tactics
 
     actor = tactics.ready(party, player, now, error, redirect=True, moving_cast=True)
     unit = party["battle"]["players"][player]
@@ -113,9 +113,9 @@ def command(party, player, action, params, now, error):
         direction = [0, 0]
     # Validation is complete before the old order is changed.
     if action == "move_axis" and "position" in params:
-        if not report_position(
-            unit,
-            preset,
+        if not report_player_position(
+            party,
+            player,
             actor,
             params["position"],
             now,
@@ -124,7 +124,8 @@ def command(party, player, action, params, now, error):
         ):
             return []
     else:
-        advance(unit, preset, actor, now)
+        moved = advance(unit, preset, actor, now)
+        fatigue.walk(party, player, moved, now)
         unit.pop("position_client", None)
     unit.update(
         free_motion=True,
@@ -149,6 +150,7 @@ def current_speed(unit, now):
     return (
         base
         * unit.get("carry_speed_factor", 1)
+        * unit.get("fatigue_speed_factor", 1)
         * (ATTACK_SLOW_FACTOR if until > now else 1)
     )
 
@@ -228,19 +230,25 @@ def report_position(unit, preset, actor, position, now, error, sequence=None):
     return True
 
 
+def report_player_position(party, player, actor, position, now, error, sequence=None):
+    from . import fatigue, tactics
+
+    unit = party["battle"]["players"][player]
+    source = list(unit["position"])
+    accepted = report_position(
+        unit, tactics.PRESETS[party["battle"]["preset"]], actor,
+        position, now, error, sequence,
+    )
+    if accepted:
+        fatigue.walk(party, player, math.dist(source, unit["position"]), now)
+    return accepted
+
+
 def report_attack_position(party, player, params, actor, now, error):
     if "position" not in params:
         return
-    from . import tactics
-
-    accepted = report_position(
-        party["battle"]["players"][player],
-        tactics.PRESETS[party["battle"]["preset"]],
-        actor,
-        params["position"],
-        now,
-        error,
-        params.get("position_seq"),
+    accepted = report_player_position(
+        party, player, actor, params["position"], now, error, params.get("position_seq")
     )
     if not accepted:
         raise error(
@@ -263,14 +271,14 @@ def advance(unit, preset, actor, now):
     from .progression import RATIO
 
     if not unit.get("free_motion"):
-        return
+        return 0.0
     previous = unit.get("motion_at", now)
     unit["motion_at"] = max(previous, now)
     if not actor.is_alive() or actor.is_stunned():
         unit.update(motion_axis=[0, 0], route=[], motion_until=now)
-        return
+        return 0.0
     if unit.get("position_client"):
-        return
+        return 0.0
     if "position_budget_at" in unit:
         # Time already simulated by a legacy path cannot be spent a second time
         # as client-reported travel when switching back to free controls.
@@ -279,7 +287,7 @@ def advance(unit, preset, actor, now):
     until = now if route else min(now, unit.get("motion_until", previous))
     catchup = max(MAX_CATCHUP, 1.5 * RATIO) if route else MAX_CATCHUP
     elapsed = min(catchup, max(0, until - previous))
-    speed = unit.get("carry_speed_factor", 1) / (
+    speed = unit.get("carry_speed_factor", 1) * unit.get("fatigue_speed_factor", 1) / (
         tactics.STEALTH_MOVE_TIME if unit.get("hidden") else tactics.MOVE_TIME
     )
     slow_until = max(
@@ -293,6 +301,7 @@ def advance(unit, preset, actor, now):
         * (1 if route else min(1, math.hypot(*unit.get("motion_axis", [0, 0]))))
     )
     solids = obstacles(preset)
+    moved = 0.0
     while remaining > 1e-9:
         start = unit["position"]
         axis = (
@@ -322,8 +331,10 @@ def advance(unit, preset, actor, now):
         remaining -= step
         if route and length <= step + 1e-8:
             unit["position"] = route.pop(0)
+        moved += math.dist(start, unit["position"])
         if route == [] and unit.get("motion_axis") == [0, 0]:
             break
+    return moved
 
 
 def stop(unit, now):
@@ -331,27 +342,29 @@ def stop(unit, now):
 
 
 def advance_player(party, key, actor, preset, now):
-    from . import tactics
+    from . import fatigue, tactics
 
     unit = party["battle"]["players"][key]
     if not unit.get("free_motion"):
         return False
-    advance(unit, preset, actor, now)
+    moved = advance(unit, preset, actor, now)
+    fatigue.walk(party, key, moved, now)
     if unit.get("hidden"):
         unit["hidden"] = tactics.can_hide(party, key, retaining=True)
     return True
 
 
 def attacking(party, player, now, until=None):
-    from . import tactics, tutorial
+    from . import fatigue, tactics, tutorial
 
     unit = party["battle"]["players"][player]
-    advance(
+    moved = advance(
         unit,
         tactics.PRESETS[party["battle"]["preset"]],
         tutorial.unpack(party["characters"][player]),
         now,
     )
+    fatigue.walk(party, player, moved, now)
     if unit.get("position_client"):
         position_budget(unit, now)
     unit["attack_slow_until"] = max(

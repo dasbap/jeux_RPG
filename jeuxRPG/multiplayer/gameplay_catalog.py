@@ -2,8 +2,13 @@ import math
 import re
 from copy import deepcopy
 
+from .fatigue import DEFAULT_RULES as FATIGUE_RULES
+
 STATS = ("hp", "endurance", "force", "intelligence", "sagesse")
 DEFAULTS = {
+    "deities": {},
+    "churches": {},
+    "worship_sites": {},
     "equipment_sets": {},
     "coach_stations": {},
     "coach_routes": {},
@@ -248,6 +253,7 @@ DEFAULTS = {
         },
     },
     "rules": {
+        "fatigue": deepcopy(FATIGUE_RULES),
         "time": {
             "game_ratio": 3.0,
             "action_seconds": 1.2,
@@ -468,6 +474,27 @@ LIMITS = {
     "segment_max_seconds": (1, 86400),
     "segment_min_fraction": (0, 1),
     "segment_random_fraction": (0, 1),
+    "stamina_base": (1, 100000),
+    "stamina_per_endurance": (0, 1000),
+    "stamina_walk_cost": (0, 1000),
+    "stamina_run_multiplier": (1, 10),
+    "run_speed_multiplier": (1, 3),
+    "run_min_percent": (0, 100),
+    "stamina_travel_cost_per_game_minute": (0, 10000),
+    "stamina_craft_cost": (0, 100000),
+    "stamina_harvest_cost": (0, 100000),
+    "stamina_strike_cost": (0, 100000),
+    "stamina_skill_cost": (0, 100000),
+    "fatigue_duration_max": (1, 10),
+    "health_idle_percent": (0, 100),
+    "health_rest_percent": (0, 100),
+    "stamina_idle_percent": (0, 100),
+    "stamina_rest_percent": (0, 100),
+    "stamina_meditation_percent": (0, 100),
+    "stamina_prayer_percent": (0, 100),
+    "energy_active_percent": (0, 100),
+    "energy_idle_percent": (0, 100),
+    "energy_meditation_percent": (0, 100),
     "energy_regen_min": (0, 100),
     "energy_regen_max": (0, 100),
     "energy_regen_fraction": (0, 1),
@@ -526,7 +553,7 @@ def named_catalog(values, title):
 
 
 def validate_rules(rules):
-    optional = {"inventory", "banks", "bestiary", "cartography"}
+    optional = {"inventory", "banks", "bestiary", "cartography", "fatigue"}
     if (
         not isinstance(rules, dict)
         or set(rules) - optional != set(DEFAULTS["rules"]) - optional
@@ -724,6 +751,8 @@ def validate_materials(materials):
 def validate(data):
     if isinstance(data, dict):
         data = deepcopy(data)
+        for section in ("deities", "churches", "worship_sites"):
+            data.setdefault(section, {})
         data.setdefault("equipment_sets", {})
         data.setdefault("coach_stations", {})
         data.setdefault("coach_routes", {})
@@ -733,10 +762,19 @@ def validate(data):
     from .coaches import validate_data as validate_coaches
 
     validate_coaches(data)
+    from .religion import validate as validate_religion
     from .spawn_cycles import validate_profiles
 
+    validate_religion(data)
     validate_profiles(data["respawn_profiles"])
     validate_materials(data["materials"])
+    fatigue_rules = data["rules"].get("fatigue")
+    if isinstance(fatigue_rules, dict):
+        for key in (
+            "stamina_run_multiplier", "run_speed_multiplier", "run_min_percent",
+            "stamina_travel_cost_per_game_minute", "stamina_craft_cost", "stamina_harvest_cost",
+        ):
+            fatigue_rules.setdefault(key, FATIGUE_RULES[key])
     validate_rules(data["rules"])
     validate_equipment_sets(data)
     validate_recipes(data)

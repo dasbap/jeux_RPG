@@ -44,6 +44,99 @@ function applyInterface(value = {}) {
   for(const [key,setting] of Object.entries(properties))document.documentElement.style.setProperty(key,setting);
   document.body.classList.toggle("ui-relaxed-quests",quests.compact===false);
 }
+function renderReligionActions(me, parent, moving) {
+  let panel = $("religion-actions");
+  const data = me.religion;
+  if (!data) {
+    if (panel) panel.hidden = true;
+    return;
+  }
+  if (!panel) {
+    panel = document.createElement("section");
+    panel.id = "religion-actions";
+    const title = document.createElement("h3");
+    title.textContent = "Croyances et prière";
+    const status = document.createElement("p");
+    status.id = "religion-status";
+    const deityLabel = document.createElement("label");
+    deityLabel.textContent = "Divinité ";
+    const deity = document.createElement("select");
+    deity.id = "prayer-deity";
+    deityLabel.append(deity);
+    const churchLabel = document.createElement("label");
+    churchLabel.textContent = "Lieu de prière ";
+    const church = document.createElement("select");
+    church.id = "prayer-church";
+    churchLabel.append(church);
+    const description = document.createElement("p");
+    description.id = "prayer-description";
+    const pray = document.createElement("button");
+    pray.id = "prayer-confirm";
+    pray.type = "button";
+    const commitments = document.createElement("div");
+    commitments.id = "religion-commitments";
+    panel.append(title, status, deityLabel, churchLabel, description, pray, commitments);
+    parent.append(panel);
+  }
+  panel.hidden = false;
+  const deity = $("prayer-deity"), church = $("prayer-church"), pray = $("prayer-confirm");
+  const disabled = busy || moving || me.hp <= 0 || me.stunned || Boolean(me.casting) || me.cooldown_real_seconds > 0;
+  const name = id => data.churches.find(item => item.id === id)?.name || "Église non répertoriée";
+  const deityName = id => data.deities.find(item => item.id === id)?.name || "";
+  $("religion-status").textContent = [
+    data.membership ? `Allégeance : ${name(data.membership)}` : "Sans allégeance religieuse",
+    data.service ? `Service : ${name(data.service)}${data.role ? ` · ${data.role}` : ""}` : "Aucun service direct",
+    data.prayer ? `Prière : ${deityName(data.prayer.deity)}${data.prayer.church ? ` · ${name(data.prayer.church)}` : ""}` : "",
+  ].filter(Boolean).join(" · ");
+  function updateOptions(select, choices) {
+    const signature = JSON.stringify(choices);
+    if (select.dataset.signature === signature) return;
+    const selected = select.value;
+    select.replaceChildren();
+    for (const [value, label] of choices) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.append(option);
+    }
+    if (choices.some(([value]) => value === selected)) select.value = selected;
+    select.dataset.signature = signature;
+  }
+  updateOptions(deity, data.deities.map(item => [item.id, item.name]));
+  function updatePrayer() {
+    updateOptions(church, [["", "Prière individuelle"], ...data.churches.filter(item => item.nearby && item.deity === deity.value).map(item => [item.id, item.name])]);
+    $("prayer-description").textContent = data.deities.find(item => item.id === deity.value)?.description || "";
+    pray.textContent = `J’adresse ma prière à ${deityName(deity.value)}`;
+    pray.disabled = disabled || !deity.value;
+  }
+  deity.onchange = updatePrayer;
+  church.onchange = updatePrayer;
+  deity.disabled = disabled;
+  church.disabled = disabled;
+  updatePrayer();
+  pray.onclick = () => tutorialCommand("religion", {operation: "pray", deity: deity.value, church: church.value});
+  const commitments = $("religion-commitments");
+  const available = data.churches.filter(item => item.nearby && (!data.membership || data.membership === item.id));
+  if (data.membership && !data.churches.some(item => item.id === data.membership)) available.push({id: data.membership, name: "mon ancienne Église", description: "Cette Église n’est plus répertoriée."});
+  const signature = JSON.stringify([data.membership, available.map(item => [item.id, item.name, item.description])]);
+  if (commitments.dataset.signature !== signature) {
+    commitments.replaceChildren();
+    for (const item of available) {
+      const description = document.createElement("p");
+      description.textContent = `${item.name} : ${item.description}`;
+      const control = document.createElement("button");
+      control.type = "button";
+      control.dataset.church = item.id;
+      control.textContent = data.membership === item.id ? `Je quitte ${item.name}` : `Je prête allégeance à ${item.name}`;
+      commitments.append(description, control);
+    }
+    commitments.dataset.signature = signature;
+  }
+  for (const control of commitments.querySelectorAll("button")) {
+    control.disabled = disabled;
+    control.onclick = () => tutorialCommand("religion", {operation: data.membership === control.dataset.church ? "leave" : "join", church: control.dataset.church, deity: ""});
+  }
+}
 function renderGame(adventure, preserveBattle = false) {
   globalThis.updateSaveTools?.();
   globalThis.RPGLoading?.scene(adventure);
@@ -223,6 +316,49 @@ function renderGame(adventure, preserveBattle = false) {
   function action(container, label, name, params = {}, disabled = false) {
     return button(container, label, () => tutorialCommand(name, params), disabled);
   }
+  let recoveryPanel = $("recovery-actions");
+  if (me.fatigue) {
+    if (!recoveryPanel) {
+      recoveryPanel = document.createElement("div");
+      recoveryPanel.id = "recovery-actions";
+      recoveryPanel.className = "actions";
+      const summary = document.createElement("span");
+      summary.setAttribute("aria-live", "polite");
+      recoveryPanel.append(summary);
+      for (const [mode, label] of [["rest", "Se reposer"], ["meditation", "Méditer"], ["prayer", "Prier"], ["idle", "Reprendre"]]) {
+        const control = document.createElement("button");
+        control.type = "button";
+        control.dataset.recovery = mode;
+        control.textContent = label;
+        recoveryPanel.append(control);
+      }
+      const pace = document.createElement("button");
+      pace.type = "button";
+      pace.dataset.pace = "true";
+      recoveryPanel.append(pace);
+    }
+    const parent = fighting ? $("combat-action-panel") : document.querySelector(".zone-actions");
+    if (recoveryPanel.parentElement !== parent) parent.append(recoveryPanel);
+    recoveryPanel.hidden = false;
+    const labels = {idle: "Inactif", rest: "Repos", meditation: "Méditation", prayer: "Prière"};
+    recoveryPanel.firstElementChild.textContent = `${labels[me.fatigue.activity] || "Inactif"} · Endurance ${me.fatigue.current.toFixed(1)}/${me.fatigue.max} · Durée des actions ×${me.fatigue.duration_factor.toFixed(2)}`;
+    const unit = adventure.battle?.players?.[me.id];
+    const moving = Boolean(adventure.moving || unit?.route?.length || (unit?.motion_axis?.some(Boolean) && unit.motion_until > adventure.battle.visual_now) || globalThis.RPGMotion?.axis?.some(Boolean) || globalThis.RPGMotion?.pending);
+    const pace = recoveryPanel.querySelector("[data-pace]");
+    const running = me.fatigue.pace === "run";
+    pace.hidden = !fighting;
+    pace.textContent = running ? "Marcher" : "Courir";
+    pace.setAttribute("aria-pressed", String(running));
+    pace.disabled = busy || moving || !unit || me.hp <= 0 || me.stunned || Boolean(me.casting) || (!running && (!me.fatigue.can_run || unit.hidden));
+    pace.onclick = () => tutorialCommand("pace", {pace: running ? "walk" : "run"});
+    for (const control of recoveryPanel.querySelectorAll("[data-recovery]")) {
+      const mode = control.dataset.recovery;
+      control.setAttribute("aria-pressed", String(mode === me.fatigue.activity));
+      control.disabled = busy || mode === me.fatigue.activity || (mode !== "idle" && (me.hp <= 0 || me.stunned || me.casting || me.cooldown_real_seconds > 0 || moving));
+      control.onclick = () => tutorialCommand("recovery", {mode});
+    }
+    renderReligionActions(me, recoveryPanel, moving);
+  } else if (recoveryPanel) recoveryPanel.hidden = true;
   $("standby-title").textContent = adventure.moving ? "En chemin" : "Exploration";
   $("standby-description").textContent = adventure.moving ? "Vous marchez vers votre destination. Une rencontre peut interrompre le trajet." : ["clearing", "clearing_fight", "lisiere", "hunt", "training"].includes(adventure.position) ? "Explorez les alentours pour rencontrer des créatures." : adventure.position === "rosee" ? "Cliquez sur Mira pour parler de sa quête, ou sur la forge pour consulter son accès." : "Choisissez un point sur la carte pour poursuivre votre aventure.";
   if (!fighting && !adventure.moving) {

@@ -3,6 +3,9 @@ from copy import deepcopy
 from .gameplay_catalog import STATS, identifier
 
 SECTIONS = [
+    ("deities", "Divinités"),
+    ("churches", "Églises"),
+    ("worship_sites", "Lieux de culte"),
     ("respawn_profiles", "Réapparition / profils"),
     ("coach_stations", "Relais et arrêts"),
     ("coach_routes", "Lignes de diligence"),
@@ -19,6 +22,7 @@ SECTIONS = [
 ]
 FIXED = {"rules", "story"}
 LABELS = {
+    "fatigue": "Endurance physique, fatigue et récupération",
     "inventory": "Sac, poids et piles",
     "banks": "Banques : transport et paiements autorisés",
     "bestiary": "Bestiaire : connaissance et relevés de guilde",
@@ -159,6 +163,18 @@ def discovery_locations(text, maps):
 
 def rows(project, section):
     values = catalog(project, section)
+    if section == "deities":
+        return [(key, value["name"], value["description"]) for key, value in values.items()]
+    if section == "churches":
+        return [
+            (key, value["name"], f"Divinité : {value['deity']} · Renommée : {value['renown']}")
+            for key, value in values.items()
+        ]
+    if section == "worship_sites":
+        return [
+            (key, value["name"], f"{value['church']} · {value['map']} / {value['site']}")
+            for key, value in values.items()
+        ]
     if section == "respawn_profiles":
         return [
             (key, value["name"], f"{value['seconds']} s / effectif du spawner")
@@ -255,6 +271,16 @@ def rows(project, section):
 def references(project, section, key):
     gameplay = project.content["gameplay"]
     result = []
+    if section == "deities":
+        result.extend(
+            "Églises/" + name for name, value in gameplay.get("churches", {}).items()
+            if value["deity"] == key
+        )
+    if section == "churches":
+        result.extend(
+            "Lieux de culte/" + name for name, value in gameplay.get("worship_sites", {}).items()
+            if value["church"] == key
+        )
     if section == "respawn_profiles":
         result.extend(
             "spawners/" + map_id
@@ -531,7 +557,42 @@ class ControllerGameplayMixin:
             if new
             else deepcopy(values[int(key)] if isinstance(values, list) else values[key])
         )
-        if section == "respawn_profiles":
+        if section == "deities":
+            result = self.form(
+                "Divinité",
+                {"id": key or "", **(old or {"name": "", "description": ""})},
+            )
+        elif section == "churches":
+            deities = list(catalog(self.project, "deities"))
+            if not deities:
+                raise ValueError("Définissez d’abord une divinité.")
+            initial = old or {
+                "name": "",
+                "description": "",
+                "deity": deities[0],
+                "prayer_multiplier": 1.0,
+                "allegiance_multiplier": 1.0,
+                "member_capacity_bonus": 0,
+                "service_capacity_bonus": 0,
+                "renown": 0,
+                "renown_capacity_factor": 0.0,
+            }
+            result = self.form("Église", {"id": key or "", **initial}, {"deity": deities})
+        elif section == "worship_sites":
+            churches = list(catalog(self.project, "churches"))
+            points = [
+                (map_id, point["id"])
+                for map_id, definition in self.project.maps.items()
+                for point in definition.get("sites", []) if not point.get("owner")
+            ]
+            if not churches or not points:
+                raise ValueError("Définissez une Église et un lieu sur une carte.")
+            initial = old or {"name": "", "church": churches[0], "map": points[0][0], "site": points[0][1]}
+            result = self.form(
+                "Lieu de culte", {"id": key or "", **initial},
+                {"church": churches, "map": sorted({p[0] for p in points}), "site": sorted({p[1] for p in points})},
+            )
+        elif section == "respawn_profiles":
             result = self.form(
                 "Profil de réapparition",
                 {

@@ -1,5 +1,6 @@
 import math
 
+from . import fatigue
 from .content import DATA, WORLD
 
 RULES = DATA["gameplay"]["rules"]
@@ -13,6 +14,7 @@ def required(level):
 
 def configure(character):
     character._required_exp_for_next_level = lambda: required(character.level)
+    character._faith_requires_prayer = fatigue.settings() is not None
     for skill in character.skills.values():
         base_cost = getattr(skill, "_poc_cost", skill.energie_cost)
         skill._poc_cost = base_cost
@@ -87,8 +89,8 @@ def scale_skill(character, skill):
             )
 
 
-def health_resources(party, now):
-    units = list(party["characters"].items())
+def health_resources(party, now, include_players=True):
+    units = list(party["characters"].items()) if include_players else []
     for character in party["characters"].values():
         units.extend(
             (invocation["id"], invocation)
@@ -130,10 +132,13 @@ def health_resources(party, now):
     return changed
 
 
-def resources(party, now):
+def resources(party, now, force=False):
     from .tutorial import pack, unpack
 
-    health_changed = health_resources(party, now)
+    enabled = fatigue.settings() is not None
+    health_changed = health_resources(party, now, include_players=not enabled)
+    if enabled:
+        health_changed |= fatigue.tick(party, now, RATIO, RULES["time"], force=force)
     last = party.setdefault("resource_at", now)
     if now - last < RULES["time"]["resource_interval_real"] * RATIO:
         return health_changed
@@ -141,7 +146,7 @@ def resources(party, now):
     for key, data in party["characters"].items():
         character = unpack(data)
         fractions = party.setdefault("regen_fraction", {}).setdefault(key, {})
-        for energy in character.energie:
+        for energy in (() if enabled else character.energie):
             rate = min(
                 RULES["time"]["energy_regen_max"],
                 max(

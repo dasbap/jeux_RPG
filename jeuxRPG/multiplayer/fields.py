@@ -292,7 +292,10 @@ def transition(party, gate, player, now):
     # Crossing a physical gate replaces any itinerary from a previous outing.
     party.update(journey=[], transit=None)
     if destination and not seamless and gate.get("travel_minutes", 0) > 0:
-        duration = gate["travel_minutes"] * 60
+        from . import fatigue
+
+        travel_factor = fatigue.travel_factor(party)
+        duration = gate["travel_minutes"] * 60 * travel_factor
         party["linked_companions"] = deepcopy(battle.get("companions", {}))
         party.update(battle=None, mobs=[], mob=None, journey=[])
         party.pop("field_map", None)
@@ -307,8 +310,10 @@ def transition(party, gate, player, now):
             "ready_at": now + duration,
             "hazard": False,
         }
+        if fatigue.settings():
+            party["transit"]["fatigue_travel_factor"] = travel_factor
         return [
-            f"Vous empruntez {gate['name']} ({gate['travel_minutes']:g} min en jeu)."
+            f"Vous empruntez {gate['name']} ({duration / 60:g} min en jeu)."
         ]
     if destination:
         followers = []
@@ -473,11 +478,15 @@ def execute(party, player, action, params, now, error, random):
             now=now,
             bank_permission=params.get("bank_permission"),
         ), False
+    from . import fatigue
+
+    if action in ("craft", "upgrade") and fatigue.settings():
+        tactics.ready(party, player, now, error)
     battle, position = party["battle"], party["position"]
     party.update(battle=None, position=site)
     try:
         if action in ("craft", "upgrade"):
-            return forge.execute(party, player, action, params["recipe"], error)
+            return forge.execute(party, player, action, params["recipe"], error, now=now)
         return tutorial.execute_one(party, player, action, params, now, error, random)
     finally:
         party.update(battle=battle, position=position)

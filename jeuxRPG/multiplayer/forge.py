@@ -392,7 +392,8 @@ def _ensure_craft_fits(party, player, bag, stored, old, recipe, cost, error):
     carrying.ensure_fits(party, player, {}, error, removals=cost, stored=projected)
 
 
-def execute(party, player, action, recipe, error):
+def execute(party, player, action, recipe, error, now=None):
+    from . import fatigue, progression
     from .tutorial import pack, unpack
 
     if party["position"] != "forge" or party.get("battle") or party.get("transit"):
@@ -449,6 +450,7 @@ def execute(party, player, action, recipe, error):
             "missing_materials", "Matériaux insuffisants pour cette amélioration.", 409
         )
     _ensure_craft_fits(party, player, bag, stored, old, recipe, cost, error)
+    effort = fatigue.prepare_work(party, player, "craft", now, error)
     for item, quantity in cost.items():
         inventory[item] -= quantity
     new = piece(recipe, level)
@@ -508,6 +510,7 @@ def execute(party, player, action, recipe, error):
         messages.append(
             f"{actor.name} a terminé la fabrication de sa veste. Attendez que les autres joueurs équipent la leur."
         )
+    fatigue.finish_work(party, player, effort, now, progression.ACTION_SECONDS, progression.RATIO)
     return messages, False
 
 

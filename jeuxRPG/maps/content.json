@@ -3882,6 +3882,30 @@
         }
       },
       "rules": {
+        "fatigue": {
+          "enabled": true,
+          "stamina_base": 50,
+          "stamina_per_endurance": 5,
+          "stamina_walk_cost": 0.05,
+          "stamina_run_multiplier": 3.0,
+          "run_speed_multiplier": 1.5,
+          "run_min_percent": 10.0,
+          "stamina_travel_cost_per_game_minute": 2.5,
+          "stamina_craft_cost": 2.0,
+          "stamina_harvest_cost": 2.0,
+          "stamina_strike_cost": 3.0,
+          "stamina_skill_cost": 5.0,
+          "fatigue_duration_max": 3.0,
+          "health_idle_percent": 1.0,
+          "health_rest_percent": 15.0,
+          "stamina_idle_percent": 1.0,
+          "stamina_rest_percent": 10.0,
+          "stamina_meditation_percent": 4.0,
+          "stamina_prayer_percent": 2.0,
+          "energy_active_percent": 1.0,
+          "energy_idle_percent": 2.0,
+          "energy_meditation_percent": 10.0
+        },
         "time": {
           "game_ratio": 3.0,
           "action_seconds": 1.2,

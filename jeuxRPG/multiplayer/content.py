@@ -919,8 +919,10 @@ def claim_endgame(party, identifier, error):
 
 def validate_references(data, mobs, maps):
     from .narrative_catalog import validate as validate_narrative
+    from .religion import validate_references as validate_religion
 
     validate_narrative(data, maps)
+    validate_religion(data.get("gameplay", {}), maps)
     from .gameplay_catalog import DEFAULTS as gameplay_defaults
 
     RECIPES = data.get("gameplay", gameplay_defaults)["recipes"]
