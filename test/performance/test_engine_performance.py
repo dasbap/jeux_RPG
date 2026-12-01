@@ -16,7 +16,9 @@ def test_character_creation_and_duel_budget(record_property):
         for batch in range(5):
             start = time.perf_counter()
             for index in range(100):
-                character = Character.create("Knight", f"perf-{batch}-{index}", "Benchmark")
+                character = Character.create(
+                    "Knight", f"perf-{batch}-{index}", "Benchmark"
+                )
                 assert character.is_alive()
             samples.append(time.perf_counter() - start)
         _, peak = tracemalloc.get_traced_memory()
@@ -38,6 +40,7 @@ def test_character_creation_and_duel_budget(record_property):
 @pytest.mark.performance
 def test_persistent_adventure_budget(tmp_path, record_property):
     from jeuxRPG.adventure import Adventure
+
     session = Adventure(tmp_path / "player.json", seed=42)
     start = time.perf_counter()
     for _ in range(100):

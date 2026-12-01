@@ -8,6 +8,6 @@ Approchez-vous du relais, puis choisissez une destination. Tous les compagnons v
 
 Dans le Builder, « Relais et arrêts » règle la carte, les coordonnées et le droit d’embarquement. L’édition synchronise le lieu physique correspondant. « Lignes de diligence » définit départ, arrivée et durée réelle en secondes ; le validateur refuse un départ depuis un arrêt de dépose.
 
-Vérifications : `python -m pytest test/test_coaches.py`, puis `python -m scripts.verify_coaches_browser`. Le second scénario utilise une base SQLite temporaire, embarque vers la Lisière, recharge pendant le voyage et vérifie l’arrivée, la sauvegarde, l’absence d’ouverture de l’atlas et la conservation du marcheur.
+Vérifications : `python -m pytest test/world/test_coaches.py`, puis `python test/e2e/browser/verify_coaches_browser.py`. Le second scénario utilise une base SQLite temporaire, embarque vers la Lisière, recharge pendant le voyage et vérifie l’arrivée, la sauvegarde, l’absence d’ouverture de l’atlas et la conservation du marcheur.
 
-Le contrôle natif `node scripts/verify_desktop_coaches.cjs --packaged` accepte `RPG_DESKTOP_EXECUTABLE`. Il marche jusqu’au relais, voyage avec le moteur Pyodide hors ligne puis ferme et rouvre le client sur un profil temporaire.
+Le contrôle natif `node test/e2e/browser/verify_desktop_coaches.cjs --packaged` accepte `RPG_DESKTOP_EXECUTABLE`. Il marche jusqu’au relais, voyage avec le moteur Pyodide hors ligne puis ferme et rouvre le client sur un profil temporaire.

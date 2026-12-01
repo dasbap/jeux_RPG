@@ -132,87 +132,7 @@ def _visible_routes(known, step, fighting, moving):
     return routes
 
 
-def view(party, me, traveller=None):
-    visited, mobs = discovery(party)
-    visited = {zone_of(point) for point in visited} - {None}
-    step = party["step"]
-    known = _known_places(visited, step)
-    fighting = bool(party.get("battle") or party["mob"] or party.get("mobs"))
-    moving = bool(party.get("transit") or party.get("journey"))
-    from .zone_navigation import zone_passages
-
-    places = []
-    for key, definition in PLACES.items():
-        if key not in known:
-            continue
-        if (
-            key in WORLD_MAP_DATA
-            and WORLD_MAP_DATA[key].get("zone_id") in PLACES
-            and WORLD_MAP_DATA[key]["zone_id"] != key
-        ):
-            continue
-        place = {
-            "id": key,
-            "name": definition["name"],
-            "type": definition["type"],
-            "x": definition["x"],
-            "y": definition["y"],
-            "visited": key in visited,
-            "level": LEVELS.get(key, 1),
-            "description": definition["description"]
-            if key in visited
-            else "Lieu connu, encore non visité. Ses détails seront révélés à votre arrivée.",
-            "points": deepcopy(definition["points"]) if key in visited else [],
-            "entry": deepcopy(definition.get("entry", [70, 110])),
-            "passages": zone_passages(WORLD_MAP_DATA, key) if key in visited else [],
-        }
-        if (
-            traveller
-            and key in visited
-            and key in ("rosee", "brume")
-            and traveller["location"]
-            and traveller["location"] in definition["name"]
-        ):
-            place["points"].append(
-                {
-                    "id": "leon",
-                    "name": traveller["name"],
-                    "type": "pnj",
-                    "x": 170,
-                    "y": 175,
-                    "description": "Marchand itinérant actuellement présent sur la place du village. Son passage suit l'horloge du monde.",
-                }
-            )
-        for point in place["points"]:
-            point["action"] = None
-            point["locked_reason"] = None
-            current_zone = zone_of(party.get("position", CURRENT[step]))
-            if current_zone in WORLD_MAP_DATA:
-                current_zone = WORLD_MAP_DATA[current_zone].get("zone_id", current_zone)
-            point["local"] = (
-                key == current_zone and party.get("position") not in ROAD_POINTS
-            )
-            point["can_interact"] = point["local"] and not fighting and not moving
-            if (
-                not fighting
-                and not moving
-                and party.get("position", CURRENT[step]) == point["id"]
-            ):
-                if point["id"] == "mira":
-                    point["action"] = "dialogue"
-                elif point["id"] == "forge":
-                    point["action"] = "forge"
-                elif (
-                    point["id"] == "clearing_fight"
-                    and step == "clearing"
-                    or point["id"] == "hunt"
-                    and step == "hunt"
-                    or point["id"] == "training"
-                    and step in ("craft", "travel")
-                ):
-                    point["action"] = "explore"
-        places.append(place)
-    routes = _visible_routes(known, step, fighting, moving)
+def _bestiary_view(party, visited, mobs, player=None):
     bestiary = []
     if "goblin" in mobs:
         advantages = goblin_table["advantage"]
@@ -302,6 +222,11 @@ def view(party, me, traveller=None):
             "attack_range", content.DATA["gameplay"]["rules"]["ai"]["melee_range"]
         )
         creature["attack_name"] = definition.get("attack_name", "Entaille")
+        creature["behavior"] = (
+            "Hostile : surveille son territoire et poursuit les intrus."
+            if definition.get("hostile", True)
+            else "Neutre : ne combat que si elle est provoquée."
+        )
         rules = drop_rules(definition, RARE_DROPS)
         creature["loot"] = [
             {
@@ -353,6 +278,107 @@ def view(party, me, traveller=None):
                 for config in spawners(MAPS[item["id"]])
             )
         ]
+    from . import bestiary_notes
+
+    return (
+        [bestiary_notes.filter_entry(party, player, entry) for entry in bestiary]
+        if player is not None
+        else bestiary
+    )
+
+
+def view(party, me, traveller=None):
+    from . import cartography, inns
+
+    inn_services = inns.catalogue()
+    visited, mobs = discovery(party)
+    from . import bestiary_notes
+
+    mobs |= set(bestiary_notes.notes(party, me))
+    visited = {zone_of(point) for point in visited} - {None}
+    step = party["step"]
+    known = _known_places(visited, step)
+    fighting = bool(party.get("battle") or party["mob"] or party.get("mobs"))
+    moving = bool(party.get("transit") or party.get("journey"))
+    from .zone_navigation import zone_passages
+
+    places = []
+    for key, definition in PLACES.items():
+        if key not in known:
+            continue
+        if (
+            key in WORLD_MAP_DATA
+            and WORLD_MAP_DATA[key].get("zone_id") in PLACES
+            and WORLD_MAP_DATA[key]["zone_id"] != key
+        ):
+            continue
+        place = {
+            "id": key,
+            "name": definition["name"],
+            "type": definition["type"],
+            "x": definition["x"],
+            "y": definition["y"],
+            "visited": key in visited,
+            "level": LEVELS.get(key, 1),
+            "description": definition["description"]
+            if key in visited
+            else "Lieu connu, encore non visité. Ses détails seront révélés à votre arrivée.",
+            "points": deepcopy(definition["points"]) if key in visited else [],
+            "entry": deepcopy(definition.get("entry", [70, 110])),
+            "passages": zone_passages(WORLD_MAP_DATA, key) if key in visited else [],
+        }
+        if (
+            traveller
+            and key in visited
+            and key in ("rosee", "brume")
+            and traveller["location"]
+            and traveller["location"] in definition["name"]
+        ):
+            place["points"].append(
+                {
+                    "id": "leon",
+                    "name": traveller["name"],
+                    "type": "pnj",
+                    "x": 170,
+                    "y": 175,
+                    "description": "Marchand itinérant actuellement présent sur la place du village. Son passage suit l'horloge du monde.",
+                }
+            )
+        for point in place["points"]:
+            if point["id"] in content.DATA["gameplay"].get("coach_stations", {}):
+                point["service"] = "coach"
+            elif point["id"] in inn_services:
+                point["service"] = "inn"
+            point["action"] = None
+            point["locked_reason"] = None
+            current_zone = zone_of(party.get("position", CURRENT[step]))
+            if current_zone in WORLD_MAP_DATA:
+                current_zone = WORLD_MAP_DATA[current_zone].get("zone_id", current_zone)
+            point["local"] = (
+                key == current_zone and party.get("position") not in ROAD_POINTS
+            )
+            point["can_interact"] = point["local"] and not fighting and not moving
+            if (
+                not fighting
+                and not moving
+                and party.get("position", CURRENT[step]) == point["id"]
+            ):
+                if point["id"] == "mira":
+                    point["action"] = "dialogue"
+                elif point["id"] == "forge":
+                    point["action"] = "forge"
+                elif (
+                    point["id"] == "clearing_fight"
+                    and step == "clearing"
+                    or point["id"] == "hunt"
+                    and step == "hunt"
+                    or point["id"] == "training"
+                    and step in ("craft", "travel")
+                ):
+                    point["action"] = "explore"
+        places.append(place)
+    routes = _visible_routes(known, step, fighting, moving)
+    bestiary = _bestiary_view(party, visited, mobs, me)
     current_zone = zone_of(party.get("position", CURRENT[step]))
     if current_zone not in {p["id"] for p in places}:
         definition = PLACES[current_zone]
@@ -364,21 +390,27 @@ def view(party, me, traveller=None):
                 "passages": zone_passages(WORLD_MAP_DATA, current_zone),
             }
         )
-    return {
-        "current": zone_of(party.get("position", CURRENT[step])),
-        "position": party.get("position", CURRENT[step]),
-        "places": places,
-        "routes": routes,
-        "graph": graph(known),
-        "zone_entries": ZONE_ENTRIES,
-        "bestiary": bestiary,
-        "objectives": [
-            {"zone": zone, "point": point["id"], "x": place["x"], "y": place["y"]}
-            for zone, place in PLACES.items()
-            for point in place["points"]
-            if any(quest.get("npc") == point["id"] for quest in content.DATA["quests"])
-        ],
-    }
+    return cartography.project(
+        party,
+        me,
+        {
+            "current": zone_of(party.get("position", CURRENT[step])),
+            "position": party.get("position", CURRENT[step]),
+            "places": places,
+            "routes": routes,
+            "graph": graph(known),
+            "zone_entries": ZONE_ENTRIES,
+            "bestiary": bestiary,
+            "objectives": [
+                {"zone": zone, "point": point["id"], "x": place["x"], "y": place["y"]}
+                for zone, place in PLACES.items()
+                for point in place["points"]
+                if any(
+                    quest.get("npc") == point["id"] for quest in content.DATA["quests"]
+                )
+            ],
+        },
+    )
 
 
 ROAD_POINTS = {

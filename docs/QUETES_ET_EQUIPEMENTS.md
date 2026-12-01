@@ -6,7 +6,7 @@ Dans le Builder : **Quêtes → sélectionner une quête → Modifier** (ou doub
 
 L’exploration et l’accès aux régions ne nécessitent pas de terminer une quête. La quête « Protéger la lisière » de Mira débloque spécifiquement **la forge du village de Rosée** après remise de la quête. Un objectif rempli sans retour auprès de Mira ne suffit pas. Ce verrou est appliqué côté serveur, pour fabriquer comme pour améliorer.
 
-Le projet contient 26 quêtes : les 14 contrats de combat et d’artisanat réécrits, plus 12 quêtes de récit, d’exploration et de service. Parler à un personnage ouvre une conversation ; chaque contrat s’accepte et se rend séparément. Le journal permet de filtrer et de suivre les objectifs, et conserve les indices. Les suites restent facultatives : les perfectionnements demandent la remise de la fabrication correspondante, et la chasse au chef demande la remise de la première quête de Mira. Ces dépendances ne verrouillent pas l’exploration. Voir [l’histoire intégrée](HISTOIRE_IMPLEMENTATION.md).
+Le projet contient 34 quêtes : les 26 quêtes historiques (14 contrats de combat et d’artisanat et 12 quêtes de récit, d’exploration et de service), plus [8 quêtes secondaires du littoral de Brume](QUETES_BRUME.md). Parler à un personnage ouvre une conversation ; chaque contrat s’accepte et se rend séparément. Le journal permet de filtrer et de suivre les objectifs, et conserve les indices. Les suites restent facultatives : les perfectionnements demandent la remise de la fabrication correspondante, et la chasse au chef demande la remise de la première quête de Mira. Ces dépendances ne verrouillent pas l’exploration. Voir [l’histoire intégrée](HISTOIRE_IMPLEMENTATION.md).
 
 | Nouvelle espèce | Niveau | Carte et placements | Matériaux garantis par créature | Équipement associé | Quête d’amélioration |
 | --- | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Mira propose les patrouilles de la Lisière ; Sève, les lucioles et les sanglie
 
 Les quêtes d’amélioration portent sur un palier précis, pas sur le nombre de clics. Un équipement déjà fabriqué ou amélioré est reconnu à l’acceptation, puis la récompense se récupère auprès du donneur, une seule fois. Les autres équipements n’avancent pas cet objectif. Remplir un compteur ne suffit pas à débloquer la suite : il faut rendre la quête précédente au PNJ. Les prérequis sont éditables dans le Builder, formulaire de quête puis « Prérequis », liste « Quêtes terminées ». Les références inexistantes et les cycles sont refusés à la validation.
 
-Les définitions sont présentes dans `jeuxRPG/maps` et `projects/authored`, et restent éditables dans le contrôleur/Builder. La vérification reproductible des catalogues livrés se lance avec `python scripts/verify_optional_content.py`.
+Les définitions sont présentes dans `jeuxRPG/maps` et `projects/authored`, et restent éditables dans le contrôleur/Builder. La vérification reproductible des catalogues livrés se lance avec `python test/checks/verify_optional_content.py`.
 
 La **Panoplie de la Lisière** réunit le casque, la veste, les gants, les jambières,
 les bottes et la ceinture de la Lisière. Les paliers sont cumulatifs et comptent
@@ -43,4 +43,4 @@ Le champ **Panoplie** de **Forge / recettes** associe chaque recette à son ense
 L’interface Équipement affiche le nombre de pièces, les paliers actifs ou inactifs
 et le bonus cumulé ; la forge indique l’appartenance de chaque recette.
 
-Pour vérifier aussi les boutons de la forge et les filtres du journal, générer les scènes avec `python scripts/verify_optional_content.py --ui-fixtures .data/quest-ui.json`, puis lancer `node scripts/verify_quest_ui.cjs .data/quest-ui.json`.
+Pour vérifier aussi les boutons de la forge et les filtres du journal, générer les scènes avec `python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json`, puis lancer `node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json`.

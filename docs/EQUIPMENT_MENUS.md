@@ -32,9 +32,9 @@ données affichées ne changent pas.
 Contrôles locaux :
 
 ```powershell
-.\.venv-reprise\Scripts\python.exe -m pytest -q test/test_equipment_management.py test/test_equipment_sets.py test/test_tutorial.py
-node --test scripts/verify_equipment_ui.cjs scripts/verify_bestiary.cjs
-.\.venv-reprise\Scripts\python.exe -m scripts.verify_equipment_browser
+.\.venv-reprise\Scripts\python.exe -m pytest -q test/economy/test_equipment_management.py test/economy/test_equipment_sets.py test/story/test_tutorial.py
+node --test test/e2e/ui/verify_equipment_ui.cjs test/e2e/ui/verify_bestiary.cjs
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_equipment_browser.py
 ```
 
 Le dernier scénario utilise un compte fictif et une base SQLite temporaire,

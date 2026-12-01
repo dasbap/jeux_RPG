@@ -1,7 +1,7 @@
 import uuid
 from copy import deepcopy
 
-from . import content, mob_rules, progression, tactics, world
+from . import content, day_night, mob_rules, progression, tactics, world
 from .map_assets import configured
 from .map_building import create_mob, migrate_behavior, spawners
 
@@ -79,6 +79,7 @@ def start(party, now):
 
 
 def enter(party, identifier, entry, now, pursuers=()):
+    day_night.sync(party, now)
 
     from . import tutorial
 
@@ -91,6 +92,12 @@ def enter(party, identifier, entry, now, pursuers=()):
     )
     party["position"] = identifier
     party["field_map"] = identifier
+    from . import forge
+
+    forge.discover(party, identifier)
+    from . import cartography
+
+    cartography.explore(party, identifier)
     if identifier == "rosee" and party["step"] == "road":
         party["step"] = "village"
     if identifier == "brume":
@@ -274,7 +281,7 @@ def transition(party, gate, player, now):
             for mob in party["mobs"]
             if mob.get("alerted")
             and not mob.get("stunned_until", 0) > now
-            and tactics.sees(definition, mob, unit)
+            and tactics.sees(definition, mob, unit, party)
             and tactics.path(definition, mob["position"], unit["position"]) is not None
         ]
         if destination and (seamless or not gate.get("travel_minutes", 0))
@@ -285,7 +292,10 @@ def transition(party, gate, player, now):
     # Crossing a physical gate replaces any itinerary from a previous outing.
     party.update(journey=[], transit=None)
     if destination and not seamless and gate.get("travel_minutes", 0) > 0:
-        duration = gate["travel_minutes"] * 60
+        from . import fatigue
+
+        travel_factor = fatigue.travel_factor(party)
+        duration = gate["travel_minutes"] * 60 * travel_factor
         party["linked_companions"] = deepcopy(battle.get("companions", {}))
         party.update(battle=None, mobs=[], mob=None, journey=[])
         party.pop("field_map", None)
@@ -300,9 +310,9 @@ def transition(party, gate, player, now):
             "ready_at": now + duration,
             "hazard": False,
         }
-        return [
-            f"Vous empruntez {gate['name']} ({gate['travel_minutes']:g} min en jeu)."
-        ]
+        if fatigue.settings():
+            party["transit"]["fatigue_travel_factor"] = travel_factor
+        return [f"Vous empruntez {gate['name']} ({duration / 60:g} min en jeu)."]
     if destination:
         followers = []
         for mob in pursuers:
@@ -360,7 +370,45 @@ def interactions(party, player):
 def execute(party, player, action, params, now, error, random):
     from . import economy, forge, tutorial
 
+    if action in ("buy", "sell", "bag_upgrade"):
+        from .free_movement import report_attack_position
+
+        report_attack_position(
+            party,
+            player,
+            params,
+            tutorial.unpack(party["characters"][player]),
+            now,
+            error,
+        )
     nearby = interactions(party, player)
+    if action == "talk":
+        counter = next(
+            (
+                site
+                for site in nearby
+                if site["id"] == params.get("npc")
+                and any(
+                    site.get(key)
+                    for key in ("municipal_service", "bank", "lore_seller")
+                )
+            ),
+            None,
+        )
+        if counter:
+            return [
+                counter.get("dialogue", "Les registres sont disponibles au comptoir.")
+            ], False
+    if action == "talk" and any(
+        site.get("inn") and site["id"] == params.get("npc") for site in nearby
+    ):
+        from . import inns
+
+        inn = inns.visit(party, player, params["npc"], error)
+        return [
+            inn["name"]
+            + " : une chambre coûte 15 bronze pour 7 jours du monde. Votre premier point d’auberge est automatiquement enregistré."
+        ], False
     from . import coaches
 
     if action == "talk" and params.get("npc") in coaches.settings().get(
@@ -385,12 +433,17 @@ def execute(party, player, action, params, now, error, random):
             )
         ], False
 
-    site = params.get("npc") if action in ("talk", "buy", "sell") else "forge"
+    site = (
+        params.get("npc")
+        if action in ("talk", "buy", "sell", "bag_upgrade")
+        else "forge"
+    )
     if site not in {item["id"] for item in nearby}:
         raise error("wrong_location", "Approchez-vous du lieu pour interagir.", 409)
     unit = party["battle"]["players"][player]
     if any(
-        mob_rules.is_hostile(mob) and tactics.sees(MAPS[party["field_map"]], mob, unit)
+        mob_rules.is_hostile(mob)
+        and tactics.sees(MAPS[party["field_map"]], mob, unit, party)
         for mob in party["mobs"]
     ):
         raise error(
@@ -399,13 +452,41 @@ def execute(party, player, action, params, now, error, random):
     if action in ("buy", "sell"):
         merchant = next(item for item in nearby if item["id"] == site)
         return economy.execute(
-            party, player, merchant, action, params["item"], params["quantity"], error
+            party,
+            player,
+            merchant,
+            action,
+            params["item"],
+            params["quantity"],
+            error,
+            unit_price=params.get("unit_price"),
+            now=now,
+            bank_permission=params.get("bank_permission"),
         ), False
+    if action == "bag_upgrade":
+        from . import carrying
+
+        merchant = next(item for item in nearby if item["id"] == site)
+        return carrying.purchase_upgrade(
+            party,
+            player,
+            merchant,
+            params["unit_price"],
+            error,
+            now=now,
+            bank_permission=params.get("bank_permission"),
+        ), False
+    from . import fatigue
+
+    if action in ("craft", "upgrade") and fatigue.settings():
+        tactics.ready(party, player, now, error)
     battle, position = party["battle"], party["position"]
     party.update(battle=None, position=site)
     try:
         if action in ("craft", "upgrade"):
-            return forge.execute(party, player, action, params["recipe"], error)
+            return forge.execute(
+                party, player, action, params["recipe"], error, now=now
+            )
         return tutorial.execute_one(party, player, action, params, now, error, random)
     finally:
         party.update(battle=battle, position=position)
@@ -415,33 +496,12 @@ def reveal(party):
     if not party.get("field_map") or not party.get("battle"):
         return
     battle = party["battle"]
-    observers = [
-        (unit, tactics.PLAYER_VISION)
-        for key, unit in battle["players"].items()
-        if party["characters"][key]["stats"]["hp"]["current"] > 0
-    ]
-    observers.extend(
-        (unit, tactics.SUMMON_VISION)
-        for unit in battle.get("summons", {}).values()
-        if unit["hp"] > 0
-        and party["characters"][unit["owner"]]["stats"]["hp"]["current"] > 0
-    )
-    from .free_movement import cell
-
-    positions = [[cell(unit["position"]), radius] for unit, radius in observers]
+    visible = tactics.vision_cells(party)
+    positions = battle["vision_positions"]
     if positions == battle.get("explored_positions"):
         return
-    definition = MAPS[party["field_map"]]
     explored = {tuple(point) for point in battle.get("explored", [])}
-    for (x, y), radius in positions:
-        for dx in range(-radius, radius + 1):
-            for dy in range(-radius, radius + 1):
-                if (
-                    dx * dx + dy * dy <= radius * radius
-                    and 0 <= x + dx < definition["width"]
-                    and 0 <= y + dy < definition["height"]
-                ):
-                    explored.add((x + dx, y + dy))
+    explored.update(map(tuple, visible))
     battle["explored"] = [list(point) for point in sorted(explored)]
     battle["explored_positions"] = deepcopy(positions)
 
@@ -453,6 +513,7 @@ def expire_corpses(party, now):
 
 
 def advance(party, now):
+    day_night.sync(party, now)
     expire_corpses(party, now)
     if not party.get("field_map") or not party.get("battle"):
         return []

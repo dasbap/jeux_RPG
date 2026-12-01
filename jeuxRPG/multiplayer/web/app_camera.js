@@ -25,11 +25,6 @@ function adjustFieldCamera(action, source = null) {
   renderGame(session.tutorial);
 }
 for (const action of ["in", "out", "center"]) $(`field-${["in", "out"].includes(action) ? "zoom-" : ""}${action}`).addEventListener("click", () => adjustFieldCamera(action));
-for (const action of ["in", "out", "center"]) $(`region-${action}`)?.addEventListener("click", () => {
-  const maps=[...$("region-map").querySelectorAll("svg[data-map]")];
-  const node=maps.find(node=>node.dataset.map===activeWorldMap)||maps.at(-1);
-  if(node)adjustFieldCamera(action,node);
-});
 
 function releaseWorldCamera(node, event) {
   const drag=node.worldCameraDrag;

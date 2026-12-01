@@ -1,0 +1,1324 @@
+[
+  {
+    "id": "goblin",
+    "name": "Gobelin des bois",
+    "race": "Gobelin",
+    "parent": null,
+    "body": "gobelin_original",
+    "sprite_name": "Corps · Gobelin",
+    "weapon": "arme_spear",
+    "color": "#739747",
+    "model": "f3b613fbd585081ae3c3",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 1,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "orc",
+    "name": "Orc",
+    "race": "Orc",
+    "parent": null,
+    "body": "corps_orc",
+    "sprite_name": "Corps · Orc",
+    "weapon": "arme_axe",
+    "color": "#5c7952",
+    "model": "1be5b355546ce7b3f430",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 1,
+    "same_2d_as": [
+      "orc_eclaireur",
+      "orc_guerrier",
+      "chef_orc"
+    ],
+    "same_3d_as": [
+      "orc_eclaireur",
+      "orc_guerrier",
+      "chef_orc"
+    ]
+  },
+  {
+    "id": "dragon_whelp",
+    "name": "Dragonnet",
+    "race": "Dragon",
+    "parent": null,
+    "body": "corps_dragon",
+    "sprite_name": "Corps · Dragon",
+    "weapon": "",
+    "color": "#a56549",
+    "model": "46a0e6627ea30f7d79be",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 1,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "gobelin_boss",
+    "name": "chef gobelin",
+    "race": "Gobelin",
+    "parent": "goblin",
+    "body": "gobelin_original",
+    "sprite_name": "Corps · Gobelin",
+    "weapon": "arme_axe",
+    "color": "#8b7247",
+    "model": "79151f9fa1c7cc5ede4a",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 1,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "rat_des_champs",
+    "name": "Rat des champs",
+    "race": "Rat",
+    "parent": null,
+    "body": "corps_rat",
+    "sprite_name": "Corps · Rat",
+    "weapon": "",
+    "color": "#8d8176",
+    "model": "2502d3914eae2865a643",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 1,
+    "same_2d_as": [
+      "chef_des_rats"
+    ],
+    "same_3d_as": [
+      "chef_des_rats"
+    ]
+  },
+  {
+    "id": "slime_vert",
+    "name": "Slime vert",
+    "race": "Slime",
+    "parent": null,
+    "body": "corps_slime",
+    "sprite_name": "Corps · Slime",
+    "weapon": "",
+    "color": "#69a85b",
+    "model": "70195c812c567a84b87d",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 1,
+    "same_2d_as": [
+      "roi_des_slimes"
+    ],
+    "same_3d_as": [
+      "roi_des_slimes"
+    ]
+  },
+  {
+    "id": "scarabee_des_pres",
+    "name": "Scarabée des prés",
+    "race": "Scarabée",
+    "parent": null,
+    "body": "corps_beetle",
+    "sprite_name": "Corps · Scarabée",
+    "weapon": "",
+    "color": "#849545",
+    "model": "a93aeac04ac1a0ce4f98",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 1,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "corbeau_des_bois",
+    "name": "Corbeau des bois",
+    "race": "Corbeau",
+    "parent": null,
+    "body": "corps_crow",
+    "sprite_name": "Corps · Corbeau",
+    "weapon": "",
+    "color": "#53536b",
+    "model": "ce8bb073e4b8c15eb863",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 1,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "gobelin_eclaireur",
+    "name": "Gobelin éclaireur",
+    "race": "Gobelin",
+    "parent": null,
+    "body": "gobelin_original",
+    "sprite_name": "Corps · Gobelin",
+    "weapon": "arme_dagger",
+    "color": "#739747",
+    "model": "d9db9884684dd372f995",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 1,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "garde_gobelin",
+    "name": "Garde gobelin",
+    "race": "Gobelin",
+    "parent": null,
+    "body": "gobelin_original",
+    "sprite_name": "Corps · Gobelin",
+    "weapon": "arme_sword_shield",
+    "color": "#739747",
+    "model": "65794cb95fbeca4fd83a",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 2,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "araignee_des_bois",
+    "name": "Araignée des bois",
+    "race": "Araignée",
+    "parent": null,
+    "body": "corps_spider",
+    "sprite_name": "Corps · Araignée",
+    "weapon": "",
+    "color": "#776b8a",
+    "model": "80a74e0b28027a5eb500",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 2,
+    "same_2d_as": [
+      "matriarche_araignee"
+    ],
+    "same_3d_as": [
+      "matriarche_araignee"
+    ]
+  },
+  {
+    "id": "chauve_souris",
+    "name": "Chauve-souris",
+    "race": "Chauve-souris",
+    "parent": null,
+    "body": "corps_bat",
+    "sprite_name": "Corps · Chauve-souris",
+    "weapon": "",
+    "color": "#776482",
+    "model": "ee0698187d6db6068559",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 2,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "slime_bleu",
+    "name": "Slime bleu",
+    "race": "Slime",
+    "parent": null,
+    "body": "corps_slime",
+    "sprite_name": "Corps · Slime",
+    "weapon": "",
+    "color": "#638fc4",
+    "model": "d757d47bef35d81ae09a",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 2,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "gobelin_apprenti",
+    "name": "Gobelin apprenti",
+    "race": "Gobelin",
+    "parent": null,
+    "body": "gobelin_original",
+    "sprite_name": "Corps · Gobelin",
+    "weapon": "arme_staff",
+    "color": "#739747",
+    "model": "ec636c1fe57cb1c1b0ea",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 2,
+    "same_2d_as": [
+      "gobelin_chamane"
+    ],
+    "same_3d_as": [
+      "gobelin_chamane"
+    ]
+  },
+  {
+    "id": "loup_gris",
+    "name": "Loup gris",
+    "race": "Loup",
+    "parent": null,
+    "body": "corps_wolf",
+    "sprite_name": "Corps · Loup",
+    "weapon": "",
+    "color": "#8b969d",
+    "model": "452d727fe3a0f4ce14d5",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 2,
+    "same_2d_as": [
+      "loup_alpha"
+    ],
+    "same_3d_as": [
+      "loup_alpha"
+    ]
+  },
+  {
+    "id": "sanglier_des_bois",
+    "name": "Sanglier des bois",
+    "race": "Sanglier",
+    "parent": null,
+    "body": "corps_boar",
+    "sprite_name": "Corps · Sanglier",
+    "weapon": "",
+    "color": "#88694f",
+    "model": "ff4fc7e012fc95de4924",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 2,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "gobelin_archer",
+    "name": "Gobelin archer",
+    "race": "Gobelin",
+    "parent": null,
+    "body": "gobelin_original",
+    "sprite_name": "Corps · Gobelin",
+    "weapon": "arme_bow",
+    "color": "#739747",
+    "model": "c7ed74f425882e681509",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 2,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "squelette_errant",
+    "name": "Squelette errant",
+    "race": "Squelette",
+    "parent": null,
+    "body": "corps_skeleton",
+    "sprite_name": "Corps · Squelette",
+    "weapon": "arme_sword",
+    "color": "#86837a",
+    "model": "0fe04db76b81b39f3f73",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 2,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "champignon_anime",
+    "name": "Champignon animé",
+    "race": "Végétal",
+    "parent": null,
+    "body": "corps_mushroom",
+    "sprite_name": "Champignon animé",
+    "weapon": "",
+    "color": "#73994d",
+    "model": "5b9d51011954a1994f20",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 3,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "gobelin_chamane",
+    "name": "Gobelin chamane",
+    "race": "Gobelin",
+    "parent": null,
+    "body": "gobelin_original",
+    "sprite_name": "Corps · Gobelin",
+    "weapon": "arme_staff",
+    "color": "#739747",
+    "model": "ec636c1fe57cb1c1b0ea",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 3,
+    "same_2d_as": [
+      "gobelin_apprenti"
+    ],
+    "same_3d_as": [
+      "gobelin_apprenti"
+    ]
+  },
+  {
+    "id": "kobold_mineur",
+    "name": "Kobold mineur",
+    "race": "Kobold",
+    "parent": null,
+    "body": "corps_kobold",
+    "sprite_name": "Corps · Kobold",
+    "weapon": "arme_pick",
+    "color": "#ad7956",
+    "model": "21293ad23ad6a371928f",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 3,
+    "same_2d_as": [
+      "chef_kobold"
+    ],
+    "same_3d_as": [
+      "chef_kobold"
+    ]
+  },
+  {
+    "id": "scorpion_des_roches",
+    "name": "Scorpion des roches",
+    "race": "Scorpion",
+    "parent": null,
+    "body": "corps_scorpion",
+    "sprite_name": "Corps · Scorpion",
+    "weapon": "",
+    "color": "#bc9956",
+    "model": "010daf05b41677e32439",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 3,
+    "same_2d_as": [
+      "reine_scorpion"
+    ],
+    "same_3d_as": [
+      "reine_scorpion"
+    ]
+  },
+  {
+    "id": "ronce_vivante",
+    "name": "Ronce vivante",
+    "race": "Végétal",
+    "parent": null,
+    "body": "corps_plant",
+    "sprite_name": "Corps · Végétal",
+    "weapon": "",
+    "color": "#73994d",
+    "model": "f652448f57704dfd7768",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 3,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "chef_des_rats",
+    "name": "Chef des rats",
+    "race": "Rat",
+    "parent": null,
+    "body": "corps_rat",
+    "sprite_name": "Corps · Rat",
+    "weapon": "",
+    "color": "#8d8176",
+    "model": "2502d3914eae2865a643",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 3,
+    "same_2d_as": [
+      "rat_des_champs"
+    ],
+    "same_3d_as": [
+      "rat_des_champs"
+    ]
+  },
+  {
+    "id": "gobelin_berserker",
+    "name": "Gobelin berserker",
+    "race": "Gobelin",
+    "parent": null,
+    "body": "gobelin_original",
+    "sprite_name": "Corps · Gobelin",
+    "weapon": "arme_axe",
+    "color": "#739747",
+    "model": "84b27c7c07a1c993a36c",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 3,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "orc_eclaireur",
+    "name": "Orc éclaireur",
+    "race": "Orc",
+    "parent": null,
+    "body": "corps_orc",
+    "sprite_name": "Corps · Orc",
+    "weapon": "arme_axe",
+    "color": "#5c7952",
+    "model": "1be5b355546ce7b3f430",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 3,
+    "same_2d_as": [
+      "orc",
+      "orc_guerrier",
+      "chef_orc"
+    ],
+    "same_3d_as": [
+      "orc",
+      "orc_guerrier",
+      "chef_orc"
+    ]
+  },
+  {
+    "id": "golem_d_argile",
+    "name": "Golem d’argile",
+    "race": "Golem",
+    "parent": null,
+    "body": "corps_golem",
+    "sprite_name": "Corps · Golem",
+    "weapon": "",
+    "color": "#9b8e77",
+    "model": "13b49527a6e1ac28cd0e",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 3,
+    "same_2d_as": [
+      "golem_de_pierre"
+    ],
+    "same_3d_as": [
+      "golem_de_pierre"
+    ]
+  },
+  {
+    "id": "spectre_des_brumes",
+    "name": "Spectre des brumes",
+    "race": "Spectre",
+    "parent": null,
+    "body": "corps_ghost",
+    "sprite_name": "Corps · Spectre",
+    "weapon": "",
+    "color": "#9aaac6",
+    "model": "1980b7c207bbce01a2dc",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 4,
+    "same_2d_as": [
+      "veilleur_des_brumes"
+    ],
+    "same_3d_as": [
+      "veilleur_des_brumes"
+    ]
+  },
+  {
+    "id": "matriarche_araignee",
+    "name": "Matriarche araignée",
+    "race": "Araignée",
+    "parent": null,
+    "body": "corps_spider",
+    "sprite_name": "Corps · Araignée",
+    "weapon": "",
+    "color": "#776b8a",
+    "model": "80a74e0b28027a5eb500",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 4,
+    "same_2d_as": [
+      "araignee_des_bois"
+    ],
+    "same_3d_as": [
+      "araignee_des_bois"
+    ]
+  },
+  {
+    "id": "orc_guerrier",
+    "name": "Orc guerrier",
+    "race": "Orc",
+    "parent": null,
+    "body": "corps_orc",
+    "sprite_name": "Corps · Orc",
+    "weapon": "arme_axe",
+    "color": "#5c7952",
+    "model": "1be5b355546ce7b3f430",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 4,
+    "same_2d_as": [
+      "orc",
+      "orc_eclaireur",
+      "chef_orc"
+    ],
+    "same_3d_as": [
+      "orc",
+      "orc_eclaireur",
+      "chef_orc"
+    ]
+  },
+  {
+    "id": "loup_alpha",
+    "name": "Loup alpha",
+    "race": "Loup",
+    "parent": null,
+    "body": "corps_wolf",
+    "sprite_name": "Corps · Loup",
+    "weapon": "",
+    "color": "#8b969d",
+    "model": "452d727fe3a0f4ce14d5",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 4,
+    "same_2d_as": [
+      "loup_gris"
+    ],
+    "same_3d_as": [
+      "loup_gris"
+    ]
+  },
+  {
+    "id": "squelette_archer",
+    "name": "Squelette archer",
+    "race": "Squelette",
+    "parent": null,
+    "body": "corps_skeleton",
+    "sprite_name": "Corps · Squelette",
+    "weapon": "arme_bow",
+    "color": "#86837a",
+    "model": "6cd026a1217793472e10",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 4,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "feu_follet",
+    "name": "Feu follet",
+    "race": "Feu follet",
+    "parent": null,
+    "body": "corps_flame",
+    "sprite_name": "Corps · Feu follet",
+    "weapon": "",
+    "color": "#7fb2be",
+    "model": "d1d7bb1c568e72a11804",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 4,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "roi_des_slimes",
+    "name": "Roi des slimes",
+    "race": "Slime",
+    "parent": null,
+    "body": "corps_slime",
+    "sprite_name": "Corps · Slime",
+    "weapon": "",
+    "color": "#69a85b",
+    "model": "70195c812c567a84b87d",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 4,
+    "same_2d_as": [
+      "slime_vert"
+    ],
+    "same_3d_as": [
+      "slime_vert"
+    ]
+  },
+  {
+    "id": "orc_chamane",
+    "name": "Orc chamane",
+    "race": "Orc",
+    "parent": null,
+    "body": "corps_orc",
+    "sprite_name": "Corps · Orc",
+    "weapon": "arme_staff",
+    "color": "#5c7952",
+    "model": "04c39a2b116fcf60314c",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 4,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "golem_de_pierre",
+    "name": "Golem de pierre",
+    "race": "Golem",
+    "parent": null,
+    "body": "corps_golem",
+    "sprite_name": "Corps · Golem",
+    "weapon": "",
+    "color": "#9b8e77",
+    "model": "13b49527a6e1ac28cd0e",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 4,
+    "same_2d_as": [
+      "golem_d_argile"
+    ],
+    "same_3d_as": [
+      "golem_d_argile"
+    ]
+  },
+  {
+    "id": "harpie_des_collines",
+    "name": "Harpie des collines",
+    "race": "Harpie",
+    "parent": null,
+    "body": "corps_harpy",
+    "sprite_name": "Corps · Harpie",
+    "weapon": "",
+    "color": "#ab8b7e",
+    "model": "8c3b4987f7c3b058e151",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 5,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "salamandre_de_braise",
+    "name": "Salamandre de braise",
+    "race": "Salamandre",
+    "parent": null,
+    "body": "corps_lizard",
+    "sprite_name": "Corps · Salamandre",
+    "weapon": "",
+    "color": "#bb6d49",
+    "model": "5d8da926d5150253aa67",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 5,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "chef_kobold",
+    "name": "Chef kobold",
+    "race": "Kobold",
+    "parent": null,
+    "body": "corps_kobold",
+    "sprite_name": "Corps · Kobold",
+    "weapon": "arme_pick",
+    "color": "#ad7956",
+    "model": "21293ad23ad6a371928f",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 5,
+    "same_2d_as": [
+      "kobold_mineur"
+    ],
+    "same_3d_as": [
+      "kobold_mineur"
+    ]
+  },
+  {
+    "id": "troll_des_marais",
+    "name": "Troll des marais",
+    "race": "Troll",
+    "parent": null,
+    "body": "corps_troll",
+    "sprite_name": "Corps · Troll",
+    "weapon": "arme_axe",
+    "color": "#718a62",
+    "model": "216dc3a3dc77709cc40c",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 5,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "necromancien_errant",
+    "name": "Nécromancien errant",
+    "race": "Humain",
+    "parent": null,
+    "body": "corps_necromancer",
+    "sprite_name": "Corps · Humain",
+    "weapon": "arme_skull_staff",
+    "color": "#655077",
+    "model": "0b7e43d051860a7448b7",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 5,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "garde_orc",
+    "name": "Garde orc",
+    "race": "Orc",
+    "parent": null,
+    "body": "corps_orc",
+    "sprite_name": "Corps · Orc",
+    "weapon": "arme_sword_shield",
+    "color": "#5c7952",
+    "model": "65eabdbf65459051da45",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 5,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "basilic_juvenile",
+    "name": "Basilic juvénile",
+    "race": "Basilic",
+    "parent": null,
+    "body": "corps_lizard",
+    "sprite_name": "Corps · Salamandre",
+    "weapon": "",
+    "color": "#939b54",
+    "model": "94882808699218930bbd",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 5,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "reine_scorpion",
+    "name": "Reine scorpion",
+    "race": "Scorpion",
+    "parent": null,
+    "body": "corps_scorpion",
+    "sprite_name": "Corps · Scorpion",
+    "weapon": "",
+    "color": "#bc9956",
+    "model": "010daf05b41677e32439",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 5,
+    "same_2d_as": [
+      "scorpion_des_roches"
+    ],
+    "same_3d_as": [
+      "scorpion_des_roches"
+    ]
+  },
+  {
+    "id": "ogre_des_collines",
+    "name": "Ogre des collines",
+    "race": "Ogre",
+    "parent": null,
+    "body": "corps_ogre",
+    "sprite_name": "Corps · Ogre",
+    "weapon": "arme_axe",
+    "color": "#b5997b",
+    "model": "e837aa8048b4df3e841b",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 5,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "chevalier_squelette",
+    "name": "Chevalier squelette",
+    "race": "Squelette",
+    "parent": null,
+    "body": "corps_skeleton",
+    "sprite_name": "Corps · Squelette",
+    "weapon": "arme_sword_shield",
+    "color": "#86837a",
+    "model": "a22ed7e37dbd2934eea2",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 6,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "elementaire_de_braise",
+    "name": "Élémentaire de braise",
+    "race": "Élémentaire",
+    "parent": null,
+    "body": "corps_flame",
+    "sprite_name": "Corps · Feu follet",
+    "weapon": "",
+    "color": "#dd874a",
+    "model": "c68b65d2942f9104390b",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 6,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "griffon_juvenile",
+    "name": "Griffon juvénile",
+    "race": "Griffon",
+    "parent": null,
+    "body": "corps_griffon",
+    "sprite_name": "Corps · Griffon",
+    "weapon": "",
+    "color": "#b99a5f",
+    "model": "c32ab9b63ca3ce2b3947",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 6,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "chef_orc",
+    "name": "Chef orc",
+    "race": "Orc",
+    "parent": null,
+    "body": "corps_orc",
+    "sprite_name": "Corps · Orc",
+    "weapon": "arme_axe",
+    "color": "#5c7952",
+    "model": "1be5b355546ce7b3f430",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 6,
+    "same_2d_as": [
+      "orc",
+      "orc_eclaireur",
+      "orc_guerrier"
+    ],
+    "same_3d_as": [
+      "orc",
+      "orc_eclaireur",
+      "orc_guerrier"
+    ]
+  },
+  {
+    "id": "dragonnet_rouge",
+    "name": "Dragonnet rouge",
+    "race": "Dragon",
+    "parent": null,
+    "body": "corps_dragon",
+    "sprite_name": "Corps · Dragon",
+    "weapon": "",
+    "color": "#c56557",
+    "model": "f3816021ff668d795b56",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 6,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "golem_runique",
+    "name": "Golem runique",
+    "race": "Golem",
+    "parent": null,
+    "body": "corps_golem",
+    "sprite_name": "Corps · Golem",
+    "weapon": "",
+    "color": "#8b78aa",
+    "model": "0583068db4ac75d89b44",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 6,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "liche_apprentie",
+    "name": "Liche apprentie",
+    "race": "Liche",
+    "parent": null,
+    "body": "corps_liche",
+    "sprite_name": "Corps · Liche",
+    "weapon": "arme_skull_staff",
+    "color": "#7a6b96",
+    "model": "f8160de32af0226035af",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 6,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "gardien_du_bosquet",
+    "name": "Gardien du bosquet",
+    "race": "Esprit",
+    "parent": null,
+    "body": "corps_spirit",
+    "sprite_name": "Corps · Esprit",
+    "weapon": "",
+    "color": "#72ad9a",
+    "model": "9777645623cbf4695dce",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 6,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "seigneur_gobelin",
+    "name": "Seigneur gobelin",
+    "race": "Gobelin",
+    "parent": null,
+    "body": "gobelin_original",
+    "sprite_name": "Corps · Gobelin",
+    "weapon": "arme_sword_shield",
+    "color": "#8b7247",
+    "model": "f4c41b9bf8311e00444c",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 6,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "luciole_cuirassee",
+    "name": "Luciole cuirassée",
+    "race": "Scarabée",
+    "parent": "scarabee_des_pres",
+    "body": "corps_firefly",
+    "sprite_name": "Luciole cuirassée",
+    "weapon": "",
+    "color": "#849545",
+    "model": "95f66219a2da6622dc22",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 7,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "sanglier_roncier",
+    "name": "Sanglier roncier",
+    "race": "Sanglier",
+    "parent": "sanglier_des_bois",
+    "body": "corps_boar",
+    "sprite_name": "Corps · Sanglier",
+    "weapon": "",
+    "color": "#728052",
+    "model": "cb332ad3a40c7a02f787",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 7,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "gardien_de_schiste",
+    "name": "Gardien de schiste",
+    "race": "Golem",
+    "parent": "golem_d_argile",
+    "body": "corps_golem",
+    "sprite_name": "Corps · Golem",
+    "weapon": "",
+    "color": "#718a94",
+    "model": "312781ea870c97fda899",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 7,
+    "same_2d_as": [],
+    "same_3d_as": []
+  },
+  {
+    "id": "veilleur_des_brumes",
+    "name": "Veilleur des brumes",
+    "race": "Spectre",
+    "parent": "spectre_des_brumes",
+    "body": "corps_ghost",
+    "sprite_name": "Corps · Spectre",
+    "weapon": "",
+    "color": "#9aaac6",
+    "model": "1980b7c207bbce01a2dc",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Attack",
+      "Hit",
+      "Death"
+    ],
+    "page": 7,
+    "same_2d_as": [
+      "spectre_des_brumes"
+    ],
+    "same_3d_as": [
+      "spectre_des_brumes"
+    ]
+  }
+]

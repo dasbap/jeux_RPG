@@ -419,7 +419,12 @@ class Controller(
             "zone": "Zone requise (vide = toutes)",
             "count": "Nombre requis",
             "reward_xp": "Récompense XP par joueur",
+            "reward_bronze": "Récompense monétaire (bronze)",
             "description": "Description",
+            "journal_note": "Notes du personnage dans son journal",
+            "reveals_maps": "Cartes renseignées par cette réponse (liste d’identifiants)",
+            "reward_renown": "Renommée pour ce service reconnu",
+            "difficulty": "Difficulté du succès (easy, standard, hard, exceptional)",
             "condition": "Condition",
             "threshold": "Seuil",
             "title": "Titre obtenu",
@@ -454,16 +459,19 @@ class Controller(
             "xp_exponent": "Exposant de progression XP",
             "merchant_stay_hours": "Séjour du marchand (heures en jeu)",
             "player_vision": "Vision joueur (cases)",
+            "day_cycle_real_seconds": "Cycle jour/nuit (secondes réelles ; 0 = désactivé)",
+            "night_vision_factor": "Vision nocturne (fraction de la vision de jour)",
             "guild_max_members": "Capacité maximale d’une guilde",
-            "starting_gold": "Or initial",
+            "starting_gold": "Monnaie initiale (bronze)",
             "trade_max_quantity": "Quantité max par échange",
-            "trade_max_gold": "Or max par échange",
+            "trade_max_gold": "Monnaie max par échange (bronze)",
             "xp_class": "Classe de récompense XP",
             "xp_multiplier": "Multiplicateur XP",
             "damage_growth": "Dégâts ajoutés par niveau",
             "parent": "Espèce parente",
             "race": "Race (vide = héritée ou classe de base)",
             "hostile": "Hostile par défaut (sinon neutre, se défend si attaqué)",
+            "torch_bearer": "Porte une torche la nuit et entretient les braseros",
             "attack_range": "Portée de l'attaque de base (cases)",
             "attack_name": "Nom de l'attaque de base",
             "item": "Matériau",
@@ -487,8 +495,8 @@ class Controller(
             "energy_capacity": "Capacité des énergies ajoutées",
             "skill_id": "Compétence existante",
             "cost": "Coût d’énergie",
-            "buy": "Prix d’achat au marchand",
-            "sell": "Prix de vente au marchand",
+            "buy": "Prix d’achat unitaire (bronze)",
+            "sell": "Prix de revente unitaire (bronze)",
             "merchant": "Marchand",
             "min_level": "Niveau minimum",
             "repeatable": "Répétable",
@@ -541,7 +549,8 @@ class Controller(
                 or isinstance(value, str)
                 and (
                     len(value) > 100
-                    or key in ("text", "description", "dialogue", "greeting")
+                    or key
+                    in ("text", "description", "dialogue", "greeting", "journal_note")
                 )
             )
             widget = (
@@ -871,6 +880,7 @@ class Controller(
             "name": old["name"],
             "race": old.get("race", ""),
             "hostile": old.get("hostile", True),
+            "torch_bearer": old.get("torch_bearer", False),
             "class_name": old["class_name"],
             "rank": old["rank"],
             "damage": old["damage"],
@@ -980,6 +990,7 @@ class Controller(
             "count": 10,
             "min_level": 5,
             "reward_xp": 500,
+            "reward_bronze": 0,
             "repeatable": True,
         }
         old = (
@@ -988,7 +999,10 @@ class Controller(
             else next(item for item in p.content["endgame"] if item["id"] == key)
         )
         RECIPES = p.content["gameplay"]["recipes"]
-        old = {field: value for field, value in old.items() if field != "previous_ids"}
+        old = {
+            "reward_bronze": 0,
+            **{field: value for field, value in old.items() if field != "previous_ids"},
+        }
         choices = {
             "kind": ["kill", "craft"],
             "target": list(p.mobs),
@@ -1027,7 +1041,9 @@ class Controller(
             if new
             else next(item for item in p.content["economy"] if item["id"] == key)
         )
-        values = self.form("Prix économique", old)
+        values = self.form(
+            "Prix économiques · 20 bronze = 1 argent ; 100 argent = 1 or", old
+        )
         if not values:
             return
         if values["sell"] > values["buy"]:
@@ -1059,6 +1075,9 @@ class Controller(
                 "map": "",
                 "count": 1,
                 "reward_xp": 50,
+                "reward_bronze": 0,
+                "journal_note": "",
+                "reward_renown": 1,
                 "description": "Objectif de quête",
             }
             if section == "quests"
@@ -1090,7 +1109,14 @@ class Controller(
             "condition": CONDITIONS,
         }
         if section == "achievements":
-            old = {"target": "", "zone": "", "map": "", **old}
+            old = {
+                "target": "",
+                "zone": "",
+                "map": "",
+                "reward_xp": 0,
+                "difficulty": "standard",
+                **old,
+            }
         else:
             old = {
                 "id": old["id"],
@@ -1104,6 +1130,7 @@ class Controller(
                 "objectives": [],
                 "remember": False,
                 "dialogue": {},
+                "reward_bronze": 0,
                 **old,
             }
         choices["zone"] = (

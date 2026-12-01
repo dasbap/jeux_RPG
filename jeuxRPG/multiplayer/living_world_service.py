@@ -3,6 +3,8 @@
 import json
 from copy import deepcopy
 
+from . import money
+
 
 class LivingWorldMixin:
     def _advance_world(self, now):
@@ -11,7 +13,7 @@ class LivingWorldMixin:
                 self.world_life.advance(realm, now)
 
     def _living_view(self, player, party, now):
-        from . import world
+        from . import fields, world
 
         if self.world_life is None:
             return None
@@ -34,6 +36,40 @@ class LivingWorldMixin:
             view["can_trade"] = (
                 sum((a - b) ** 2 for a, b in zip(position, anchor, strict=True)) <= 4
             )
+        definition = fields.MAPS.get(map_id, {})
+        town_id = definition.get("settlement", map_id)
+        services = (
+            fields.interactions(party, player["id"])
+            if party.get("field_map")
+            else [
+                site
+                for site in definition.get("sites", [])
+                if site["id"] == party["position"]
+            ]
+        )
+        access = {site.get("municipal_service") for site in services}
+        town = next((town for town in view["towns"] if town["id"] == town_id), None)
+        view["administration"] = (
+            {
+                key: deepcopy(town[key])
+                for key in ("id", "name", "status", "integrity", "guards", "raid")
+            }
+            if town and "administration" in access
+            else None
+        )
+        view["warehouse"] = (
+            {key: town[key] for key in ("id", "name", "food", "wood", "stone", "gold")}
+            if town and "warehouse" in access
+            else None
+        )
+        # Simulation internals are not a player's remote municipal records.
+        view["towns"] = []
+        view["events"] = []
+        view["patrols"] = [
+            group for group in view["patrols"] if group.get("map") == map_id
+        ]
+        if not view["can_trade"]:
+            view["merchant"] = {"name": "Caravane", "location": None, "stock": []}
         return view
 
     def _execute_living_world(self, player, action, params, now, compact):
@@ -106,7 +142,7 @@ class LivingWorldMixin:
             )
         town = state["towns"][town_id]
         if party["gold"][player_id] < 10:
-            raise GameError("missing_gold", "Cette aide coûte 10 or.", 409)
+            raise GameError("missing_gold", "Cette aide coûte 10 bronze.", 409)
         if kind == "defend":
             if not town["raid"] or town["raid"]["support"] >= 100:
                 raise GameError(
@@ -136,7 +172,7 @@ class LivingWorldMixin:
             town["wood"] = min(500, town["wood"] + 3)
         party["gold"][player_id] -= 10
         name = self.world_life.simulation.catalog["towns"][town_id]["name"]
-        return f"Votre aide à {name} a été prise en compte (10 or)."
+        return f"Votre aide à {name} a été prise en compte (10 bronze)."
 
     def _buy_caravan(self, state, map_id, party, player_id, params, now):
         from .service import GameError
@@ -190,10 +226,13 @@ class LivingWorldMixin:
             )
         total = quoted * quantity
         if party["gold"][player_id] < total:
-            raise GameError("missing_gold", "Or insuffisant.", 409)
+            raise GameError("missing_gold", "Monnaie insuffisante.", 409)
+        from . import carrying
+
+        carrying.add(party, player_id, {item: quantity}, GameError)
         party["gold"][player_id] -= total
-        inventory = party["inventory"][player_id]
-        inventory[item] = inventory.get(item, 0) + quantity
         merchant["stock"][item] -= quantity
         merchant["gold"] += total
-        return f"Caravane : achat de {quantity} {offer['name']} pour {total} or."
+        return (
+            f"Caravane : achat de {quantity} {offer['name']} pour {money.label(total)}."
+        )

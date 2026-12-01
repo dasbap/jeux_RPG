@@ -31,7 +31,10 @@ def export_d1_backup(environment, destination):
                 for table in TABLES:
                     for row in data[table]:
                         # Only columns belonging to the known local schema are accepted.
-                        allowed = {column[1] for column in db.execute(f"PRAGMA table_info({table})")}
+                        allowed = {
+                            column[1]
+                            for column in db.execute(f"PRAGMA table_info({table})")
+                        }
                         if not row or not set(row) <= allowed:
                             raise ValueError("Colonnes de sauvegarde D1 invalides")
                         columns = list(row)
@@ -41,8 +44,13 @@ def export_d1_backup(environment, destination):
                         )
                 for row in sequences:
                     if row["name"] in TABLES:
-                        db.execute("DELETE FROM sqlite_sequence WHERE name=?", (row["name"],))
-                        db.execute("INSERT INTO sqlite_sequence(name,seq) VALUES(?,?)", (row["name"], row["seq"]))
+                        db.execute(
+                            "DELETE FROM sqlite_sequence WHERE name=?", (row["name"],)
+                        )
+                        db.execute(
+                            "INSERT INTO sqlite_sequence(name,seq) VALUES(?,?)",
+                            (row["name"], row["seq"]),
+                        )
         return {**verify_backup(destination), "private_export": True, "backend": "d1"}
     except BaseException:
         destination.unlink(missing_ok=True)
@@ -56,7 +64,9 @@ def export_backup(environment, destination):
     from jeuxRPG.multiplayer.turso import TursoConnection
     from scripts.export_turso_backup import export_backup as export_turso
 
-    source = TursoConnection(environment["TURSO_DATABASE_URL"], environment["TURSO_AUTH_TOKEN"], timeout=30)
+    source = TursoConnection(
+        environment["TURSO_DATABASE_URL"], environment["TURSO_AUTH_TOKEN"], timeout=30
+    )
     try:
         return {**export_turso(source, destination), "backend": "turso"}
     finally:

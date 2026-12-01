@@ -15,10 +15,12 @@ function requestTravel(destination) {
   return tutorialCommand("move", {destination});
 }
 function selectEntity(id) {
+  if(!session?.tutorial?.battle || !entityPosition(session.tutorial,id))return false;
   tacticalInteractionUntil = Date.now() + 500;
   focusedMob = focusedMob === id ? "" : id;
   combatTarget = focusedMob;
   focusedEnemy = session.tutorial.mobs?.some(mob => mob.combat_id === focusedMob && mob.stats.hp.current > 0) ? focusedMob : "";
+  if(focusedEnemy)globalThis.RPGTutorialGuide?.record("target");
   const adventure = session.tutorial, position = entityPosition(adventure, id);
   inspectedCell = position ? [...position] : null;
   const summon = alliedUnits(adventure)[id], actor = adventure.players.find(p => p.id === session.me);
@@ -50,7 +52,7 @@ function approachEntity(position) {
   moveControlled(adventure, me, [x, y]);
 }
 function entityPosition(adventure, id) {
-  return adventure.battle.players[id]?.position || alliedUnits(adventure)[id]?.position || adventure.mobs.find(m => m.combat_id === id)?.position || adventure.battle.corpses.find(c => c.id === id)?.position;
+  return adventure.battle?.players?.[id]?.position || alliedUnits(adventure)[id]?.position || adventure.mobs?.find(m => m.combat_id === id)?.position || adventure.battle?.corpses?.find(c => c.id === id)?.position;
 }
 function alliedUnits(adventure) {
   return {...adventure.battle?.summons, ...adventure.battle?.companions};
@@ -98,8 +100,8 @@ function renderVitals(container, units) {
       const resource = resources[index];
       let row = rows.children[index];
       if (!row) { row = document.createElement("div"); row.className = "vitals-row"; row.append(document.createElement("progress"), document.createElement("span")); rows.append(row); }
-      const bar = row.querySelector("progress"); bar.max = Math.max(1, resource.max); bar.value = Math.max(0, resource.current); bar.className = resource.type === "PV" ? "vitals-hp" : "vitals-energy"; bar.dataset.energy = resource.type.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z]/g, ""); bar.setAttribute("aria-label", `${resource.type === "Foie" ? "Foi" : resource.type} de ${unitName(unit)}`);
-      row.querySelector("span").textContent = `${Number(resource.current.toFixed(1))}/${resource.max} ${resource.type === "Foie" ? "Foi" : resource.type}`;
+      const bar = row.querySelector("progress"); bar.max = Math.max(1, resource.max); bar.value = Math.max(0, resource.current); bar.className = resource.type === "PV" ? "vitals-hp" : "vitals-energy"; bar.dataset.energy = resource.type.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z]/g, ""); bar.setAttribute("aria-label", `${resource.type === "Foie" ? "Foi" : resource.type === "Stamina" ? "Endurance" : resource.type} de ${unitName(unit)}`);
+      row.querySelector("span").textContent = `${Number(resource.current.toFixed(1))}/${resource.max} ${resource.type === "Foie" ? "Foi" : resource.type === "Stamina" ? "Endurance" : resource.type}`;
     }
     while (rows.children.length > resources.length) rows.lastChild.remove();
     const statuses = card.querySelector(".vitals-statuses");
@@ -122,12 +124,12 @@ function statusText(unit) {
   return effects.length ? effects.join(" · ") : "aucun";
 }
 function combatVitals(unit) {
-  return `${unitName(unit)} · ${unit.hp}/${unit.max_hp} PV${unit.energies?.length ? " · " + unit.energies.map(e => `${e.type} ${e.current.toFixed(1)}/${e.max}`).join(" · ") : ""} · Statuts : ${statusText(unit)}`;
+  return `${unitName(unit)} · ${unit.hp}/${unit.max_hp} PV${unit.energies?.length ? " · " + unit.energies.map(e => `${e.type === "Foie" ? "Foi" : e.type === "Stamina" ? "Endurance" : e.type} ${e.current.toFixed(1)}/${e.max}`).join(" · ") : ""} · Statuts : ${statusText(unit)}`;
 }
 function statsText(unit) {
   const stats = unit.stats || {};
   const value = key => typeof stats[key] === "object" ? stats[key].current : stats[key] ?? "?";
-  return `${unitName(unit)} · ${unit.hp}/${unit.max_hp} PV · Force ${value("force")} · Endurance ${value("endurance")} · Intelligence ${value("intelligence")} · Sagesse ${value("sagesse")}${unit.energies?.length ? " · " + unit.energies.map(e => `${e.type} ${e.current.toFixed(1)}/${e.max}`).join(" · ") : ""}`;
+  return `${unitName(unit)} · ${unit.hp}/${unit.max_hp} PV · Force ${value("force")} · Endurance ${value("endurance")} · Intelligence ${value("intelligence")} · Sagesse ${value("sagesse")}${unit.energies?.length ? " · " + unit.energies.map(e => `${e.type === "Foie" ? "Foi" : e.type === "Stamina" ? "Endurance" : e.type} ${e.current.toFixed(1)}/${e.max}`).join(" · ") : ""}`;
 }
 function moveControlled(adventure, me, destination) {
   if (busy) { pendingBattleMove = {destination, sessionId: session.id, encounter: session.tutorial.encounter_number, controlledIds: controlledUnits(session.tutorial, session.me).map(([id]) => id).sort()}; return; }
@@ -309,6 +311,8 @@ function renderBattleMapSvg(adventure, me) {
   const disabled=Boolean(me.casting)||me.hp<=0||me.stunned;
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
+  svg.dataset.phase=battle.environment?.enabled?battle.environment.phase:"day";
+  const currentVision=battle.environment?.enabled?new Set((battle.visible_cells||[]).map(p=>p.join())):null;
   if (fieldCamera?.map !== map.id) fieldCamera = {map: map.id, span: Math.min(map.width, 24), x: unit.position[0], y: unit.position[1], follow: true};
   if (fieldCamera.follow) { fieldCamera.x = unit.position[0]; fieldCamera.y = unit.position[1]; }
   const bounds = $("world-map").getBoundingClientRect();
@@ -331,7 +335,7 @@ function renderBattleMapSvg(adventure, me) {
   };
   mapPatterns(svg, element);
   svg.setAttribute("clip-path", "inset(0)");
-  const inView = position => position[0] + .5 >= left && position[0] + .5 < left + width && position[1] + .5 >= top && position[1] + .5 < top + height;
+  const inView = position => position[0] + .5 >= left && position[0] + .5 < left + width && position[1] + .5 >= top && position[1] + .5 < top + height && (!currentVision||currentVision.has(position.map(Math.round).join()));
   const explored = adventure.field_map ? new Set((battle.explored || []).map(point => point.join(","))) : null;
   for (let y = Math.floor(top); y < Math.ceil(top + height); y++) for (let x = Math.floor(left); x < Math.ceil(left + width); x++) {
     const discovered = !explored || explored.has(`${x},${y}`);
@@ -342,6 +346,7 @@ function renderBattleMapSvg(adventure, me) {
     const gate = map.exits?.find(gate => gate.position[0] === x && gate.position[1] === y);
     const exit = adventure.field_map ? Boolean(gate) : (battle.exit || [0, Math.floor(map.height / 2)]).join(",") === `${x},${y}`;
     const cell = terrainCell(map, x, y, element, discovered, exit);
+    if(currentVision&&!currentVision.has(`${x},${y}`))cell.classList.add("vision-memory");
     cell.setAttribute("aria-label", exit ? gate?.name || "Sortie du champ de bataille · fuite possible" : cover ? `Couverture ${x},${y}` : `Marcher en ${x},${y}`);
     const move = () => {
       if (disabled) return;
@@ -355,10 +360,15 @@ function renderBattleMapSvg(adventure, me) {
     svg.append(cell);
   }
   decorateMap(svg, map, element, {left, top, width, height}, explored);
+  const lightDefs=svg.querySelector("defs")||svg.appendChild(element("defs",{})),glow=element("radialGradient",{id:"night-torch-glow"});glow.append(element("stop",{offset:"0%","stop-color":"#ffc576","stop-opacity":.35}),element("stop",{offset:"100%","stop-color":"#ffc576","stop-opacity":0}));lightDefs.append(glow);
+  for(const light of battle.light_sources||[])if(inView(light.position)){
+    const [x,y]=light.position.map(v=>v*40+20);svg.append(element("circle",{cx:x,cy:y,r:light.radius*40,fill:"url(#night-torch-glow)","pointer-events":"none"}));
+    if(light.carrier)svg.append(element("path",{class:"torch-flame",d:`M${x+12} ${y-28}q-8 12-3 16q10 4 9-9q-6 5-6-7`,fill:"#ffbc47","pointer-events":"none"}));
+  }
   for (const site of map.sites || []) {
     if (!inView(site.position) || explored && !explored.has(site.position.join(","))) continue;
     const node = element("g", {class: "battle-unit field-site", "data-site": site.id, role: "button", tabindex: "0", "aria-label": site.id === "forge" ? "Parler à Garrik · ouvrir la forge" : site.name});
-    const siteSprite=adventure.sprites&&entitySprite(adventure,[`npc:${site.id}`],element,site.position);
+    const siteSprite=adventure.sprites&&entitySprite(adventure,[`npc:${site.id}`,...((site.inn||site.merchant)?["ambient:merchant"]:[])],element,site.position);
     if(siteSprite) node.append(siteSprite);
     else if(site.interaction==="inspect") {
       const x=site.position[0]*40+20,y=site.position[1]*40+20;
@@ -587,7 +597,8 @@ function renderBattle(adventure, me) {
     if(distance>harvestRange&&focusedMob!==corpse.id)continue;
     const button=document.createElement("button");button.type="button";button.dataset.harvest=corpse.id;
     button.classList.toggle("selected",focusedMob===corpse.id);
-    button.textContent=`${globalThis.RPGKeybindings?.label("harvest")||"G"} · Dépecer ${corpse.name}${distance>harvestRange?" · approcher":""}`;
+    button.textContent="✂";
+    button.setAttribute("aria-label",`${globalThis.RPGKeybindings?.label("harvest")||"G"} · Dépecer ${corpse.name}${distance>harvestRange?" · approcher":""}`);
     button.disabled=disabled;button.onclick=()=>{if(focusedMob!==corpse.id)selectEntity(corpse.id);harvestSelectedCorpse(adventure,me);};
     $("corpse-actions").append(button);
   }

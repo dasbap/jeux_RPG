@@ -2,6 +2,11 @@
 const equipmentMenuState = {recipe:""};
 let questJournalStatus="all";
 const bestiarySelection={session:"",id:""};
+let bestiaryDisplay="2d";try{bestiaryDisplay=localStorage.getItem("rpg-bestiary-display")==="3d"?"3d":"2d";}catch(_error){}
+function moneyText(amount){const value=Math.max(0,Math.trunc(Number(amount)||0)),parts=[[Math.floor(value/2000),"or"],[Math.floor(value%2000/20),"argent"],[value%20,"bronze"]];return parts.filter(([n])=>n).map(([n,label])=>`${n} ${label}`).join(" · ")||"0 bronze";}
+function mapKnowledgeText(place){return place.knowledge==="reported"?"renseignée, non explorée":place.visited?"explorée":"non visitée";}
+function questRewardText(quest){return `${quest.reward_xp} XP${quest.reward_bronze?" · "+moneyText(quest.reward_bronze):""}`;}
+function lootValueText(adventure,item){const me=adventure.players?.find(player=>player.id===session.me),price=me?.market?.find(price=>price.id===item);return price?` · revente ${moneyText(price.sell)} l’unité`:"";}
 function menuNode(tag, className, text) {
   const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;
 }
@@ -41,7 +46,7 @@ function initAtlasMenus() {
     "options-view":["Votre aventure, vos choix","Options","Gérez vos personnages et votre connexion."],
     "stats-view":["Le carnet du héros","Personnage","Caractéristiques, progression et compétences acquises."],
     "inventory-view":["Dans votre sac","Inventaire","Votre matériel et vos ressources, réunis au même endroit."],
-    "achievements-view":["Les traces de votre passage","Succès & titres","Vos accomplissements au fil de l’aventure."],
+    "achievements-view":["Les traces de votre passage","Succès & titres","Les éliminations du groupe comptent une fois. Les objectifs généraux cumulent toutes les créatures ; les objectifs nommant une espèce ne comptent que cette espèce."],
     "characters":["Autour du feu","Mes personnages","Choisissez le héros de votre prochaine aventure."],
     "registration":["Bienvenue sur les terres de Rosée","Votre compte","Commencez une aventure ou retrouvez vos compagnons."],
     "chat-panel":["Le feu de camp","Discussion","Échangez avec le monde ou votre groupe."],
@@ -94,33 +99,138 @@ function equipmentCard(item,me) {
   const card=menuNode("article",`gear-card ${item.worn?"is-equipped":""}`);card.dataset.recipe=item.recipe;
   const header=menuNode("div","gear-card-heading"),icon=menuNode("span","item-icon");icon.append(menuIcon(item.weapon_type||item.slot));
   const heading=menuNode("div");heading.append(menuNode("span","atlas-eyebrow",names[item.slot]||item.slot),menuNode("h4","",item.name));
-  header.append(icon,heading,menuBadge(`+${item.level}`,"upgrade-badge"));card.append(header,menuBadge(item.worn?"Équipé":"En réserve",item.worn?"badge-green":""));
+  header.append(icon,heading,menuBadge(`+${item.level}`,"upgrade-badge"));card.append(header,menuBadge(item.known?"Connu · non possédé":item.worn?"Équipé":"En réserve",item.worn?"badge-green":""));
   card.append(menuNode("p","gear-bonuses",equipmentBonuses(item)||"Aucun bonus"));
   const compatibility=itemClasses(item,me);if(compatibility)card.append(compatibility);
   const set=itemSetBonuses(item,me);if(set)card.append(set);
   const details=menuNode("details","gear-comparison"),summary=menuNode("summary","","Comparer les bonus de la pièce");details.append(summary);
   details.open=equipmentMenuState.recipe===item.recipe;
   const worn=(me.gear||[]).find(piece=>piece.slot===item.slot);
+  details.append(menuNode("p","comparison-items",`${item.name} · face à ${worn?.name||"un emplacement vide"}`));
+  const titles=menuNode("div","comparison-row comparison-header");for(const title of ["Attribut","Cette pièce","Portée","Écart"])titles.append(menuNode("span","",title));details.append(titles);
   for(const [key,label]of [["hp","Points de vie"],["force","Force"],["endurance","Endurance"],["intelligence","Intelligence"],["sagesse","Sagesse"]]){
     const delta=(item[key]||0)-(worn?.[key]||0),row=menuNode("div","comparison-row");
-    row.append(menuNode("span","",label),menuNode("strong","",String(item[key]||0)),menuNode("span",delta>0?"stat-positive":delta<0?"stat-negative":"stat-neutral",item.worn?"Porté":`${delta>0?"+":""}${delta}`));details.append(row);
+    row.append(menuNode("span","",label),menuNode("strong","",String(item[key]||0)),menuNode("strong","",String(worn?.[key]||0)),menuNode("span",delta>0?"stat-positive":delta<0?"stat-negative":"stat-neutral",item.worn?"Porté":`${delta>0?"+":""}${delta}`));details.append(row);
   }
   details.append(menuNode("p","muted","Comparaison des pièces seules ; les paliers de panoplie sont détaillés ci-dessus."));card.append(details);
-  const action=menuNode("button",`gear-action ${item.worn?"secondary":""}`,item.worn?"Déséquiper":"Équiper");action.type="button";action.dataset.equipmentAction=item.worn?"unequip":"equip";action.disabled=busy||Boolean(me.equipment_locked_reason)||!item.worn&&!itemCompatible(item,me);action.title=me.equipment_locked_reason||(!item.worn&&!itemCompatible(item,me)?"Cette classe ne peut pas utiliser cette arme.":"");
+  const reveal=()=>{details.open=true;},restore=()=>{details.open=equipmentMenuState.recipe===item.recipe;};card.addEventListener("pointerenter",reveal);card.addEventListener("focusin",reveal);card.addEventListener("pointerleave",restore);card.addEventListener("focusout",event=>{if(!card.contains(event.relatedTarget))restore();});
+  const action=menuNode("button",`gear-action ${item.worn?"secondary":""}`,item.known?"Non possédé":item.worn?"Déséquiper":"Équiper");action.type="button";action.dataset.equipmentAction=item.worn?"unequip":"equip";action.disabled=item.known||busy||Boolean(me.equipment_locked_reason)||!item.worn&&!itemCompatible(item,me);action.title=me.equipment_locked_reason||(!item.worn&&!itemCompatible(item,me)?"Cette classe ne peut pas utiliser cette arme.":"");
   action.onclick=()=>{equipmentMenuState.recipe=item.recipe;tutorialCommand(item.worn?"unequip":"equip",{recipe:item.recipe});};card.append(action);return card;
 }
+function bankPurchaseButton(adventure,me,merchant,kind,item,quantity,price){
+  const total=quantity*price;if(total<(adventure.bank?.large_purchase_bronze||200)||(adventure.bank?.funds||0)<total)return null;
+  const permit=adventure.bank_permission,offer=kind==="bag_upgrade"?"bag_upgrade":`buy:${item}`,matches=permit&&permit.npc===merchant.id&&permit.item===offer&&permit.quantity===quantity&&permit.unit_price===price;
+  const button=menuNode("button","bank-purchase",matches?`Je conclus cet achat · ${moneyText(total)}`:`Je vous autorise à prélever ${moneyText(total)} sur mon compte pour cet achat`);button.type="button";button.disabled=busy||Boolean(merchant.locked_reason);
+  button.title=matches?"Le montant convenu sera prélevé une seule fois.":"Cet accord ne vaut que pour cette offre ; aucun fonds ne sera encore prélevé.";
+  button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);if(matches)tutorialCommand(kind,{npc:merchant.id,...(kind==="buy"?{item,quantity}:{}),unit_price:price,bank_permission:permit.token});else tutorialCommand("bank",{npc:merchant.id,operation:"authorize",item:offer,quantity,branch:"",unit_price:price});};return button;
+}
+function mountFullscreenOption() {
+  const root = $("options-view");
+  if (!root || $("options-fullscreen")) return;
+  const button = menuNode("button", "", "Plein écran");
+  button.id = "options-fullscreen";
+  button.type = "button";
+  const supported = document.fullscreenEnabled !== false &&
+    typeof document.documentElement.requestFullscreen === "function" &&
+    typeof document.exitFullscreen === "function";
+  let pending = false;
+  function sync() {
+    const active = Boolean(document.fullscreenElement);
+    button.textContent = active ? "Quitter le plein écran" : "Plein écran";
+    button.setAttribute("aria-pressed", String(active));
+    button.disabled = !supported || pending;
+    button.title = supported ? "Modifier le mode d’affichage" : "Plein écran indisponible sur ce client.";
+  }
+  button.onclick = async () => {
+    if (!supported || pending) return;
+    pending = true;
+    sync();
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (error) {
+      message("Le plein écran n’a pas pu être modifié.", true);
+    } finally {
+      pending = false;
+      sync();
+    }
+  };
+  document.addEventListener("fullscreenchange", sync);
+  root.append(button);
+  sync();
+}
+function openMarket(){
+  const adventure=session?.tutorial,me=adventure?.players.find(player=>player.id===session.me);
+  if(!me||!adventure.merchant)return;
+  globalThis.RPGMotion?.set([0,0]);globalThis.RPGJournal?.close();
+  renderMarket(adventure,me);
+  const dialog=$("trade-view");if(dialog&&!dialog.open)dialog.showModal();
+}
+function renderMarket(adventure,me){
+  if($("gold-balance")){$("gold-balance").textContent=`Monnaie sur soi : ${moneyText(me.gold)}`;$("gold-balance").title=`Fonds en banque : ${moneyText(adventure.bank?.funds||0)}`;}
+  const panel=$("market-panel");if(!panel)return;panel.hidden=!adventure.merchant;if(panel.hidden){if($("trade-view")?.open)$("trade-view").close();return;}
+  if($("trade-close"))$("trade-close").onclick=()=>$("trade-view").close();
+  let wallet=$("market-wallet");if(!wallet){wallet=menuNode("p","atlas-wallet market-wallet");wallet.id="market-wallet";panel.insertBefore(wallet,$("market-details"));}wallet.textContent=`Disponible : ${moneyText(me.gold)}`;
+  if(!$("market-tools")){
+    const tools=menuNode("div","atlas-toolbar");tools.id="market-tools";
+    for(const [id,text,type] of [["market-search","Rechercher une ressource","search"],["market-quantity","Quantité du lot","number"],["market-owned","Mes ressources uniquement","checkbox"]]){
+      const label=menuNode("label","",text),input=document.createElement("input");input.id=id;input.type=type;
+      if(type==="number"){input.value="1";input.min="1";input.step="1";input.inputMode="numeric";}
+      label.append(input);tools.append(label);
+    }
+    const status=menuNode("p","muted");status.id="market-status";panel.insertBefore(tools,$("market-details"));panel.insertBefore(status,$("market-details"));
+  }
+  const redraw=()=>renderMarket(adventure,me);$("market-search").oninput=redraw;$("market-quantity").oninput=redraw;$("market-owned").onchange=redraw;
+  const limit=me.market_max_quantity||999;$("market-quantity").max=String(limit);
+  const quantity=Number($("market-quantity").value),valid=Number.isInteger(quantity)&&quantity>=1&&quantity<=limit;
+  const query=$("market-search").value.trim().toLocaleLowerCase(),owned=$("market-owned").checked,merchant=adventure.merchant;
+  if(!sectionChanged("market",[session.id,me.gold,me.inventory,me.bag,me.market,me.gear_market,adventure.bank?.funds,adventure.bank_permission,limit,merchant,query,owned,quantity,valid,busy]))return;
+  $("market-title").textContent=`Commerce · ${merchant.name}`;
+  $("market-status").textContent=merchant.locked_reason||(!valid?`Choisissez une quantité entière de 1 à ${limit}.`:"1 argent = 20 bronze · 1 or = 100 argent. Les totaux du lot sont indiqués avant échange.");
+  const root=$("market-details");root.replaceChildren();
+  if(me.bag?.upgrade_price!=null){
+    const row=menuNode("article","codex-card market-card");row.append(menuNode("strong","","Un sac plus grand"),menuNode("p","",`${me.bag.capacity} emplacements actuellement · ${moneyText(me.bag.upgrade_price)}`));
+    const button=menuNode("button","","Remplacer le sac");button.id="bag-upgrade";button.type="button";button.disabled=busy||Boolean(merchant.locked_reason)||me.gold<me.bag.upgrade_price;button.onclick=()=>tutorialCommand("bag_upgrade",{npc:merchant.id,unit_price:me.bag.upgrade_price});row.append(button);const bankButton=bankPurchaseButton(adventure,me,merchant,"bag_upgrade","",1,me.bag.upgrade_price);if(bankButton)row.append(bankButton);root.append(row);
+  }
+  const prices=(me.market||[]).filter(price=>(!owned||(me.inventory[price.id]||0)>0)&&`${price.name} ${price.id}`.toLocaleLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name));
+  for(const price of prices){
+    const row=menuNode("article","codex-card market-card");row.dataset.marketItem=price.id;
+    row.append(menuNode("strong","",price.name),menuNode("p","muted",`Unité : achat ${moneyText(price.buy)} · revente ${moneyText(price.sell)} · possédés : ${me.inventory[price.id]||0}`));
+    row.append(menuNode("p","market-total",valid?`Lot ×${quantity} : achat ${moneyText(price.buy*quantity)} · revente ${moneyText(price.sell*quantity)}`:"Quantité invalide"));
+    const actions=menuNode("div","actions");
+    for(const [operation,label] of [["buy","Acheter"],["sell","Vendre"]]){
+      const button=menuNode("button","",`${label}${valid?` ×${quantity}`:""}`);button.type="button";button.dataset.marketAction=operation;
+      button.disabled=busy||!valid||Boolean(merchant.locked_reason)||(operation==="buy"?(me.gold||0)<price.buy*quantity:(me.inventory[price.id]||0)<quantity);
+      button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand(operation,{npc:merchant.id,item:price.id,quantity,unit_price:price[operation]});};actions.append(button);
+    }
+    if(valid){const bankButton=bankPurchaseButton(adventure,me,merchant,"buy",price.id,quantity,price.buy);if(bankButton)actions.append(bankButton);}row.append(actions);root.append(row);
+  }
+  if(!prices.length)root.append(menuNode("p","muted","Aucune ressource ne correspond à ces filtres."));
+  for(const piece of (me.gear_market||[]).filter(piece=>piece.name.toLocaleLowerCase().includes(query))){
+    const row=menuNode("article","codex-card market-card");row.dataset.gearSale=piece.recipe;row.append(menuNode("strong","",`${piece.name} +${piece.level}`),menuNode("p","",`Revente : ${moneyText(piece.sell)}${me.gear?.some(worn=>worn.recipe===piece.recipe)?" · pièce équipée":" · pièce en réserve"}`));
+    const button=menuNode("button","","Vendre l’équipement");button.type="button";button.disabled=busy||Boolean(merchant.locked_reason);button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand("sell",{npc:merchant.id,item:piece.recipe,quantity:1,unit_price:piece.sell});};row.append(button);root.append(row);
+  }
+}
+
 function renderInventory(adventure,me) {
   const query=$("inventory-search").value.trim().toLocaleLowerCase(),kind=$("inventory-kind").value;
-  if(!sectionChanged("inventory-menu",[session.id,me.class_name,me.gear,me.stored_gear,me.equipment_sets,me.forge,me.inventory,adventure.material_names,query,kind,busy,me.equipment_locked_reason]))return;
+  if(!sectionChanged("inventory-menu",[session.id,me.class_name,me.gear,me.stored_gear,me.equipment_sets,me.forge,me.inventory,me.bag,adventure.material_names,query,kind,busy,me.equipment_locked_reason]))return;
+  let status=$("bag-status");if(!status){status=menuNode("p","bag-status");status.id="bag-status";$("gold-balance").after(status);}
+  const kg=grams=>(grams/1000).toLocaleString("fr-FR",{maximumFractionDigits:2});
+  status.textContent=me.bag?`Sac : ${me.bag.used_slots} / ${me.bag.capacity} emplacements · Charge : ${kg(me.bag.weight_grams)} kg · Ralentissement à ${kg(me.bag.soft_load_grams)} kg · Arrêt à ${kg(me.bag.stop_load_grams)} kg${me.bag.speed_factor===0?" · Trop chargé pour avancer":me.bag.speed_factor<1?` · Vitesse réduite de ${Math.round((1-me.bag.speed_factor)*100)} %`:""}`:"";
+  status.hidden=!me.bag;
   const gear=[...(me.gear||[]).map(item=>({...item,worn:true})),...(me.stored_gear||[]).map(item=>({...item,worn:false}))];
   $("inventory-gear").replaceChildren();$("inventory-details").replaceChildren();
   const matches=item=>item.toLocaleLowerCase().includes(query);
-  const pieces=kind==="materials"?[]:gear.filter(item=>matches(item.name));
+  const pieces=kind&&kind!=="gear"?[]:gear.filter(item=>matches(item.name));
   for(const piece of pieces)$("inventory-gear").append(equipmentCard(piece,me));
-  const materials=kind==="gear"?[]:Object.entries(me.inventory||{}).filter(([id,count])=>count>0&&matches(adventure.material_names?.[id]||id));
-  for(const [id,count]of materials){const card=menuNode("article","material-card"),icon=menuNode("span","item-icon");icon.append(menuIcon("crafting"));card.append(icon,menuNode("strong","",adventure.material_names?.[id]||id),menuBadge(`× ${count}`),menuNode("p","muted","Matériau d’artisanat"));$("inventory-details").append(card);}
+  const stacks=me.bag?.stacks||Object.entries(me.inventory||{}).map(([id,quantity])=>({id,quantity,name:adventure.material_names?.[id]||id,category:"material"}));
+  const materials=kind==="gear"?[]:stacks.filter(item=>item.quantity>0&&matches(item.name)&&(!kind||(kind==="resources"?["material","loot"].includes(item.category):item.category===kind)));
+  const categories={consumable:"Consommable",loot:"Ressource",material:"Ressource"};
+  for(const item of materials){const card=menuNode("article","material-card"),icon=menuNode("span","item-icon");icon.append(menuIcon(item.category==="quest"?"quest":"crafting"));card.dataset.material=item.id;card.dataset.quantity=item.quantity;card.append(icon,menuNode("strong","",item.name),menuBadge(`× ${item.quantity}`),menuNode("p","muted",item.category==="quest"?"Objet de quête · sans emplacement":`${item.stack_limit?`Pile de ${item.stack_limit} au maximum · `:""}${categories[item.category]||"Ressource"}`));$("inventory-details").append(card);}
   $("inventory-empty").hidden=Boolean(pieces.length+materials.length);
   $("inventory-equipment-title").hidden=!pieces.length;$("inventory-materials-title").hidden=!materials.length;
+  globalThis.RPGJournal?.refresh();
 }
 function renderEquipment(adventure, me) {
   const gear=me.gear||[],bag=me.stored_gear||[],slot=$("equipment-slot").value,query=$("equipment-search").value.trim().toLocaleLowerCase();
@@ -145,70 +255,96 @@ function renderEquipment(adventure, me) {
   summary.append(menuNode("p","",equipmentBonuses(total)||"Équipez vos premières pièces à la forge."));loadout.append(summary);
   const heading=menuNode("div","reserve-heading");heading.append(menuNode("h4","atlas-section-title","Pièces & réserve"),menuBadge(`${bag.length} en réserve`));reserve.append(heading);
   const list=menuNode("div","gear-grid");
-  const items=[...gear.map(item=>({...item,worn:true})),...bag.map(item=>({...item,worn:false}))].filter(item=>(!slot||item.slot===slot)&&item.name.toLocaleLowerCase().includes(query));
+  const known=(me.forge||[]).filter(item=>!item.owned&&!gear.some(piece=>piece.recipe===item.recipe)&&!bag.some(piece=>piece.recipe===item.recipe)).map(item=>({...item,known:true,level:0}));
+  const items=[...gear.map(item=>({...item,worn:true})),...bag.map(item=>({...item,worn:false})),...known].filter(item=>(!slot||item.slot===slot)&&item.name.toLocaleLowerCase().includes(query));
   for(const item of items)list.append(equipmentCard(item,me));
   if(!items.length){const empty=menuNode("div","atlas-empty");empty.append(menuIcon("torso"),menuNode("h4","",gear.length+bag.length?"Aucune pièce correspondante":"Votre aventure commence ici"),menuNode("p","",gear.length+bag.length?"Essayez un autre emplacement ou un autre nom.":"Fabriquez votre premier équipement à la forge. Il apparaîtra ici."));list.append(empty);}
   reserve.append(list);layout.append(loadout,reserve);root.replaceChildren(layout);
+  globalThis.RPGJournal?.refresh();
 }
-function renderLivingWorld(adventure) {
-  const life = adventure.living_world;
-  let panel = $("world-life-view");
-  if (!life) { if (panel) panel.hidden = true; return; }
-  if (!panel) {
-    panel = document.createElement("section"); panel.id = "world-life-view";
-    panel.className = "world-life";
-    panel.innerHTML = '<h3>Vie du monde</h3><p id="world-life-status" role="status"></p><div id="world-life-towns" class="world-life-towns"></div><h4 id="world-life-merchant"></h4><p id="world-life-market-status"></p><div id="world-life-market" class="actions"></div><p id="world-life-nearby"></p><details><summary>Nouvelles des terres</summary><ol id="world-life-events"></ol></details>';
-    $("region-view").append(panel);
-  }
-  panel.hidden = false;
-  $("world-life-status").textContent = life.catching_up ? "Les nouvelles des terres sont en cours de mise à jour…" : "Les habitants poursuivent leurs activités.";
-  const statuses = {peaceful:"Paisible",warning:"Attaque annoncée",siege:"Ville assiégée",rebuilding:"Reconstruction"};
-  const root = $("world-life-towns"), retained = new Set();
-  for (const town of life.towns) {
-    retained.add(town.id);
-    let row = [...root.children].find(child => child.dataset.town === town.id);
-    if (!row) {
-      row = document.createElement("article"); row.dataset.town = town.id;
-      row.innerHTML = '<h4></h4><p class="life-reserves"></p><progress max="100" aria-label="État de la ville"></progress><div class="actions"></div>';
-      for (const [kind, label] of [["defend","Renforcer la garde"],["rebuild","Reconstruire"],["supply","Ravitailler"]]) {
-        const button = document.createElement("button"); button.type = "button"; button.dataset.kind = kind;
-        button.textContent = `${label} · 10 or`;
-        button.onclick = () => tutorialCommand("world_help", {town:town.id,kind});
-        row.querySelector(".actions").append(button);
-      }
-      root.append(row);
-    }
-    row.querySelector("h4").textContent = `${town.name} · ${statuses[town.status] || town.status}`;
-    row.querySelector(".life-reserves").textContent = `État ${town.integrity}/100 · ${town.guards} gardes · Vivres ${town.food} · Bois ${town.wood} · Pierre ${town.stone}`;
-    row.querySelector("progress").value = town.integrity;
-    for (const button of row.querySelectorAll("button")) {
-      button.disabled = busy || life.catching_up || life.local_town !== town.id || (button.dataset.kind === "defend" && !town.raid) || (button.dataset.kind === "rebuild" && (town.raid || town.integrity === 100));
-      button.title = life.local_town === town.id ? "Cette aide coûte 10 or." : "Rejoignez cette ville pour lui apporter votre aide.";
-    }
-  }
-  for (const child of [...root.children]) if (!retained.has(child.dataset.town)) child.remove();
-  const merchant = life.merchant, market = $("world-life-market"), offers = new Set();
-  $("world-life-merchant").textContent = merchant.location ? `${merchant.name} · ${merchant.location}` : `${merchant.name} · ${merchant.phase === "waiting" ? "Attend la fin du siège" : "En route"}`;
-  $("world-life-market-status").textContent = life.can_trade ? "La caravane propose ses marchandises." : "Approchez-vous de la caravane dans sa ville d'étape pour commercer.";
-  for (const offer of merchant.stock) {
-    offers.add(offer.id);
-    let button = [...market.children].find(child => child.dataset.item === offer.id);
-    if (!button) { button = document.createElement("button");button.type="button";button.dataset.item=offer.id;market.append(button); }
-    button.textContent = `${offer.name} · ${offer.unit_price} or · stock ${offer.quantity}`;
-    button.disabled = busy || life.catching_up || !life.can_trade || offer.quantity < 1;
-    button.onclick = () => tutorialCommand("world_buy",{item:offer.id,quantity:1,unit_price:offer.unit_price});
-  }
-  for (const child of [...market.children]) if (!offers.has(child.dataset.item)) child.remove();
-  $("world-life-nearby").textContent = life.nearby.map(actor => `${actor.name} : ${actor.activity}${actor.max_hp?` · ${actor.hp}/${actor.max_hp} PV`:""}`).join(" · ");
-  const events = $("world-life-events"), ids = new Set();
-  for (const event of life.events) {
-    ids.add(event.id);
-    let row = [...events.children].find(child => child.dataset.event === event.id);
-    if (!row) {row=document.createElement("li");row.dataset.event=event.id;events.append(row);}
-    row.textContent = event.message;
-  }
-  for (const child of [...events.children]) if (!ids.has(child.dataset.event)) child.remove();
+function openGuildLore(){
+  const adventure=session?.tutorial,me=adventure?.players.find(player=>player.id===session.me);if(!me||!adventure.guild_lore)return;
+  globalThis.RPGMotion?.set([0,0]);globalThis.RPGJournal?.close();renderGuildLore(adventure,me);const dialog=$("guild-lore-view");if(dialog&&!dialog.open)dialog.showModal();
 }
+function renderGuildLore(adventure,me){
+  let dialog=$("guild-lore-view");const guild=adventure.guild_lore;
+  if(!guild){if(dialog?.open)dialog.close();return;}
+  if(!dialog){dialog=menuNode("dialog","local-service-dialog");dialog.id="guild-lore-view";dialog.setAttribute("aria-labelledby","guild-lore-title");const header=menuNode("header","trade-heading"),title=menuNode("h2"),close=menuNode("button","","Fermer");title.id="guild-lore-title";close.type="button";close.onclick=()=>dialog.close();header.append(title,close);const label=menuNode("label","","Rechercher une créature "),input=menuNode("input");input.id="guild-lore-search";input.type="search";label.append(input);const details=menuNode("div");details.id="guild-lore-details";dialog.append(header,label,details);document.body.append(dialog);}
+  $("guild-lore-search").oninput=()=>renderGuildLore(adventure,me);const query=$("guild-lore-search").value.trim().toLocaleLowerCase();
+  if(!sectionChanged("guild-lore",[session.id,guild,me.gold,query,busy]))return;
+  $("guild-lore-title").textContent=guild.name;const root=$("guild-lore-details");root.replaceChildren();root.append(menuNode("p","",`Monnaie sur soi : ${moneyText(me.gold)}`),menuNode("p","","Ces relevés complètent votre carnet ; ils ne remplacent pas votre expérience de chasse."));
+  for(const offer of guild.offers.filter(offer=>offer.name.toLocaleLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name))){
+    const row=menuNode("article","bank-row");row.dataset.loreSpecies=offer.id;row.append(menuNode("strong","",offer.name));const button=menuNode("button","",offer.purchased?"Relevés déjà acquis":`Copier les relevés · ${moneyText(offer.price)}`);button.type="button";button.disabled=busy||offer.purchased||me.gold<offer.price;button.onclick=()=>tutorialCommand("lore",{npc:guild.npc,species:offer.id,unit_price:offer.price});row.append(button);root.append(row);
+  }
+}
+function openBank(){
+  const adventure=session?.tutorial,me=adventure?.players.find(player=>player.id===session.me);if(!me||!adventure.bank?.nearby.length)return;
+  globalThis.RPGMotion?.set([0,0]);globalThis.RPGJournal?.close();renderBank(adventure,me);const dialog=$("bank-view");if(dialog&&!dialog.open)dialog.showModal();
+}
+function renderBank(adventure,me){
+  let dialog=$("bank-view");const bank=adventure.bank;
+  if(!bank?.nearby.length){if(dialog?.open)dialog.close();return;}
+  if(!dialog){dialog=menuNode("dialog","local-service-dialog");dialog.id="bank-view";dialog.setAttribute("aria-labelledby","bank-title");const header=menuNode("header","trade-heading"),title=menuNode("h2","","Banque"),close=menuNode("button","","Fermer");title.id="bank-title";close.type="button";close.onclick=()=>dialog.close();header.append(title,close);const label=menuNode("label","","Quantité (en bronze pour la monnaie) "),input=menuNode("input");input.id="bank-quantity";input.type="number";input.min="1";input.step="1";input.value="1";label.append(input);const details=menuNode("div");details.id="bank-details";dialog.append(header,label,details);document.body.append(dialog);}
+  $("bank-quantity").oninput=()=>renderBank(adventure,me);
+  const quantity=Number($("bank-quantity").value),valid=Number.isInteger(quantity)&&quantity>0&&quantity<=1000000000,npc=bank.nearby[0];
+  if(!sectionChanged("bank-menu",[session.id,bank,me.inventory,me.gear,me.stored_gear,me.gold,quantity,busy]))return;
+  $("bank-title").textContent=bank.branches.find(branch=>branch.id===npc)?.name||"Banque";
+  const root=$("bank-details");root.replaceChildren();root.append(menuNode("p","",`Sur soi : ${moneyText(me.gold)} · Fonds déposés : ${moneyText(bank.funds)}`));
+  const act=(operation,item="",branch="",unit_price=0)=>tutorialCommand("bank",{npc,operation,item,quantity,branch,unit_price});
+  const button=(text,handler,disabled)=>{const node=menuNode("button","",text);node.type="button";node.disabled=busy||!valid||disabled;node.onclick=handler;return node;};
+  const coins=menuNode("div","actions");coins.append(button("Déposer la monnaie",()=>act("deposit_money"),me.gold<quantity),button("Retirer la monnaie",()=>act("withdraw_money"),bank.funds<quantity));root.append(coins,menuNode("h3","","Sur vous"));
+  for(const [id,count]of Object.entries(me.inventory||{}).filter(([,count])=>count>0)){const row=menuNode("article","bank-row");row.append(menuNode("span","",`${adventure.material_names?.[id]||id} ×${count}`),button("Déposer",()=>act("deposit",id),count<quantity));root.append(row);}
+  for(const piece of [...(me.gear||[]),...(me.stored_gear||[])]){const row=menuNode("article","bank-row");row.append(menuNode("span","",`${piece.name} +${piece.level}`),button("Déposer la pièce",()=>act("deposit",`gear:${piece.recipe}`),quantity!==1));root.append(row);}
+  for(const branch of bank.branches){
+    const local=branch.id===npc;root.append(menuNode("h3","",`${branch.name}${local?" · ici":""}`));
+    const entries=[...Object.entries(branch.materials).filter(([,count])=>count>0).map(([id,count])=>({id,count,name:adventure.material_names?.[id]||id})),...Object.entries(branch.equipment).map(([id,piece])=>({id:`gear:${id}`,count:1,name:`${piece.name} +${piece.level}`}))];
+    if(!entries.length)root.append(menuNode("p","muted","Aucun objet déposé."));
+    for(const item of entries){const price=bank.transfer_base_bronze+(branch.transfer_unit_bronze||0)*quantity,row=menuNode("article","bank-row");row.dataset.bankItem=item.id;row.dataset.bankBranch=branch.id;
+      row.append(menuNode("span","",`${item.name} ×${item.count}`),button(local?"Retirer dans le sac":`Faire venir · ${moneyText(price)}`,()=>act(local?"withdraw":"transport",item.id,branch.id,local?0:price),item.count<quantity||item.id.startsWith("gear:")&&quantity!==1||!local&&(branch.transfer_unit_bronze==null||me.gold<price)));root.append(row);
+    }
+  }
+}
+function openMunicipal(kind){
+  const life=session?.tutorial?.living_world;if(!life?.[kind])return;
+  globalThis.RPGMotion?.set([0,0]);globalThis.RPGJournal?.close();
+  const dialog=$("municipal-view");if(!dialog)return;dialog.dataset.kind=kind;
+  renderLivingWorld(session.tutorial);if(!dialog.open)dialog.showModal();
+}
+function openCaravan(){
+  if(!session?.tutorial?.living_world?.can_trade)return;
+  globalThis.RPGMotion?.set([0,0]);globalThis.RPGJournal?.close();
+  const dialog=$("caravan-view");if(dialog&&!dialog.open)dialog.showModal();
+}
+function renderLivingWorld(adventure){
+  const life=adventure.living_world;
+  if(!life){for(const id of ["municipal-view","caravan-view"]){const dialog=$(id);if(dialog?.open)dialog.close();}return;}
+  function serviceDialog(id,title){
+    let dialog=$(id);if(dialog)return dialog;
+    dialog=document.createElement("dialog");dialog.id=id;dialog.className="local-service-dialog";
+    const heading=document.createElement("header"),name=document.createElement("h2"),close=document.createElement("button"),body=document.createElement("div");
+    heading.className="trade-heading";name.id=id+"-title";name.textContent=title;close.type="button";close.textContent="Fermer";close.onclick=()=>dialog.close();heading.append(name,close);body.className="local-service-content";
+    dialog.setAttribute("aria-labelledby",name.id);dialog.append(heading,body);document.body.append(dialog);return dialog;
+  }
+  const municipal=serviceDialog("municipal-view","Registres de la localité"),kind=municipal.dataset.kind,record=life[kind];
+  const body=municipal.querySelector(".local-service-content");
+  if(!record){if(municipal.open)municipal.close();body.replaceChildren();}
+  else if(sectionChanged("municipal-records",[kind,record,busy,life.catching_up])||!body.firstChild){
+    body.replaceChildren();$("municipal-view-title").textContent=(kind==="administration"?"Mairie · ":"Entrepôt · ")+record.name;
+    const text=document.createElement("p");
+    const statuses={peaceful:"Paisible",warning:"Menace annoncée",siege:"Siège",rebuilding:"Reconstruction"};
+    text.textContent=kind==="administration"?`${statuses[record.status]||record.status} · État des bâtiments : ${record.integrity}/100 · Gardes : ${record.guards}`:`Vivres : ${record.food} · Bois : ${record.wood} · Pierre : ${record.stone}`;
+    body.append(text);
+    const actions=kind==="administration"?[["defend","Contribuer à la garde"],["rebuild","Contribuer aux réparations"]]:[["supply","Contribuer au ravitaillement"]];
+    for(const [action,label] of actions){const button=document.createElement("button");button.type="button";button.textContent=`${label} · ${moneyText(10)}`;button.disabled=busy||life.catching_up||(action==="defend"&&!record.raid)||(action==="rebuild"&&(record.raid||record.integrity>=100));button.onclick=()=>tutorialCommand("world_help",{town:record.id,kind:action});body.append(button);}
+  }
+  const caravan=serviceDialog("caravan-view","Caravane"),market=caravan.querySelector(".local-service-content");
+  if(!life.can_trade){if(caravan.open)caravan.close();market.replaceChildren();}
+  else if(sectionChanged("local-caravan-market",[life.merchant,busy,life.catching_up])||!market.firstChild){
+    market.replaceChildren();$("caravan-view-title").textContent=life.merchant.name;
+    for(const offer of life.merchant.stock){const button=document.createElement("button");button.type="button";button.textContent=`${offer.name} · ${moneyText(offer.unit_price)} · Stock : ${offer.quantity}`;button.disabled=busy||life.catching_up||offer.quantity<1;button.onclick=()=>tutorialCommand("world_buy",{item:offer.id,quantity:1,unit_price:offer.unit_price});market.append(button);}
+  }
+}
+
 function syncRegionTravel(adventure) {
   const previous = regionTravelState;
   const field = adventure.field_map || null;
@@ -363,7 +499,7 @@ function renderNarrative(adventure) {
     }
     buttons($("story-topics"),conversation.topics.map(topic=>({id:topic.id,label:topic.label,click:()=>send("topic:"+topic.id)})));
     buttons($("story-choices"),conversation.choices.map(choice=>({id:choice.id,label:choice.label+(choice.description?" — "+choice.description:""),click:()=>send("answer:"+choice.id)})));
-    buttons($("story-service"),conversation.service==="forge" ? [{id:"forge",label:adventure.forge_unlocked?"Utiliser la forge":"Forge : rendez la quête de Mira pour débloquer l’atelier",disabled:!adventure.forge_unlocked,click:async()=>{dialog.dataset.dismissed="true";dialog.close();await send("close");openForge();}}] : []);
+    buttons($("story-service"),conversation.service==="forge" ? [{id:"forge",label:adventure.forge_unlocked?"Puis-je travailler à l’atelier ?":"L’atelier attend l’accord de Mira",disabled:!adventure.forge_unlocked,click:async()=>{dialog.dataset.dismissed="true";dialog.close();await send("close");openForge();}}] : []);
     const offers=conversation.quests.filter(quest=>quest.status!=="completed"&&quest.status!=="locked"&&!quest.missing_requirements?.length);
     $("story-quest-heading").hidden=!offers.length;
     const kept=new Set();
@@ -373,10 +509,10 @@ function renderNarrative(adventure) {
       const [title,description,meta,actions]=card.children;
       if(title.textContent!==quest.name)title.textContent=quest.name;
       if(description.textContent!==quest.description)description.textContent=quest.description;
-      const text=`${quest.recommended_level?`Niveau conseillé : ${quest.recommended_level} · `:""}${quest.reward_xp} XP${quest.reward_title?" · Titre : "+quest.reward_title:""}${quest.missing_requirements.length?" · "+quest.missing_requirements.join(" ; "):""}${quest.status==="completed"?" · Terminée":""}`;
+      const text=`${quest.recommended_level?`Niveau conseillé : ${quest.recommended_level} · `:""}${questRewardText(quest)}${quest.reward_title?" · Titre : "+quest.reward_title:""}${quest.missing_requirements.length?" · "+quest.missing_requirements.join(" ; "):""}${quest.status==="completed"?" · Terminée":""}`;
       if(meta.textContent!==text)meta.textContent=text;
       const ready=quest.status==="ready",available=quest.status==="available";
-      buttons(actions,[{id:quest.id,label:ready?"Rendre la quête":available?(quest.repeat_offer?"Reprendre ce contrat":"Accepter cette quête"):quest.status==="locked"?"Prérequis à remplir":`En cours : ${quest.progress}/${quest.count}`,disabled:!(ready||available),click:()=>send((ready?"claim:":"accept:")+quest.id)}]);
+      buttons(actions,[{id:quest.id,label:ready?"Voici ce que j’ai accompli.":available?(quest.repeat_offer?"Je vous aiderai encore.":"Je m’en charge."):quest.status==="locked"?"Je dois encore me préparer.":`Mon engagement : ${quest.progress}/${quest.count}`,disabled:!(ready||available),click:()=>send((ready?"claim:":"accept:")+quest.id)}]);
       kept.add(card);
     }
     for(const card of [...$("story-quests").children])if(!kept.has(card))card.remove();
@@ -399,7 +535,7 @@ function tutorialCommand(action, params = {}) {
     const paths = worldPaths(session.tutorial, params.destination);
     if (paths) params = {...params, paths};
   }
-  if (session) return command(action, {session_id: session.id, revision: session.revision, ...(["walk", "move_axis", "battle_move", "stop_move", "unit_order", "strike", "skill", "hide", "harvest", "control_units", "unit_skill", "leave_battle"].includes(action) ? {encounter: session.tutorial.encounter_number} : {}), ...(["move", "travel", "explore", "talk"].includes(action) && session.tutorial.world_context ? {world_context: session.tutorial.world_context} : {}), ...params});
+  if (session) return command(action, {session_id: session.id, revision: session.revision, ...(["walk", "move_axis", "battle_move", "stop_move", "unit_order", "strike", "skill", "hide", "harvest", "control_units", "unit_skill", "leave_battle", "inn", "buy", "sell", "bag_upgrade", "bank", "lore"].includes(action) ? {encounter: session.tutorial.encounter_number} : {}), ...(["move", "travel", "explore", "talk"].includes(action) && session.tutorial.world_context ? {world_context: session.tutorial.world_context} : {}), ...params});
 }
 function paragraphs(container, texts) {
   $(container).replaceChildren();
@@ -452,27 +588,108 @@ function hudQuestTarget(adventure) {
   if (contract) return {zone: contract.zone || adventure.world.current, point: null, label: `${contract.name} · ${contract.progress}/${contract.count}`};
   return {zone: adventure.world.current, point: null, label: adventure.objective || "Explorer"};
 }
-function localMapPositions(place) {
-  const entry = place.entry || [70, 110];
-  const positions = new Map([[place.id, {x: entry[0], y: entry[1]}]]);
-  const preferred = place.points.map((point, index) => ({id: point.id, x: point.x ?? (index % 2 ? 450 : 270), y: point.y ?? 65 + Math.floor(index / 2) * 110}));
-  const overlaps = (point, others) => [...others].some(other => Math.abs(point.x - other.x) < 80 && Math.abs(point.y - other.y) < 42);
-  for (const point of preferred) {
-    let position = {x: point.x, y: point.y};
-    let attempt = 0;
-    while (overlaps(position, positions.values())) {
-      do {
-        position = {x: point.x + attempt % 3 * 180, y: point.y + (Math.floor(attempt / 3) + 1) * 90};
-        attempt++;
-      } while (overlaps(position, preferred));
-    }
-    positions.set(point.id, position);
+function atlasBranchLayout(nodes,links,rootId){
+  const points=new Map(nodes.map(point=>[point.id,point])),edges=new Map(),adjacency=new Map(nodes.map(point=>[point.id,[]]));
+  for(const link of links){
+    if(link.from===link.to||!points.has(link.from)||!points.has(link.to))continue;
+    const key=JSON.stringify([link.from,link.to].sort());let edge=edges.get(key);
+    if(!edge){edge={from:link.from,to:link.to,forward:false,backward:false,links:[]};edges.set(key,edge);adjacency.get(link.from).push(edge);adjacency.get(link.to).push(edge);}
+    edge[link.from===edge.from?"forward":"backward"]=true;if(link.bidirectional!==false)edge.forward=edge.backward=true;edge.links.push(link);
   }
-  return positions;
+  const positions=new Map(),seen=new Set(),used=new Set(),roots=[],branches=[],references=[];let ref=0;
+  for(const id of [rootId,...points.keys()]){
+    if(!points.has(id)||seen.has(id))continue;
+    const root={id,children:[]};roots.push(root);seen.add(id);const queue=[root];
+    for(let i=0;i<queue.length;i++)for(const edge of adjacency.get(queue[i].id)){
+      if(used.has(edge))continue;used.add(edge);
+      const parent=queue[i],target=edge.from===parent.id?edge.to:edge.from;
+      const child={id:seen.has(target)?`atlas-reference-${ref++}`:target,children:[]};
+      if(seen.has(target))references.push({id:child.id,target,source:parent.id});else{seen.add(target);queue.push(child);}
+      parent.children.push(child);branches.push({from:parent.id,to:child.id,target,edge,forward:edge.from===parent.id?edge.forward:edge.backward,backward:edge.from===parent.id?edge.backward:edge.forward});
+    }
+  }
+  let cursor=90;
+  const arrange=(node,depth)=>{for(const child of node.children)arrange(child,depth+1);const y=node.children.length?(positions.get(node.children[0].id).y+positions.get(node.children.at(-1).id).y)/2:cursor;if(!node.children.length)cursor+=115;positions.set(node.id,{x:90+depth*360,y});};
+  for(const root of roots){arrange(root,0);cursor+=80;}
+  return {positions,branches,references};
+}
+function atlasBranchSegments(branch,positions){
+  const a=positions.get(branch.from),b=positions.get(branch.to);
+  return [[a.x+18,a.y],[a.x+145,a.y],[a.x+145,b.y],[b.x-18,b.y]];
+}
+function atlasPointKind(point){
+  if(point.service==="inn"||point.inn)return "inn";
+  if(point.service==="coach"||point.coach_stop||point.id?.startsWith("coach_"))return "coach";
+  return ({pnj:"pnj",carte:"carte",atelier:"atelier",rencontre:"rencontre",indice:"repère",repère:"repère"})[point.type]||"repère";
+}
+function atlasPointIcon(point){
+  return ({pnj:"P",inn:"☾",coach:"♞",carte:"▤",atelier:"⚒",rencontre:"⚔",repère:"◆"})[atlasPointKind(point)];
+}
+function focusAtlasLocation(container,id){
+  const svg=[...container.querySelectorAll("svg[data-map]")].find(node=>node.dataset.map===activeWorldMap),camera=svg&&worldCameras.get(activeWorldMap),rect=svg?.getBoundingClientRect();
+  if(!camera||!rect.width||!rect.height)return;
+  const point=[...svg.querySelectorAll("[data-point],[data-destination]")].find(node=>(node.dataset.point||node.dataset.destination)===id);
+  const circle=point?.querySelector("circle")||svg.querySelector('[aria-current="location"] circle')||svg.querySelector('[data-atlas-entry]')||svg.querySelector("circle");
+  if(!circle)return;
+  camera.zoom=Math.max(camera.zoom,Math.min(6,Math.max(camera.width/rect.width,camera.height/rect.height)*.82));
+  const center=(value,start,size,span)=>span>=size?start+size/2:Math.max(start+span/2,Math.min(start+size-span/2,value));
+  camera.x=center(+circle.getAttribute("cx"),camera.left,camera.width,camera.width/camera.zoom);
+  camera.y=center(+circle.getAttribute("cy"),camera.top,camera.height,camera.height/camera.zoom);
+  camera.atlasReadable=true;installWorldCamera(svg);
+}
+function atlasNavigation(container,adventure,place,overview,controls={}){
+  let nav=container.querySelector("[data-atlas-navigation]");
+  if(!nav){nav=document.createElement("nav");nav.dataset.atlasNavigation="true";nav.className="atlas-navigation";nav.setAttribute("aria-label","Niveaux de carte");
+    nav.innerHTML=`<p class="atlas-eyebrow">Atlas et navigation</p>
+      <div class="atlas-levels"><button type="button" data-atlas-world>Monde</button><button type="button" data-atlas-detail>Détail de la zone</button></div>
+      <label class="atlas-zone-picker">Zone à consulter<select data-atlas-zone></select></label><button type="button" data-atlas-current>Revenir à ma zone</button><p data-atlas-location></p>
+      <div class="atlas-map-legend" aria-label="Légende"><span data-map-kind="pnj">P · PNJ</span><span data-map-kind="coach">♞ · Relais</span><span data-map-kind="inn">☾ · Auberge</span><span data-map-kind="carte">▤ · Carte</span><span data-map-kind="atelier">⚒ · Atelier</span><span data-map-kind="rencontre">⚔ · Rencontre</span><span data-map-kind="repère">◆ · Indice / repère</span><span class="atlas-exit-key">↗ · Autre zone</span><span class="atlas-reference-key">↪ · Renvoi</span></div>
+      <section data-atlas-selection aria-live="polite"></section>
+      <details class="atlas-directory" open><summary>Points de la zone <span data-atlas-count></span></summary><label>Rechercher un lieu<input type="search" data-atlas-search placeholder="PNJ, carte, atelier…"></label><label>Filtrer la liste<select data-atlas-filter><option value="">Tous les points</option><option value="pnj">Personnages</option><option value="coach">Relais de diligence</option><option value="inn">Auberges</option><option value="carte">Cartes</option><option value="atelier">Ateliers</option><option value="rencontre">Rencontres</option><option value="repère">Indices et repères</option></select></label><div data-atlas-points></div></details>
+      <p class="atlas-map-instructions">Plan en branches, sans croisement. « Accès vers » est un renvoi cliquable vers un lieu déjà affiché. Les flèches indiquent un sens unique. Glissez et zoomez pour explorer. Sélectionnez pour consulter ; « Rejoindre » lance la marche.</p>`;container.prepend(nav);
+  }
+  const focus=(key,moveFocus=true,fit=false)=>{
+    const maps=[...container.querySelectorAll("svg[data-map]")],node=maps.find(node=>node.dataset.map===key);if(!node)return;
+    activeWorldMap=key;for(const map of maps)map.toggleAttribute("hidden",map!==node);
+    nav.querySelector("[data-atlas-world]").setAttribute("aria-pressed",String(key==="general"));nav.querySelector("[data-atlas-detail]").setAttribute("aria-pressed",String(key!=="general"));
+    const camera=worldCameras.get(key);
+    if(key==="general"&&camera){
+      // The overview opens on the whole graph; snapshots retain manual zoom/pan.
+      if(fit||!camera.atlasReadable)adjustFieldCamera("center",node);
+      camera.atlasReadable=true;
+    }else if(!camera?.atlasReadable)focusAtlasLocation(container,mapPoint||adventure.position);
+    node.setAttribute("tabindex","0");if(moveFocus)node.focus?.({preventScroll:true});
+  };
+  nav.applyMapLevel=()=>focus(activeWorldMap==="general"&&overview?"general":"detail:"+place.id,false);
+  nav.querySelector("[data-atlas-world]").disabled=!overview;
+  nav.querySelector("[data-atlas-world]").onclick=()=>focus("general",true,true);
+  nav.querySelector("[data-atlas-detail]").disabled=false;
+  nav.querySelector("[data-atlas-detail]").onclick=()=>focus("detail:"+place.id);
+  nav.querySelector("[data-atlas-current]").onclick=()=>{mapPlace=adventure.world.current;mapPoint="";if(session?.tutorial)renderGame(session.tutorial);focus("detail:"+mapPlace);};
+  const current=adventure.world.places.find(p=>p.id===adventure.world.current);
+  nav.querySelector("[data-atlas-current]").disabled=!current;
+  nav.querySelector("[data-atlas-location]").textContent=`Vous êtes dans ${current?.name||adventure.location}. Zone consultée : ${place.name}.`;
+  const zones=nav.querySelector("[data-atlas-zone]");zones.replaceChildren();
+  for(const p of [...adventure.world.places].sort((a,b)=>a.name.localeCompare(b.name,"fr"))){const option=document.createElement("option");option.value=p.id;option.textContent=`${p.id===adventure.world.current?"⌖ ":""}${p.name} · ${mapKnowledgeText(p)}`;zones.append(option);}zones.value=place.id;
+  zones.onchange=()=>{mapPlace=zones.value;mapPoint="";activeWorldMap="detail:"+mapPlace;if(session?.tutorial)renderGame(session.tutorial);};
+  const list=nav.querySelector("[data-atlas-points]"),search=nav.querySelector("[data-atlas-search]"),filter=nav.querySelector("[data-atlas-filter]");
+  if(nav.dataset.place!==place.id){search.value="";filter.value="";nav.dataset.place=place.id;}
+  const paint=()=>{list.replaceChildren();const query=search.value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();let count=0;
+    for(const point of place.points){if(filter.value&&filter.value!==atlasPointKind(point)||!point.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(query))continue;
+      const button=document.createElement("button");button.type="button";button.dataset.atlasPoint=point.id;button.dataset.mapKind=atlasPointKind(point);button.setAttribute("aria-pressed",String(mapPoint===point.id));button.textContent=`${atlasPointIcon(point)} · ${point.name}`;
+      button.onclick=()=>{activeWorldMap="detail:"+place.id;controls.selectPoint?.(point);focusAtlasLocation(container,point.id);};list.append(button);count++;
+    }
+    nav.querySelector("[data-atlas-count]").textContent=`(${count}/${place.points.length})`;if(!count){const empty=document.createElement("p");empty.textContent=place.points.length?"Aucun point ne correspond à votre recherche.":"Les lieux de cette zone seront révélés lors de votre visite.";list.append(empty);}
+  };search.oninput=paint;filter.onchange=paint;paint();
+  const selected=place.points.find(point=>point.id===mapPoint),details=nav.querySelector("[data-atlas-selection]");details.replaceChildren();
+  if(selected){const title=document.createElement("h4"),description=document.createElement("p"),move=document.createElement("button");title.textContent=selected.name;description.textContent=selected.description||"Point connu de cette zone.";move.type="button";move.textContent="Rejoindre ce point";move.disabled=Boolean(controls.locked);move.onclick=()=>controls.visitPoint?.(selected);details.append(title,description,move);}
+  return nav;
 }
 function renderHudNavigation(adventure) {
   const svg = $("hud-minimap");
   if (!svg) return;
+  const miniLegend=$("hud-navigation").querySelector(".minimap-legend");
+  for(const [kind,text] of [["coach","♞ Relais"],["inn","☾ Auberge"]])if(!miniLegend.querySelector(`.legend-${kind}`)){const label=document.createElement("span"),key=document.createElement("i");key.className=`legend-${kind}`;label.append(key,document.createTextNode(text));miniLegend.append(label);}
   const ns = "http://www.w3.org/2000/svg", target = hudQuestTarget(adventure), battle = adventure.battle, map = battle?.map;
   $("hud-objective").textContent = target.label;
   $("hud-objective").title = target.label;
@@ -493,6 +710,7 @@ function renderHudNavigation(adventure) {
   svg.setAttribute("viewBox", `-2 -2 ${map.width + 4} ${map.height + 4}`);
   svg.setAttribute("aria-label", `Carte de ${map.name}. Votre position, le terrain découvert et les sorties.`);
   svg.dataset.biome=map.biome||"forest";
+  svg.dataset.waterStyle=/\bport\b/i.test(map.name||"")?"port":map.biome||"forest";
   const explored = adventure.field_map ? new Set((battle.explored || []).map(point => point.join(","))) : null;
   const discovered = point => !explored || explored.has(point.join(","));
   if (sectionChanged("minimap-terrain", [session.id, map.id, map.biome, map.terrain_version, map.width, map.height, map.paths, map.water, map.bridges, map.cover, map.blocked, map.decorations, battle.explored])) {
@@ -527,7 +745,7 @@ function renderHudNavigation(adventure) {
   const questHere = quest && (!quest.map || quest.map === adventure.field_map) && (!quest.zone || [adventure.world.current,adventure.field_map,adventure.position].includes(quest.zone));
   const objective = node => {node.classList.add("mini-objective");node.dataset.miniObjective="true";};
   for (const site of map.sites || []) if (discovered(site.position)) {
-    const node=mark(site.position,"site",site.name,site.id);
+    const coach=site.coach_stop||site.service==="coach",node=mark(site.position,"site",site.name,site.id,site.inn?"☾":coach?"♞":"P");if(coach)node.classList.add("mini-coach");if(site.inn)node.classList.add("mini-inn");
     if (ready && site.id === quest.npc) objective(node);
   }
   for (const mob of adventure.mobs || []) if (mob.stats.hp.current > 0) {
@@ -536,7 +754,7 @@ function renderHudNavigation(adventure) {
   }
   for (const [index, exit] of (map.exits || []).entries()) {
     const node=mark(exit.position,"exit",exit.name,`exit-${index}`,String(index+1));
-    if(exit.changes_zone){node.classList.add("mini-zone-exit");node.setAttribute("role","button");node.setAttribute("tabindex","0");node.setAttribute("aria-label",`Rejoindre la sortie vers ${exit.destination_zone_name}`);
+    if(exit.changes_zone){node.classList.add("mini-zone-exit");node.setAttribute("role","button");node.setAttribute("tabindex","0");node.setAttribute("aria-label",exit.destination_known===false?"Rejoindre la sortie":`Rejoindre la sortie vers ${exit.destination_zone_name}`);
       node.onclick=event=>{event.stopPropagation();navigateZonePassage(adventure,adventure.players.find(p=>p.id===session.me),{source:adventure.field_map,position:exit.position});};
       node.onkeydown=event=>{if(["Enter"," "].includes(event.key)){event.stopPropagation();event.preventDefault();node.onclick(event);}};
     }
@@ -547,14 +765,15 @@ function renderHudNavigation(adventure) {
     const player = element("path", {d:`M${x} ${y-radius*2.3}l${radius*1.5} ${radius*3.5}l${-radius*1.5} ${-radius*.7}l${-radius*1.5} ${radius*.7}z`,class:"mini-player", "data-mini-point":"player"});
     player.append(element("title", {}, "Vous êtes ici"));overlay.append(player);
   }
-  const view = $("world-map").querySelector(".battle-map")?.getAttribute("viewBox")?.split(/\s+/).map(Number);
+  const scene=$("world-map").querySelector(".rpg-canvas3d")?.scene3D,camera=scene?.camera,tilt=scene?.stats?.tilt;
+  const view = camera&&Number.isFinite(tilt)&&tilt>0?[(camera.x-camera.halfW+.5)*40,(camera.z-camera.halfH/tilt+.5)*40,camera.halfW*80,camera.halfH/tilt*80]:$("world-map").querySelector(".battle-map")?.getAttribute("viewBox")?.split(/\s+/).map(Number);
   if (view?.length === 4) overlay.append(element("rect", {x:view[0]/40,y:view[1]/40,width:view[2]/40,height:view[3]/40,class:"mini-viewport"}));
   if (sectionChanged("minimap-exits", [session.id, map.id, map.exits])) {
     $("minimap-exits").replaceChildren();
     for (const [index, exit] of (map.exits || []).entries()) {
       const button = document.createElement("button");
       button.type = "button";button.textContent = `${index+1} · ${exit.name}`;button.title = `Repérer : ${exit.name}`;
-      if(exit.changes_zone){button.classList.add("zone-exit-button");button.title=`Marcher vers ${exit.destination_zone_name}`;}
+      if(exit.changes_zone){button.classList.add("zone-exit-button");button.title=exit.destination_known===false?"Marcher vers la sortie":`Marcher vers ${exit.destination_zone_name}`;}
       button.onclick = () => exit.changes_zone ? navigateZonePassage(adventure,adventure.players.find(p=>p.id===session.me),{source:adventure.field_map,position:exit.position}) : focusMinimapPoint(exit.position);
       $("minimap-exits").append(button);
     }
@@ -585,13 +804,13 @@ function matchesQuestType(quest, type) {
 function renderQuestJournal(adventure) {
   const quests = adventure.quest_journal || [], active = activeHudQuest(adventure);
   const categories = {hunt:"Chasse",boss:"Créature d’élite",crafting:"Artisanat",upgrade:"Perfectionnement",standard:"Contrat",main:"Aventure",side:"Contrat",tutorial:"Découverte",investigation:"Enquête",exploration:"Exploration",service:"Service",encounter:"Rencontre",dialogue:"Dialogue"};
-  const types = {main:"Principale",side:"Secondaire",tutorial:"Découverte"};
+  const types = {main:"Mon histoire",side:"Engagement",tutorial:"Premiers pas"};
   let filters = $("quest-filters");
   if (!filters) {
     filters=document.createElement("div");filters.id="quest-filters";filters.className="atlas-toolbar";
     for (const [id,title,options] of [
       ["quest-category","Catégorie",[["","Toutes"],...Object.entries(categories)]],
-      ["quest-type","Type de quête",[["","Tous"],["main","Principales"],["side","Secondaires"],["repeatable","Répétables"],["tutorial","Découverte"]]],
+      ["quest-type","Carnet",[["","Tous"],["main","Mon histoire"],["side","Engagements"],["repeatable","Services renouvelables"],["tutorial","Premiers pas"]]],
     ]) {
       const label=document.createElement("label");label.className="quest-filter";label.textContent=title;
       const select=document.createElement("select");select.id=id;
@@ -632,16 +851,17 @@ function renderQuestJournal(adventure) {
     card.classList.add(completed?"quest-completed":locked?"quest-locked":ready?"quest-ready":"quest-active");
     const heading=document.createElement("h4");heading.textContent=quest.name;
     const header=document.createElement("div");header.className="quest-heading";const emblem=menuNode("span","quest-emblem");emblem.append(menuIcon(completed?"check":locked?"lock":quest.category==="hunt"||quest.category==="boss"?"hunt":quest.category==="crafting"||quest.category==="upgrade"?"crafting":"quest"));header.append(emblem,heading);
-    const status=document.createElement("span");status.className="quest-status";status.textContent=`${categories[quest.category] || "Contrat"} · ${types[questJournalType(quest)] || "Secondaire"}${quest.repeatable?" · Répétable":""}${questJournalType(quest)==="side"?" · Facultative":""} · ${completed?"Terminée":locked?"Prérequis à remplir":ready?"À rendre":"En cours"}`;
-    const description=document.createElement("p");description.textContent=quest.description;
-    if (quest.id===adventure.forge_unlock_quest?.id && !/forge (?:du village )?de Rosée/i.test(description.textContent)) description.textContent+=" Récompense d’accès : forge du village de Rosée.";
+    const status=document.createElement("span");status.className="quest-status";status.textContent=`${categories[quest.category] || "Contrat"} · ${types[questJournalType(quest)] || "Engagement"}${quest.repeatable?" · Renouvelable":""} · ${completed?"Accompli":locked?"À préparer":ready?"Rapport prêt":"En cours"}`;
+    const description=document.createElement("p");description.className="quest-personal-note";description.textContent=quest.journal_note||quest.description;
+    if (quest.id===adventure.forge_unlock_quest?.id && !quest.journal_note) description.textContent+=" Je dois obtenir l’accord de Mira pour travailler à la forge de Rosée.";
     if(quest.requirements?.quests?.length)description.textContent+=` Suite de : ${quest.requirements.quests.map(id=>quests.find(previous=>previous.id===id)?.name || id).join(", ")}.`;
-    if(locked)description.textContent+=` ${quest.missing_requirements.join(" ; ")}.`;
+    if(locked)description.textContent+=" Je dois d’abord régler mes engagements précédents ou mieux me préparer.";
     const gearLevel=Math.max(0,...(adventure.players || []).flatMap(player=>(player.gear || []).filter(piece=>piece.recipe===quest.target).map(piece=>piece.level)));
     const progress=document.createElement("progress");progress.max=quest.kind==="upgrade"?quest.upgrade_level || 1:quest.count;progress.value=quest.kind==="upgrade"?(ready?progress.max:gearLevel):quest.progress;progress.setAttribute("aria-label",`Progression : ${quest.name}`);
-    const details=document.createElement("p");details.className="quest-meta";details.textContent=`${quest.kind==="upgrade"?`Équipement +${ready?quest.upgrade_level || 1:gearLevel} / +${quest.upgrade_level || 1} requis`:`${quest.progress}/${quest.count}`}${ready&&!completed&&!locked?" · Retournez voir le donneur de quête":""}`;
+    const giver=adventure.world?.places?.flatMap(place=>place.points||[]).find(point=>point.id===quest.npc)?.name?.split(" · ")[0]||"mon interlocuteur";
+    const details=document.createElement("p");details.className="quest-meta";details.textContent=`${quest.kind==="upgrade"?`Équipement +${ready?quest.upgrade_level || 1:gearLevel} / +${quest.upgrade_level || 1} requis`:`${quest.progress}/${quest.count}`}${ready&&!completed&&!locked?` · Faire le point avec ${giver}`:""}`;
     const progressRow=document.createElement("div");progressRow.className="quest-progress-row";progressRow.append(progress,details);
-    const reward=menuNode("span","quest-reward");reward.append(menuIcon("star"),menuNode("strong","",`${quest.reward_xp} XP`));
+    const reward=menuNode("span","quest-reward");reward.append(menuIcon("star"),menuNode("strong","",questRewardText(quest)));
     card.append(header,status,description,progressRow,reward);
     if(quest.steps?.length) {
       const steps=document.createElement("ul");steps.className="quest-steps";
@@ -654,6 +874,7 @@ function renderQuestJournal(adventure) {
     }
     list.append(card);
   }
+  globalThis.RPGJournal?.refresh();
 }
 function equipmentBonuses(piece) {
   return [["hp", "PV"], ["endurance", "endurance"], ["force", "force"], ["intelligence", "intelligence"], ["sagesse", "sagesse"]].filter(([key]) => piece[key] > 0).map(([key, label]) => `+${piece[key]} ${label}`).join(" · ");
@@ -675,20 +896,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     setPanel.append(card);
   }
   renderInventory(adventure,me);
-  $("gold-balance").textContent = `Or : ${me.gold ?? 0}`;
-  $("market-panel").hidden = !adventure.merchant;
-  $("market-details").replaceChildren();
-  if (adventure.merchant) {
-    $("market-title").textContent = `Commerce · ${adventure.merchant.name}`;
-    for (const price of me.market || []) {
-      const row = document.createElement("article"); row.className = "codex-card";
-      const title = document.createElement("strong"); title.textContent = price.name; row.append(title);
-      const info = document.createElement("span"); info.textContent = ` · achat ${price.buy} or · vente ${price.sell} or`; row.append(info);
-      const buy = document.createElement("button"); buy.textContent = "Acheter 1"; buy.disabled = busy || (me.gold ?? 0) < price.buy; buy.onclick = () => tutorialCommand("buy", {npc: adventure.merchant.id, item: price.id, quantity: 1}); row.append(buy);
-      const sell = document.createElement("button"); sell.textContent = "Vendre 1"; sell.disabled = busy || (me.inventory[price.id] || 0) < 1; sell.onclick = () => tutorialCommand("sell", {npc: adventure.merchant.id, item: price.id, quantity: 1}); row.append(sell);
-      $("market-details").append(row);
-    }
-  }
+  renderMarket(adventure,me);
   const places = adventure.world.places;
   const visiblePlaces = new Set(places.map(place => place.id));
   const world = {...adventure.world, routes: adventure.world.routes.filter(route => visiblePlaces.has(route.from) && visiblePlaces.has(route.to))};
@@ -713,7 +921,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
   }
   if (!places.some(p => p.id === mapPlace)) mapPlace = places.find(p => p.id === world.current)?.id || places[0]?.id;
   const place = places.find(p => p.id === mapPlace);
-  syncSelectOptions($("map-place"), places.map(p => [p.id, `${p.name} · ${p.visited ? "visité" : "non visité"}`]), mapPlace);
+  syncSelectOptions($("map-place"), places.map(p => [p.id, `${p.name} · ${mapKnowledgeText(p)}`]), mapPlace);
   const namespace = "http://www.w3.org/2000/svg";
   function svgElement(tag, attrs = {}, text = "") {
     const element = document.createElementNS(namespace, tag);
@@ -721,49 +929,63 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     if (text) element.textContent = text;
     return element;
   }
-  const generalWidth = Math.max(610, ...places.map(p => p.x + 130)), generalHeight = Math.max(260, ...places.map(p => p.y + 70));
-  const svg = svgElement("svg", {viewBox: `0 0 ${generalWidth} ${generalHeight}`, role: "group", "aria-label": "Carte des lieux et chemins découverts", class: "zone-map"});
-  const routeGroups = worldRouteGroups(world.routes);
-  const drawnRoutes = new Set();
-  for (const route of world.routes) {
-    const from = places.find(p => p.id === route.from);
-    const to = places.find(p => p.id === route.to);
-    const group = routeGroups.find(group=>group.routes.includes(route));
-    if (!drawnRoutes.has(group.key)) {
-      drawnRoutes.add(group.key);
-      svg.append(svgElement("line", {x1: from.x, y1: from.y, x2: to.x, y2: to.y, class: route.destination ? "known-route accessible-route" : "known-route"}));
+  function routeBranch(canvas,branch,positions,scope){
+    const oneWay=!(branch.forward&&branch.backward),points=atlasBranchSegments(branch,positions);
+    if(!branch.forward)points.reverse();
+    const attrs={d:points.map((p,i)=>(i?"L":"M")+p.join(" ")).join(" "),class:"known-route atlas-branch","data-route-from":branch.from,"data-route-to":branch.target,"data-branch-parent":branch.from};
+    if(branch.edge.links.some(link=>link.passage))attrs.class+=" zone-passage-link";
+    if(oneWay){const id=`atlas-arrow-${mapContainer.id||"map"}-${scope}`;
+      if(!canvas.querySelector("defs")){const defs=svgElement("defs"),marker=svgElement("marker",{id,viewBox:"0 0 8 8",refX:8,refY:4,markerWidth:6,markerHeight:6,orient:"auto"});marker.append(svgElement("path",{d:"M0 0L8 4L0 8z",class:"atlas-direction-arrow"}));defs.append(marker);canvas.append(defs);}
+      attrs["marker-end"]=`url(#${id})`;attrs.class+=" one-way-route";
     }
+    const line=svgElement("path",attrs);line.append(svgElement("title",{},branch.edge.links.map(link=>link.name).filter(Boolean).join(" · ")+(oneWay?" · Sens unique":"")));canvas.append(line);
+  }
+  function mapLabel(canvas,x,y,name,extraClass=""){
+    const text=svgElement("text",{x,y,class:"place-label "+extraClass}),lines=[""];
+    for(const word of name.split(/\s+/)){if(lines.at(-1).length+word.length>26&&lines.at(-1))lines.push("");lines[lines.length-1]+=(lines.at(-1)?" ":"")+word;}
+    lines.forEach((line,index)=>text.append(svgElement("tspan",{x,dy:index?21:0},line)));canvas.append(text);
+  }
+  function references(canvas,layout,items,onChoose){
+    for(const reference of layout.references){const target=items.find(point=>point.id===reference.target);if(!target)continue;const {x,y}=layout.positions.get(reference.id);
+      const node=svgElement("g",{class:"map-node atlas-reference",role:"button",tabindex:0,"data-map-reference":reference.target,"aria-label":"Accès vers "+target.name});
+      node.append(svgElement("circle",{cx:x,cy:y,r:14}),svgElement("text",{x,y:y+5,class:"point-icon"},"↪"));mapLabel(node,x,y+27,"Accès vers "+target.name);
+      const choose=()=>{onChoose(target);focusAtlasLocation(mapContainer,target.id);};node.onclick=event=>{event.stopPropagation();choose();};node.onkeydown=event=>{if(["Enter"," "].includes(event.key)){event.preventDefault();choose();}};canvas.append(node);
+    }
+  }
+  const generalLayout=atlasBranchLayout(places,world.routes,world.current),generalPositions=generalLayout.positions;
+  const generalWidth = Math.max(610, ...[...generalPositions.values()].map(p => p.x + 170)), generalHeight = Math.max(260, ...[...generalPositions.values()].map(p => p.y + 100));
+  const svg = svgElement("svg", {viewBox: `0 0 ${generalWidth} ${generalHeight}`, role: "group", "aria-label": "Carte des lieux et chemins découverts", class: "zone-map"});
+  for(const branch of generalLayout.branches)routeBranch(svg,branch,generalPositions,"general");
+  for (const route of world.routes) {
     if (adventure.position === route.id) {
-      const proportion = worldRoutePosition(adventure,route);
-      const x = from.x + (to.x - from.x) * proportion;
-      const y = from.y + (to.y - from.y) * proportion;
+      const branch=generalLayout.branches.find(branch=>branch.edge.links.includes(route)),segments=atlasBranchSegments(branch,generalPositions);
+      const lengths=segments.slice(1).map((p,i)=>Math.hypot(p[0]-segments[i][0],p[1]-segments[i][1]));
+      let remaining=lengths.reduce((a,b)=>a+b,0)*(route.from===branch.from?worldRoutePosition(adventure,route):1-worldRoutePosition(adventure,route)),index=0;
+      while(index<lengths.length-1&&remaining>lengths[index])remaining-=lengths[index++];
+      const fraction=lengths[index]?remaining/lengths[index]:0,x=segments[index][0]+(segments[index+1][0]-segments[index][0])*fraction,y=segments[index][1]+(segments[index+1][1]-segments[index][1])*fraction;
       svg.append(svgElement("circle", {cx: x, cy: y, r: 8, class: "visited-node world-traveller", "data-route":route.id}));
       svg.append(svgElement("text", {x, y: y - 20, class: "place-label"}, "Vous êtes ici"));
     }
   }
-  const context = typeof CanvasRenderingContext2D !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
-  if(context) context.font="600 12px system-ui";
-  for(const label of worldRouteLabels(routeGroups,places,generalWidth,generalHeight,context ? text=>context.measureText(text).width : undefined)) {
-    const group=svgElement("g",{class:"route-name","aria-label":label.group.name});
-    const text=svgElement("text",{"text-anchor":"middle"});
-    label.lines.forEach((line,index)=>text.append(svgElement("tspan",{x:label.x+label.width/2,y:label.y+17+index*16},line)));
-    group.append(svgElement("rect",{x:label.x,y:label.y,width:label.width,height:label.height,rx:6}),text,svgElement("title",{},label.group.name));
-    svg.append(group);
-  }
-  for (const p of places) {
-    const group = svgElement("g", {role: "button", tabindex: "0", "aria-label": `${p.name}, ${p.visited ? "visité" : "non visité"}`, "aria-pressed": String(p.id === mapPlace), class: "map-node", "data-destination": p.id});
+  const chooseZone=p=>{mapPlace=p.id;mapPoint="";activeWorldMap="detail:"+p.id;keepMapOpen();};
+  references(svg,generalLayout,places,chooseZone);
+  for (const original of places) {
+    const p={...original,...generalPositions.get(original.id)};
+    const group = svgElement("g", {role: "button", tabindex: "0", "aria-label": `${p.name}, ${mapKnowledgeText(p)}`, "aria-pressed": String(p.id === mapPlace), class: "map-node", "data-destination": p.id});
     group.append(svgElement("circle", {cx: p.x, cy: p.y, r: p.id === world.current ? 15 : 11, class: p.visited ? "visited-node" : "unknown-node"}));
-    group.append(svgElement("text", {x: p.x, y: p.y + 29, class: "place-label"}, p.name));
+    if(p.points.some(point=>atlasPointKind(point)==="coach")){group.dataset.service="coach";group.append(svgElement("text",{x:p.x,y:p.y+5,class:"point-icon"},"♞"));}
+    mapLabel(group,p.x,p.y+29,p.name);
     if (p.id === world.current && !world.routes.some(r => r.id === adventure.position)) group.append(svgElement("text", {x: p.x, y: p.y - 24, class: "place-label"}, "Vous êtes ici"));
-    const choose = () => { mapPlace = p.id; mapPoint = ""; keepMapOpen(); };
-    group.onclick = choose;
+    const choose = () => chooseZone(p);
+    group.onclick = event => {event.stopPropagation();choose();};
+    if(p.id===world.current)group.setAttribute("aria-current","location");
     group.ondblclick = () => requestTravel(p.id);
-    group.onkeydown = event => { if (["Enter", " "].includes(event.key)) { event.preventDefault(); requestTravel(p.id); } };
+    group.onkeydown = event => { if (["Enter", " "].includes(event.key)) { event.preventDefault(); choose(); } };
     svg.append(group);
   }
   for (const member of socialState?.team?.members || []) {
     if (!member.online || member.player_id === me.id) continue;
-    const place = places.find(point => point.id === member.zone);
+    const place = generalPositions.get(member.zone);
     if (!place) continue;
     const group = svgElement("g", {class: "world-player world-ally", "data-ally": member.player_id});
     group.append(svgElement("circle", {cx: place.x + 24, cy: place.y - 12, r: 8}));
@@ -773,32 +995,33 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
   }
   if (mapMarker) {
     const marker = world.objectives.find(m => m.zone === mapMarker.zone && m.point === mapMarker.point);
-    if (marker) svg.append(svgElement("circle", {cx: marker.x, cy: marker.y, r: 24, class: "objective-ring", "aria-label": "Objectif à découvrir ou rejoindre"}));
+    const position=marker&&generalPositions.get(marker.zone);
+    if (position) svg.append(svgElement("circle", {cx: position.x, cy: position.y, r: 24, class: "objective-ring", "aria-label": "Objectif à découvrir ou rejoindre"}));
   }
   svg.dataset.map = "general";
-  const worldMapNodes = overview ? [mountWorldMap(svg, mapContainer)] : [];
-  if (place.points.length) {
-    const entry = place.entry || [70, 110];
-    const positions = localMapPositions(place);
-    const crossings=zonePassagePositions(place,positions);
-    const localPoints = [...positions.values(),...crossings];
+  const worldMapNodes = [atlasNavigation(mapContainer,adventure,place,overview,{selectPoint:choosePoint,visitPoint,locked}),...(overview ? [mountWorldMap(svg, mapContainer)] : [])];
+  {
+    const passages=place.passages||[],localNodes=[{id:place.id},...place.points,...passages.map(passage=>({...passage,id:"atlas-passage:"+passage.id}))],links=[];
+    for(const point of localNodes)for(const destination of world.graph[point.id]||[])links.push({from:point.id,to:destination,bidirectional:false});
+    for(const passage of passages)links.push({from:passage.source,to:"atlas-passage:"+passage.id,bidirectional:false,passage:true});
+    const layout=atlasBranchLayout(localNodes,links,place.id),positions=layout.positions;
+    const entry = [positions.get(place.id).x,positions.get(place.id).y];
+    const crossings=passages.map(passage=>({...passage,...positions.get("atlas-passage:"+passage.id)}));
+    const localPoints = [...positions.values()];
     const localLeft = Math.min(0,...localPoints.map(point=>point.x-150)), localTop = Math.min(0,...localPoints.map(point=>point.y-45));
     const localRight = Math.max(610,...localPoints.map(point=>point.x+150)), localBottom = Math.max(220,...localPoints.map(point=>point.y+70));
     const local = svgElement("svg", {viewBox: `${localLeft} ${localTop} ${localRight-localLeft} ${localBottom-localTop}`, role: "group", "aria-label": `Points de ${place.name}`, class: "zone-map"});
-    local.append(svgElement("text", {x: (localLeft+localRight) / 2, y: localTop+20, class: "place-label"}, `Points de ${place.name}`));
-    local.append(svgElement("circle", {cx: entry[0], cy: entry[1], r: 10, class: "visited-node"}));
+    local.append(svgElement("text", {x: (localLeft+localRight) / 2, y: localTop+20, class: "place-label"}, `Plan de ${place.name}`));
+    local.append(svgElement("circle", {cx: entry[0], cy: entry[1], r: 10, class: "visited-node", "data-atlas-entry":place.id}));
     local.append(svgElement("text", {x: entry[0], y: entry[1] + 28, class: "place-label"}, "Entrée"));
     if (adventure.position === place.id) local.append(svgElement("text", {x: entry[0], y: entry[1] - 25, class: "place-label"}, "Vous êtes ici"));
-    for (const [source, position] of positions) for (const destination of world.graph[source] || []) {
-      const endpoint = positions.get(destination);
-      if (endpoint && (source < destination || !(world.graph[destination] || []).includes(source))) local.append(svgElement("line", {x1: position.x, y1: position.y, x2: endpoint.x, y2: endpoint.y, class: "known-route"}));
-    }
+    for(const branch of layout.branches)routeBranch(local,branch,positions,"detail");
+    references(local,layout,place.points,choosePoint);
     place.points.forEach(point => {
       const {x, y} = positions.get(point.id);
-      const node = svgElement("g", {role: "button", tabindex: "0", "aria-label": point.name, "aria-disabled": String(locked), "data-point": point.id, class: "map-node"});
-      node.append(svgElement("circle", {cx: x, cy: y, r: adventure.position === point.id ? 15 : 10, class: "visited-node"}));
-      const icons = {pnj: "●", atelier: "⚒", rencontre: "⚔", repère: "◆"};
-      node.append(svgElement("text", {x, y: y + 4, class: "point-icon"}, icons[point.type] || "◆"));
+      const node = svgElement("g", {role: "button", tabindex: "0", "aria-label": `${point.name} · ${point.type}`, "data-point": point.id, "data-map-kind":atlasPointKind(point), "aria-pressed":String(point.id===mapPoint),class: "map-node"});
+      node.append(svgElement("circle", {cx: x, cy: y, r: adventure.position === point.id ? 17 : 14, class: "visited-node"}));
+      node.append(svgElement("text", {x, y: y + 5, class: "point-icon"}, atlasPointIcon(point)));
       const label = svgElement("text", {x, y: y + 25, class: "place-label"});
       const lines = [""];
       for (const word of point.name.split(/\s+/)) {
@@ -812,15 +1035,13 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
       const choose = () => choosePoint(point);
       node.onclick = choose;
       node.ondblclick = () => visitPoint(point);
-      node.onkeydown = event => { if (["Enter", " "].includes(event.key)) { event.preventDefault(); visitPoint(point); } };
+      node.onkeydown = event => { if (["Enter", " "].includes(event.key)) { event.preventDefault(); choose(); } };
       local.append(node);
     });
     for(const passage of crossings) {
-      const source=positions.get(passage.source);
-      if(source)local.append(svgElement("line",{x1:source.x,y1:source.y,x2:passage.x,y2:passage.y,class:"zone-passage-link"}));
       const node=svgElement("g",{class:"map-node zone-passage",role:"button",tabindex:"0","data-zone-passage":passage.id,"aria-label":`${passage.source_name} : passage vers ${passage.zone_name}`});
       node.append(svgElement("circle",{cx:passage.x,cy:passage.y,r:13}),svgElement("text",{x:passage.x,y:passage.y+5,class:"point-icon"},"↗"));
-      node.append(svgElement("text",{x:passage.x,y:passage.y+30,class:"place-label"},passage.zone_name),svgElement("text",{x:passage.x,y:passage.y+50,class:"place-label passage-source"},`Depuis ${passage.source_name}`));
+      mapLabel(node,passage.x,passage.y+30,passage.zone_name);
       node.append(svgElement("title",{},`${passage.name} — cliquer pour rejoindre cette sortie à pied.`));
       node.onclick=()=>navigateZonePassage(adventure,me,passage);
       node.onkeydown=event=>{if(["Enter"," "].includes(event.key)){event.preventDefault();navigateZonePassage(adventure,me,passage);}};
@@ -830,6 +1051,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     worldMapNodes.push(mountWorldMap(local, mapContainer));
   }
   for (const child of [...mapContainer.children]) if (!worldMapNodes.includes(child)) child.remove();
+  worldMapNodes[0].applyMapLevel();
   paragraphs("place-details", [`${place.name} · ${place.type} · ${place.id === world.current ? "vous êtes ici" : place.visited ? "déjà visité" : "encore non visité"}`, place.description,...(place.passages?.length?["● Rouge : passage vers une autre zone. Cliquez pour rejoindre la sortie depuis sa carte de départ."]:[])]);
   $("map-routes").replaceChildren();
   for (const route of world.routes.filter(r => r.from === place.id || r.to === place.id)) {
@@ -890,44 +1112,53 @@ function renderBestiary(adventure) {
   $("bestiary-sort-label").hidden = bestiary.length < 2;
   const query = $("bestiary-search").value.trim().toLocaleLowerCase();
   const map = $("bestiary-map").value, sort = $("bestiary-sort").value;
-  const filtered = bestiary.filter(m => (!map || (m.spawn_maps || []).some(p => p.id === map)) && `${m.name} ${m.loot.map(p => p.item).join(" ")} ${(m.rare_loot || []).map(p => p.item).join(" ")}`.toLocaleLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name)*(sort==="desc"?-1:1));
+  const filtered = bestiary.filter(m => (!map || (m.spawn_maps || []).some(p => p.id === map)) && `${m.name} ${[...m.loot,...(m.rare_loot||[])].map(p => `${p.item} ${adventure.material_names?.[p.item]||""}`).join(" ")}`.toLocaleLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name)*(sort==="desc"?-1:1));
   if(bestiarySelection.session!==session.id){bestiarySelection.session=session.id;bestiarySelection.id="";}
   if(!filtered.some(mob=>mob.id===bestiarySelection.id))bestiarySelection.id=filtered[0]?.id||"";
-  if (!sectionChanged("bestiary", [session.id, bestiary, map, query, sort, adventure.sprites,bestiarySelection.id])) return;
+  if (!sectionChanged("bestiary", [session.id, bestiary, map, query, sort, adventure.sprites,adventure.material_names,adventure.players?.find(player=>player.id===session.me)?.market,bestiarySelection.id,bestiaryDisplay])) return;
   $("bestiary-count").textContent=`${filtered.length} / ${bestiary.length} créatures`;
   const root=$("bestiary-details");
+  root.querySelector(".bestiary-model3d")?.preview3D?.dispose();
   if (!bestiary.length || !filtered.length) {
     root.replaceChildren(menuNode("p","atlas-empty",bestiary.length?"Aucune créature découverte ne correspond à ces filtres.":"Aucun monstre rencontré. Le bestiaire se complète à chaque découverte."));return;
   }
   const portrait=mob=>adventure.sprites&&typeof spriteThumbnail==="function"?spriteThumbnail(adventure,[`mob:${mob.id}`])||menuIcon("beast"):menuIcon("beast");
   const mob=filtered.find(mob=>mob.id===bestiarySelection.id),layout=menuNode("div","bestiary-layout"),card=menuNode("article","bestiary-selected");card.dataset.mob=mob.id;card.setAttribute("aria-labelledby","bestiary-selected-name");
-  const hero=menuNode("div","bestiary-hero"),image=menuNode("div","bestiary-large-portrait");image.append(portrait(mob));
+  const modes=menuNode("div","bestiary-preview-modes");modes.setAttribute("aria-label","Affichage de la créature");
+  for(const [value,label] of [["2d","Sprite 2D"],["3d","Modèle 3D"]]){const button=menuNode("button","",label);button.type="button";button.dataset.bestiaryMode=value;button.setAttribute("aria-pressed",String(bestiaryDisplay===value));button.onclick=()=>{bestiaryDisplay=value;try{localStorage.setItem("rpg-bestiary-display",value);}catch(_error){}renderBestiary(adventure);root.querySelector(`[data-bestiary-mode="${value}"]`)?.focus({preventScroll:true});};modes.append(button);}card.append(modes);
+  const hero=menuNode("div","bestiary-hero"),image=menuNode("div","bestiary-large-portrait");
+  let modelPreview=null;if(bestiaryDisplay==="3d"){const sprites=adventure.sprites||{},target=`mob:${mob.id}`,id=sprites.bindings?.[target];if(id)modelPreview=globalThis.RPGScene3D?.preview(image,{id,target,weapon:sprites.equipment?.[target]||"",color:sprites.colors?.[target]||sprites.assets?.[id]?.palette?.[3]});}
+  if(!modelPreview){image.append(portrait(mob));if(bestiaryDisplay==="3d")image.append(menuNode("p","muted","Aperçu 3D indisponible : sprite 2D affiché."));}
   const intro=menuNode("div","bestiary-intro"),name=menuNode("h4","",mob.name);name.id="bestiary-selected-name";
-  intro.append(menuNode("p","atlas-eyebrow","Créature sélectionnée"),name,menuBadge(`Rang ${mob.rank}`,"badge-amber"),menuNode("p","",mob.description));
+  intro.append(menuNode("p","atlas-eyebrow","Créature sélectionnée"),name,menuBadge(`Rang ${mob.rank??"inconnu"}`,"badge-amber"),menuNode("p","",mob.description));
+  if(mob.knowledge){const known=mob.knowledge;intro.append(menuNode("p","bestiary-knowledge",`Connaissance : ${["Découverte","Premières notes","Familier","Étudié"][known.level]} · ${known.kills} élimination(s)${known.next_kills?` · prochain palier à ${known.next_kills}`:""}${known.purchased?" · Relevés de guilde acquis":""}`));}
   hero.append(image,intro);card.append(hero);
   const stats=menuNode("dl","bestiary-stat-grid");
-  for(const [label,value]of [["PV de référence",mob.hp.hunt],["Premier combat",`${mob.hp.first_encounter} PV`],["Force",mob.stats.force],["Endurance",mob.stats.endurance],["Intelligence",mob.stats.intelligence],["Sagesse",mob.stats.sagesse]]){const tile=menuNode("div");tile.append(menuNode("dt","",label),menuNode("dd","",value));stats.append(tile);}card.append(stats);
+  for(const [label,value]of [["PV de référence",mob.hp.hunt],["Première rencontre",mob.hp.first_encounter==null?null:`${mob.hp.first_encounter} PV`],["Force",mob.stats.force],["Endurance",mob.stats.endurance],["Intelligence",mob.stats.intelligence],["Sagesse",mob.stats.sagesse]]){const tile=menuNode("div");tile.append(menuNode("dt","",label),menuNode("dd","",value??"Inconnu"));stats.append(tile);}card.append(stats);
   const affinities=menuNode("div","bestiary-affinity-grid");
   for(const [label,values,cls]of [["Faiblesses",mob.weaknesses,"badge-green"],["Résistances",mob.resistances,"badge-amber"]]){const group=menuNode("section");group.append(menuNode("h5","",label));for(const value of values)group.append(menuBadge(damageTypes[value]||value,cls));if(!values.length)group.append(menuNode("p","muted","Aucune connue"));affinities.append(group);}card.append(affinities);
   const info=menuNode("div","bestiary-information");
   const section=title=>{const node=menuNode("section");node.append(menuNode("h5","",title));info.append(node);return node;};
-  const attack=section("Attaques & capacités");attack.append(menuNode("p","",`${mob.attack_name||"Attaque classique"}${mob.attack_range===undefined?"":` · portée ${mob.attack_range} cases · ligne de vue requise`}`));
+  const attack=section("Attaques & capacités");attack.append(menuNode("p","",`${mob.attack_name||(mob.knowledge?"Attaque encore inconnue":"Attaque classique")}${mob.attack_range==null?"":` · portée ${mob.attack_range} cases · ligne de vue requise`}`));
   for(const ability of mob.abilities||[])attack.append(menuNode("p","",`${ability.name} · niveau ${ability.level}${ability.description?` · ${ability.description}`:""}`));
+  if(mob.knowledge&&!mob.abilities?.length)attack.append(menuNode("p","muted","Aucune capacité encore observée ou renseignée."));
   const loot=section("Butin de victoire"),lootList=menuNode("ul","bestiary-loot");
-  for(const item of mob.loot)lootList.append(menuNode("li","",`${item.item} · ${item.quantity}${item.max_quantity!==item.quantity?`–${item.max_quantity}`:""} · ${(item.chance*100).toFixed(1)} % · ${item.attempts} tirage(s)`));
+  for(const item of mob.loot)lootList.append(menuNode("li","",`${adventure.material_names?.[item.item]||item.item} · ${item.quantity}${item.max_quantity!=null&&item.max_quantity!==item.quantity?`–${item.max_quantity}`:""} · ${item.chance==null?"chance encore inconnue":`${(item.chance*100).toFixed(1)} %`}${item.attempts==null?"":` · ${item.attempts} tirage(s)`}${lootValueText(adventure,item.item)}`));
   if(!mob.loot.length)lootList.append(menuNode("li","","Aucun matériau de victoire connu"));loot.append(lootList);
-  const rare=section("Dépeçage · matériaux rares");for(const item of mob.rare_loot||[])rare.append(menuNode("p","",`${item.item} · ${item.min}–${item.max} par réussite · ${(item.chance*100).toFixed(1)} % · ${item.attempts} tirage(s)`));if(!mob.rare_loot?.length)rare.append(menuNode("p","muted","Aucun matériau rare connu"));
+  const rare=section("Dépeçage · matériaux rares");for(const item of mob.rare_loot||[])rare.append(menuNode("p","",`${adventure.material_names?.[item.item]||item.item} · ${item.min}–${item.max} par réussite · ${(item.chance*100).toFixed(1)} % · ${item.attempts} tirage(s)${lootValueText(adventure,item.item)}`));if(!mob.rare_loot?.length)rare.append(menuNode("p","muted","Aucun matériau rare connu"));
   const habitats=section("Habitats découverts");habitats.append(menuNode("p","",[...(mob.spawn_maps||[])].sort((a,b)=>a.name.localeCompare(b.name)).map(place=>place.name).join(", ")||"Aucun habitat découvert"));
-  const rewards=section("Expérience & utilisation");rewards.append(menuNode("p","",`${mob.xp.hunt} XP de référence au niveau 1. Le gain dépend du niveau de la créature et du joueur. Entraînement : aucun butin ni XP.`));if(mob.materials_usage)rewards.append(menuNode("p","",mob.materials_usage));
+  const behavior=section("Comportement");behavior.append(menuNode("p","",mob.behavior||"Comportement encore à étudier."));
+  const rewards=section("Expérience & utilisation");rewards.append(menuNode("p","",mob.xp.hunt==null?"Expérience encore inconnue.":`${mob.xp.hunt} XP de référence au niveau 1. Le gain dépend du niveau de la créature et du joueur. Entraînement : aucun butin ni XP.`));if(mob.materials_usage)rewards.append(menuNode("p","",mob.materials_usage));
   card.append(info,menuNode("p","bestiary-reference-note","Valeurs de référence du catalogue : les caractéristiques en combat évoluent avec le niveau."));
   const rail=menuNode("aside","bestiary-rail");rail.setAttribute("aria-label","Autres créatures découvertes");rail.append(menuNode("h4","atlas-section-title","Les créatures"));
   const entries=menuNode("div","bestiary-entries");
   for(const entry of filtered){
     const button=menuNode("button","bestiary-entry");button.type="button";button.dataset.mob=entry.id;button.setAttribute("aria-pressed",String(entry.id===mob.id));button.setAttribute("aria-label",`Afficher ${entry.name}`);
-    const thumbnail=menuNode("span","bestiary-entry-portrait"),text=menuNode("span","bestiary-entry-copy");thumbnail.append(portrait(entry));text.append(menuNode("strong","",entry.name),menuNode("small","",`Rang ${entry.rank}`));button.append(thumbnail,text);
+    const thumbnail=menuNode("span","bestiary-entry-portrait"),text=menuNode("span","bestiary-entry-copy");thumbnail.append(portrait(entry));text.append(menuNode("strong","",entry.name),menuNode("small","",`Rang ${entry.rank??"inconnu"}`));button.append(thumbnail,text);
     button.onclick=()=>{bestiarySelection.id=entry.id;renderBestiary(adventure);[...root.querySelectorAll(".bestiary-entry")].find(node=>node.dataset.mob===entry.id)?.focus({preventScroll:true});};entries.append(button);
   }
   rail.append(entries);layout.append(card,rail);root.replaceChildren(layout);
+  globalThis.RPGJournal?.refresh();
 }
 function toggleGameMenu(open = $("game-menu-items").hidden) {
   $("game-menu-items").hidden = !open;
@@ -941,10 +1172,11 @@ function openForge() {
   if (!$("craft-view").open) $("craft-view").showModal();
 }
 function showView(view, {toggle = true} = {}) {
+  globalThis.RPGTutorialGuide?.record("view",{view});
   if (view === "craft") return tutorialCommand("talk", {npc: "forge"});
   toggleGameMenu(false);
   if (toggle && currentView === view && document.body.classList.contains("hud-menu-open")) {document.body.classList.remove("hud-menu-open");currentView = "map";if(session?.tutorial) renderGame(session.tutorial);return;}
-  if (["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements"].includes(view)) currentView = view;
+  if (["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements", "guide"].includes(view)) currentView = view;
   document.body.classList.toggle("hud-menu-open", Boolean(session?.tutorial));
   renderSocial();
   if (session && session.tutorial) renderGame(session.tutorial);
@@ -963,7 +1195,7 @@ function renderEndgame(adventure) {
     row.dataset.endgameId = contract.id;
     const description = document.createElement("p");
     const status = {locked: `Verrouillé · tutoriel terminé et niveau ${contract.min_level} requis`, active: "En cours", claimable: "Récompense disponible", completed: "Accompli"}[contract.status];
-    description.textContent = `${contract.name} · ${contract.progress}/${contract.count} · ${contract.reward_xp} XP · ${contract.repeatable ? "Répétable" : "Unique"} · ${status}`;
+    description.textContent = `${contract.name} · ${contract.progress}/${contract.count} · ${questRewardText(contract)} · ${contract.repeatable ? "Répétable" : "Unique"} · ${status}`;
     row.append(description);
     if (contract.status === "claimable") {
       const claim = document.createElement("button");
@@ -1005,15 +1237,28 @@ function renderCoachStations(adventure) {
   if(adventure.coaches.locked_reason && stop.boarding) {const reason=document.createElement("p");reason.setAttribute("role","status");reason.textContent=adventure.coaches.locked_reason;panel.append(reason);}
 }
 
-function zonePassagePositions(place,positions) {
-  const top=Math.max(160,...[...positions.values()].map(p=>p.y))+140;
-  const left=Math.min(120,...[...positions.values()].map(p=>p.x));
-  return (place.passages||[]).map((p,index)=>({...p,x:left+(index%3)*340,y:top+Math.floor(index/3)*120}));
-}
 function navigateZonePassage(adventure,me,passage) {
   if(busy||adventure.moving||!me)return;
   if(!adventure.battle||adventure.field_map!==passage.source)return message(`Rejoignez d’abord ${passage.source_name||"la carte de départ"} pour emprunter ce passage.`);
   if(me.hp<=0||me.stunned||me.casting)return message("Vous ne pouvez pas marcher pour le moment.");
   document.body.classList.remove("hud-menu-open");toggleGameMenu(false);
   moveControlled(adventure,me,passage.position);
+}
+
+function renderInnServices(adventure){
+  let panel=$("inn-services");if(!panel){panel=document.createElement("section");panel.id="inn-services";$("npc-view").append(panel);}
+  const data=adventure.inns,inn=data?.nearby?.[0];panel.hidden=!inn;if(!inn)return;
+  const days=Math.ceil(inn.remaining_game_seconds/data.day_game_seconds),choices=inn.payments||[inn.quote],previous=panel.querySelector("select")?.value;
+  if(!sectionChanged("inn-services",[session.id,inn.id,days,choices,inn.active_respawn,inn.locked_reason,busy]))return;
+  panel.replaceChildren();const heading=menuNode("h4","",inn.name),wallet=menuNode("p","",`Chambre : ${data.price_bronze} bronze pour ${data.days} jours en jeu.`),status=menuNode("p","",days?`Votre chambre reste disponible ${days} jour(s).`:"Aucune chambre active ici.");panel.append(heading,wallet,status);
+  const label=menuNode("label","","Paiement et monnaie rendue"),select=document.createElement("select");select.id="inn-payment";
+  for(const quote of choices){const option=document.createElement("option");option.value=quote.payment;option.textContent=`Payer ${moneyText(quote.paid_bronze)} → rendu ${moneyText(quote.change_bronze)} · coût ${moneyText(quote.cost_bronze)}${quote.reduced?" · tarif réduit":""}`;select.append(option);}select.value=choices.some(q=>q.payment===previous)?previous:inn.quote.payment;label.append(select);panel.append(label);
+  const cost=menuNode("p","");cost.id="inn-cost";const showCost=()=>{cost.textContent=`Coût réellement débité : ${moneyText(choices.find(q=>q.payment===select.value)?.cost_bronze||0)}.`;};select.onchange=showCost;showCost();panel.append(cost);
+  const actions=menuNode("div","actions");
+  const act=(operation,quote=null)=>{globalThis.RPGMotion?.set([0,0]);return tutorialCommand("inn",{inn:inn.id,operation,payment:quote?.payment||"auto",expected_cost:quote?.cost_bronze||0});};
+  const rent=menuNode("button","",days?`Prolonger de ${data.days} jours`:`Louer pour ${data.days} jours`);rent.type="button";rent.dataset.innAction="rent";rent.disabled=busy||Boolean(inn.locked_reason);rent.onclick=()=>act("rent",choices.find(q=>q.payment===select.value));actions.append(rent);
+  const rest=menuNode("button","","Se reposer dans sa chambre");rest.type="button";rest.dataset.innAction="rest";rest.disabled=busy||!days||Boolean(inn.locked_reason);rest.onclick=()=>act("rest");actions.append(rest);
+  const bind=menuNode("button","",inn.active_respawn?"Point de réapparition actif":"Choisir ce point de réapparition");bind.type="button";bind.dataset.innAction="bind";bind.disabled=busy||inn.active_respawn||Boolean(inn.locked_reason);bind.onclick=()=>act("bind");actions.append(bind);panel.append(actions);
+  panel.append(menuNode("p","muted","Un seul point de réapparition reste actif. Après la première auberge, le spawn de départ ne peut plus être sélectionné."));
+  if(inn.locked_reason)panel.append(menuNode("p","",inn.locked_reason));
 }

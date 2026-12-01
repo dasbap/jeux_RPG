@@ -1,0 +1,110 @@
+{
+  "repository": "gamedev-skills/awesome-gamedev-agent-skills",
+  "revision": "c6ca6c41c839b68319ffc08430b99ab768debc32",
+  "installed_on": "2026-11-25",
+  "skills": [
+    {
+      "name": "router",
+      "source_path": "router",
+      "files": 5,
+      "skill_sha256": "6b2002d7c2b729c052dd993c8cc755c7c3f79e960a47347ab27b214bb92f9c3c"
+    },
+    {
+      "name": "rpg",
+      "source_path": "skills/genres/rpg",
+      "files": 2,
+      "skill_sha256": "d62e3327dba436b697bfbecf34e7af022e54d3eca451d9fea5d814fe6f791caa"
+    },
+    {
+      "name": "survival-crafting",
+      "source_path": "skills/genres/survival-crafting",
+      "files": 2,
+      "skill_sha256": "371227f620b439b0047355bd7b3cccd22f965574bc25ab89dc671ce5857b4601"
+    },
+    {
+      "name": "create-game-assets",
+      "source_path": "skills/disciplines/create-game-assets",
+      "files": 11,
+      "skill_sha256": "6e023c9f98b1cb292972c05803b624bc8820ca17919176384b2b707c48e53194"
+    },
+    {
+      "name": "game-ai",
+      "source_path": "skills/disciplines/game-ai",
+      "files": 3,
+      "skill_sha256": "5b36c3d22fbe60b3fdfd4baefaee4a8781cb1067a7ef7fa638cb04b4455491ca"
+    },
+    {
+      "name": "procedural-gen",
+      "source_path": "skills/disciplines/procedural-gen",
+      "files": 3,
+      "skill_sha256": "9b6d6c8e64313b1d05bed7aa64cf2afb8163d9dadec85a0f8197e572efadb8f3"
+    },
+    {
+      "name": "dialogue-systems",
+      "source_path": "skills/disciplines/dialogue-systems",
+      "files": 3,
+      "skill_sha256": "4df2872fc43e66c9f1844ffceb1479a08d670cff6a7e01e46454fda455a2c621"
+    },
+    {
+      "name": "save-systems",
+      "source_path": "skills/disciplines/save-systems",
+      "files": 2,
+      "skill_sha256": "84620777d23dd018665ba86254fcf52fbd88e517d4cfe41b112c720711d6c908"
+    },
+    {
+      "name": "shader-programming",
+      "source_path": "skills/disciplines/shader-programming",
+      "files": 2,
+      "skill_sha256": "85ed2918a801afd183361a3452f6879a711cabcc6b0ed3da60de3b07b9ad8c52"
+    },
+    {
+      "name": "level-design",
+      "source_path": "skills/disciplines/level-design",
+      "files": 2,
+      "skill_sha256": "aa5d7a8f97987e12b7127460735da9ec73141452068c15801965057006ba8bec"
+    },
+    {
+      "name": "input-systems",
+      "source_path": "skills/disciplines/input-systems",
+      "files": 2,
+      "skill_sha256": "3fccea4c4d81061538d5844b918f1193ceb5e753d4e4b2fa8ef53a853742c949"
+    },
+    {
+      "name": "game-feel",
+      "source_path": "skills/disciplines/game-feel",
+      "files": 2,
+      "skill_sha256": "a3591662e732f1540887570f584bd18778f4f728708afa013a33e20bcc949a06"
+    },
+    {
+      "name": "game-ui-ux",
+      "source_path": "skills/disciplines/game-ui-ux",
+      "files": 2,
+      "skill_sha256": "69140650cd9a28dc208bd1540358f47829aabb3f0834311c3d39b7a451e8b163"
+    },
+    {
+      "name": "camera-systems",
+      "source_path": "skills/disciplines/camera-systems",
+      "files": 2,
+      "skill_sha256": "a240892c3a049e19f3fb011c1648896d35fc2bf907906c5f6fcffa1fd37f5f3c"
+    },
+    {
+      "name": "performance-optimization",
+      "source_path": "skills/disciplines/performance-optimization",
+      "files": 2,
+      "skill_sha256": "61538ac2e3ef68aca3194aec7eb9f54510762e86ac81ff1a4451e9fead31a3be"
+    },
+    {
+      "name": "game-docs",
+      "source_path": "skills/workflows/game-docs",
+      "files": 8,
+      "skill_sha256": "210b192c944357ca24dcc6ca8054a1138f1f60667d0d8a256d26f51fe1873294"
+    }
+  ],
+  "verification": {
+    "upstream_bytes_equal": true,
+    "files_checked": 53,
+    "python_scripts_parsed_not_executed": 3,
+    "local_skills_preserved": 8,
+    "bundled_reference_and_script_paths_checked": true
+  }
+}

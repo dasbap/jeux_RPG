@@ -117,6 +117,6 @@ globalThis.createRpgKeybindings = api => {
   window.addEventListener("pointerdown",cancelCapture,true);
   window.addEventListener("keydown",keydown,true);update();
   return {label:id=>label(bindings[id]),bind,help,panel,
-    hint:()=>`${label(bindings.attack)} : attaque · ${label(bindings.target)} : cible · ${label(bindings.talk)} : parler · ${label(bindings.harvest)} : dépecer · ${label(bindings.harvest_target)} : corps · ${label(bindings.inventory)} : sac · ${label(bindings.help)} : touches`,
+    hint:()=>`${label(bindings.attack)} : attaque · ${label(bindings.target)} : cible · ${label(bindings.talk)} : parler · ${label(bindings.harvest)} : ✂ · ${label(bindings.harvest_target)} : corps · ${label(bindings.inventory)} : sac · ${label(bindings.help)} : touches`,
     destroy:()=>{window.removeEventListener("keydown",keydown,true);window.removeEventListener("pointerdown",cancelCapture,true);panel.remove();}};
 };

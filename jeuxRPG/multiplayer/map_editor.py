@@ -196,7 +196,12 @@ class MapEditor:
         groups = [
             (decoration, "Végétaux", ("Arbre", "Fleurs", "Herbe")),
             (decoration, "Minéraux", ("Rocher", "Cristal")),
-            (decoration, "Constructions", ("Maison", "Camp", "Rempart X", "Mur M")),
+            (
+                decoration,
+                "Constructions",
+                ("Maison", "Camp", "Torche", "Rempart X", "Mur M"),
+            ),
+            (decoration, "Port et littoral", ("Barque à voile", "Phare")),
             (
                 tools,
                 "Terrain et eau",
@@ -284,9 +289,12 @@ class MapEditor:
             "Fleurs",
             "Herbe",
             "Cristal",
+            "Torche",
             "Camp",
             "Rempart X",
             "Mur M",
+            "Barque à voile",
+            "Phare",
             "Effacer",
         )
         for widget, visible in (
@@ -541,6 +549,9 @@ class MapEditor:
             "camp": "▲",
             "barricade": "X",
             "wall": "M",
+            "boat": "⚓",
+            "lighthouse": "◉",
+            "torch": "♨",
         }
         for decoration in (
             data.get("decorations", []) if self.visible_layer("Décor") else []
@@ -874,10 +885,13 @@ class MapEditor:
                     "Cristal": "crystal",
                     "Camp": "camp",
                     "Rempart X": "barricade",
+                    "Barque à voile": "boat",
+                    "Phare": "lighthouse",
+                    "Torche": "torch",
                     "Mur M": "wall",
                 }
                 data["decorations"].append({"position": point, "kind": kinds[tool]})
-                if tool in ("Arbre", "Rocher", "Maison", "Rempart X", "Mur M"):
+                if tool in ("Arbre", "Rocher", "Maison", "Rempart X", "Mur M", "Phare"):
                     data["cover"].append(point)
         return True
 
@@ -905,6 +919,10 @@ class MapEditor:
                 "dialogue": "Bonjour !",
                 "owner": "",
                 "merchant": False,
+                "municipal_service": "",
+                "bank": False,
+                "lore_seller": False,
+                "inn": False,
                 "interaction": "talk",
                 **(existing or {}),
             }
@@ -1062,6 +1080,10 @@ class MapEditor:
                 "dialogue": "Dialogue",
                 "owner": "Joueur lié (leader ou ID, vide = fixe)",
                 "merchant": "Marchand",
+                "bank": "Banque : dépôts et retraits",
+                "lore_seller": "Guilde : consultation des relevés de créatures",
+                "municipal_service": "Service municipal : administration ou warehouse (entrepôt)",
+                "inn": "Auberge : chambres et point de réapparition",
                 "zone_id": "Zone de rattachement (ID)",
                 "level": "Niveau local (vide = héritage)",
                 "dungeon_id": "Donjon (ID, vide = aucun)",
@@ -1109,6 +1131,8 @@ class MapEditor:
                 "dungeon_final",
                 "dungeon_lock",
                 "merchant",
+                "bank",
+                "lore_seller",
             ):
                 variable = tk.BooleanVar(value=bool(value))
                 ttk.Checkbutton(window, variable=variable).grid(
@@ -1117,7 +1141,9 @@ class MapEditor:
                 entries[key] = variable
                 continue
             choices = (
-                ["exploration", "combat"]
+                ["", "administration", "warehouse"]
+                if key == "municipal_service"
+                else ["exploration", "combat"]
                 if key == "map_kind"
                 else []
                 if key in ("from_entry", "to_entry")

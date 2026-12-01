@@ -1,0 +1,4005 @@
+{
+  "start": "clearing",
+  "counts": {
+    "maps": 80,
+    "zones": 19,
+    "physical_exits": 207,
+    "authored_travel_routes": 5,
+    "coach_stations": 6,
+    "directed_coach_lines": 7
+  },
+  "unreachable_maps": [],
+  "maps_without_return_to_start": [],
+  "playability_issues": [],
+  "maps": [
+    {
+      "id": "clearing",
+      "name": "Forêt des Éveillés · sentier oublié",
+      "zone": "foret_eveilles",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "clearing:0",
+          "name": "chemin vers la foret de Rosee",
+          "destination": "forest",
+          "position": [
+            87,
+            10
+          ],
+          "arrival": [
+            2,
+            13
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "clearing:1",
+          "name": "Vers Seuil des Oubliés",
+          "destination": "cave_1",
+          "position": [
+            31,
+            0
+          ],
+          "arrival": [
+            2,
+            7
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "clearing:2",
+          "name": "Sentier des Fougères",
+          "destination": "expedition_fougeres",
+          "position": [
+            44,
+            19
+          ],
+          "arrival": [
+            2,
+            14
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee",
+      "name": "Rosée · place et portes",
+      "zone": "zone_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee:0",
+          "name": "Forêt de Rosée",
+          "destination": "forest",
+          "position": [
+            0,
+            28
+          ],
+          "arrival": [
+            38,
+            13
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "rosee:1",
+          "name": "Rosée · quartier des artisans",
+          "destination": "rosee_marche",
+          "position": [
+            87,
+            28
+          ],
+          "arrival": [
+            1,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee:2",
+          "name": "Rosée · quartier des maisons",
+          "destination": "rosee_habitations",
+          "position": [
+            44,
+            55
+          ],
+          "arrival": [
+            24,
+            1
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee:3",
+          "name": "Rosée · cour de la caserne",
+          "destination": "rosee_caserne",
+          "position": [
+            44,
+            0
+          ],
+          "arrival": [
+            24,
+            30
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee:4",
+          "name": "Rosée · remparts et porte du Nord",
+          "destination": "rosee_remparts",
+          "position": [
+            70,
+            0
+          ],
+          "arrival": [
+            1,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "lisiere",
+      "name": "Entrée de la lisière",
+      "zone": "zone_lisiere",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "lisiere:0",
+          "name": "Remparts de Rosée",
+          "destination": "rosee_remparts",
+          "position": [
+            0,
+            10
+          ],
+          "arrival": [
+            45,
+            12
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "lisiere:1",
+          "name": "Campement gobelin",
+          "destination": "hunt",
+          "position": [
+            29,
+            11
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "lisiere:2",
+          "name": "Grotte des Oubliés · entrée",
+          "destination": "cave_1",
+          "position": [
+            12,
+            0
+          ],
+          "arrival": [
+            11,
+            13
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "lisiere:3",
+          "name": "Col des Guetteurs",
+          "destination": "rosee_col",
+          "position": [
+            20,
+            0
+          ],
+          "arrival": [
+            24,
+            1
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "lisiere:4",
+          "name": "Taillis des Corbeaux",
+          "destination": "expedition_taillis",
+          "position": [
+            15,
+            19
+          ],
+          "arrival": [
+            2,
+            18
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "hunt",
+      "name": "Campement gobelin",
+      "zone": "zone_lisiere",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "hunt:0",
+          "name": "Chemin vers la lisiere",
+          "destination": "lisiere",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            27,
+            10
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "name": "Forêt de Rosée",
+      "zone": "forets_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "forest:0",
+          "name": "Retour · chemin vers la foret de Rosee",
+          "destination": "clearing",
+          "position": [
+            0,
+            13
+          ],
+          "arrival": [
+            85,
+            10
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "forest:1",
+          "name": "Rosée · place et portes",
+          "destination": "rosee",
+          "position": [
+            39,
+            13
+          ],
+          "arrival": [
+            1,
+            28
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "forest:2",
+          "name": "Clairière des Sentinelles",
+          "destination": "rosee_clairiere",
+          "position": [
+            20,
+            0
+          ],
+          "arrival": [
+            24,
+            30
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_1",
+      "name": "Seuil des Oubliés",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_1:0",
+          "name": "Vers Forêt des Éveillés · sentier oublié",
+          "destination": "clearing",
+          "position": [
+            0,
+            7
+          ],
+          "arrival": [
+            31,
+            2
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "cave_1:1",
+          "name": "Arche vers Faille des Échos",
+          "destination": "cave_7",
+          "position": [
+            21,
+            7
+          ],
+          "arrival": [
+            2,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_1:2",
+          "name": "Arche vers Salle des Reflets",
+          "destination": "cave_4",
+          "position": [
+            11,
+            0
+          ],
+          "arrival": [
+            18,
+            17
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_1:3",
+          "name": "Retour vers la Lisière",
+          "destination": "lisiere",
+          "position": [
+            11,
+            15
+          ],
+          "arrival": [
+            12,
+            2
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_2",
+      "name": "Trône de l'Oubli",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_2:0",
+          "name": "Vers Entrée de la lisière",
+          "destination": "lisiere",
+          "position": [
+            31,
+            15
+          ],
+          "arrival": [
+            12,
+            2
+          ],
+          "changes_zone": true,
+          "direct_return": false
+        },
+        {
+          "id": "cave_2:1",
+          "name": "Arche vers Rotonde Renversée",
+          "destination": "cave_8",
+          "position": [
+            0,
+            7
+          ],
+          "arrival": [
+            14,
+            17
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_2:2",
+          "name": "Arche vers Antichambre Brisée",
+          "destination": "cave_11",
+          "position": [
+            43,
+            7
+          ],
+          "arrival": [
+            2,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume",
+      "name": "Brume · port des Marées",
+      "zone": "zone_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume:0",
+          "name": "Marais des Feux Follets",
+          "destination": "brume_marais",
+          "position": [
+            47,
+            16
+          ],
+          "arrival": [
+            1,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume:1",
+          "name": "Dunes de Brume",
+          "destination": "route_brume_dunes",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            61,
+            18
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "brume:2",
+          "name": "Lac des Reflets Salés",
+          "destination": "brume_lac",
+          "position": [
+            24,
+            0
+          ],
+          "arrival": [
+            32,
+            37
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume:3",
+          "name": "Plage des Coquillages",
+          "destination": "brume_plage",
+          "position": [
+            24,
+            31
+          ],
+          "arrival": [
+            36,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_prairies",
+      "name": "Prairies des Lucioles",
+      "zone": "forets_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_prairies:0",
+          "name": "Verger des Ronces",
+          "destination": "rosee_verger",
+          "position": [
+            39,
+            12
+          ],
+          "arrival": [
+            1,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_prairies:1",
+          "name": "Rosée · quartier des artisans",
+          "destination": "rosee_marche",
+          "position": [
+            0,
+            12
+          ],
+          "arrival": [
+            46,
+            16
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_verger",
+      "name": "Verger des Ronces",
+      "zone": "forets_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_verger:0",
+          "name": "Prairies des Lucioles",
+          "destination": "rosee_prairies",
+          "position": [
+            0,
+            12
+          ],
+          "arrival": [
+            38,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_verger:1",
+          "name": "Bois des Murmures",
+          "destination": "rosee_bois",
+          "position": [
+            39,
+            12
+          ],
+          "arrival": [
+            1,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_verger:2",
+          "name": "Prairie des Pommiers",
+          "destination": "expedition_prairie_pommiers",
+          "position": [
+            20,
+            0
+          ],
+          "arrival": [
+            2,
+            18
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_bois",
+      "name": "Bois des Murmures",
+      "zone": "forets_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_bois:0",
+          "name": "Verger des Ronces",
+          "destination": "rosee_verger",
+          "position": [
+            0,
+            12
+          ],
+          "arrival": [
+            38,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_bois:1",
+          "name": "Carrière des Échos",
+          "destination": "rosee_carriere",
+          "position": [
+            39,
+            12
+          ],
+          "arrival": [
+            1,
+            12
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_bois:2",
+          "name": "Bois du Ruisseau",
+          "destination": "rosee_ruisseau",
+          "position": [
+            20,
+            0
+          ],
+          "arrival": [
+            46,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_carriere",
+      "name": "Carrière des Échos",
+      "zone": "monts_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_carriere:0",
+          "name": "Bois des Murmures",
+          "destination": "rosee_bois",
+          "position": [
+            0,
+            12
+          ],
+          "arrival": [
+            38,
+            12
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_carriere:1",
+          "name": "Contreforts de Rosée",
+          "destination": "rosee_contreforts",
+          "position": [
+            20,
+            0
+          ],
+          "arrival": [
+            46,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_marais",
+      "name": "Marais des Feux Follets",
+      "zone": "zone_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_marais:0",
+          "name": "Brume · port des Marées",
+          "destination": "brume",
+          "position": [
+            0,
+            12
+          ],
+          "arrival": [
+            46,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume_marais:1",
+          "name": "Ruines de la Veille",
+          "destination": "brume_ruines",
+          "position": [
+            39,
+            12
+          ],
+          "arrival": [
+            1,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume_marais:2",
+          "name": "Delta des Roseaux",
+          "destination": "brume_delta",
+          "position": [
+            20,
+            23
+          ],
+          "arrival": [
+            32,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_ruines",
+      "name": "Ruines de la Veille",
+      "zone": "zone_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_ruines:0",
+          "name": "Marais des Feux Follets",
+          "destination": "brume_marais",
+          "position": [
+            0,
+            12
+          ],
+          "arrival": [
+            38,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume_ruines:1",
+          "name": "Ravin des Cendres",
+          "destination": "brume_ravin",
+          "position": [
+            39,
+            12
+          ],
+          "arrival": [
+            1,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_ravin",
+      "name": "Ravin des Cendres",
+      "zone": "zone_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_ravin:0",
+          "name": "Ruines de la Veille",
+          "destination": "brume_ruines",
+          "position": [
+            0,
+            12
+          ],
+          "arrival": [
+            38,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume_ravin:1",
+          "name": "Sanctuaire des Racines",
+          "destination": "brume_sanctuaire",
+          "position": [
+            39,
+            12
+          ],
+          "arrival": [
+            1,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_sanctuaire",
+      "name": "Sanctuaire des Racines",
+      "zone": "zone_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_sanctuaire:0",
+          "name": "Ravin des Cendres",
+          "destination": "brume_ravin",
+          "position": [
+            0,
+            12
+          ],
+          "arrival": [
+            38,
+            12
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_marche",
+      "name": "Rosée · quartier des artisans",
+      "zone": "zone_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_marche:0",
+          "name": "Rosée · place et portes",
+          "destination": "rosee",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            86,
+            28
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_marche:1",
+          "name": "Prairies des Lucioles",
+          "destination": "rosee_prairies",
+          "position": [
+            47,
+            16
+          ],
+          "arrival": [
+            1,
+            12
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_habitations",
+      "name": "Rosée · quartier des maisons",
+      "zone": "zone_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_habitations:0",
+          "name": "Rosée · place et portes",
+          "destination": "rosee",
+          "position": [
+            24,
+            0
+          ],
+          "arrival": [
+            44,
+            54
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_habitations:1",
+          "name": "Lisière méridionale",
+          "destination": "route_brume_lisiere",
+          "position": [
+            24,
+            31
+          ],
+          "arrival": [
+            2,
+            16
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_caserne",
+      "name": "Rosée · cour de la caserne",
+      "zone": "zone_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_caserne:0",
+          "name": "Rosée · place et portes",
+          "destination": "rosee",
+          "position": [
+            24,
+            31
+          ],
+          "arrival": [
+            44,
+            1
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_caserne:1",
+          "name": "Rosée · maison des gardes",
+          "destination": "rosee_dortoir",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            26,
+            10
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_caserne:2",
+          "name": "Rosée · armurerie des chevaliers",
+          "destination": "rosee_armurerie",
+          "position": [
+            47,
+            16
+          ],
+          "arrival": [
+            1,
+            10
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_caserne:3",
+          "name": "Rosée · remparts et porte du Nord",
+          "destination": "rosee_remparts",
+          "position": [
+            24,
+            0
+          ],
+          "arrival": [
+            24,
+            22
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_dortoir",
+      "name": "Rosée · maison des gardes",
+      "zone": "zone_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_dortoir:0",
+          "name": "Rosée · cour de la caserne",
+          "destination": "rosee_caserne",
+          "position": [
+            27,
+            10
+          ],
+          "arrival": [
+            1,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_armurerie",
+      "name": "Rosée · armurerie des chevaliers",
+      "zone": "zone_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_armurerie:0",
+          "name": "Rosée · cour de la caserne",
+          "destination": "rosee_caserne",
+          "position": [
+            0,
+            10
+          ],
+          "arrival": [
+            46,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_remparts",
+      "name": "Rosée · remparts et porte du Nord",
+      "zone": "zone_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_remparts:0",
+          "name": "Rosée · place et portes",
+          "destination": "rosee",
+          "position": [
+            0,
+            12
+          ],
+          "arrival": [
+            70,
+            1
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_remparts:1",
+          "name": "Rosée · cour de la caserne",
+          "destination": "rosee_caserne",
+          "position": [
+            24,
+            23
+          ],
+          "arrival": [
+            24,
+            1
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_remparts:2",
+          "name": "Contreforts de Rosée",
+          "destination": "rosee_contreforts",
+          "position": [
+            24,
+            0
+          ],
+          "arrival": [
+            24,
+            30
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_remparts:3",
+          "name": "Lisière de Rosée",
+          "destination": "lisiere",
+          "position": [
+            47,
+            12
+          ],
+          "arrival": [
+            2,
+            10
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_clairiere",
+      "name": "Clairière des Sentinelles",
+      "zone": "forets_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_clairiere:0",
+          "name": "Forêt de Rosée",
+          "destination": "forest",
+          "position": [
+            24,
+            31
+          ],
+          "arrival": [
+            20,
+            1
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_clairiere:1",
+          "name": "Bois du Ruisseau",
+          "destination": "rosee_ruisseau",
+          "position": [
+            47,
+            16
+          ],
+          "arrival": [
+            1,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_ruisseau",
+      "name": "Bois du Ruisseau",
+      "zone": "forets_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_ruisseau:0",
+          "name": "Clairière des Sentinelles",
+          "destination": "rosee_clairiere",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            46,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_ruisseau:1",
+          "name": "Bois des Murmures",
+          "destination": "rosee_bois",
+          "position": [
+            47,
+            16
+          ],
+          "arrival": [
+            20,
+            1
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_contreforts",
+      "name": "Contreforts de Rosée",
+      "zone": "monts_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_contreforts:0",
+          "name": "Rosée · remparts et porte du Nord",
+          "destination": "rosee_remparts",
+          "position": [
+            24,
+            31
+          ],
+          "arrival": [
+            24,
+            1
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_contreforts:1",
+          "name": "Carrière des Échos",
+          "destination": "rosee_carriere",
+          "position": [
+            47,
+            16
+          ],
+          "arrival": [
+            20,
+            1
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_contreforts:2",
+          "name": "Col des Guetteurs",
+          "destination": "rosee_col",
+          "position": [
+            24,
+            0
+          ],
+          "arrival": [
+            24,
+            30
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_col",
+      "name": "Col des Guetteurs",
+      "zone": "monts_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_col:0",
+          "name": "Contreforts de Rosée",
+          "destination": "rosee_contreforts",
+          "position": [
+            24,
+            31
+          ],
+          "arrival": [
+            24,
+            1
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_col:1",
+          "name": "Tour des Cimes",
+          "destination": "rosee_tour",
+          "position": [
+            47,
+            16
+          ],
+          "arrival": [
+            1,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_col:2",
+          "name": "Entrée de la lisière",
+          "destination": "lisiere",
+          "position": [
+            24,
+            0
+          ],
+          "arrival": [
+            20,
+            1
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "rosee_col:3",
+          "name": "Plateau des Quatre Vents",
+          "destination": "expedition_plateau_vents",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            2,
+            18
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "rosee_tour",
+      "name": "Tour des Cimes",
+      "zone": "monts_rosee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "rosee_tour:0",
+          "name": "Col des Guetteurs",
+          "destination": "rosee_col",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            46,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_3",
+      "name": "Galerie des Retours",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_3:0",
+          "name": "Arche vers Crypte des Égarés",
+          "destination": "cave_10",
+          "position": [
+            16,
+            23
+          ],
+          "arrival": [
+            18,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_3:1",
+          "name": "Arche vers Passage des Ombres",
+          "destination": "cave_9",
+          "position": [
+            16,
+            0
+          ],
+          "arrival": [
+            16,
+            21
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_3:2",
+          "name": "Arche vers Salle des Reflets",
+          "destination": "cave_4",
+          "position": [
+            31,
+            11
+          ],
+          "arrival": [
+            18,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_3:3",
+          "name": "Arche vers Chambre des Murmures",
+          "destination": "cave_6",
+          "position": [
+            0,
+            11
+          ],
+          "arrival": [
+            16,
+            17
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_4",
+      "name": "Salle des Reflets",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_4:0",
+          "name": "Arche vers Faille des Échos",
+          "destination": "cave_7",
+          "position": [
+            35,
+            9
+          ],
+          "arrival": [
+            18,
+            21
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_4:1",
+          "name": "Arche vers Crypte des Égarés",
+          "destination": "cave_10",
+          "position": [
+            0,
+            9
+          ],
+          "arrival": [
+            2,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_4:2",
+          "name": "Arche vers Seuil des Oubliés",
+          "destination": "cave_1",
+          "position": [
+            18,
+            19
+          ],
+          "arrival": [
+            11,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_4:3",
+          "name": "Arche vers Galerie des Retours",
+          "destination": "cave_3",
+          "position": [
+            18,
+            0
+          ],
+          "arrival": [
+            29,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_5",
+      "name": "Croisée sans Nord",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_5:0",
+          "name": "Arche vers Nœud des Profondeurs",
+          "destination": "cave_12",
+          "position": [
+            0,
+            11
+          ],
+          "arrival": [
+            16,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_5:1",
+          "name": "Arche vers Antichambre Brisée",
+          "destination": "cave_11",
+          "position": [
+            14,
+            23
+          ],
+          "arrival": [
+            25,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_5:2",
+          "name": "Arche vers Chambre des Murmures",
+          "destination": "cave_6",
+          "position": [
+            14,
+            0
+          ],
+          "arrival": [
+            16,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_5:3",
+          "name": "Arche vers Rotonde Renversée",
+          "destination": "cave_8",
+          "position": [
+            27,
+            11
+          ],
+          "arrival": [
+            25,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_6",
+      "name": "Chambre des Murmures",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_6:0",
+          "name": "Arche vers Passage des Ombres",
+          "destination": "cave_9",
+          "position": [
+            0,
+            9
+          ],
+          "arrival": [
+            16,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_6:1",
+          "name": "Arche vers Nœud des Profondeurs",
+          "destination": "cave_12",
+          "position": [
+            31,
+            9
+          ],
+          "arrival": [
+            2,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_6:2",
+          "name": "Arche vers Galerie des Retours",
+          "destination": "cave_3",
+          "position": [
+            16,
+            19
+          ],
+          "arrival": [
+            2,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_6:3",
+          "name": "Arche vers Croisée sans Nord",
+          "destination": "cave_5",
+          "position": [
+            16,
+            0
+          ],
+          "arrival": [
+            14,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_7",
+      "name": "Faille des Échos",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_7:0",
+          "name": "Arche vers Seuil des Oubliés",
+          "destination": "cave_1",
+          "position": [
+            0,
+            11
+          ],
+          "arrival": [
+            19,
+            7
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_7:1",
+          "name": "Arche vers Salle des Reflets",
+          "destination": "cave_4",
+          "position": [
+            18,
+            23
+          ],
+          "arrival": [
+            33,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_7:2",
+          "name": "Arche vers Crypte des Égarés",
+          "destination": "cave_10",
+          "position": [
+            35,
+            11
+          ],
+          "arrival": [
+            18,
+            17
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_8",
+      "name": "Rotonde Renversée",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_8:0",
+          "name": "Arche vers Antichambre Brisée",
+          "destination": "cave_11",
+          "position": [
+            0,
+            9
+          ],
+          "arrival": [
+            14,
+            21
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_8:1",
+          "name": "Arche vers Trône de l'Oubli",
+          "destination": "cave_2",
+          "position": [
+            14,
+            19
+          ],
+          "arrival": [
+            2,
+            7
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_8:2",
+          "name": "Arche vers Croisée sans Nord",
+          "destination": "cave_5",
+          "position": [
+            27,
+            9
+          ],
+          "arrival": [
+            25,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_9",
+      "name": "Passage des Ombres",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_9:0",
+          "name": "Arche vers Galerie des Retours",
+          "destination": "cave_3",
+          "position": [
+            16,
+            23
+          ],
+          "arrival": [
+            16,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_9:1",
+          "name": "Arche vers Chambre des Murmures",
+          "destination": "cave_6",
+          "position": [
+            16,
+            0
+          ],
+          "arrival": [
+            2,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_9:2",
+          "name": "Arche vers Crypte des Égarés",
+          "destination": "cave_10",
+          "position": [
+            0,
+            11
+          ],
+          "arrival": [
+            33,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_9:3",
+          "name": "Arche vers Nœud des Profondeurs",
+          "destination": "cave_12",
+          "position": [
+            31,
+            11
+          ],
+          "arrival": [
+            16,
+            17
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_10",
+      "name": "Crypte des Égarés",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_10:0",
+          "name": "Arche vers Salle des Reflets",
+          "destination": "cave_4",
+          "position": [
+            0,
+            9
+          ],
+          "arrival": [
+            2,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_10:1",
+          "name": "Arche vers Galerie des Retours",
+          "destination": "cave_3",
+          "position": [
+            18,
+            0
+          ],
+          "arrival": [
+            16,
+            21
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_10:2",
+          "name": "Arche vers Faille des Échos",
+          "destination": "cave_7",
+          "position": [
+            18,
+            19
+          ],
+          "arrival": [
+            33,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_10:3",
+          "name": "Arche vers Passage des Ombres",
+          "destination": "cave_9",
+          "position": [
+            35,
+            9
+          ],
+          "arrival": [
+            2,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_11",
+      "name": "Antichambre Brisée",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_11:0",
+          "name": "Arche vers Croisée sans Nord",
+          "destination": "cave_5",
+          "position": [
+            27,
+            11
+          ],
+          "arrival": [
+            14,
+            21
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_11:1",
+          "name": "Arche vers Rotonde Renversée",
+          "destination": "cave_8",
+          "position": [
+            14,
+            23
+          ],
+          "arrival": [
+            2,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_11:2",
+          "name": "Arche vers Nœud des Profondeurs",
+          "destination": "cave_12",
+          "position": [
+            14,
+            0
+          ],
+          "arrival": [
+            29,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_11:3",
+          "name": "Arche vers Trône de l'Oubli",
+          "destination": "cave_2",
+          "position": [
+            0,
+            11
+          ],
+          "arrival": [
+            41,
+            7
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "cave_12",
+      "name": "Nœud des Profondeurs",
+      "zone": "grotte_oublies",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "cave_12:0",
+          "name": "Arche vers Chambre des Murmures",
+          "destination": "cave_6",
+          "position": [
+            0,
+            9
+          ],
+          "arrival": [
+            29,
+            9
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_12:1",
+          "name": "Arche vers Croisée sans Nord",
+          "destination": "cave_5",
+          "position": [
+            16,
+            0
+          ],
+          "arrival": [
+            2,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_12:2",
+          "name": "Arche vers Passage des Ombres",
+          "destination": "cave_9",
+          "position": [
+            16,
+            19
+          ],
+          "arrival": [
+            29,
+            11
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "cave_12:3",
+          "name": "Arche vers Antichambre Brisée",
+          "destination": "cave_11",
+          "position": [
+            31,
+            9
+          ],
+          "arrival": [
+            14,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_lisiere",
+      "name": "Lisière méridionale",
+      "zone": "chemin_brume_ouest",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_lisiere:0",
+          "name": "Rosée · quartier des maisons",
+          "destination": "rosee_habitations",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            24,
+            29
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_lisiere:1",
+          "name": "Grand Bois des Hêtres",
+          "destination": "route_brume_grand_bois",
+          "position": [
+            47,
+            16
+          ],
+          "arrival": [
+            2,
+            24
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_grand_bois",
+      "name": "Grand Bois des Hêtres",
+      "zone": "chemin_brume_ouest",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_grand_bois:0",
+          "name": "Lisière méridionale",
+          "destination": "route_brume_lisiere",
+          "position": [
+            0,
+            24
+          ],
+          "arrival": [
+            45,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_grand_bois:1",
+          "name": "Clairière des Haltes",
+          "destination": "route_brume_clairiere",
+          "position": [
+            71,
+            24
+          ],
+          "arrival": [
+            2,
+            14
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_grand_bois:2",
+          "name": "Futaie des Cerfs",
+          "destination": "expedition_futaie",
+          "position": [
+            36,
+            0
+          ],
+          "arrival": [
+            2,
+            24
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_clairiere",
+      "name": "Clairière des Haltes",
+      "zone": "chemin_brume_ouest",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_clairiere:0",
+          "name": "Grand Bois des Hêtres",
+          "destination": "route_brume_grand_bois",
+          "position": [
+            0,
+            14
+          ],
+          "arrival": [
+            69,
+            24
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_clairiere:1",
+          "name": "Rives de l’Aulne",
+          "destination": "route_brume_riviere",
+          "position": [
+            39,
+            14
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_riviere",
+      "name": "Rives de l’Aulne",
+      "zone": "chemin_brume_ouest",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_riviere:0",
+          "name": "Clairière des Haltes",
+          "destination": "route_brume_clairiere",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            37,
+            14
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_riviere:1",
+          "name": "Bois des Hautes Racines",
+          "destination": "route_brume_bois_hauts",
+          "position": [
+            63,
+            20
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_bois_hauts",
+      "name": "Bois des Hautes Racines",
+      "zone": "chemin_brume_ouest",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_bois_hauts:0",
+          "name": "Rives de l’Aulne",
+          "destination": "route_brume_riviere",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            61,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_bois_hauts:1",
+          "name": "Ravin des Cascades · corniche",
+          "destination": "route_brume_ravin",
+          "position": [
+            55,
+            20
+          ],
+          "arrival": [
+            2,
+            22
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_ravin",
+      "name": "Ravin des Cascades · corniche",
+      "zone": "chemin_brume_est",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_ravin:0",
+          "name": "Bois des Hautes Racines",
+          "destination": "route_brume_bois_hauts",
+          "position": [
+            0,
+            22
+          ],
+          "arrival": [
+            53,
+            20
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_ravin:1",
+          "name": "Passerelle des Vents",
+          "destination": "route_brume_passerelle",
+          "position": [
+            71,
+            22
+          ],
+          "arrival": [
+            2,
+            15
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_ravin:2",
+          "name": "Ravin des Cascades · fond et escalier",
+          "destination": "ravin_brume_descente",
+          "position": [
+            36,
+            43
+          ],
+          "arrival": [
+            24,
+            2
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_passerelle",
+      "name": "Passerelle des Vents",
+      "zone": "chemin_brume_est",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_passerelle:0",
+          "name": "Ravin des Cascades · corniche",
+          "destination": "route_brume_ravin",
+          "position": [
+            0,
+            15
+          ],
+          "arrival": [
+            69,
+            22
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_passerelle:1",
+          "name": "Forêt des Embruns",
+          "destination": "route_brume_foret_humide",
+          "position": [
+            43,
+            15
+          ],
+          "arrival": [
+            2,
+            24
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_foret_humide",
+      "name": "Forêt des Embruns",
+      "zone": "chemin_brume_est",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_foret_humide:0",
+          "name": "Passerelle des Vents",
+          "destination": "route_brume_passerelle",
+          "position": [
+            0,
+            24
+          ],
+          "arrival": [
+            41,
+            15
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_foret_humide:1",
+          "name": "Estuaire de la Rivière Grise",
+          "destination": "route_brume_estuaire",
+          "position": [
+            79,
+            24
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_foret_humide:2",
+          "name": "Roselière des Brumes",
+          "destination": "expedition_roseliere",
+          "position": [
+            40,
+            0
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_estuaire",
+      "name": "Estuaire de la Rivière Grise",
+      "zone": "chemin_brume_est",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_estuaire:0",
+          "name": "Forêt des Embruns",
+          "destination": "route_brume_foret_humide",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            77,
+            24
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_estuaire:1",
+          "name": "Dunes de Brume",
+          "destination": "route_brume_dunes",
+          "position": [
+            63,
+            20
+          ],
+          "arrival": [
+            2,
+            18
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "route_brume_dunes",
+      "name": "Dunes de Brume",
+      "zone": "chemin_brume_est",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "route_brume_dunes:0",
+          "name": "Estuaire de la Rivière Grise",
+          "destination": "route_brume_estuaire",
+          "position": [
+            0,
+            18
+          ],
+          "arrival": [
+            61,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "route_brume_dunes:1",
+          "name": "Brume · port des Marées",
+          "destination": "brume",
+          "position": [
+            63,
+            18
+          ],
+          "arrival": [
+            2,
+            16
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "ravin_brume_descente",
+      "name": "Ravin des Cascades · fond et escalier",
+      "zone": "ravin_cascades",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "ravin_brume_descente:0",
+          "name": "Ravin des Cascades · corniche",
+          "destination": "route_brume_ravin",
+          "position": [
+            24,
+            0
+          ],
+          "arrival": [
+            36,
+            41
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "ravin_brume_descente:1",
+          "name": "Grotte de la Cascade",
+          "destination": "ravin_brume_grotte",
+          "position": [
+            47,
+            16
+          ],
+          "arrival": [
+            2,
+            18
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "ravin_brume_grotte",
+      "name": "Grotte de la Cascade",
+      "zone": "ravin_cascades",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "ravin_brume_grotte:0",
+          "name": "Ravin des Cascades · fond et escalier",
+          "destination": "ravin_brume_descente",
+          "position": [
+            0,
+            18
+          ],
+          "arrival": [
+            45,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "ravin_brume_grotte:1",
+          "name": "Galerie des Sources",
+          "destination": "ravin_brume_sources",
+          "position": [
+            47,
+            18
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "ravin_brume_sources",
+      "name": "Galerie des Sources",
+      "zone": "ravin_cascades",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "ravin_brume_sources:0",
+          "name": "Grotte de la Cascade",
+          "destination": "ravin_brume_grotte",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            45,
+            18
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_lac",
+      "name": "Lac des Reflets Salés",
+      "zone": "zone_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_lac:0",
+          "name": "Brume · port des Marées",
+          "destination": "brume",
+          "position": [
+            32,
+            39
+          ],
+          "arrival": [
+            24,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume_lac:1",
+          "name": "Delta des Roseaux",
+          "destination": "brume_delta",
+          "position": [
+            63,
+            20
+          ],
+          "arrival": [
+            2,
+            24
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_plage",
+      "name": "Plage des Coquillages",
+      "zone": "zone_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_plage:0",
+          "name": "Brume · port des Marées",
+          "destination": "brume",
+          "position": [
+            36,
+            0
+          ],
+          "arrival": [
+            24,
+            29
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume_plage:1",
+          "name": "Océan de Brume · archipel des Marées",
+          "destination": "brume_ocean",
+          "position": [
+            71,
+            20
+          ],
+          "arrival": [
+            2,
+            32
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "brume_plage:2",
+          "name": "Baie du Sable Clair",
+          "destination": "expedition_baie_sable",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            2,
+            22
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_delta",
+      "name": "Delta des Roseaux",
+      "zone": "zone_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_delta:0",
+          "name": "Lac des Reflets Salés",
+          "destination": "brume_lac",
+          "position": [
+            0,
+            24
+          ],
+          "arrival": [
+            61,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume_delta:1",
+          "name": "Marais des Feux Follets",
+          "destination": "brume_marais",
+          "position": [
+            32,
+            0
+          ],
+          "arrival": [
+            20,
+            21
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_ocean",
+      "name": "Océan de Brume · archipel des Marées",
+      "zone": "archipel_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_ocean:0",
+          "name": "Plage des Coquillages",
+          "destination": "brume_plage",
+          "position": [
+            0,
+            32
+          ],
+          "arrival": [
+            69,
+            20
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "brume_ocean:1",
+          "name": "Île du Phare",
+          "destination": "brume_ile_phare",
+          "position": [
+            95,
+            16
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume_ocean:2",
+          "name": "Île des Coquillages",
+          "destination": "brume_ile_coquillages",
+          "position": [
+            79,
+            63
+          ],
+          "arrival": [
+            32,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "brume_ocean:3",
+          "name": "Récifs des Trois Îlots",
+          "destination": "expedition_recifs",
+          "position": [
+            48,
+            0
+          ],
+          "arrival": [
+            2,
+            28
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_ile_phare",
+      "name": "Île du Phare",
+      "zone": "archipel_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_ile_phare:0",
+          "name": "Océan de Brume · archipel des Marées",
+          "destination": "brume_ocean",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            93,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "brume_ile_coquillages",
+      "name": "Île des Coquillages",
+      "zone": "archipel_brume",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "brume_ile_coquillages:0",
+          "name": "Océan de Brume · archipel des Marées",
+          "destination": "brume_ocean",
+          "position": [
+            32,
+            0
+          ],
+          "arrival": [
+            79,
+            61
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_fougeres",
+      "name": "Sentier des Fougères",
+      "zone": "expedition_eveilles",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_fougeres:0",
+          "name": "Forêt des Éveillés · sentier oublié",
+          "destination": "clearing",
+          "position": [
+            0,
+            14
+          ],
+          "arrival": [
+            44,
+            17
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_fougeres:1",
+          "name": "Étang des Éveillés",
+          "destination": "expedition_etang_eveille",
+          "position": [
+            43,
+            14
+          ],
+          "arrival": [
+            2,
+            18
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_fougeres:2",
+          "name": "Halte des Mousses",
+          "destination": "expedition_halte_mousses",
+          "position": [
+            22,
+            0
+          ],
+          "arrival": [
+            2,
+            14
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_etang_eveille",
+      "name": "Étang des Éveillés",
+      "zone": "expedition_eveilles",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_etang_eveille:0",
+          "name": "Sentier des Fougères",
+          "destination": "expedition_fougeres",
+          "position": [
+            0,
+            18
+          ],
+          "arrival": [
+            41,
+            14
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_etang_eveille:1",
+          "name": "Halte des Mousses",
+          "destination": "expedition_halte_mousses",
+          "position": [
+            28,
+            35
+          ],
+          "arrival": [
+            18,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_halte_mousses",
+      "name": "Halte des Mousses",
+      "zone": "expedition_eveilles",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_halte_mousses:0",
+          "name": "Étang des Éveillés",
+          "destination": "expedition_etang_eveille",
+          "position": [
+            18,
+            0
+          ],
+          "arrival": [
+            28,
+            33
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_halte_mousses:1",
+          "name": "Sentier des Fougères",
+          "destination": "expedition_fougeres",
+          "position": [
+            0,
+            14
+          ],
+          "arrival": [
+            22,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_prairie_pommiers",
+      "name": "Prairie des Pommiers",
+      "zone": "expedition_vallee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_prairie_pommiers:0",
+          "name": "Verger des Ronces",
+          "destination": "rosee_verger",
+          "position": [
+            0,
+            18
+          ],
+          "arrival": [
+            20,
+            2
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_prairie_pommiers:1",
+          "name": "Rives des Saules",
+          "destination": "expedition_rives_saules",
+          "position": [
+            59,
+            18
+          ],
+          "arrival": [
+            2,
+            22
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_prairie_pommiers:2",
+          "name": "Clos des Ronces",
+          "destination": "expedition_clos_ronces",
+          "position": [
+            30,
+            0
+          ],
+          "arrival": [
+            2,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_rives_saules",
+      "name": "Rives des Saules",
+      "zone": "expedition_vallee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_rives_saules:0",
+          "name": "Prairie des Pommiers",
+          "destination": "expedition_prairie_pommiers",
+          "position": [
+            0,
+            22
+          ],
+          "arrival": [
+            57,
+            18
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_rives_saules:1",
+          "name": "Clos des Ronces",
+          "destination": "expedition_clos_ronces",
+          "position": [
+            32,
+            43
+          ],
+          "arrival": [
+            20,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_clos_ronces",
+      "name": "Clos des Ronces",
+      "zone": "expedition_vallee",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_clos_ronces:0",
+          "name": "Rives des Saules",
+          "destination": "expedition_rives_saules",
+          "position": [
+            20,
+            0
+          ],
+          "arrival": [
+            32,
+            41
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_clos_ronces:1",
+          "name": "Prairie des Pommiers",
+          "destination": "expedition_prairie_pommiers",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            30,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_taillis",
+      "name": "Taillis des Corbeaux",
+      "zone": "expedition_lisiere",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_taillis:0",
+          "name": "Entrée de la lisière",
+          "destination": "lisiere",
+          "position": [
+            0,
+            18
+          ],
+          "arrival": [
+            15,
+            17
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_taillis:1",
+          "name": "Bois des Toiles",
+          "destination": "expedition_bois_toiles",
+          "position": [
+            51,
+            18
+          ],
+          "arrival": [
+            2,
+            22
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_taillis:2",
+          "name": "Refuge des Bûcherons",
+          "destination": "expedition_refuge_bucherons",
+          "position": [
+            26,
+            0
+          ],
+          "arrival": [
+            2,
+            14
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_bois_toiles",
+      "name": "Bois des Toiles",
+      "zone": "expedition_lisiere",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_bois_toiles:0",
+          "name": "Taillis des Corbeaux",
+          "destination": "expedition_taillis",
+          "position": [
+            0,
+            22
+          ],
+          "arrival": [
+            49,
+            18
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_bois_toiles:1",
+          "name": "Refuge des Bûcherons",
+          "destination": "expedition_refuge_bucherons",
+          "position": [
+            34,
+            43
+          ],
+          "arrival": [
+            20,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_refuge_bucherons",
+      "name": "Refuge des Bûcherons",
+      "zone": "expedition_lisiere",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_refuge_bucherons:0",
+          "name": "Bois des Toiles",
+          "destination": "expedition_bois_toiles",
+          "position": [
+            20,
+            0
+          ],
+          "arrival": [
+            34,
+            41
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_refuge_bucherons:1",
+          "name": "Taillis des Corbeaux",
+          "destination": "expedition_taillis",
+          "position": [
+            0,
+            14
+          ],
+          "arrival": [
+            26,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_plateau_vents",
+      "name": "Plateau des Quatre Vents",
+      "zone": "expedition_cretes",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_plateau_vents:0",
+          "name": "Col des Guetteurs",
+          "destination": "rosee_col",
+          "position": [
+            0,
+            18
+          ],
+          "arrival": [
+            2,
+            16
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_plateau_vents:1",
+          "name": "Mine de Quartz",
+          "destination": "expedition_mine_quartz",
+          "position": [
+            63,
+            18
+          ],
+          "arrival": [
+            2,
+            18
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_plateau_vents:2",
+          "name": "Belvédère des Cimes",
+          "destination": "expedition_belvedere",
+          "position": [
+            32,
+            0
+          ],
+          "arrival": [
+            2,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_mine_quartz",
+      "name": "Mine de Quartz",
+      "zone": "expedition_cretes",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_mine_quartz:0",
+          "name": "Plateau des Quatre Vents",
+          "destination": "expedition_plateau_vents",
+          "position": [
+            0,
+            18
+          ],
+          "arrival": [
+            61,
+            18
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_mine_quartz:1",
+          "name": "Belvédère des Cimes",
+          "destination": "expedition_belvedere",
+          "position": [
+            22,
+            35
+          ],
+          "arrival": [
+            24,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_belvedere",
+      "name": "Belvédère des Cimes",
+      "zone": "expedition_cretes",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_belvedere:0",
+          "name": "Mine de Quartz",
+          "destination": "expedition_mine_quartz",
+          "position": [
+            24,
+            0
+          ],
+          "arrival": [
+            22,
+            33
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_belvedere:1",
+          "name": "Plateau des Quatre Vents",
+          "destination": "expedition_plateau_vents",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            32,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_futaie",
+      "name": "Futaie des Cerfs",
+      "zone": "expedition_aulne",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_futaie:0",
+          "name": "Grand Bois des Hêtres",
+          "destination": "route_brume_grand_bois",
+          "position": [
+            0,
+            24
+          ],
+          "arrival": [
+            36,
+            2
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_futaie:1",
+          "name": "Lac de l’Aulne",
+          "destination": "expedition_lac_aulne",
+          "position": [
+            75,
+            24
+          ],
+          "arrival": [
+            2,
+            22
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_futaie:2",
+          "name": "Clairière des Loups",
+          "destination": "expedition_clairiere_loups",
+          "position": [
+            38,
+            0
+          ],
+          "arrival": [
+            2,
+            16
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_lac_aulne",
+      "name": "Lac de l’Aulne",
+      "zone": "expedition_aulne",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_lac_aulne:0",
+          "name": "Futaie des Cerfs",
+          "destination": "expedition_futaie",
+          "position": [
+            0,
+            22
+          ],
+          "arrival": [
+            73,
+            24
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_lac_aulne:1",
+          "name": "Clairière des Loups",
+          "destination": "expedition_clairiere_loups",
+          "position": [
+            36,
+            43
+          ],
+          "arrival": [
+            26,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_clairiere_loups",
+      "name": "Clairière des Loups",
+      "zone": "expedition_aulne",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_clairiere_loups:0",
+          "name": "Lac de l’Aulne",
+          "destination": "expedition_lac_aulne",
+          "position": [
+            26,
+            0
+          ],
+          "arrival": [
+            36,
+            41
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_clairiere_loups:1",
+          "name": "Futaie des Cerfs",
+          "destination": "expedition_futaie",
+          "position": [
+            0,
+            16
+          ],
+          "arrival": [
+            38,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_roseliere",
+      "name": "Roselière des Brumes",
+      "zone": "expedition_embruns",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_roseliere:0",
+          "name": "Forêt des Embruns",
+          "destination": "route_brume_foret_humide",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            40,
+            2
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_roseliere:1",
+          "name": "Tourbières Argentées",
+          "destination": "expedition_tourbieres",
+          "position": [
+            59,
+            20
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_roseliere:2",
+          "name": "Grotte de la Source Cachée",
+          "destination": "expedition_source_cachee",
+          "position": [
+            30,
+            0
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_tourbieres",
+      "name": "Tourbières Argentées",
+      "zone": "expedition_embruns",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_tourbieres:0",
+          "name": "Roselière des Brumes",
+          "destination": "expedition_roseliere",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            57,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_tourbieres:1",
+          "name": "Grotte de la Source Cachée",
+          "destination": "expedition_source_cachee",
+          "position": [
+            34,
+            39
+          ],
+          "arrival": [
+            24,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_source_cachee",
+      "name": "Grotte de la Source Cachée",
+      "zone": "expedition_embruns",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_source_cachee:0",
+          "name": "Tourbières Argentées",
+          "destination": "expedition_tourbieres",
+          "position": [
+            24,
+            0
+          ],
+          "arrival": [
+            34,
+            37
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_source_cachee:1",
+          "name": "Roselière des Brumes",
+          "destination": "expedition_roseliere",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            30,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_baie_sable",
+      "name": "Baie du Sable Clair",
+      "zone": "expedition_rivages",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_baie_sable:0",
+          "name": "Plage des Coquillages",
+          "destination": "brume_plage",
+          "position": [
+            0,
+            22
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_baie_sable:1",
+          "name": "Lagune des Roseaux",
+          "destination": "expedition_lagune",
+          "position": [
+            79,
+            22
+          ],
+          "arrival": [
+            2,
+            24
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_baie_sable:2",
+          "name": "Anse des Vieilles Barques",
+          "destination": "expedition_anse_epaves",
+          "position": [
+            40,
+            0
+          ],
+          "arrival": [
+            2,
+            18
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_lagune",
+      "name": "Lagune des Roseaux",
+      "zone": "expedition_rivages",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_lagune:0",
+          "name": "Baie du Sable Clair",
+          "destination": "expedition_baie_sable",
+          "position": [
+            0,
+            24
+          ],
+          "arrival": [
+            77,
+            22
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_lagune:1",
+          "name": "Anse des Vieilles Barques",
+          "destination": "expedition_anse_epaves",
+          "position": [
+            32,
+            47
+          ],
+          "arrival": [
+            28,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_anse_epaves",
+      "name": "Anse des Vieilles Barques",
+      "zone": "expedition_rivages",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_anse_epaves:0",
+          "name": "Lagune des Roseaux",
+          "destination": "expedition_lagune",
+          "position": [
+            28,
+            0
+          ],
+          "arrival": [
+            32,
+            45
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_anse_epaves:1",
+          "name": "Baie du Sable Clair",
+          "destination": "expedition_baie_sable",
+          "position": [
+            0,
+            18
+          ],
+          "arrival": [
+            40,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_recifs",
+      "name": "Récifs des Trois Îlots",
+      "zone": "expedition_iles",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_recifs:0",
+          "name": "Océan de Brume · archipel des Marées",
+          "destination": "brume_ocean",
+          "position": [
+            0,
+            28
+          ],
+          "arrival": [
+            48,
+            2
+          ],
+          "changes_zone": true,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_recifs:1",
+          "name": "Île des Pins Salés",
+          "destination": "expedition_ile_pins",
+          "position": [
+            87,
+            28
+          ],
+          "arrival": [
+            2,
+            22
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_recifs:2",
+          "name": "Île de la Lanterne",
+          "destination": "expedition_ile_lanterne",
+          "position": [
+            44,
+            0
+          ],
+          "arrival": [
+            2,
+            20
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_ile_pins",
+      "name": "Île des Pins Salés",
+      "zone": "expedition_iles",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_ile_pins:0",
+          "name": "Récifs des Trois Îlots",
+          "destination": "expedition_recifs",
+          "position": [
+            0,
+            22
+          ],
+          "arrival": [
+            85,
+            28
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_ile_pins:1",
+          "name": "Île de la Lanterne",
+          "destination": "expedition_ile_lanterne",
+          "position": [
+            30,
+            43
+          ],
+          "arrival": [
+            26,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    },
+    {
+      "id": "expedition_ile_lanterne",
+      "name": "Île de la Lanterne",
+      "zone": "expedition_iles",
+      "reachable_from_start": true,
+      "return_to_start": true,
+      "exits": [
+        {
+          "id": "expedition_ile_lanterne:0",
+          "name": "Île des Pins Salés",
+          "destination": "expedition_ile_pins",
+          "position": [
+            26,
+            0
+          ],
+          "arrival": [
+            30,
+            41
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        },
+        {
+          "id": "expedition_ile_lanterne:1",
+          "name": "Récifs des Trois Îlots",
+          "destination": "expedition_recifs",
+          "position": [
+            0,
+            20
+          ],
+          "arrival": [
+            44,
+            2
+          ],
+          "changes_zone": false,
+          "direct_return": true
+        }
+      ]
+    }
+  ],
+  "zone_entries": {
+    "foret_eveilles": "clearing",
+    "zone_rosee": "rosee",
+    "zone_lisiere": "lisiere",
+    "zone_brume": "brume",
+    "grotte_oublies": "cave_1",
+    "forets_rosee": "forest",
+    "monts_rosee": "rosee_carriere",
+    "chemin_brume_ouest": "route_brume_lisiere",
+    "chemin_brume_est": "route_brume_ravin",
+    "ravin_cascades": "ravin_brume_descente",
+    "archipel_brume": "brume_ocean",
+    "expedition_eveilles": "expedition_fougeres",
+    "expedition_vallee": "expedition_prairie_pommiers",
+    "expedition_lisiere": "expedition_taillis",
+    "expedition_cretes": "expedition_plateau_vents",
+    "expedition_aulne": "expedition_futaie",
+    "expedition_embruns": "expedition_roseliere",
+    "expedition_rivages": "expedition_baie_sable",
+    "expedition_iles": "expedition_recifs"
+  },
+  "authored_travel_routes": [
+    {
+      "id": "rosee_lisiere",
+      "from": "rosee_remparts",
+      "to": "lisiere",
+      "name": "Chemin de la lisière",
+      "distance_km": 0.2
+    },
+    {
+      "id": "rosee_brume",
+      "from": "rosee_habitations",
+      "to": "route_brume_lisiere",
+      "name": "Départ du chemin de Brume",
+      "distance_km": 0.1
+    },
+    {
+      "id": "link_3516d81727964944",
+      "name": "Descente des Oubliés",
+      "from": "cave_1",
+      "to": "clearing",
+      "distance_km": 0.01,
+      "bidirectional": true,
+      "combat_map": ""
+    },
+    {
+      "id": "link_b2f15f563af441e1",
+      "name": "Sortie du Trône vers la Lisière",
+      "from": "cave_2",
+      "to": "lisiere",
+      "distance_km": 0.1,
+      "bidirectional": false,
+      "combat_map": ""
+    },
+    {
+      "id": "lisiere_cave_entrance",
+      "name": "Entrée des Oubliés",
+      "from": "lisiere",
+      "to": "cave_1",
+      "distance_km": 0.1,
+      "bidirectional": true
+    }
+  ],
+  "coach_stations": {
+    "coach_rosee": {
+      "name": "Relais de Rosée",
+      "map": "rosee",
+      "position": [
+        42,
+        28
+      ],
+      "boarding": true
+    },
+    "coach_brume": {
+      "name": "Relais de Brume",
+      "map": "brume",
+      "position": [
+        24,
+        16
+      ],
+      "boarding": true
+    },
+    "coach_foret": {
+      "name": "Relais des Éveillés",
+      "map": "clearing",
+      "position": [
+        8,
+        9
+      ],
+      "boarding": true
+    },
+    "arret_lisiere": {
+      "name": "Arrêt de la Lisière",
+      "map": "lisiere",
+      "position": [
+        5,
+        8
+      ],
+      "boarding": false
+    },
+    "arret_tour": {
+      "name": "Arrêt de la Tour des Cimes",
+      "map": "rosee_tour",
+      "position": [
+        12,
+        10
+      ],
+      "boarding": false
+    },
+    "arret_prairies": {
+      "name": "Arrêt des Prairies",
+      "map": "rosee_prairies",
+      "position": [
+        8,
+        10
+      ],
+      "boarding": false
+    }
+  },
+  "coach_lines": {
+    "rosee_brume": {
+      "name": "Relais de Rosée → Relais de Brume",
+      "from": "coach_rosee",
+      "to": "coach_brume",
+      "duration_seconds": 45
+    },
+    "brume_rosee": {
+      "name": "Relais de Brume → Relais de Rosée",
+      "from": "coach_brume",
+      "to": "coach_rosee",
+      "duration_seconds": 45
+    },
+    "foret_rosee": {
+      "name": "Relais des Éveillés → Relais de Rosée",
+      "from": "coach_foret",
+      "to": "coach_rosee",
+      "duration_seconds": 6
+    },
+    "rosee_foret": {
+      "name": "Relais de Rosée → Relais des Éveillés",
+      "from": "coach_rosee",
+      "to": "coach_foret",
+      "duration_seconds": 6
+    },
+    "rosee_lisiere": {
+      "name": "Relais de Rosée → Arrêt de la Lisière",
+      "from": "coach_rosee",
+      "to": "arret_lisiere",
+      "duration_seconds": 7
+    },
+    "brume_tour": {
+      "name": "Relais de Brume → Arrêt de la Tour des Cimes",
+      "from": "coach_brume",
+      "to": "arret_tour",
+      "duration_seconds": 10
+    },
+    "rosee_prairies": {
+      "name": "Relais de Rosée → Arrêt des Prairies",
+      "from": "coach_rosee",
+      "to": "arret_prairies",
+      "duration_seconds": 6
+    }
+  },
+  "export_matches": true
+}

@@ -1,10 +1,17 @@
 import json
 import sqlite3
+import time
 from urllib.parse import urlsplit
 
 from .catalogue import catalogue
+from .command_journal import compact_solo_receipts, prune_receipts
 from .local_state import PresenceRegistry
+from .schema import initialize as initialize_schema
 from .service import GameError, GameService
+
+MAX_SAVE_BYTES = 32 * 1024 * 1024
+# Older clients could retain large freelists in otherwise small local saves.
+MAX_RECOVERY_BYTES = 256 * 1024 * 1024
 
 
 class SoloGame:
@@ -13,13 +20,38 @@ class SoloGame:
             ":memory:", isolation_level=None, check_same_thread=False
         )
         self.db.row_factory = sqlite3.Row
-        if saved:
+        try:
+            self._initialize(saved)
+        except BaseException:
+            self.db.close()
+            raise
+
+    def _initialize(self, saved):
+        if saved is not None:
+            if not 0 < len(saved) <= MAX_RECOVERY_BYTES:
+                raise ValueError("Taille de sauvegarde solo invalide (maximum 32 Mo).")
             self.db.deserialize(bytes(saved))
+            if self.db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                raise ValueError("Sauvegarde solo endommagée.")
+            tables = {
+                row[0] for row in self.db.execute("SELECT name FROM sqlite_master")
+            }
+            if not {"browser_characters", "browser_settings", "players"} <= tables:
+                raise ValueError("Ce fichier n'est pas une sauvegarde solo.")
+            if self.db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                raise ValueError("Relations de sauvegarde solo invalides.")
+            initialize_schema(self.db)
+            self._compact()
+            if self._database_bytes() > MAX_SAVE_BYTES:
+                raise ValueError(
+                    "Sauvegarde trop volumineuse après compactage (maximum 32 Mo)."
+                )
         self.service = GameService(
             connection=self.db,
             log_directory="-",
             presence_registry=PresenceRegistry(),
             living_world=True,
+            compact_receipts=True,
         )
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS browser_characters(player_id TEXT PRIMARY KEY, token TEXT NOT NULL)"
@@ -112,12 +144,22 @@ class SoloGame:
                 raise GameError(
                     "online_required", "Cette action est disponible en mode en ligne."
                 )
-            return self.service.command(
+            result = self.service.command(
                 token,
                 body.get("request_id"),
                 body.get("action"),
                 **body.get("params", {}),
             )
+            if result.get("session", {}).get("acknowledged"):
+                # A replay must not repeat the command. Rehydrate its public view
+                # from the current authoritative state rather than persisting it.
+                result = {
+                    **result,
+                    "session": self.service.state(
+                        token, session_id=result["session"]["id"]
+                    ),
+                }
+            return result
         raise GameError(
             "online_required", "Cette fonction est disponible en mode en ligne.", 404
         )
@@ -137,7 +179,23 @@ class SoloGame:
                 ensure_ascii=False,
             )
 
+    def _database_bytes(self):
+        pages = self.db.execute("PRAGMA page_count").fetchone()[0]
+        page_size = self.db.execute("PRAGMA page_size").fetchone()[0]
+        return pages * page_size
+
+    def _compact(self):
+        prune_receipts(self.db, time.time())
+        compact_solo_receipts(self.db)
+        free = self.db.execute("PRAGMA freelist_count").fetchone()[0]
+        pages = self.db.execute("PRAGMA page_count").fetchone()[0]
+        if free and (
+            self._database_bytes() > MAX_SAVE_BYTES or free >= 256 and free * 4 >= pages
+        ):
+            self.db.execute("VACUUM")
+
     def save(self):
+        self._compact()
         return self.db.serialize()
 
     def close(self):

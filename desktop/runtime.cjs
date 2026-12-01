@@ -2,7 +2,7 @@
 const {readFile} = require("node:fs/promises");
 const path = require("node:path");
 const APP_ORIGIN = "rpg://client";
-const TYPES = {".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".map": "application/json", ".wasm": "application/wasm", ".zip": "application/zip"};
+const TYPES = {".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".map": "application/json", ".wasm": "application/wasm", ".zip": "application/zip"};
 const VENDOR = ["pyodide.mjs", "pyodide.mjs.map", "pyodide.asm.mjs", "pyodide.asm.wasm", "pyodide-lock.json", "python_stdlib.zip"];
 const FORWARDED = ["authorization", "content-type", "accept", "x-rpg-chat-connection", "x-rpg-command-ack", "x-rpg-bundles", "x-rpg-bundle-hashes"];
 function response(status, body, headers = {}) {

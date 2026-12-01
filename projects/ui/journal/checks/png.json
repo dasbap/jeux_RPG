@@ -1,0 +1,105 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "projects/ui/journal/assets/journal-open.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1604,
+      "height": 906,
+      "bytes": 1451038,
+      "color_count": 39835,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 52577,
+      "content_bounds": [
+        6,
+        6,
+        1598,
+        900
+      ],
+      "problems": []
+    },
+    {
+      "path": "projects/ui/journal/assets/page-left.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 716,
+      "height": 828,
+      "bytes": 559104,
+      "color_count": 7537,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "transparent_pixels": 696,
+      "content_bounds": [
+        0,
+        0,
+        716,
+        828
+      ],
+      "problems": []
+    },
+    {
+      "path": "projects/ui/journal/assets/page-right.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 716,
+      "height": 828,
+      "bytes": 564768,
+      "color_count": 7655,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "transparent_pixels": 696,
+      "content_bounds": [
+        0,
+        0,
+        716,
+        828
+      ],
+      "problems": []
+    },
+    {
+      "path": "projects/ui/journal/assets/binding.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 93,
+      "height": 828,
+      "bytes": 113436,
+      "color_count": 16841,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "transparent_pixels": 42636,
+      "content_bounds": [
+        3,
+        0,
+        90,
+        828
+      ],
+      "problems": []
+    },
+    {
+      "path": "projects/ui/journal/assets/ring.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 93,
+      "height": 25,
+      "bytes": 4678,
+      "color_count": 1881,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "transparent_pixels": 1161,
+      "content_bounds": [
+        3,
+        1,
+        91,
+        24
+      ],
+      "problems": []
+    }
+  ]
+}

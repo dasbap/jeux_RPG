@@ -170,6 +170,8 @@ def validate_mobs(mobs, classes=None, xp_classes=None):
             raise ValueError("Race du mob : texte de 1 à 64 caractères requis.")
         if type(item.get("hostile", True)) is not bool:
             raise ValueError("Hostilité du mob : booléen requis.")
+        if type(item.get("torch_bearer", False)) is not bool:
+            raise ValueError("Porteur de torche : booléen requis.")
         if "attack_range" in item and not finite(item["attack_range"], 0.5, 20):
             raise ValueError(
                 "Portée de l'attaque : nombre entre 0,5 et 20 cases requis."

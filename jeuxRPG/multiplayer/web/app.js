@@ -23,12 +23,14 @@ function renderAchievements(data) {
   $("achievement-rows").replaceChildren();
   for (const item of data.rows) {
     const row = document.createElement("tr"); row.className = item.unlocked ? "achievement-unlocked" : "";
-    for (const text of [item.name, item.progress, item.title]) { const cell = document.createElement("td"); cell.textContent = text; row.append(cell); }
+    for (const text of [item.name, item.progress, item.title, item.reward_xp?`${item.reward_xp} XP`:"—"]) { const cell = document.createElement("td"); cell.textContent = text; row.append(cell); }
     $("achievement-rows").append(row);
   }
   $("achievement-titles").textContent = `Titres obtenus : ${data.unlocked_titles.join(" · ") || "aucun"}`;
 }
 function render(state) {
+  if(!session?.tutorial)globalThis.RPGJournal?.reset();
+  if(!session?.tutorial){globalThis.RPGAudio?.sync(null);globalThis.RPGTutorialGuide?.update(null);}
   const signature = JSON.stringify([state, busy], (key, value) => ["game_time", "revision"].includes(key) ? undefined : value);
   if (sectionSignatures.get("state-render") === signature) return;
   sectionSignatures.set("state-render", signature);
@@ -44,9 +46,9 @@ function render(state) {
   $("connection").textContent = gameMode === "solo" ? "Solo · sauvegarde locale" : "Connecté · état partagé";
   $("room-controls").hidden = Boolean(session && session.state !== "finished");
   $("battle").hidden = !session;
-  $("invitation").hidden = !(session && session.state === "lobby" && session.owner === session.me && sessionStorage.getItem("rpg-invite-session") === session.id);
+  $("invitation").hidden = !(session && session.state === "lobby" && session.owner === session.me && rpgSessionStorage.getItem("rpg-invite-session") === session.id);
   if (!$("invitation").hidden) {
-    const code = sessionStorage.getItem("rpg-invite") || "";
+    const code = rpgSessionStorage.getItem("rpg-invite") || "";
     $("invite-code").textContent = code;
     $("invite-link").value = invitationLink(code);
     $("invite-status").textContent = `Invitation valable encore ${Math.ceil(session.remaining_real_seconds / 60)} min · ${session.players.length}/4 joueurs. Attendez votre compagnon avant de démarrer.`;

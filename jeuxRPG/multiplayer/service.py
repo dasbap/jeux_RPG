@@ -18,11 +18,12 @@ from pathlib import Path
 from jeuxRPG._class.character import Character
 from jeuxRPG._class.res.character.class_models import playable
 
-from . import tutorial
+from . import money, tutorial
 from .accounts import AccountMixin
 from .clock import GameClock
 from .command_journal import (
     RETENTION_SECONDS,
+    compact_receipt,
     decode_receipt,
     encode_receipt,
     prune_receipts,
@@ -79,6 +80,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         living_world=None,
         world_speed=1,
         world_seed="jeux-rpg-living-world-v1",
+        compact_receipts=False,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -89,6 +91,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         extra_classes = install(DATA, MOBS)
         self.classes = (*playable(DATA.get("templates")), *extra_classes)
         self._tick_errors = {}
+        self.compact_receipts = compact_receipts
         self._prepared_views = OrderedDict()
         self._view_errors = {}
         self.random = random_source or secrets.SystemRandom().random
@@ -399,6 +402,11 @@ class GameService(AccountMixin, LivingWorldMixin):
     def register(self, name, class_name):
         with self._transaction():
             return self._register(name, class_name, "local")
+
+    def export_solo(self, token):
+        from .solo_export import export_solo
+
+        return export_solo(self, token)
 
     def _authenticate(self, token):
         if not isinstance(token, str) or not 32 <= len(token) <= 128:
@@ -789,8 +797,19 @@ class GameService(AccountMixin, LivingWorldMixin):
             "explore": {"session_id", "revision", "world_context"},
             "strike": {"session_id", "revision", "target"},
             "rest": {"session_id", "revision"},
+            "recovery": {"session_id", "revision", "mode"},
+            "pace": {"session_id", "revision", "pace"},
+            "religion": {"session_id", "revision", "operation", "deity", "church"},
             "skill": {"session_id", "revision", "skill_name", "target"},
             "coach": {"session_id", "revision", "station", "destination"},
+            "inn": {
+                "session_id",
+                "revision",
+                "inn",
+                "operation",
+                "payment",
+                "expected_cost",
+            },
             "travel": {"session_id", "revision", "destination", "world_context"},
             "move": {"session_id", "revision", "destination", "world_context"},
             "talk": {"session_id", "revision", "npc", "world_context"},
@@ -802,6 +821,19 @@ class GameService(AccountMixin, LivingWorldMixin):
             "endgame_claim": {"session_id", "revision", "challenge"},
             "buy": {"session_id", "revision", "npc", "item", "quantity"},
             "sell": {"session_id", "revision", "npc", "item", "quantity"},
+            "bag_upgrade": {"session_id", "revision", "npc", "unit_price"},
+            "bank": {
+                "session_id",
+                "revision",
+                "npc",
+                "operation",
+                "item",
+                "quantity",
+                "branch",
+                "unit_price",
+            },
+            "lore": {"session_id", "revision", "npc", "species", "unit_price"},
+            "discard": {"session_id", "revision", "item", "quantity"},
             "trade": {
                 "session_id",
                 "revision",
@@ -832,6 +864,12 @@ class GameService(AccountMixin, LivingWorldMixin):
             "leave_battle": {"session_id", "revision"},
         }
         tactical_actions = {
+            "lore",
+            "bank",
+            "bag_upgrade",
+            "buy",
+            "sell",
+            "inn",
             "walk",
             "move_axis",
             "battle_move",
@@ -847,6 +885,10 @@ class GameService(AccountMixin, LivingWorldMixin):
         }
         for tactical_action in tactical_actions:
             allowed[tactical_action].add("encounter")
+        allowed["buy"].update(params.keys() & {"unit_price"})
+        allowed["sell"].update(params.keys() & {"unit_price"})
+        for purchase in ("buy", "bag_upgrade"):
+            allowed[purchase].update(params.keys() & {"bank_permission"})
         if (
             not isinstance(action, str)
             or action not in allowed
@@ -857,7 +899,20 @@ class GameService(AccountMixin, LivingWorldMixin):
                     and set(params) == allowed[action] - {"encounter"}
                 )
                 and not (
-                    action in ("move_axis", "stop_move", "strike", "skill", "harvest")
+                    action
+                    in (
+                        "move_axis",
+                        "stop_move",
+                        "strike",
+                        "skill",
+                        "harvest",
+                        "inn",
+                        "buy",
+                        "sell",
+                        "bag_upgrade",
+                        "bank",
+                        "lore",
+                    )
                     and set(params)
                     in (
                         allowed[action] | {"position"},
@@ -936,7 +991,14 @@ class GameService(AccountMixin, LivingWorldMixin):
             self.dirty_sessions.add(result["session"]["id"])
             self.db.execute(
                 "INSERT INTO receipts VALUES (?, ?, ?, ?)",
-                (player["id"], request_id, fingerprint, encode_receipt(result)),
+                (
+                    player["id"],
+                    request_id,
+                    fingerprint,
+                    encode_receipt(
+                        compact_receipt(result) if self.compact_receipts else result
+                    ),
+                ),
             )
             self.db.execute(
                 "INSERT INTO receipt_expiry VALUES(?,?,?)",
@@ -993,11 +1055,15 @@ class GameService(AccountMixin, LivingWorldMixin):
             return self._execute_living_world(player, action, params, now, compact)
         if action in (
             "coach",
+            "inn",
             "enter_zone",
             "explore",
             "strike",
             "skill",
             "rest",
+            "recovery",
+            "pace",
+            "religion",
             "travel",
             "move",
             "talk",
@@ -1006,6 +1072,10 @@ class GameService(AccountMixin, LivingWorldMixin):
             "upgrade",
             "equip",
             "unequip",
+            "discard",
+            "bag_upgrade",
+            "bank",
+            "lore",
             "endgame_claim",
             "buy",
             "sell",
@@ -1162,17 +1232,16 @@ class GameService(AccountMixin, LivingWorldMixin):
         ).fetchone()
         if source_row is None or target_row is None:
             raise GameError("not_tutorial", "Aventure introuvable.", 409)
-        source_party, target_party = (
-            json.loads(source_row[0]),
-            json.loads(target_row["data"]),
+        source_party = json.loads(source_row[0])
+        target_party = (
+            source_party
+            if target_row["session_id"] == session["id"]
+            else json.loads(target_row["data"])
         )
         economy.migrate(source_party)
         economy.migrate(target_party)
-        if (
-            source_party.get("battle")
-            or source_party.get("transit")
-            or target_party.get("battle")
-            or target_party.get("transit")
+        if economy.lock_reason(source_party, player_id) or economy.lock_reason(
+            target_party, target_id
         ):
             raise GameError(
                 "trade_busy",
@@ -1183,14 +1252,21 @@ class GameService(AccountMixin, LivingWorldMixin):
             source_inventory = source_party["inventory"][player_id]
             if source_inventory.get(item, 0) < quantity:
                 raise GameError("missing_materials", "Matériaux insuffisants.", 409)
+            from . import carrying
+
+            carrying.ensure_fits(target_party, target_id, {item: quantity}, GameError)
             source_inventory[item] -= quantity
             target_inventory = target_party["inventory"][target_id]
             target_inventory[item] = target_inventory.get(item, 0) + quantity
         if gold:
             if source_party["gold"][player_id] < gold:
-                raise GameError("missing_gold", "Or insuffisant.", 409)
+                raise GameError("missing_gold", "Monnaie insuffisante.", 409)
             source_party["gold"][player_id] -= gold
             target_party["gold"][target_id] += gold
+        from . import carrying
+
+        carrying.sync(source_party, now)
+        carrying.sync(target_party, now)
         self.db.execute(
             "UPDATE tutorials SET data=? WHERE session_id=?",
             (json.dumps(source_party), session["id"]),
@@ -1209,7 +1285,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             session["id"],
             now,
             f"Échange vers un allié : {quantity} {label}".strip()
-            + (f" · {gold} or" if gold else ""),
+            + (f" · {money.label(gold)}" if gold else ""),
         )
         return {
             "session": self._snapshot(
@@ -1249,6 +1325,10 @@ class GameService(AccountMixin, LivingWorldMixin):
         messages, finished = tutorial.execute(
             party, player_id, action, params, now, GameError, self.random
         )
+        from . import achievements, carrying
+
+        messages.extend(achievements.settle(party))
+        carrying.sync(party, now)
         self.record_party_locations(party)
         self.db.execute(
             "UPDATE tutorials SET data=? WHERE session_id=?",

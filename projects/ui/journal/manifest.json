@@ -1,0 +1,327 @@
+{
+  "date": "2026-11-28",
+  "status": "integrated_in_client_sources_not_built",
+  "architecture": "existing_HTML_CSS_classic_JavaScript_client",
+  "source": {
+    "file": "source/journal-cleaned.png",
+    "size": [
+      1679,
+      937
+    ],
+    "sha256": "24843c2d00c33d4bd1c172c0171c1a9a8ba0bf038108bc96907b597f96880b40",
+    "origin": "OpenAI imagegen cleanup of the user's approved Gemini journal concept attached in the conversation",
+    "operation": "Remove interface content and restore blank paper; preserve the approved book style",
+    "license": "User-supplied generated concept and derived edit; no third-party CC0 licence is asserted"
+  },
+  "book_source_rect": [
+    39,
+    23,
+    1643,
+    929
+  ],
+  "page_safe_areas_normalized": {
+    "left": [
+      0.06,
+      0.075,
+      0.465,
+      0.92
+    ],
+    "right": [
+      0.535,
+      0.075,
+      0.94,
+      0.92
+    ]
+  },
+  "ring_intervals_in_master": [
+    [
+      109,
+      126
+    ],
+    [
+      187,
+      204
+    ],
+    [
+      236,
+      253
+    ],
+    [
+      284,
+      301
+    ],
+    [
+      358,
+      375
+    ],
+    [
+      405,
+      423
+    ],
+    [
+      454,
+      473
+    ],
+    [
+      502,
+      520
+    ],
+    [
+      575,
+      593
+    ],
+    [
+      623,
+      640
+    ],
+    [
+      670,
+      688
+    ],
+    [
+      742,
+      759
+    ],
+    [
+      816,
+      835
+    ]
+  ],
+  "assets": [
+    {
+      "file": "journal-open.png",
+      "format": "png",
+      "width": 1604,
+      "height": 906,
+      "method": "trimmed_cleaned_master",
+      "source_rect": [
+        39,
+        23,
+        1643,
+        929
+      ],
+      "sha256": "c7760b6e3d7bb80d11e798c71f3cc0d087eaef63882759f4b5b4578c2fb50832",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "page-left.png",
+      "format": "png",
+      "width": 716,
+      "height": 828,
+      "method": "cropped_page_with_corner_mask",
+      "source_rect": [
+        79,
+        61,
+        795,
+        889
+      ],
+      "sha256": "bf97e01d07c1b82fc7bbdfe6be7ef2e83bd4c482b7b34e25b45128afc27f67cc",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "page-right.png",
+      "format": "png",
+      "width": 716,
+      "height": 828,
+      "method": "cropped_page_with_corner_mask",
+      "source_rect": [
+        886,
+        61,
+        1602,
+        889
+      ],
+      "sha256": "b05c8317cebe514fb68268c1dc191b603d642f4699df4cf493a6d5cba5bb7fe7",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "binding.png",
+      "format": "png",
+      "width": 93,
+      "height": 828,
+      "method": "cropped_binding_with_shape_mask",
+      "source_rect": [
+        793,
+        62,
+        886,
+        890
+      ],
+      "sha256": "3f646f0f0b8367a4229b4173dc9c89642a061ffa581a3bd74e4ea257bbeb89ae",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "ring.png",
+      "format": "png",
+      "width": 93,
+      "height": 25,
+      "method": "cropped_single_ring_with_shape_mask",
+      "source_rect": [
+        793,
+        105,
+        886,
+        130
+      ],
+      "sha256": "fddb35f17de90302bb9f1d67347aa246f33ebec59aa2a853a837a4520fdc3ebe",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "paper-texture.png",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "method": "material_sample",
+      "source_rect": [
+        220,
+        210,
+        476,
+        466
+      ],
+      "alpha_required": false,
+      "sha256": "c3475f17b5c16f9217be10ec69e7675688d0189079a7e7cc4eed3d5aa7268d62",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "leather-texture.png",
+      "format": "png",
+      "width": 240,
+      "height": 22,
+      "method": "material_sample",
+      "source_rect": [
+        130,
+        35,
+        370,
+        57
+      ],
+      "alpha_required": false,
+      "sha256": "97609708d1208b07769aca1e66ad2284aa52bfff5b8e9b48a0b870a11338e51e",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "bookmark-normal.svg",
+      "format": "svg",
+      "width": 220,
+      "height": 84,
+      "method": "native_vector_using_extracted_palette_and_material",
+      "family": "bookmark",
+      "sha256": "152d825df1969262f7703fd8da54cf69569e3b6b4a96bbd875766fcb3b9fe15f",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "bookmark-blue.svg",
+      "format": "svg",
+      "width": 220,
+      "height": 84,
+      "method": "native_vector_using_extracted_palette_and_material",
+      "family": "bookmark",
+      "sha256": "ea40ba5de79263d063b92f3260d1d051bbef787d0f939a278de152bf778c5569",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "bookmark-active.svg",
+      "format": "svg",
+      "width": 220,
+      "height": 84,
+      "method": "native_vector_using_extracted_palette_and_material",
+      "family": "bookmark",
+      "sha256": "39fa9dac3516932073bcb915d28b294b15eb5ff083be8109a43d6d24da5e6e15",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "context-tab-normal.svg",
+      "format": "svg",
+      "width": 224,
+      "height": 64,
+      "method": "native_vector_using_extracted_palette_and_material",
+      "family": "context-tab",
+      "sha256": "8047949f707f667eddc3f9afd92aad60b4f3950c9df3f97b41362c8638233f64",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "context-tab-active.svg",
+      "format": "svg",
+      "width": 224,
+      "height": 64,
+      "method": "native_vector_using_extracted_palette_and_material",
+      "family": "context-tab",
+      "sha256": "d5a170bc8004fdbcd44a3b85bb1f9180b05673b5156b285f49816378ca9851fb",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "slot-normal.svg",
+      "format": "svg",
+      "width": 128,
+      "height": 128,
+      "method": "native_vector_using_extracted_palette_and_material",
+      "family": "slot",
+      "sha256": "b8141b3af4756d40b6fe8de88f3926bef0dfad8666dd57a85d6f05d87eb886aa",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "slot-active.svg",
+      "format": "svg",
+      "width": 128,
+      "height": 128,
+      "method": "native_vector_using_extracted_palette_and_material",
+      "family": "slot",
+      "sha256": "a087914a3dc80cacabdcc07c96b2e7ccde69642a30065e83c66d4c97c868efa6",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "button.svg",
+      "format": "svg",
+      "width": 220,
+      "height": 64,
+      "method": "native_vector_using_extracted_palette_and_material",
+      "family": "button",
+      "sha256": "0239bae34c2f5a0cf9c181612c843c4f107c0042c98f549e299dc9951fb3fa6b",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "divider.svg",
+      "format": "svg",
+      "width": 400,
+      "height": 24,
+      "method": "native_vector_using_extracted_palette_and_material",
+      "family": "divider",
+      "sha256": "99f7a6c40a4c9f06c821af6e73b256fafed024c81d2165eda70bd97b6421e21e",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons.svg",
+      "format": "svg",
+      "width": 24,
+      "height": 24,
+      "method": "existing_game_vector_paths",
+      "source": "jeuxRPG/multiplayer/web/app_world.js:12",
+      "sha256": "32c00771cf6fb0daed331bdd0058381497fa7e0b5351c87227bc505e1a11f1c4",
+      "technical_checks_passed": true
+    }
+  ],
+  "runtime_rules": [
+    "Keep all labels, values, filters, pagination and icons in code.",
+    "Contextual filters belong above the two pages and depend on the active menu.",
+    "Mirror bookmark decoration only; keep text and icons upright.",
+    "Preserve ring and corner proportions; use pages and a repeated ring for variable-height layouts.",
+    "Do not infer capacity, weights, prices or knowledge thresholds from demonstration content."
+  ],
+  "validation": {
+    "png_alpha_checked": true,
+    "native_browser_checked": true,
+    "normal_active_geometry_checked": true,
+    "visual_contact_sheet_checked": true,
+    "preview_viewports": [
+      1440,
+      1920,
+      844
+    ],
+    "integrated_in_live_game": true,
+    "application_build": false,
+    "limits": [
+      "Preview uses demonstration data; source runtime uses actual game data",
+      "No final portrait layout",
+      "Installed clients not rebuilt",
+      "Avoid enlarging the small extracted ring"
+    ],
+    "integration_scope": "source_client_with_temporary_local_HTTP_server; installed_clients_not_rebuilt",
+    "integration_report": "../../../.data/journal-integration/checks.json"
+  }
+}

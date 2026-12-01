@@ -1,0 +1,14 @@
+interface:
+  display_name: Chiptune RPG
+  short_description: Composer des musiques 8 bits pour un jeu
+  default_prompt: Utilise $chiptune pour composer des boucles 8 bits cohérentes pour
+    mes biomes.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

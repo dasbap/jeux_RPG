@@ -13,6 +13,8 @@ Les touches de déplacement et Échap/Entrée restent réservées.
 | Espace | Attaque simple |
 | Tab / Maj + Tab | Cible ennemie suivante / précédente |
 | F | Parler au PNJ proche ou examiner un objet |
+| G | ✂ Dépecer le corps ciblé ou le plus proche |
+| X / Maj + X | Corps dépeçable suivant / précédent |
 | I | Inventaire |
 | E | Équipement |
 | J | Journal de quêtes |
@@ -53,8 +55,8 @@ accessibles des menus reflètent les touches personnalisées.
 Vérification :
 
 ```powershell
-node --test scripts/verify_keybindings.cjs scripts/verify_free_controls.cjs scripts/verify_motion_client.cjs scripts/verify_scene3d.cjs scripts/verify_sprites.cjs
-python -m scripts.verify_cave_browser --keyboard
+node --test test/e2e/ui/verify_keybindings.cjs test/e2e/ui/verify_free_controls.cjs test/e2e/node/verify_motion_client.cjs test/e2e/node/verify_scene3d.cjs test/e2e/ui/verify_sprites.cjs
+python test/e2e/browser/verify_cave_browser.py --keyboard
 ```
 
 Le scénario navigateur utilise des vues produites par le moteur et le vrai client

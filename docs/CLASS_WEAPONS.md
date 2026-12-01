@@ -43,9 +43,9 @@ pour garder les boutons et les coûts cohérents avec le moteur.
 Validation :
 
 ```powershell
-python -m pytest -q test/test_class_weapons.py test/test_equipment_management.py test/test_equipment_sets.py test/test_controller_gameplay.py test/test_state_bundles.py
-node --test scripts/verify_equipment_ui.cjs scripts/verify_scene3d.cjs scripts/verify_sprites.cjs
-python -m scripts.verify_equipment_browser --weapons
+python -m pytest -q test/combat/test_class_weapons.py test/economy/test_equipment_management.py test/economy/test_equipment_sets.py test/server/test_controller_gameplay.py test/persistence/test_state_bundles.py
+node --test test/e2e/ui/verify_equipment_ui.cjs test/e2e/node/verify_scene3d.cjs test/e2e/ui/verify_sprites.cjs
+python test/e2e/browser/verify_equipment_browser.py --weapons
 ```
 
 Le scénario navigateur réalise une fabrication via l'API d'une base temporaire,

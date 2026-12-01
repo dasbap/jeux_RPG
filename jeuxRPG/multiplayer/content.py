@@ -200,10 +200,16 @@ def _validate_world_rules(data):
     }
     if (
         not isinstance(data["world"], dict)
-        or set(data["world"]) != set(limits) | {"pvp_enabled"}
+        or set(data["world"]) - {"day_cycle_real_seconds", "night_vision_factor"}
+        != set(limits) | {"pvp_enabled"}
         or type(data["world"].get("pvp_enabled")) is not bool
     ):
         raise ValueError("Paramètres du monde invalides.")
+    cycle = data["world"].get("day_cycle_real_seconds", 0)
+    if type(cycle) is not int or not (cycle == 0 or 60 <= cycle <= 86400):
+        raise ValueError("Cycle jour/nuit : 0 ou 60 à 86400 secondes réelles.")
+    if not number(data["world"].get("night_vision_factor", 0.42), 0.1, 1):
+        raise ValueError("Vision nocturne : fraction entre 0,1 et 1.")
     for key, (low, high) in limits.items():
         if not number(data["world"][key], low, high):
             raise ValueError(f"{key} : valeur entre {low} et {high}.")
@@ -225,7 +231,10 @@ def _validate_contracts(data):
         raise ValueError("200 contrats endgame maximum.")
     endgame_ids = set()
     for item in contracts:
-        if not isinstance(item, dict) or set(item) - {"previous_ids"} != {
+        if not isinstance(item, dict) or set(item) - {
+            "previous_ids",
+            "reward_bronze",
+        } != {
             "id",
             "name",
             "kind",
@@ -301,6 +310,18 @@ def _validate_economy(data):
 
 
 def _validate_achievement_target(item):
+    if (
+        type(item.get("reward_xp", 0)) is not int
+        or not 0 <= item.get("reward_xp", 0) <= 10000000
+    ):
+        raise ValueError("Récompense de succès : XP entière entre 0 et 10000000.")
+    if item.get("difficulty", "standard") not in (
+        "easy",
+        "standard",
+        "hard",
+        "exceptional",
+    ):
+        raise ValueError("Difficulté de succès invalide.")
     for key in ("target", "zone", "map"):
         if (
             not isinstance(item.get(key, ""), str)
@@ -420,19 +441,52 @@ def _validate_quest_requirements(data):
                 or len(set(identifiers)) != len(identifiers)
             ):
                 raise ValueError("Prérequis : quête ou succès inconnu ou dupliqué.")
-    visited = set()
+    _validate_requirement_cycles(quests, data["achievements"])
 
-    def check(identifier, pending):
-        if identifier in pending:
-            raise ValueError("Cycle dans les prérequis de quêtes.")
+
+def _validate_requirement_cycles(quests, achievements):
+    graph = {}
+    for identifier, quest in quests.items():
+        requirements = quest.get("requirements", {})
+        graph["quest:" + identifier] = [
+            *("quest:" + key for key in requirements.get("quests", [])),
+            *("achievement:" + key for key in requirements.get("achievements", [])),
+        ]
+    for achievement in achievements:
+        target = achievement.get("target")
+        graph["achievement:" + achievement["id"]] = (
+            ["quest:" + target]
+            if achievement["condition"] == "quests" and target in quests
+            else []
+        )
+    visited, active = set(), set()
+
+    def check(identifier):
+        if identifier in active:
+            raise ValueError(
+                "Cycle dans les prérequis de quêtes et de succès : " + identifier
+            )
         if identifier in visited:
             return
-        for dependency in quests[identifier].get("requirements", {}).get("quests", []):
-            check(dependency, pending | {identifier})
+        active.add(identifier)
+        for dependency in graph.get(identifier, []):
+            check(dependency)
+        active.remove(identifier)
         visited.add(identifier)
 
-    for identifier in quests:
-        check(identifier, set())
+    for identifier in graph:
+        check(identifier)
+
+
+def _validate_currency_rewards(data):
+    for definition in [*data["quests"], *data["endgame"]]:
+        if (
+            type(definition.get("reward_bronze", 0)) is not int
+            or not 0 <= definition.get("reward_bronze", 0) <= 1000000000
+        ):
+            raise ValueError(
+                "Récompense monétaire : entier de 0 à 1 000 000 000 bronze requis."
+            )
 
 
 def validate_content(data):
@@ -450,6 +504,7 @@ def validate_content(data):
     _validate_contracts(data)
     _validate_economy(data)
     _validate_objectives(data)
+    _validate_currency_rewards(data)
     _validate_quest_requirements(data)
     from .narrative_catalog import validate as validate_narrative
 
@@ -645,6 +700,7 @@ def equipment_quest_progress(party, quest):
 
 
 def quest_dialogue(party, npc):
+    from . import economy
     from .tutorial import pack, unpack
 
     messages = []
@@ -701,8 +757,9 @@ def quest_dialogue(party, npc):
                 if quest["reward_xp"]:
                     actor.gain_exp(quest["reward_xp"])
                 party["characters"][key] = pack(actor)
+                economy.reward(party, key, quest)
             messages.append(
-                f"Quête terminée : {quest['name']} · {quest['reward_xp']} XP par joueur."
+                f"Quête terminée : {quest['name']} · {quest['reward_xp']} XP{economy.reward_text(quest)} par joueur."
             )
         elif state["status"] == "active":
             messages.append(f"{quest['name']} : {state['progress']}/{quest['count']}.")
@@ -813,6 +870,8 @@ def endgame_view(party):
 
 
 def claim_endgame(party, identifier, error):
+    from . import economy
+
     contract = next(
         (item for item in DATA.get("endgame", []) if item["id"] == identifier), None
     )
@@ -849,20 +908,21 @@ def claim_endgame(party, identifier, error):
         if contract["reward_xp"]:
             actor.gain_exp(contract["reward_xp"])
         party["characters"][key] = pack(actor)
+        economy.reward(party, key, contract)
     state["completions"] = state.get("completions", 0) + 1
     if contract["repeatable"]:
         state["progress"] = 0
     else:
         state["claimed"] = True
-    return (
-        f"Contrat terminé : {contract['name']} · {contract['reward_xp']} XP par joueur."
-    )
+    return f"Contrat terminé : {contract['name']} · {contract['reward_xp']} XP{economy.reward_text(contract)} par joueur."
 
 
 def validate_references(data, mobs, maps):
     from .narrative_catalog import validate as validate_narrative
+    from .religion import validate_references as validate_religion
 
     validate_narrative(data, maps)
+    validate_religion(data.get("gameplay", {}), maps)
     from .gameplay_catalog import DEFAULTS as gameplay_defaults
 
     RECIPES = data.get("gameplay", gameplay_defaults)["recipes"]

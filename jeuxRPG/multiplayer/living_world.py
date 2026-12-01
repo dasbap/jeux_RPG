@@ -10,6 +10,7 @@ import json
 import math
 from copy import deepcopy
 
+from . import progression
 from .living_world_catalog import fingerprint
 
 
@@ -152,6 +153,15 @@ class WorldSimulation:
                 "La migration géographique ne peut pas remplacer les villes."
             )
         updated["catalog"] = self.identity
+        for town in updated["towns"].values():
+            town["goods"] = {
+                key: town["goods"].get(key, 0) for key in self.catalog["goods"]
+            }
+        if updated.get("merchant"):
+            stock = updated["merchant"]["stock"]
+            updated["merchant"]["stock"] = {
+                key: stock.get(key, 0) for key in self.catalog["goods"]
+            }
         for key in set(updated["patrols"]) - set(fresh["patrols"]):
             del updated["patrols"][key]
         for key in fresh["patrols"].keys() - updated["patrols"].keys():
@@ -262,8 +272,9 @@ class WorldSimulation:
             raise ValueError("Type d'événement inconnu")
 
     def _economy(self, town):
-        for key, quantity in (("food", 6), ("wood", 4), ("stone", 2), ("gold", 3)):
+        for key, quantity in (("food", 6), ("wood", 4), ("stone", 2)):
             town[key] = min(500, town[key] + quantity)
+        town["gold"] += min(3, max(0, 500 - town["gold"]))
         if not town["raid"]:
             if town["integrity"] < 100 and town["wood"] >= 3 and town["stone"] >= 2:
                 town["wood"] -= 3
@@ -359,7 +370,7 @@ class WorldSimulation:
             merchant["stock"][key] += quantity
             merchant["gold"] -= quantity * price
             town["goods"][key] -= quantity
-            town["gold"] = min(500, town["gold"] + quantity * price)
+            town["gold"] += quantity * price
         schedule(
             state,
             at + self.rules["merchant_stay"],
@@ -383,8 +394,8 @@ class WorldSimulation:
     def view(self, state, now, map_id=None):
         pending = self.catching_up(state, now)
         instant = state["time"] if pending else max(state["time"], now)
-        # Detailed scene updates once a real second, without changing simulation state.
-        quantum = 3 * self.catalog["speed"]
+        # Ten position samples per real second; the persistent calendar is untouched.
+        quantum = 0.1 * progression.RATIO * self.catalog["speed"]
         instant = max(
             state["origin"], state["time"], math.floor(instant / quantum) * quantum
         )
@@ -519,33 +530,13 @@ class WorldSimulation:
                 )
             for index in range(2):
                 identity = f"resident:{map_id}:{index}"
-                phase = (
-                    (
-                        now
-                        - state["origin"]
-                        + roll(state["seed"], identity, self.rules["npc_cycle"])
-                    )
-                    % self.rules["npc_cycle"]
-                ) / self.rules["npc_cycle"]
-                distance = max(1, len(path) - 1)
-                if phase < 0.25:
-                    position, activity = (
-                        route_position(path, phase * 4 * distance, loop=False),
-                        "rejoint son travail",
-                    )
-                elif phase < 0.5:
-                    position, activity = path[-1], "travaille"
-                elif phase < 0.75:
-                    position, activity = (
-                        route_position(
-                            list(reversed(path)),
-                            (phase - 0.5) * 4 * distance,
-                            loop=False,
-                        ),
-                        "rentre chez lui",
-                    )
-                else:
-                    position, activity = path[0], "se repose"
+                position, activity = resident_position(
+                    path,
+                    now - state["origin"],
+                    state["seed"],
+                    identity,
+                    self.rules["npc_cycle"],
+                )
                 if siege:
                     position, activity = path[-1], "se met à l'abri"
                 actors.append(
@@ -570,6 +561,37 @@ class WorldSimulation:
                 }
             )
         return actors
+
+
+def resident_position(path, elapsed, seed, identity, npc_cycle):
+    """Pace follows street length, with short stops instead of microscopic steps."""
+    speed = 0.8 / progression.RATIO
+    walking = sum(math.dist(a, b) for a, b in zip(path, path[1:], strict=False)) / speed
+    pause = min(npc_cycle / 4, 10 * progression.RATIO)
+    period = 2 * (walking + pause)
+    phase = (elapsed + roll(seed, identity, max(1, math.ceil(period)))) % period
+    if phase < walking:
+        return street_position(path, phase * speed), "rejoint son travail"
+    if phase < walking + pause:
+        return list(path[-1]), "travaille"
+    if phase < 2 * walking + pause:
+        return (
+            street_position(list(reversed(path)), (phase - walking - pause) * speed),
+            "rentre chez lui",
+        )
+    return list(path[0]), "se repose"
+
+
+def street_position(path, distance):
+    for start, end in zip(path, path[1:], strict=False):
+        length = math.dist(start, end)
+        if distance <= length and length:
+            return [
+                round(a + (b - a) * max(0, distance) / length, 3)
+                for a, b in zip(start, end, strict=True)
+            ]
+        distance -= length
+    return list(path[-1])
 
 
 def route_position(path, distance, loop=True):

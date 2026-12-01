@@ -1,7 +1,7 @@
 # Vérification des menus — 18 novembre 2026
 
 Contrôle direct avec Chromium local et base SQLite temporaire. Le scénario
-reproductible est `python -m scripts.verify_equipment_browser`.
+reproductible est `python test/e2e/browser/verify_equipment_browser.py`.
 
 | Point examiné | Correction et contrôle |
 | --- | --- |

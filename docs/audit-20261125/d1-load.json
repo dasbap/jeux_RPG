@@ -1,0 +1,325 @@
+{
+  "date": "2026-11-25",
+  "python": "3.14.8",
+  "environment": "Windows developer workstation; Python regressions and client verifications also ran on the workstation during the measurements",
+  "transport": "Local Python D1Coordinator instances through HTTPS to a dedicated Cloudflare Worker and real D1 database in WEUR",
+  "production_capacity_validated": false,
+  "baseline_1_user": {
+    "users": 1,
+    "instances": 1,
+    "rounds": 3,
+    "scope": "local Python coordinators -> real Cloudflare Worker/D1; no Vercel, WebSocket or browser",
+    "errors": [],
+    "client_deadline_seconds": 30,
+    "workload": "1 independent field adventures; alternating state reads and stop_move commands; one burst per round",
+    "duration_seconds": 3.12,
+    "latency_ms_including_queue": {
+      "count": 3,
+      "p50": 1113.67,
+      "p95": 1165.49,
+      "max": 1165.49
+    },
+    "d1_trips_per_success": {
+      "count": 3,
+      "p50": 2,
+      "p95": 2,
+      "max": 2
+    },
+    "conflicts": 0,
+    "successful_operations": 3,
+    "snapshot_payload_bytes": {
+      "count": 3,
+      "p50": 47436,
+      "p95": 82071,
+      "max": 82071
+    },
+    "snapshot_roundtrip_ms": {
+      "count": 3,
+      "p50": 463.06,
+      "p95": 678.67,
+      "max": 678.67
+    },
+    "commit_roundtrip_ms": {
+      "count": 3,
+      "p50": 404.18,
+      "p95": 553.4,
+      "max": 553.4
+    },
+    "cold_coordinator_resume_verified": 1,
+    "cold_resume_verified": 1,
+    "cleanup_verified": true,
+    "runtime_flags": {
+      "living_world": false,
+      "realms": 1
+    },
+    "rounds_executed": 3
+  },
+  "burst_40_users": {
+    "users": 40,
+    "instances": 4,
+    "rounds": 3,
+    "scope": "local Python coordinators -> real Cloudflare Worker/D1; no Vercel, WebSocket or browser",
+    "errors": [
+      {
+        "user": 37,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 24,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 4,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 19,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 11,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 38,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 6,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 30,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 5,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 39,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 20,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 28,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 17,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 8,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 31,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 22,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 13,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 14,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 25,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 18,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 32,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 21,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 33,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 12,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 15,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 34,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 7,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 9,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 23,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 16,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 35,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 27,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 29,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 26,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 36,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 10,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 2,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 3,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 0,
+        "round": 0,
+        "error": "client_deadline"
+      },
+      {
+        "user": 1,
+        "round": 0,
+        "error": "client_deadline"
+      }
+    ],
+    "client_deadline_seconds": 30,
+    "workload": "40 independent field adventures; alternating state reads and stop_move commands; one burst per round",
+    "payload_measurement": "UTF-8 JSON reserialization of Worker responses; excludes HTTP headers",
+    "stopped_after_deadline": true,
+    "duration_seconds": 78.71,
+    "latency_ms_including_queue": {
+      "count": 40,
+      "p50": 30000,
+      "p95": 30000,
+      "max": 30000
+    },
+    "settlement_ms_including_cancelled_commits": {
+      "count": 40,
+      "p50": 30004.05,
+      "p95": 49705.72,
+      "max": 78708.87
+    },
+    "d1_trips_per_success": {
+      "count": 0
+    },
+    "conflicts": 3,
+    "successful_operations": 0,
+    "snapshot_payload_bytes": {
+      "count": 4,
+      "p50": 1852812,
+      "p95": 1852812,
+      "max": 1852812
+    },
+    "snapshot_roundtrip_ms": {
+      "count": 4,
+      "p50": 48252.73,
+      "p95": 77686.26,
+      "max": 77686.26
+    },
+    "commit_roundtrip_ms": {
+      "count": 1,
+      "p50": 297.56,
+      "p95": 297.56,
+      "max": 297.56
+    },
+    "cold_coordinator_resume_verified": 1,
+    "cold_resume_verified": 40,
+    "cleanup_verified": true,
+    "runtime_flags": {
+      "living_world": false,
+      "realms": 1
+    },
+    "rounds_executed": 1
+  },
+  "earlier_burst_40_summary": {
+    "successful_before_30_seconds": 1,
+    "requests": 40,
+    "conflicts": 3,
+    "snapshot_max_bytes": 1887915,
+    "cleanup_verified": true
+  },
+  "limits": [
+    "Burst workload, not sustained interactive gameplay",
+    "Local client bandwidth and shared workstation affect the durations",
+    "Vercel transport, WebSocket fanout and action-to-display latency require a separate deployment test"
+  ]
+}

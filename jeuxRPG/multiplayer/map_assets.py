@@ -110,6 +110,8 @@ def _validate_map_objects(key, definition, width, height, point):
             if not isinstance(item, dict):
                 raise ValueError(f"{key} : objet invalide.")
             point(item.get("position"))
+            if field == "sites" and type(item.get("inn", False)) is not bool:
+                raise ValueError(f"{key} : service d’auberge invalide.")
             if field == "decorations" and item.get("kind") not in {
                 "tree",
                 "rock",
@@ -123,6 +125,9 @@ def _validate_map_objects(key, definition, width, height, point):
                 "camp",
                 "barricade",
                 "wall",
+                "boat",
+                "lighthouse",
+                "torch",
             }:
                 raise ValueError(f"{key} : décor inconnu.")
             if (
@@ -216,6 +221,12 @@ def _validate_map_sites(key, definition, site_owners):
             raise ValueError(f"{key} : dialogue invalide.")
         if type(site.get("merchant", False)) is not bool:
             raise ValueError(f"{key} : statut marchand invalide.")
+        if type(site.get("bank", False)) is not bool:
+            raise ValueError(f"{key} : service bancaire invalide.")
+        if type(site.get("lore_seller", False)) is not bool:
+            raise ValueError(f"{key} : comptoir de relevés de guilde invalide.")
+        if site.get("municipal_service", "") not in ("", "administration", "warehouse"):
+            raise ValueError(f"{key} : service municipal invalide.")
 
 
 def _validate_dungeon_rooms(maps):

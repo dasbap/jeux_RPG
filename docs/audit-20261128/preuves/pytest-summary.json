@@ -1,0 +1,43 @@
+{
+  "tests": 2413,
+  "failures": 1,
+  "errors": 0,
+  "skipped": 8,
+  "passed": 2404,
+  "isolated_failure_reproduced": true,
+  "failure": "test/test_forgotten_cave.py::test_authoring_is_repeatable_and_does_not_change_outdoor_gameplay",
+  "skips": [
+    {
+      "test": "test.test_town_pois",
+      "reason": "collection skipped"
+    },
+    {
+      "test": "test.test_world_map_town_seed",
+      "reason": "collection skipped"
+    },
+    {
+      "test": "test_cloud_init_contains_pinned_code_without_runtime_secrets[None]",
+      "reason": "Kit Oracle retiré : migration Northflank"
+    },
+    {
+      "test": "test_cloud_init_contains_pinned_code_without_runtime_secrets[engine.example.org]",
+      "reason": "Kit Oracle retiré : migration Northflank"
+    },
+    {
+      "test": "test_player_save_info_structure",
+      "reason": "Intégration du bot externe non installée"
+    },
+    {
+      "test": "test_save_character_from_instance",
+      "reason": "Intégration du bot externe non installée"
+    },
+    {
+      "test": "test_reset_character_progress_keeps_equipment_like_fields",
+      "reason": "Intégration du bot externe non installée"
+    },
+    {
+      "test": "test_tower_progress_uses_flat_max_stage_mapping",
+      "reason": "Intégration du bot externe non installée"
+    }
+  ]
+}

@@ -10,9 +10,9 @@ on:
       - 'projects/authored/**'
       - 'scripts/build_container.py'
       - 'scripts/build-docker.sh'
-      - 'scripts/verify_portable_windows.cjs'
+      - 'test/e2e/browser/verify_portable_windows.cjs'
       - 'scripts/prepare_desktop_client.py'
-      - 'scripts/verify_desktop.cjs'
+      - 'test/e2e/browser/verify_desktop.cjs'
       - 'jeuxRPG/**'
       - '.github/workflows/client-windows.yml'
 permissions:
@@ -46,4 +46,4 @@ jobs:
           node-version: '24'
       - run: npm install --prefix .ui-test playwright@1.56.1
       - name: Verifier le portable Docker sans reseau et sa sauvegarde
-        run: node scripts/verify_portable_windows.cjs
+        run: node test/e2e/browser/verify_portable_windows.cjs

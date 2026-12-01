@@ -4,6 +4,9 @@ Le client affiche les cartes physiques dans une scène **WebGL en 3D**, avec un
 style original coloré : personnages aux grandes têtes, armes séparées, végétation,
 maisons à toits inclinés, remparts et rochers en volume. Les modèles sont générés
 localement ; aucun modèle, texture ou sprite de Guardian Tales n'est utilisé.
+Les personnages et décors retravaillés dans Blender sont compilés dans
+`models_3d_data.js`, animés par `models_3d.js` et utilisés directement par cette
+scène. Voir [les sources et la procédure de régénération](BLENDER_MODELS.md).
 
 La caméra garde une **orientation fixe**, sans rotation à la souris ou au tactile.
 Elle suit le personnage. Le zoom et l'inspection par la minicarte conservent cet
@@ -82,12 +85,22 @@ sont suivies séparément de celles des états complets.
 Le moteur publie des événements visuels après ses décisions :
 
 - Attaque de mêlée : mouvement du bras et de l'arme, arc lumineux du coup.
-- Tir : projectile et traînée ; magie offensive : orbe et impact.
+- Tir : flèche orientée selon son déplacement, léger arc et traînée courte ;
+  magie offensive : orbe et impact. La durée du vol dépend de la distance.
+  Pendant le vol, ces projectiles suivent la position affichée de leur cible ;
+  après l'arrivée, l'impact reste fixe. Si la cible disparaît, ils conservent
+  sa dernière position connue.
 - Incantation : aura et particules pendant la préparation du sort.
 - Soin ou résurrection : croix et lumière montantes.
 - Renforcement : anneau et flèches ascendantes ; affaiblissement : particules
   violettes autour de la cible.
 - Invocation : cercle et effet de portail.
+
+Les soins, résurrections, renforcements et affaiblissements suivent le
+bénéficiaire affiché. Une invocation reste attachée à son emplacement au sol.
+Une longue incantation reçue avec retard reste visible tant qu'elle est active.
+Ce suivi est uniquement visuel : le serveur décide déjà des dégâts et des
+résultats des compétences avant la lecture de l'animation.
 
 Les attaques des gardes, des monstres et des invocations utilisent aussi ces
 événements. Une incantation interrompue ne publie pas d'impact de compétence.
@@ -110,15 +123,15 @@ Les performances sur téléphones anciens et avec 40 joueurs restent à mesurer.
 ## Vérification locale
 
 ```powershell
-.\.venv-reprise\Scripts\python.exe -m pytest test/test_free_movement.py test/test_combat_visuals.py test/test_tactics.py -q
-node scripts/verify_scene3d.cjs
-node scripts/verify_motion_client.cjs
-.\.venv-reprise\Scripts\python.exe -m scripts.verify_living_world_browser --attack-sync
-.\.venv-reprise\Scripts\python.exe scripts/verify_living_world_browser.py --3d
-.\.venv-reprise\Scripts\python.exe scripts/verify_living_world_browser.py --jitter
-.\.venv-reprise\Scripts\python.exe scripts/verify_living_world_browser.py --zone-transitions
-node scripts/verify_free_controls.cjs
-node scripts/verify_desktop.cjs --packaged
+.\.venv-reprise\Scripts\python.exe -m pytest test/world/test_free_movement.py test/assets/test_combat_visuals.py test/combat/test_tactics.py -q
+node test/e2e/node/verify_scene3d.cjs
+node test/e2e/node/verify_motion_client.cjs
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --attack-sync
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --3d
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --jitter
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --zone-transitions
+node test/e2e/ui/verify_free_controls.cjs
+node test/e2e/browser/verify_desktop.cjs --packaged
 ```
 
 Le scénario navigateur utilise une base temporaire et bloque le réseau externe.

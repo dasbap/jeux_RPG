@@ -46,6 +46,14 @@ moteur. Remplacer ou déplacer le `.exe` conserve ce profil et la progression.
 Pour sauvegarder manuellement le profil, fermer l'application puis copier ce
 dossier.
 
+Le moteur compacte les pages SQLite libres avant l'enregistrement. Les anciennes
+sauvegardes locales gonflées par ces pages (jusqu'à 256 Mo) sont compactées à
+l'ouverture, puis soumises à la limite habituelle de 32 Mo. Les personnages et
+leur progression sont conservés ; une base réellement trop volumineuse reste
+refusée. Cette récupération corrige notamment le message « Sauvegarde illisible
+ou incompatible » observé sur une base valide de 144 Mio, ramenée à environ
+8 Mo après reprise. Les fichiers importés et exportés restent limités à 32 Mo.
+
 Le navigateur et l'application ont des profils séparés : une sauvegarde solo du
 site n'est pas automatiquement transférée. Les comptes multijoueurs restent les
 mêmes sur les deux clients. Aucun secret D1, Cloudflare ou Vercel n'est embarqué.
@@ -66,8 +74,8 @@ Contrôles automatisés :
 ```powershell
 npm --prefix desktop test
 npm install --prefix .ui-test playwright@1.56.1
-node scripts/verify_desktop.cjs
-node scripts/verify_portable_windows.cjs
+node test/e2e/browser/verify_desktop.cjs
+node test/e2e/browser/verify_portable_windows.cjs
 ```
 
 Le dernier contrôle nécessite une construction préalable. Il lance le portable

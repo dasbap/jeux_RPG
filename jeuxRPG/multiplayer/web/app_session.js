@@ -79,7 +79,7 @@ async function command(action, params = {}) {
   $("attack").disabled = true;
   try {
     let data;
-    let currentParams = ["strike","skill","harvest"].includes(action)?{...params,...(globalThis.RPGMotion?.report?.()||{})}:params;
+    let currentParams = ["strike","skill","harvest","inn","buy","sell","bag_upgrade","bank","lore"].includes(action)?{...params,...(globalThis.RPGMotion?.report?.()||{})}:params;
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         data = await api("/api/commands", {request_id: requestId(), action, params: currentParams});
@@ -109,6 +109,8 @@ async function command(action, params = {}) {
       if (session?.id === data.session.id && data.session.revision >= session.revision) session = {...session, revision: data.session.revision, state: data.session.state};
     } else if (globalThis.RPGMotion?RPGMotion.accept(session,data.session):(!session || session.id !== data.session.id || data.session.revision >= session.revision)) session = data.session;
     if (!session) return;
+    globalThis.RPGTutorialGuide?.record(action,params);
+    globalThis.RPGAudio?.confirmed(action);
     if (action === "talk") $("story-dialog")?.removeAttribute("data-dismissed");
     if (action === "talk") message(data.session.events?.at(-1)?.message || "Dialogue mis à jour dans le journal de quête.");
     if (action === "talk" && params.npc === "forge" && !session.tutorial?.narrative) openForge();
@@ -116,8 +118,8 @@ async function command(action, params = {}) {
     sessionId = session.id;
     remember();
     if (data.invite) {
-      sessionStorage.setItem("rpg-invite", data.invite);
-      sessionStorage.setItem("rpg-invite-session", session.id);
+      rpgSessionStorage.setItem("rpg-invite", data.invite);
+      rpgSessionStorage.setItem("rpg-invite-session", session.id);
       $("invite-code").textContent = data.invite;
       $("invite-link").value = invitationLink(data.invite);
       $("invite-status").textContent = "Invitation créée · valable 30 minutes. Partagez le lien ou le code avec votre compagnon.";
@@ -182,8 +184,8 @@ $("restore-form").addEventListener("submit", async event => {
 for (const view of ["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements"]) $(`show-${view}`).addEventListener("click", () => showView(view));
 $("map-place").addEventListener("change", () => { mapPlace = $("map-place").value; mapPoint = ""; showView("map", {toggle: false}); });
 $("game-menu-toggle").addEventListener("click", () => toggleGameMenu());
-document.addEventListener("keydown", event => {if (document.body.classList.contains("rpg-loading") || event.key !== "Escape" || !session?.tutorial || $("craft-view").open || $("story-dialog")?.open) return;event.preventDefault();if (document.body.classList.contains("hud-menu-open")) {$("back-view").click();toggleGameMenu(true);} else toggleGameMenu();});
-$("back-view").addEventListener("click", () => {toggleGameMenu(false);document.body.classList.remove("hud-menu-open"); currentView="map"; if(session?.tutorial) renderGame(session.tutorial);});
+document.addEventListener("keydown", event => {if (document.body.classList.contains("rpg-loading") || event.key !== "Escape" || !session?.tutorial || document.querySelector("dialog[open]")) return;event.preventDefault();if (document.body.classList.contains("hud-menu-open")) {$("back-view").click();toggleGameMenu(true);} else toggleGameMenu();});
+$("back-view").addEventListener("click", () => {if(globalThis.RPGJournal?.isOpen())return RPGJournal.back();toggleGameMenu(false);document.body.classList.remove("hud-menu-open"); currentView="map"; if(session?.tutorial) renderGame(session.tutorial);});
 $("combat-target").addEventListener("change", () => {
   combatTarget = $("combat-target").value;
   focusedMob = combatTarget;
@@ -227,7 +229,7 @@ async function logout() {
   accountState = null;
   session = null;
   sessionId = "";
-  for (const key of ["rpg-token", "rpg-session", "rpg-invite", "rpg-invite-session"]) sessionStorage.removeItem(key);
+  for (const key of ["rpg-token", "rpg-session", "rpg-invite", "rpg-invite-session"]) rpgSessionStorage.removeItem(key);
   location.reload();
 }
 $("logout").addEventListener("click", logout);
@@ -240,7 +242,7 @@ $("copy-invite-link").addEventListener("click", () => copy($("invite-link").valu
 $("copy-invite").addEventListener("click", () => copy($("invite-code").textContent, "invite-code"));
 const incomingInvite = location.hash.match(/^#invite=([A-Za-z0-9_-]{16,64})$/)?.[1];
 if (incomingInvite) { $("invite-input").value = incomingInvite; history.replaceState(null, "", location.pathname + location.search); }
-const invite = sessionStorage.getItem("rpg-invite");
+const invite = rpgSessionStorage.getItem("rpg-invite");
 if (invite) { $("invite-code").textContent = invite; $("invite-link").value = invitationLink(invite); $("invitation").hidden = false; }
 let refreshTimer = null;
 function refreshInterval() {

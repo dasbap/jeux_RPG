@@ -42,6 +42,29 @@ SECTORS = {
 }
 
 
+def separate_markers(project, sectors):
+    places, *_ = compile_world(project.maps)
+    zones = project.maps["clearing"]["logical_zones"]
+    for zone, place in places.items():
+        if (
+            zone not in GLOBAL
+            or zone == "zone_brume"
+            and project.maps["clearing"].get("brume_coast_revision")
+        ):
+            continue
+        points = zones[zone]["world_view"]["points"]
+        occupied = []
+        for point in sorted(
+            place["points"], key=lambda point: (point["id"] not in sectors, point["id"])
+        ):
+            x, y = point["x"], point["y"]
+            while any(abs(x - px) < 80 and abs(y - py) < 70 for px, py in occupied):
+                y += 100
+            if y != point["y"]:
+                points.setdefault(point["id"], {})["position"] = [x, y]
+            occupied.append((x, y))
+
+
 def arrange(project):
     zones = project.maps["clearing"]["logical_zones"]
     cells = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]
@@ -49,15 +72,24 @@ def arrange(project):
     for key, cell in zip(ROOMS, cells, strict=True):
         sectors[key] = [240 + cell % 4 * 390, 180 + cell // 4 * 240]
     for key, position in GLOBAL.items():
+        if key == "zone_brume" and project.maps["clearing"].get("brume_coast_revision"):
+            continue
         zones[key]["world_view"] = {
             "position": position,
             "entry": [60, 100],
             "points": {},
         }
-    for data in project.maps.values():
-        data.pop("world_view", None)
+    for key, data in project.maps.items():
+        if key in SECTORS or key in ROOMS:
+            data.pop("world_view", None)
     places, _, _, _, owners, _, _ = compile_world(project.maps)
     for zone, place in places.items():
+        if (
+            zone not in GLOBAL
+            or zone == "zone_brume"
+            and project.maps["clearing"].get("brume_coast_revision")
+        ):
+            continue
         points = zones[zone]["world_view"]["points"]
         extras = {"clearing": 1}  # Reserve the legacy Ma?l label's automatic position.
         for point in place["points"]:
@@ -96,6 +128,7 @@ def arrange(project):
             route["name"] = "Descente des Oubliés"
         elif route["id"] == "link_b2f15f563af441e1":
             route["name"] = "Faille de la Lisière"
+    separate_markers(project, sectors)
     project.validate()
 
 

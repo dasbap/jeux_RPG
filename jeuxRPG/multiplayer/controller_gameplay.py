@@ -3,6 +3,9 @@ from copy import deepcopy
 from .gameplay_catalog import STATS, identifier
 
 SECTIONS = [
+    ("deities", "Divinités"),
+    ("churches", "Églises"),
+    ("worship_sites", "Lieux de culte"),
     ("respawn_profiles", "Réapparition / profils"),
     ("coach_stations", "Relais et arrêts"),
     ("coach_routes", "Lignes de diligence"),
@@ -19,6 +22,11 @@ SECTIONS = [
 ]
 FIXED = {"rules", "story"}
 LABELS = {
+    "fatigue": "Endurance physique, fatigue et récupération",
+    "inventory": "Sac, poids et piles",
+    "banks": "Banques : transport et paiements autorisés",
+    "bestiary": "Bestiaire : connaissance et relevés de guilde",
+    "cartography": "Carte : exploration et renseignements personnels",
     "time": "Temps et régénération",
     "movement": "Déplacements",
     "combat": "Combat et vision",
@@ -32,6 +40,51 @@ LABELS = {
     "start": "Apparition initiale du personnage",
 }
 FIELD_LABELS = {
+    "stamina_base": "Réserve physique de base",
+    "stamina_per_endurance": "Réserve par point d’endurance",
+    "stamina_walk_cost": "Coût de marche par case",
+    "stamina_run_multiplier": "Multiplicateur du coût de course",
+    "run_speed_multiplier": "Multiplicateur de vitesse de course",
+    "run_min_percent": "Endurance minimale pour courir (%)",
+    "stamina_travel_cost_per_game_minute": "Coût de marche régionale par minute de jeu",
+    "stamina_craft_cost": "Coût de fabrication",
+    "stamina_harvest_cost": "Coût de dépeçage",
+    "stamina_strike_cost": "Coût d’attaque simple",
+    "stamina_skill_cost": "Coût de technique physique",
+    "fatigue_duration_max": "Multiplicateur maximal de durée",
+    "health_idle_percent": "Santé naturelle (% par minute réelle)",
+    "health_rest_percent": "Santé au repos (% par minute réelle)",
+    "stamina_idle_percent": "Endurance inactive (% par minute réelle)",
+    "stamina_rest_percent": "Endurance au repos (% par minute réelle)",
+    "stamina_meditation_percent": "Endurance en méditation (% par minute réelle)",
+    "stamina_prayer_percent": "Endurance en prière (% par minute réelle)",
+    "energy_active_percent": "Énergies en activité (% par minute réelle)",
+    "energy_idle_percent": "Énergies inactives (% par minute réelle)",
+    "energy_meditation_percent": "Énergies en méditation (% par minute réelle)",
+    "enabled": "Activé",
+    "first_kills": "Éliminations pour les premières connaissances",
+    "familiar_kills": "Éliminations pour les caractéristiques et affinités",
+    "expert_kills": "Éliminations pour les relevés détaillés de butin",
+    "guild_info_bronze": "Prix de base des relevés de guilde (bronze)",
+    "transfer_base_bronze": "Prise en charge du transport (bronze)",
+    "transfer_step_bronze": "Transport par unité et étape pondérée (bronze)",
+    "danger_divisor": "Diviseur du niveau de danger du trajet",
+    "large_purchase_bronze": "Seuil d’achat bancaire (bronze)",
+    "permission_seconds": "Validité d’une autorisation (secondes de monde)",
+    "bag_slots": "Emplacements du sac initial",
+    "bag_weight_grams": "Poids du sac vide (g)",
+    "soft_load_grams": "Charge avant ralentissement (g)",
+    "stop_load_factor": "Multiplicateur de charge avant immobilité",
+    "coin_weight_grams": "Poids d’une pièce (g)",
+    "upgrade_slots": "Emplacements gagnés par amélioration",
+    "upgrade_levels": "Nombre d’améliorations du sac",
+    "upgrade_bronze": "Prix initial d’amélioration (bronze)",
+    "upgrade_cost_factor": "Multiplicateur du prix par palier",
+    "stack_limit": "Quantité maximale par emplacement",
+    "weight_grams": "Poids par unité (g)",
+    "sell_bronze": "Revente de la pièce +0 (bronze)",
+    "discovery_maps": "Cartes de découverte (identifiants séparés par des virgules)",
+    "category": "Catégorie",
     "seconds": "Cycle de réapparition (secondes réelles, 0 = jamais)",
     "set_id": "Panoplie (facultatif)",
     "weapon_type": "Type d’arme (facultatif)",
@@ -122,8 +175,37 @@ def catalog(project, section):
     return project.content["gameplay"][section]
 
 
+def discovery_locations(text, maps):
+    locations = [key.strip() for key in text.split(",") if key.strip()]
+    if any(key not in maps for key in locations):
+        raise ValueError("Une carte de découverte est inconnue dans le projet.")
+    return locations
+
+
 def rows(project, section):
     values = catalog(project, section)
+    if section == "deities":
+        return [
+            (key, value["name"], value["description"]) for key, value in values.items()
+        ]
+    if section == "churches":
+        return [
+            (
+                key,
+                value["name"],
+                f"Divinité : {value['deity']} · Renommée : {value['renown']}",
+            )
+            for key, value in values.items()
+        ]
+    if section == "worship_sites":
+        return [
+            (
+                key,
+                value["name"],
+                f"{value['church']} · {value['map']} / {value['site']}",
+            )
+            for key, value in values.items()
+        ]
     if section == "respawn_profiles":
         return [
             (key, value["name"], f"{value['seconds']} s / effectif du spawner")
@@ -220,6 +302,18 @@ def rows(project, section):
 def references(project, section, key):
     gameplay = project.content["gameplay"]
     result = []
+    if section == "deities":
+        result.extend(
+            "Églises/" + name
+            for name, value in gameplay.get("churches", {}).items()
+            if value["deity"] == key
+        )
+    if section == "churches":
+        result.extend(
+            "Lieux de culte/" + name
+            for name, value in gameplay.get("worship_sites", {}).items()
+            if value["church"] == key
+        )
     if section == "respawn_profiles":
         result.extend(
             "spawners/" + map_id
@@ -350,6 +444,26 @@ def change(project, section, key, value=None, new=False, delete=False):
         project.restore(before)
         raise
     return before
+
+
+def _equipment_set_form(ui, key, old):
+    result = ui.form(
+        "Panoplie",
+        {"id": key or "", "name": (old or {}).get("name", "Nouvelle panoplie")},
+    )
+    if result is None:
+        return None
+    result["bonuses"] = {}
+    for threshold in (2, 4, 5):
+        initial = (old or {}).get("bonuses", {}).get(str(threshold), {})
+        bonus = ui.form(
+            f"Bonus ajouté à {threshold} pièces (cumulatif)",
+            {stat: initial.get(stat, 0) for stat in STATS},
+        )
+        if bonus is None:
+            return None
+        result["bonuses"][str(threshold)] = bonus
+    return result
 
 
 class ControllerGameplayMixin:
@@ -489,6 +603,59 @@ class ControllerGameplayMixin:
             )
         return result
 
+    def religion_form(self, section, key, old):
+        if section == "deities":
+            result = self.form(
+                "Divinité",
+                {"id": key or "", **(old or {"name": "", "description": ""})},
+            )
+        elif section == "churches":
+            deities = list(catalog(self.project, "deities"))
+            if not deities:
+                raise ValueError("Définissez d’abord une divinité.")
+            initial = old or {
+                "name": "",
+                "description": "",
+                "deity": deities[0],
+                "prayer_multiplier": 2.0,
+                "allegiance_multiplier": 3.0,
+                "member_capacity_bonus": 0,
+                "service_capacity_bonus": 0,
+                "renown": 0,
+                "renown_capacity_factor": 0.0,
+            }
+            result = self.form(
+                "Église", {"id": key or "", **initial}, {"deity": deities}
+            )
+        elif section == "worship_sites":
+            churches = list(catalog(self.project, "churches"))
+            points = [
+                (map_id, point["id"])
+                for map_id, definition in self.project.maps.items()
+                for point in definition.get("sites", [])
+                if not point.get("owner")
+            ]
+            if not churches or not points:
+                raise ValueError("Définissez une Église et un lieu sur une carte.")
+            initial = old or {
+                "name": "",
+                "church": churches[0],
+                "map": points[0][0],
+                "site": points[0][1],
+            }
+            result = self.form(
+                "Lieu de culte",
+                {"id": key or "", **initial},
+                {
+                    "church": churches,
+                    "map": sorted({p[0] for p in points}),
+                    "site": sorted({p[1] for p in points}),
+                },
+            )
+        if result is None:
+            return None
+        return result.pop("id"), result
+
     def gameplay_form(self, section, key, new):
         values = catalog(self.project, section)
         old = (
@@ -496,6 +663,8 @@ class ControllerGameplayMixin:
             if new
             else deepcopy(values[int(key)] if isinstance(values, list) else values[key])
         )
+        if section in ("deities", "churches", "worship_sites"):
+            return self.religion_form(section, key, old)
         if section == "respawn_profiles":
             result = self.form(
                 "Profil de réapparition",
@@ -505,22 +674,7 @@ class ControllerGameplayMixin:
                 },
             )
         elif section == "equipment_sets":
-            result = self.form(
-                "Panoplie",
-                {"id": key or "", "name": (old or {}).get("name", "Nouvelle panoplie")},
-            )
-            if result is None:
-                return None
-            result["bonuses"] = {}
-            for threshold in (2, 4, 5):
-                initial = (old or {}).get("bonuses", {}).get(str(threshold), {})
-                bonus = self.form(
-                    f"Bonus ajouté à {threshold} pièces (cumulatif)",
-                    {stat: initial.get(stat, 0) for stat in STATS},
-                )
-                if bonus is None:
-                    return None
-                result["bonuses"][str(threshold)] = bonus
+            result = _equipment_set_form(self, key, old)
         elif section == "recipes":
             initial = old or {
                 "name": "Nouvel équipement",
@@ -534,6 +688,9 @@ class ControllerGameplayMixin:
                     "id": key or "",
                     **{name: initial[name] for name in ("name", "slot", "adjective")},
                     "set_id": initial.get("set_id", ""),
+                    "weight_grams": initial.get("weight_grams", 0),
+                    "sell_bronze": initial.get("sell_bronze", 1),
+                    "discovery_maps": ", ".join(initial.get("discovery_maps", [])),
                     **{stat: initial.get(stat, 0) for stat in STATS},
                 },
                 {
@@ -544,6 +701,9 @@ class ControllerGameplayMixin:
             if result is None:
                 return None
             weapon_fields = self.recipe_weapon_form(initial)
+            result["discovery_maps"] = discovery_locations(
+                result["discovery_maps"], self.project.maps
+            )
             if weapon_fields is None:
                 return None
             result.update(weapon_fields)
@@ -570,8 +730,12 @@ class ControllerGameplayMixin:
                 "Matériau",
                 {
                     "id": key or "",
+                    "category": "loot",
+                    "stack_limit": 5,
+                    "weight_grams": 100,
                     **(old or {"name": "Nouveau matériau", "rare_chance": 0.0}),
                 },
+                {"category": ["loot", "material", "consumable", "quest"]},
             )
         elif section == "slots":
             result = self.form(

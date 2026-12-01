@@ -232,16 +232,37 @@ def migrate(party):
     sync_set_bonuses(party)
 
 
+def discover(party, map_id):
+    recipes = {
+        key
+        for key, recipe in RECIPES.items()
+        if map_id in recipe.get("discovery_maps", [])
+    }
+    if recipes:
+        known = party.setdefault("known_equipment", {})
+        for player in party["characters"]:
+            known[player] = sorted(set(known.get(player, [])) | recipes)
+
+
 def catalogue(party, player):
+    from . import banks
+
     migrate(party)
     gear = party["equipment"].get(player, {})
     inventory = party["inventory"][player]
+    bank_materials = banks.material_totals(party, player)
     result = []
     for recipe, definition in RECIPES.items():
         equipped = next(
             (item for item in gear.values() if item["recipe"] == recipe), None
         )
         owned = equipped or party["stored_equipment"].get(player, {}).get(recipe)
+        if (
+            definition.get("discovery_maps")
+            and not owned
+            and recipe not in party.get("known_equipment", {}).get(player, [])
+        ):
+            continue
         cost = (
             upgrade_cost(recipe, owned["level"] + 1)
             if owned and owned["level"] < RULES["max_level"]
@@ -263,6 +284,10 @@ def catalogue(party, player):
                 "equipped": deepcopy(equipped),
                 "owned": deepcopy(owned),
                 "cost": cost,
+                "bank_materials": {
+                    key: bank_materials.get(key, 0) for key in (cost or {})
+                },
+                "bank_equipment": banks.equipment_locations(party, player, recipe),
                 "affordable": bool(
                     cost is not None
                     and all(inventory.get(k, 0) >= v for k, v in cost.items())
@@ -272,7 +297,103 @@ def catalogue(party, player):
     return result
 
 
-def execute(party, player, action, recipe, error):
+def sale_price(piece):
+    from . import economy
+
+    definition = RECIPES[piece["recipe"]]
+    prices = economy.prices()
+    base = definition.get(
+        "sell_bronze",
+        max(
+            1,
+            int(
+                sum(
+                    prices.get(key, {}).get("buy", 1) * quantity
+                    for key, quantity in definition["cost"].items()
+                )
+                * 0.4
+            ),
+        ),
+    )
+    return base * (piece["level"] + 1)
+
+
+def sales(party, player):
+    return [
+        {**deepcopy(piece), "sell": sale_price(piece)}
+        for collection in (
+            party.get("equipment", {}).get(player, {}),
+            party.get("stored_equipment", {}).get(player, {}),
+        )
+        for piece in collection.values()
+    ]
+
+
+def owned_piece(party, player, recipe):
+    worn = party.get("equipment", {}).get(player, {})
+    stored = party.get("stored_equipment", {}).get(player, {})
+    slot = next((slot for slot, item in worn.items() if item["recipe"] == recipe), None)
+    return worn.get(slot) if slot else stored.get(recipe)
+
+
+def take_piece(party, player, recipe, error):
+    piece = owned_piece(party, player, recipe)
+    if not piece:
+        raise error(
+            "missing_equipment", "Vous ne possédez pas cette pièce sur vous.", 409
+        )
+    worn = party.get("equipment", {}).get(player, {})
+    slot = next((slot for slot, item in worn.items() if item["recipe"] == recipe), None)
+    if slot:
+        character = party["characters"][player]
+        hp = character["stats"]["hp"]["current"]
+        for stat in BONUS_STATS:
+            values = character["stats"][stat]
+            values["max"] -= piece.get(stat, 0)
+            values["current"] = (
+                min(hp, values["max"])
+                if stat == "hp"
+                else values["current"] - piece.get(stat, 0)
+            )
+        del worn[slot]
+        sync_set_bonuses(party)
+        character["stats"]["hp"]["current"] = min(hp, character["stats"]["hp"]["max"])
+    else:
+        del party["stored_equipment"][player][recipe]
+    return piece
+
+
+def sell(party, player, recipe, quantity, unit_price, error):
+    if quantity != 1:
+        raise error("invalid_quantity", "Vendez une pièce d’équipement à la fois.", 409)
+    piece = owned_piece(party, player, recipe)
+    if not piece:
+        raise error(
+            "missing_equipment", "Vous ne possédez pas cette pièce sur vous.", 409
+        )
+    price = sale_price(piece)
+    if unit_price is not None and (type(unit_price) is not int or unit_price != price):
+        raise error(
+            "price_changed", "Le prix a changé. Demandez une nouvelle offre.", 409
+        )
+    take_piece(party, player, recipe, error)
+    party["gold"][player] += price
+    from . import money
+
+    return [f"Vente : {piece['name']} +{piece['level']} pour {money.label(price)}."]
+
+
+def _ensure_craft_fits(party, player, bag, stored, old, recipe, cost, error):
+    from . import carrying
+
+    projected = dict(bag)
+    if not stored and old and old["recipe"] != recipe:
+        projected[old["recipe"]] = old
+    carrying.ensure_fits(party, player, {}, error, removals=cost, stored=projected)
+
+
+def execute(party, player, action, recipe, error, now=None):
+    from . import fatigue, progression
     from .tutorial import pack, unpack
 
     if party["position"] != "forge" or party.get("battle") or party.get("transit"):
@@ -328,6 +449,8 @@ def execute(party, player, action, recipe, error):
         raise error(
             "missing_materials", "Matériaux insuffisants pour cette amélioration.", 409
         )
+    _ensure_craft_fits(party, player, bag, stored, old, recipe, cost, error)
+    effort = fatigue.prepare_work(party, player, "craft", now, error)
     for item, quantity in cost.items():
         inventory[item] -= quantity
     new = piece(recipe, level)
@@ -387,6 +510,9 @@ def execute(party, player, action, recipe, error):
         messages.append(
             f"{actor.name} a terminé la fabrication de sa veste. Attendez que les autres joueurs équipent la leur."
         )
+    fatigue.finish_work(
+        party, player, effort, now, progression.ACTION_SECONDS, progression.RATIO
+    )
     return messages, False
 
 
@@ -442,6 +568,14 @@ def change_equipment(party, player, action, recipe, error):
             )
         slot, new = RECIPES[recipe]["slot"], bag[recipe]
     old = gear.get(slot)
+    from . import carrying
+
+    projected = dict(bag)
+    if new:
+        projected.pop(recipe)
+    if old:
+        projected[old["recipe"]] = old
+    carrying.ensure_fits(party, player, {}, error, stored=projected)
     hp = character["stats"]["hp"]["current"]
     for stat in BONUS_STATS:
         delta = (new.get(stat, 0) if new else 0) - (old.get(stat, 0) if old else 0)

@@ -25,7 +25,9 @@ def duplicate_windows(baseline=None):
     )
     for path in paths:
         source = (
-            subprocess.check_output(["git", "show", f"{baseline}:{path}"], text=True, encoding="utf-8")
+            subprocess.check_output(
+                ["git", "show", f"{baseline}:{path}"], text=True, encoding="utf-8"
+            )
             if baseline
             else path.read_text(encoding="utf-8")
         )
@@ -100,7 +102,9 @@ def main():
             "before": duplicate_windows(args.baseline) if args.baseline else None,
             "after": duplicate_windows(),
         }
-        Path(args.inventory).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        Path(args.inventory).write_text(
+            json.dumps(report, indent=2) + "\n", encoding="utf-8"
+        )
     if issues:
         raise SystemExit("\n".join(issues))
     print("Budgets respectes.")

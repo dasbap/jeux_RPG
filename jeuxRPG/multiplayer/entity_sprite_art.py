@@ -259,6 +259,14 @@ def insect(p, frame, kind):
     elif kind == "beetle":
         p.line(12, 9, 12, 18, "b")
         p.dot(10, 11 + frame % 2, "f")
+    elif kind == "firefly":
+        # Narrow plated thorax, antennae and a bright terminal lantern.
+        p.outlined(12, 12, 4, 5, "3")
+        p.line(12, 8, 12, 14, "b")
+        p.line(10, 4, 8, 1 + frame % 2, "a")
+        p.line(14, 4, 16, 1 + frame % 2, "a")
+        p.outlined(12, 17, 3, 3, "7")
+        p.rect(11, 16, 3, 2, "f" if frame % 2 else "7")
 
 
 def magical(p, frame, kind):
@@ -395,7 +403,7 @@ def make_sprite(name, family, color="#638d62", weapon=False):
             quadruped(pixels, frame, family)
         elif family in ("dragon", "crow", "bat", "griffon", "harpy"):
             winged(pixels, frame, family)
-        elif family in ("spider", "scorpion", "beetle"):
+        elif family in ("spider", "scorpion", "beetle", "firefly"):
             insect(pixels, frame, family)
         elif family in ("slime", "ghost", "spirit", "flame", "mushroom", "plant"):
             magical(pixels, frame, family)
@@ -497,6 +505,8 @@ def mob_appearance(identifier, definition, families):
     color = next((tint for word, tint in variants.items() if word in identifier), color)
     if "champignon" in identifier:
         body = "corps_mushroom"
+    if identifier == "luciole_cuirassee":
+        body = "corps_firefly"
     return body, preferred_weapon(identifier, race), color
 
 
@@ -544,6 +554,7 @@ def populate(project, *, preserve_bindings=False):
     for kind in ("stone", "book", "cargo"):
         assets[f"objet_{kind}"] = make_sprite(f"Indice · {kind}", kind, "#859193")
     assets["corps_mushroom"] = make_sprite("Champignon animé", "mushroom", "#8a9d63")
+    assets["corps_firefly"] = make_sprite("Luciole cuirassée", "firefly", "#849545")
 
     def assign(target, body, weapon=None, color=None):
         bindings[target] = body

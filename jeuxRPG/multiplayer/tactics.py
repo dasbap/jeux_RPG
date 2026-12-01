@@ -4,7 +4,17 @@ from copy import deepcopy
 from functools import lru_cache
 from heapq import heappop, heappush
 
-from . import achievements, content, forge, mob_abilities, mob_rules, progression
+from . import (
+    achievements,
+    content,
+    day_night,
+    forge,
+    inns,
+    lighting,
+    mob_abilities,
+    mob_rules,
+    progression,
+)
 from .map_assets import read_catalog
 
 PRESETS = read_catalog("encounters")
@@ -58,8 +68,16 @@ def valid_step(preset, source, destination):
     )
 
 
-def step_time(source, destination, duration=MOVE_TIME):
-    return duration * distance(source, destination)
+def step_time(source, destination, duration=MOVE_TIME, unit=None):
+    return (
+        duration
+        * distance(source, destination)
+        / max(
+            1e-6,
+            (unit or {}).get("carry_speed_factor", 1)
+            * (unit or {}).get("fatigue_speed_factor", 1),
+        )
+    )
 
 
 def path(preset, source, destination):
@@ -79,22 +97,41 @@ def path(preset, source, destination):
 
 
 @lru_cache(maxsize=4096)
+def path_coordinate(x, y):
+    return x, y
+
+
+@lru_cache(maxsize=128)
 def cached_path(width, height, cover, source, destination):
+    from array import array
+
     source, destination = tuple(source), tuple(destination)
-    preset = {"width": width, "height": height, "cover": frozenset(cover)}
-    queue = [(0, tuple(source))]
-    costs = {tuple(source): 0}
-    previous = {}
+    if not (0 <= source[0] < width and 0 <= source[1] < height):
+        return None
+    if not (0 <= destination[0] < width and 0 <= destination[1] < height):
+        return None
+    first = source[0] * height + source[1]
+    goal = destination[0] * height + destination[1]
+    blocked = bytearray(width * height)
+    for x, y in cover:
+        if 0 <= x < width and 0 <= y < height:
+            blocked[x * height + y] = 1
+    costs = array("d", [math.inf]) * (width * height)
+    previous = array("i", [-1]) * (width * height)
+    costs[first] = 0
+    queue = [(0, first)]
+    diagonal = math.dist((0, 0), (1, 1))
     while queue:
         cost, node = heappop(queue)
         if cost > costs[node]:
             continue
-        if node == destination:
+        if node == goal:
             route = []
-            while node != source:
-                route.append(node)
+            while node != first:
+                route.append(path_coordinate(*divmod(node, height)))
                 node = previous[node]
             return tuple(reversed(route))
+        x, y = divmod(node, height)
         for dx, dy in (
             (1, 0),
             (-1, 0),
@@ -105,18 +142,23 @@ def cached_path(width, height, cover, source, destination):
             (-1, 1),
             (-1, -1),
         ):
-            point = (node[0] + dx, node[1] + dy)
-            next_cost = cost + distance(node, point)
-            if valid_step(preset, node, point) and next_cost < costs.get(
-                point, math.inf
-            ):
+            nx, ny = x + dx, y + dy
+            if not (0 <= nx < width and 0 <= ny < height):
+                continue
+            point = nx * height + ny
+            if blocked[point]:
+                continue
+            if dx and dy and (blocked[nx * height + y] or blocked[x * height + ny]):
+                continue
+            next_cost = cost + (diagonal if dx and dy else 1.0)
+            if next_cost < costs[point]:
                 costs[point] = next_cost
                 previous[point] = node
                 heappush(queue, (next_cost, point))
     return None
 
 
-def sight(preset, source, target):
+def sight(preset, source, target, target_obstacle=False):
     from .free_movement import cell
 
     x, y = cell(source)
@@ -132,20 +174,26 @@ def sight(preset, source, target):
         if twice < dx:
             error += dx
             y += sy
-        if [x, y] in preset["cover"]:
+        if [x, y] in preset["cover"] and not (target_obstacle and (x, y) == (tx, ty)):
             return False
     return True
 
 
-def sees(preset, mob, unit):
-    return distance(mob["position"], unit["position"]) <= (
+def sees(preset, mob, unit, party=None):
+    base = (
         AI_RULES["hidden_detection_range"]
         if unit.get("hidden")
         else AI_RULES["detection_range"]
-    ) and sight(preset, mob["position"], unit["position"])
+    )
+    if party is not None:
+        return lighting.can_see(party, preset, mob, unit, base, limited=True)
+    return distance(mob["position"], unit["position"]) <= base and sight(
+        preset, mob["position"], unit["position"]
+    )
 
 
 def begin(party, now, origin):
+    day_night.sync(party, now)
     from . import world
 
     zone = (
@@ -362,6 +410,7 @@ def sync_summons(party, now):
                 occupied.append(summons[key]["position"])
             summons[key].update(
                 index=index,
+                class_name=invocation["class_name"],
                 name=invocation["name"],
                 hp=invocation["stats"]["hp"]["current"],
                 max_hp=invocation["stats"]["hp"]["max"],
@@ -522,7 +571,7 @@ def advance_summons(party, characters, now, random, messages):
                 if unit["route"] and unit["next_move"] <= now:
                     unit["position"] = unit["route"].pop(0)
                     unit["next_move"] = now + (
-                        step_time(unit["position"], unit["route"][0])
+                        step_time(unit["position"], unit["route"][0], unit=unit)
                         if unit["route"]
                         else MOVE_TIME
                     )
@@ -912,7 +961,7 @@ def control(party, player, action, params, now, error):
         unit["order"] = {"type": order, "target": deepcopy(target)}
         unit["route"] = deepcopy(routes.get(key, []))
         if unit["route"]:
-            duration = step_time(unit["position"], unit["route"][0])
+            duration = step_time(unit["position"], unit["route"][0], unit=unit)
             unit["next_move"] = now + (
                 max(0, unit["next_move"] - now)
                 * duration
@@ -925,25 +974,90 @@ def control(party, player, action, params, now, error):
     return [f"Ordre {order} transmis à {len(ids)} allié(s)."]
 
 
-def visible(party, player, mob):
+def vision_observers(party):
     battle = party.get("battle")
-    if not battle or player not in battle["players"]:
-        return False
+    if not battle:
+        return []
+    preset = PRESETS[battle["preset"]]
     observers = [
-        (unit, PLAYER_VISION)
+        (unit, day_night.radius(party, PLAYER_VISION, preset))
         for key, unit in battle["players"].items()
         if party["characters"][key]["stats"]["hp"]["current"] > 0
     ]
     observers.extend(
-        (unit, SUMMON_VISION)
+        (unit, day_night.radius(party, SUMMON_VISION, preset))
         for unit in battle.get("summons", {}).values()
         if unit["hp"] > 0
         and party["characters"][unit["owner"]]["stats"]["hp"]["current"] > 0
     )
+    return observers
+
+
+def vision_cells(party):
+    from .free_movement import cell
+
+    battle = party["battle"]
+    preset = PRESETS[battle["preset"]]
+    positions = [
+        [
+            cell(unit["position"]),
+            radius,
+            PLAYER_VISION if unit in battle["players"].values() else SUMMON_VISION,
+        ]
+        for unit, radius in vision_observers(party)
+    ]
+    lights = lighting.sources(party, preset)
+    signature = [
+        preset["id"],
+        preset["width"],
+        preset["height"],
+        positions,
+        lights,
+        [point[:] for point in preset["cover"]],
+    ]
+    if battle.get("vision_positions") == signature:
+        return battle["visible_cells"]
+    cells = set()
+    for (x, y), normal, base in positions:
+        radius = max(normal, base) if lights else normal
+        for dx in range(-radius, radius + 1):
+            for dy in range(-radius, radius + 1):
+                if (
+                    dx * dx + dy * dy <= radius * radius
+                    and 0 <= x + dx < preset["width"]
+                    and 0 <= y + dy < preset["height"]
+                    and (
+                        not party.get("environment", {}).get("enabled")
+                        or lighting.can_see(
+                            party,
+                            preset,
+                            {"position": [x, y]},
+                            {"position": [x + dx, y + dy]},
+                            base,
+                            lights,
+                            terrain=True,
+                        )
+                    )
+                ):
+                    cells.add((x + dx, y + dy))
+    battle["visible_cells"] = [list(p) for p in sorted(cells)]
+    battle["vision_positions"] = signature
+    return battle["visible_cells"]
+
+
+def visible(party, player, mob):
+    battle = party.get("battle")
+    if not battle or player not in battle["players"]:
+        return False
     return any(
-        distance(unit["position"], mob["position"]) <= radius
-        and sight(PRESETS[battle["preset"]], unit["position"], mob["position"])
-        for unit, radius in observers
+        lighting.can_see(
+            party,
+            PRESETS[battle["preset"]],
+            unit,
+            mob,
+            PLAYER_VISION if unit in battle["players"].values() else SUMMON_VISION,
+        )
+        for unit, radius in vision_observers(party)
     )
 
 
@@ -980,15 +1094,19 @@ def leave_field(party):
 
 
 def view(party, now, player=None):
+    day_night.sync(party, now)
     battle = party.get("battle")
     if not battle:
         return None
     preset = PRESETS[battle["preset"]]
+    if party.get("environment", {}).get("enabled"):
+        vision_cells(party)
     result = {
         **deepcopy(battle),
         "map": json.loads(json.dumps(preset, separators=(",", ":"))),
         "hostiles_alive": sum(mob_rules.is_hostile(mob) for mob in party["mobs"]),
         "exit": exit_cell(party),
+        "environment": day_night.view(party, preset, PLAYER_VISION),
     }
     if party.get("field_map"):
         from .world import WORLD_MAP_DATA
@@ -1005,6 +1123,17 @@ def view(party, now, player=None):
                 if crossing:
                     gate["destination_zone_name"] = crossing["zone_name"]
     result["corpse_interact_range"] = AI_RULES["corpse_interact_range"]
+    result["light_sources"] = [
+        light
+        for light in lighting.sources(party, preset)
+        if player is None or visible(party, player, light)
+    ]
+    result["torches"] = deepcopy(lighting.states(party, preset))
+    result["map"]["lit_torches"] = [
+        light["position"]
+        for light in result["light_sources"]
+        if light["kind"] == "torch" and not light.get("carrier")
+    ]
     result["movement_model"] = "continuous-v1"
     from .free_movement import ATTACK_SLOW_FACTOR
 
@@ -1023,7 +1152,19 @@ def view(party, now, player=None):
     ] + list(result.get("companions", {}).values())
     result.pop("arrivals", None)
     result.pop("explored_positions", None)
+    result.pop("vision_positions", None)
+    if party.get("environment", {}).get("enabled") and player is not None:
+        result["corpses"] = [c for c in result["corpses"] if visible(party, player, c)]
+    if not party.get("environment", {}).get("enabled"):
+        result.pop("visible_cells", None)
     for key, unit in result["players"].items():
+        from . import carrying, fatigue
+
+        unit["carry_speed_factor"] = (
+            carrying.speed_factor(party, key) if key in party["characters"] else 1
+        )
+        if fatigue.settings() and key in party["characters"]:
+            unit["fatigue_speed_factor"] = fatigue.speed_factor(party, key)
         unit["can_hide"] = can_hide(party, key)
         unit["detected"] = any(mob.get("target") == key for mob in party["mobs"])
     result["intents"] = [
@@ -1080,15 +1221,7 @@ def can_hide(party, player, position=None, retaining=False):
     ):
         return False
     return not any(
-        (
-            distance(mob["position"], unit["position"])
-            <= (
-                AI_RULES["hidden_detection_range"]
-                if retaining
-                else AI_RULES["detection_range"]
-            )
-            and sight(preset, mob["position"], unit["position"])
-        )
+        (sees(preset, mob, {**unit, "hidden": retaining}, party))
         or (
             mob.get("state") in ("chase", "search")
             and mob.get("last_known") == unit["position"]
@@ -1099,6 +1232,11 @@ def can_hide(party, player, position=None, retaining=False):
 
 
 def ready(party, player, now, error, redirect=False, moving_cast=False):
+    from . import carrying, fatigue
+
+    carrying.sync(party, now)
+    if fatigue.settings():
+        fatigue.sync_unit(party, player)
     from .tutorial import unpack
 
     actor = unpack(party["characters"][player])
@@ -1124,6 +1262,12 @@ def ready(party, player, now, error, redirect=False, moving_cast=False):
 
 
 def _battle_move(party, player, params, now, error, actor):
+    if party["battle"]["players"][player].get("carry_speed_factor", 1) == 0:
+        raise error(
+            "overloaded",
+            "La charge portée vous empêche de marcher. Allégez votre sac.",
+            409,
+        )
     unit = party["battle"]["players"][player]
     preset = PRESETS[party["battle"]["preset"]]
     destination = [params["x"], params["y"]]
@@ -1149,14 +1293,16 @@ def _battle_move(party, player, params, now, error, actor):
         previous = point
     moving = bool(unit["route"])
     previous_duration = (
-        step_time(unit["position"], unit["route"][0]) if moving else MOVE_TIME
+        step_time(unit["position"], unit["route"][0], unit=unit)
+        if moving
+        else MOVE_TIME
     )
     unit["route"] = deepcopy(route)
     if moving and route:
         unit["next_move"] = (
             now
             + max(0, unit["next_move"] - now)
-            * step_time(unit["position"], route[0])
+            * step_time(unit["position"], route[0], unit=unit)
             / previous_duration
         )
     if not moving:
@@ -1168,6 +1314,7 @@ def _battle_move(party, player, params, now, error, actor):
                 if unit.get("hidden")
                 and can_hide(party, player, route[0], retaining=True)
                 else MOVE_TIME,
+                unit=unit,
             )
             if route
             else MOVE_TIME
@@ -1181,13 +1328,13 @@ def execute(party, player, action, params, now, error):
     if not battle:
         raise error("not_fighting", "Aucun champ de bataille actif.", 409)
     if action == "stop_move":
-        from .free_movement import report_position, stop
+        from .free_movement import report_player_position, stop
 
         if "position" in params:
             actor = ready(party, player, now, error, redirect=True, moving_cast=True)
-            accepted = report_position(
-                battle["players"][player],
-                PRESETS[battle["preset"]],
+            accepted = report_player_position(
+                party,
+                player,
                 actor,
                 params["position"],
                 now,
@@ -1230,6 +1377,10 @@ def execute(party, player, action, params, now, error):
             )
         unit["route"] = []
         unit["hidden"] = True
+        from . import fatigue
+
+        if fatigue.settings():
+            fatigue.sync_unit(party, player)
         messages = [f"{actor.name} se cache derrière une couverture."]
     elif action == "harvest":
         corpse = next(
@@ -1243,11 +1394,14 @@ def execute(party, player, action, params, now, error):
             raise error("too_far", "Approchez-vous du corps pour le dépecer.", 409)
         if corpse["harvested"]:
             raise error("already_harvested", "Vous avez déjà dépecé ce corps.", 409)
-        for key in party["characters"]:
-            for item, quantity in corpse["loot"].items():
-                inventory = party["inventory"][key]
-                inventory[item] = inventory.get(item, 0) + quantity
+        from . import carrying, fatigue
+
+        effort = fatigue.prepare_work(party, player, "harvest", now, error)
+        carrying.share_loot(party, corpse["loot"], error)
         corpse["harvested"].append(player)
+        fatigue.finish_work(
+            party, player, effort, now, progression.ACTION_SECONDS, progression.RATIO
+        )
         messages = [
             f"{actor.name} dépèce {corpse['name']} : "
             + ", ".join(f"{v} {k}" for k, v in corpse["loot"].items())
@@ -1266,8 +1420,15 @@ def execute(party, player, action, params, now, error):
         return leave_field(party)
     else:
         raise error("invalid_command", "Action tactique inconnue.")
-    if action != "battle_move":
-        party["ready"][player] = now + progression.ACTION_SECONDS * progression.RATIO
+    if action != "battle_move" and (action != "harvest" or effort is None):
+        from . import fatigue
+
+        party["ready"][player] = (
+            now
+            + progression.ACTION_SECONDS
+            * progression.RATIO
+            * fatigue.duration_factor(party, player)
+        )
     return messages
 
 
@@ -1297,7 +1458,7 @@ def damaged(party, mob, actor, now):
         battle["enemy_alerted"] = True
     mob["alerted"] = True
     mob["needs_call"] = True
-    if sees(PRESETS[battle["preset"]], mob, unit):
+    if sees(PRESETS[battle["preset"]], mob, unit, party):
         mob["target"] = actor
         mob["last_known"] = unit["position"][:]
         mob["state"] = "chase"
@@ -1501,6 +1662,15 @@ def _resolve_mob_intent(
             if candidates:
                 destination = candidates[int(now / 6) % len(candidates)]
         if destination is None:
+            if lighting.bearer(mob) and lighting.tend(
+                party,
+                preset,
+                mob,
+                now,
+                lambda point: _move_hostile(party, mob, point, preset, now),
+            ):
+                mob["intent"] = "Entretient les torches"
+                return
             if "patrol_route" not in mob:
                 mob["patrol_route"] = patrol_route(preset, 0)
             patrol = mob["patrol_route"]
@@ -1534,7 +1704,7 @@ def _advance_mob(party, mob, characters, units, preset, now, random, messages):
         mob["stunned_until"] = 0
         mob["effects"] = [e for e in mob["effects"] if e["group"] != "stun"]
         if not any(
-            c.is_alive() and sees(preset, mob, units[key])
+            c.is_alive() and sees(preset, mob, units[key], party)
             for key, c in characters.items()
         ):
             mob.update(
@@ -1557,7 +1727,7 @@ def _advance_mob(party, mob, characters, units, preset, now, random, messages):
         for key, unit in units.items()
         if characters[key].is_alive()
         and mob_rules.is_hostile(mob)
-        and sees(preset, mob, unit)
+        and sees(preset, mob, unit, party)
         and path(preset, mob["position"], unit["position"]) is not None
     ]
     visible.sort()
@@ -1623,9 +1793,41 @@ def _advance_mob(party, mob, characters, units, preset, now, random, messages):
     )
 
 
-def advance(party, now, random):
-    from .tutorial import pack, recover, unpack
+def recover_defeat(party, characters, now, messages):
+    from .tutorial import pack, recover
 
+    if party.get("field_map"):
+        from . import fields
+
+        party["fields"][party["field_map"]] = fields.snapshot(party, now)
+        party.pop("field_map", None)
+    party.update(
+        mobs=[],
+        mob=None,
+        battle=None,
+        journey=[],
+        transit=None,
+        position="rosee" if "rosee" in party["visited"] else "clearing",
+    )
+    if party["step"] == "first_fight":
+        party["step"] = "clearing"
+    for key in party["characters"]:
+        character = characters[key]
+        recover(character)
+        party["characters"][key] = pack(character)
+    if inns.return_after_defeat(party, now):
+        messages.append(
+            "Le groupe est secouru et rejoint son point de réapparition actif."
+        )
+    else:
+        messages.append("Le groupe est secouru et quitte le champ de bataille.")
+
+
+def advance(party, now, random):
+    from . import carrying
+    from .tutorial import pack, unpack
+
+    carrying.sync(party, now)
     battle = party.get("battle")
     if not battle or now < battle.get("next_brain", 0):
         return []
@@ -1649,7 +1851,11 @@ def advance(party, now, random):
             and not actor.is_stunned()
             and unit["next_move"] <= now
         ):
+            from . import fatigue
+
+            source = list(unit["position"])
             unit["position"] = unit["route"].pop(0)
+            fatigue.walk(party, key, distance(source, unit["position"]), now)
             if unit.get("hidden"):
                 unit["hidden"] = can_hide(party, key, retaining=True)
                 if not unit["hidden"]:
@@ -1664,6 +1870,7 @@ def advance(party, now, random):
                     if unit.get("hidden")
                     and can_hide(party, key, unit["route"][0], retaining=True)
                     else MOVE_TIME,
+                    unit=unit,
                 )
                 if unit["route"]
                 else MOVE_TIME
@@ -1714,7 +1921,7 @@ def advance(party, now, random):
         if any(
             mob_rules.is_hostile(mob)
             and characters[key].is_alive()
-            and sees(preset, mob, unit)
+            and sees(preset, mob, unit, party)
             for key, unit in units.items()
         ):
             battle["enemy_alerted"] = True
@@ -1726,24 +1933,5 @@ def advance(party, now, random):
     party["characters"] = {key: pack(characters[key]) for key in party["characters"]}
     sync_summons(party, now)
     if not any(characters[key].is_alive() for key in party["characters"]):
-        if party.get("field_map"):
-            from . import fields
-
-            party["fields"][party["field_map"]] = fields.snapshot(party, now)
-            party.pop("field_map", None)
-        party.update(
-            mobs=[],
-            mob=None,
-            battle=None,
-            journey=[],
-            transit=None,
-            position="rosee" if "rosee" in party["visited"] else "clearing",
-        )
-        if party["step"] == "first_fight":
-            party["step"] = "clearing"
-        for key in party["characters"]:
-            character = characters[key]
-            recover(character)
-            party["characters"][key] = pack(character)
-        messages.append("Le groupe est secouru et quitte le champ de bataille.")
+        recover_defeat(party, characters, now, messages)
     return messages

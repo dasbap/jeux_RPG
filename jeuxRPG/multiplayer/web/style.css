@@ -592,8 +592,6 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
 
 .zone-map[data-map]{touch-action:none;cursor:grab;user-select:none}
 .zone-map.world-camera-dragging,.zone-map.world-camera-dragging *{cursor:grabbing!important}
-#region-camera{gap:6px;align-items:center;flex-wrap:wrap}
-#region-camera .muted{font-size:.8rem}
 
 /* Nearby NPC text has its own space, separate from combat controls. */
 .world-life{margin-top:16px;padding-top:12px;border-top:1px solid #667d8b}.world-life-towns{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.world-life article{padding:10px;border:1px solid #667d8b;border-radius:8px}.world-life h4{margin:4px 0}.world-life progress{width:100%;height:12px}.world-life ol{max-height:180px;overflow:auto}.world-life-actor circle{fill:#78bca0;stroke:#142230;stroke-width:2}.world-life-actor text{fill:#142230;text-anchor:middle;font-size:12px}.world-life-monsters circle,.world-life-raiders circle{fill:#d89078}.world-life-merchant circle{fill:#e5c370}
@@ -635,7 +633,7 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
 .character-stat-grid,.bestiary-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.character-stat-grid>div,.bestiary-stat-grid>div{padding:16px 14px;background:#122027;border:1px solid #a6946b30;border-radius:9px}.character-stat-grid dt,.bestiary-stat-grid dt{font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;color:#9eb5b1;line-height:1.5}.character-stat-grid dd,.bestiary-stat-grid dd{font:500 1.6rem Georgia,serif;color:#eed4a1;margin:8px 0 0}.character-experience{width:100%;height:8px;accent-color:#c8b57f}#character-details>p{padding:16px;margin:10px 0;background:#1a2b31;border:1px solid #9a89652b;border-radius:9px;font-size:.85rem;line-height:1.8}#stats-view #character-vitals{border-bottom:1px solid #9b8e6d38;padding-bottom:14px}
 .atlas-wallet{display:inline-flex;align-items:center;color:#efd292!important;border:1px solid #b69a6355;border-radius:999px;padding:8px 16px;background:#b89b6010;font-variant-numeric:tabular-nums}.materials-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}.material-card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:15px;background:#1b2e32;border:1px solid #8c9a753b;border-radius:10px}.material-card strong{font-size:.83rem;overflow-wrap:anywhere}.material-card p{grid-column:2/-1;margin:0;font-size:.7rem}.material-card .item-icon{grid-row:span 2}.material-card .atlas-badge{align-self:center}#inventory-materials-title{margin-top:28px}#inventory-gear:empty,#inventory-details:empty{display:none}
 .item-set-bonuses{padding:12px;border:1px solid #a9925f3b;border-radius:8px;background:#bd9c6408}.item-set-heading{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:10px}.item-set-heading .atlas-icon{width:17px;height:17px}.item-set-heading .set-membership{font-size:.72rem;font-weight:600;color:#d6bf92;flex:1}.item-set-heading .atlas-badge{font-size:.59rem}.item-set-tier{display:flex;flex-direction:column;gap:4px;margin:0;padding:9px 0;border-top:1px solid #9b926e22;font-size:.66rem;line-height:1.6;color:#a7b5b2}.item-set-tier>strong{font-weight:400;color:#97a8a8}.item-set-tier.active>span{color:#aad6ac}.item-set-tier.active>strong{color:#dfddbc}.item-set-tier small{font-size:.64rem}.gear-comparison .muted{font-size:.65rem;line-height:1.6;color:#93a7a5}
-#craft-view.atlas-menu{background:radial-gradient(ellipse at 0 0,#56715d21,transparent 50%),#14232b;border:1px solid #a88e5c77;border-radius:16px}#craft-view .forge-header{border-bottom:1px solid #b29c603b;background:transparent}#craft-view #forge-keeper{font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:#d5b983}#forge-catalogue>.codex-card{padding:20px;border-radius:12px;background:linear-gradient(145deg,#25383a,#16252c);border:1px solid #a19b6d3b;display:flex;flex-direction:column;gap:12px}#forge-catalogue>.codex-card>h4{font:500 1.1rem Georgia,serif;margin:0}#forge-catalogue>.codex-card>p{font-size:.77rem;line-height:1.7;margin:0}#forge-catalogue>.codex-card>button{margin-top:auto;background:#d8b778;color:#1b292b;border:1px solid #bfa36b}#forge-catalogue>.codex-card>button:disabled{opacity:.5}#forge-catalogue .quest-recipe{box-shadow:inset 3px 0 #d3b371}#story-dialog{background:#14232b;color:#dce7df;border-color:#a88e5c77}#story-dialog h2{font-family:Georgia,serif;color:#f0ddb7}#chat-panel.atlas-menu{background:#14232b;border-color:#a88e5c66}#chat-panel .atlas-heading h2{font-size:1.5rem}#chat-panel .atlas-heading{padding:0 0 12px;margin-bottom:12px}#chat-panel .atlas-heading p:not(.atlas-eyebrow){font-size:.75rem}#characters #character-list button{background:linear-gradient(145deg,#32473f,#1c3037);border:1px solid #a08f674d;padding:20px;text-align:left}#region-view #region-camera{padding:12px;border:1px solid #9c8f6533;background:#112128;border-radius:10px}#region-view #map-details{font-size:.85rem;line-height:1.8}#region-view #map-details>summary{color:#d9c18b}
+#craft-view.atlas-menu{background:radial-gradient(ellipse at 0 0,#56715d21,transparent 50%),#14232b;border:1px solid #a88e5c77;border-radius:16px}#craft-view .forge-header{border-bottom:1px solid #b29c603b;background:transparent}#craft-view #forge-keeper{font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:#d5b983}#forge-catalogue>.codex-card{padding:20px;border-radius:12px;background:linear-gradient(145deg,#25383a,#16252c);border:1px solid #a19b6d3b;display:flex;flex-direction:column;gap:12px}#forge-catalogue>.codex-card>h4{font:500 1.1rem Georgia,serif;margin:0}#forge-catalogue>.codex-card>p{font-size:.77rem;line-height:1.7;margin:0}#forge-catalogue>.codex-card>button{margin-top:auto;background:#d8b778;color:#1b292b;border:1px solid #bfa36b}#forge-catalogue>.codex-card>button:disabled{opacity:.5}#forge-catalogue .quest-recipe{box-shadow:inset 3px 0 #d3b371}#story-dialog{background:#14232b;color:#dce7df;border-color:#a88e5c77}#story-dialog h2{font-family:Georgia,serif;color:#f0ddb7}#chat-panel.atlas-menu{background:#14232b;border-color:#a88e5c66}#chat-panel .atlas-heading h2{font-size:1.5rem}#chat-panel .atlas-heading{padding:0 0 12px;margin-bottom:12px}#chat-panel .atlas-heading p:not(.atlas-eyebrow){font-size:.75rem}#characters #character-list button{background:linear-gradient(145deg,#32473f,#1c3037);border:1px solid #a08f674d;padding:20px;text-align:left}#region-view #region-view #map-details{font-size:.85rem;line-height:1.8}#region-view #map-details>summary{color:#d9c18b}
 #bestiary-details{display:block}.bestiary-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.34fr);gap:22px;align-items:start}.bestiary-selected{min-width:0;border:1px solid #a08c614d;border-radius:14px;overflow:hidden;background:linear-gradient(140deg,#213337,#15252b);animation:atlas-arrive .25s ease-out}.bestiary-hero{display:grid;grid-template-columns:minmax(170px,.85fr) minmax(0,1fr);min-height:230px;background:radial-gradient(ellipse at 20% 70%,#819b6230,transparent 70%),#111f26;border-bottom:1px solid #ac976144}.bestiary-large-portrait{display:grid;place-items:center;position:relative;min-width:0;min-height:230px;background:repeating-linear-gradient(0deg,transparent,transparent 39px,#c5c99c05 40px)}.bestiary-large-portrait::before{content:"";position:absolute;width:160px;height:160px;border:1px solid #bcaa7b30;border-radius:50%;box-shadow:0 0 0 18px #b2a37006}.bestiary-large-portrait>svg{width:210px;height:210px;max-width:100%;position:relative;z-index:1;filter:drop-shadow(0 12px 12px #0005)}.bestiary-large-portrait>.atlas-icon{width:110px;height:110px}.bestiary-intro{padding:28px 24px;align-self:center;min-width:0}.bestiary-intro h4{font:500 clamp(1.5rem,2.3vw,2.1rem)/1.2 Georgia,serif;margin:8px 0 16px;color:#f0dfba;overflow-wrap:anywhere}.bestiary-intro>p:not(.atlas-eyebrow){font-size:.83rem;color:#afc3ba;line-height:1.8}.bestiary-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding:20px 22px;margin:0;gap:9px}.bestiary-stat-grid dd{font-size:1.3rem}.bestiary-affinity-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 22px 18px}.bestiary-affinity-grid h5,.bestiary-information h5{font:500 1rem Georgia,serif;color:#dbc699;margin:0 0 12px}.bestiary-affinity-grid p{font-size:.76rem;color:#a2b5b1}.bestiary-affinity-grid .atlas-badge{margin:0 4px 4px 0}.bestiary-information{padding:0 22px 10px;display:grid;grid-template-columns:1fr 1fr;gap:18px}.bestiary-information>section{padding:17px 0;border-top:1px solid #bcaa742b;min-width:0}.bestiary-information p,.bestiary-loot{font-size:.77rem;line-height:1.9;color:#bac8be;margin:0 0 9px;overflow-wrap:anywhere}.bestiary-loot{padding-left:17px}.bestiary-reference-note{padding:16px 22px;margin:0;border-top:1px solid #bcaa742b;font-size:.67rem;line-height:1.7;color:#96aaa5}.bestiary-rail{position:sticky;top:0;min-width:0}.bestiary-rail>h4{margin:2px 0 16px}.bestiary-entries{display:flex;flex-direction:column;gap:9px;max-height:65dvh;overflow:auto;padding:3px;scrollbar-gutter:stable}.bestiary-entry{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-width:0;padding:10px;border:1px solid #8195843b;background:#1c3035;color:#c4d0c6;transition:background .18s,border-color .18s}.bestiary-entry[aria-pressed="true"]{background:#9c8b5126;border-color:#d2b475;box-shadow:inset 2px 0 #d2b475}.bestiary-entry:hover{background:#2e423f;border-color:#b6b48688}.bestiary-entry-portrait{flex:none;display:grid;place-items:center;width:48px;height:54px;background:#0e1e25;border-radius:7px}.bestiary-entry-portrait>svg{width:48px;height:48px}.bestiary-entry-copy{display:flex;flex-direction:column;gap:7px;min-width:0}.bestiary-entry-copy strong{font:500 .83rem/1.4 Georgia,serif;overflow-wrap:anywhere}.bestiary-entry-copy small{font-size:.62rem;color:#aeb99d}
 @media(max-width:850px){.bestiary-layout{grid-template-columns:minmax(0,1fr) 180px;gap:12px}.bestiary-hero{grid-template-columns:1fr}.bestiary-intro{padding-top:4px}.bestiary-large-portrait{min-height:190px}.bestiary-information{grid-template-columns:1fr}.bestiary-entry{gap:7px;padding:8px}.bestiary-entry-portrait{width:36px;height:42px}.bestiary-entry-portrait>svg{width:36px;height:36px}}
 @media(max-width:600px){.bestiary-layout{display:flex;flex-direction:column}.bestiary-rail{order:-1;position:static;width:100%}.bestiary-rail>h4{font-size:.95rem}.bestiary-entries{flex-direction:row;overflow-x:auto;max-width:100%;max-height:none;padding-bottom:10px;scrollbar-gutter:auto}.bestiary-entry{flex:0 0 155px;min-height:68px}.bestiary-selected{width:100%;box-sizing:border-box}.bestiary-hero{grid-template-columns:1fr}.bestiary-stat-grid,.character-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bestiary-intro h4{font-size:1.65rem}.bestiary-information,.bestiary-stat-grid{padding-left:16px;padding-right:16px}.atlas-toolbar label{flex-basis:100%}.atlas-menu .atlas-heading{gap:10px}}
@@ -674,7 +672,7 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
 .atlas-badge{display:inline-flex;align-items:center;align-self:flex-start;gap:5px;font-size:.66rem;line-height:1.4;padding:5px 9px;border-radius:6px;border:1px solid #83918e3d;color:#afc0c1;background:#a6b7b008;white-space:normal}
 .badge-green{color:#a5d6b8;border-color:#86b49755;background:#83b7940b}.badge-amber{color:#e4bb87;border-color:#c3995b55}.upgrade-badge{color:#f4dca7;border-color:#b89a6055}.gear-bonuses{font-size:.78rem;line-height:1.7;margin:0;color:#c0cfc5}
 .gear-comparison{border-top:1px solid var(--atlas-line);padding-top:12px;margin-top:auto;font-size:.76rem}.gear-comparison summary,.bestiary-dossier summary{cursor:pointer;color:#ddc697;min-height:30px;line-height:1.6}
-.comparison-row{display:grid;grid-template-columns:1fr 24px 48px;gap:8px;padding:7px 0;border-bottom:1px solid #ffffff09;color:#b3c0c1}.comparison-row strong{text-align:right}.comparison-row>span:last-child{text-align:right}.stat-positive{color:#98d5ac}.stat-negative{color:#eea69c}.stat-neutral{color:#80969b}
+.comparison-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(32px,.6fr) minmax(32px,.6fr) 48px;gap:8px;padding:7px 0;border-bottom:1px solid #ffffff09;color:#b3c0c1}.comparison-row strong{text-align:right}.comparison-row>span:last-child{text-align:right}.comparison-header{font-size:.7rem}.stat-positive{color:#98d5ac}.stat-negative{color:#eea69c}.stat-neutral{color:#80969b}
 .atlas-menu .gear-action{margin-top:auto;border:1px solid #bc9b5f;border-radius:7px;background:#d8b778;color:#192529;font-size:.78rem;font-weight:650;min-height:42px;width:100%;transition:background .18s,transform .18s}.atlas-menu .gear-action:hover:not(:disabled){background:#f0d59e;transform:translateY(-1px)}.atlas-menu .gear-action.secondary{color:#c0cec6;background:#31433d;border-color:#657f6c}.atlas-menu .gear-action:disabled{opacity:.45;cursor:not-allowed}
 #equipment-status{font-size:.8rem;line-height:1.6;color:#a3b8ba;margin-bottom:20px}#equipment-set-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:24px}.equipment-set{background:#152229;border-color:#bda47044;padding:18px;border-radius:12px}
 .atlas-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:42px 20px;text-align:center;border:1px dashed #72857d66;border-radius:12px;color:#9eafb1;min-height:160px}.atlas-empty .atlas-icon{width:48px;height:48px;opacity:.6}.atlas-empty h4{font:500 1.15rem Georgia,serif;color:#e0d5bf;margin:18px 0 6px}.atlas-empty p{max-width:340px;font-size:.85rem;line-height:1.7}
@@ -772,4 +770,132 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
 @media(prefers-reduced-motion:reduce){#journey-coach,#journey-coach *,#journey-view.coach-journey::before{animation:none!important;transition:none!important}}
 
 .coach-wheel.rear-wheel{transform-origin:36px 100px}.coach-wheel.front-wheel{transform-origin:100px 100px}
+
+#audio-settings{display:grid;gap:12px;margin-block:16px;border:1px solid #867c9c;border-radius:10px;padding:16px}
+.atlas-navigation{position:sticky;top:0;z-index:4;grid-column:1/-1;width:100%;padding:10px 14px;box-sizing:border-box;background:#1b3038;border:1px solid #89977d;border-radius:10px;color:#eee6d0}
+.atlas-navigation p{margin:7px 0;font-size:.85rem;line-height:1.45}
+.atlas-navigation .actions{flex-wrap:wrap}.atlas-navigation button{min-height:44px}
+.atlas-direction-arrow{fill:#eac487}.one-way-route{stroke:#eac487}
+.terrain-beach,.terrain-ocean{fill:#d9ce9d}.terrain-lake,.terrain-river{fill:#8fae85}
+#hud-minimap:is([data-biome=ocean],[data-biome=beach]) .mini-ground{fill:#d9ce9d}
+#hud-minimap:is([data-biome=ocean],[data-biome=beach]) .mini-water{fill:#3c91b3}
+#hud-minimap[data-water-style=port] .mini-ground{fill:#d9ce9d}
+#hud-minimap[data-water-style=port] .mini-water{fill:#3c91b3}
+#hud-minimap:is([data-biome=river],[data-biome=lake]) .mini-ground{fill:#8fae85}
+.map-node[aria-current=location]>circle{stroke:#8cf4d7;stroke-width:3}
+#audio-settings label{display:flex;align-items:center;justify-content:space-between;gap:20px}
+#audio-settings input[type=checkbox]{width:22px;height:22px;min-height:22px;flex:0 0 22px;accent-color:#c7afee}
+#audio-settings input[type=range]{width:min(45vw,240px);min-height:32px;accent-color:#c7afee}
+#adaptive-guide{position:fixed;z-index:24;top:85px;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 32px));max-height:40dvh;overflow:auto;padding:12px 16px;background:#172b30f2;border:1px solid #c4b783;border-radius:12px;box-shadow:0 5px 20px #0005;color:#f2ecd9}
+#adaptive-guide h3{font-size:.85rem;margin:0 0 6px;color:#d6c4f4}
+#adaptive-guide p{font-size:.88rem;line-height:1.45;margin:6px 0 10px}
+#adaptive-guide button{min-height:44px;font-size:.8rem}
+.hud-menu-open #adaptive-guide{display:none!important}
+@media(max-width:700px){#adaptive-guide{top:70px;max-height:32dvh;width:min(320px,calc(100vw - 24px))}}
 .zone-passage>circle,.exit-marker.zone-exit-marker circle{fill:#dc414b;stroke:#ffd5d1;stroke-width:3}.zone-passage-link{stroke:#e66d75;stroke-width:2;stroke-dasharray:7 5;opacity:.7}.zone-passage .point-icon{fill:white}.zone-passage .passage-source{font-size:12px;fill:#c9b6b7}.zone-passage:hover>circle,.zone-passage:focus-visible>circle{fill:#ff6570;stroke:#fff;stroke-width:4}.mini-zone-exit rect{fill:#ee4c58;stroke:#ffe1df}.mini-zone-exit text{fill:white}.mini-zone-exit{cursor:pointer}.legend-zone-exit{background:#ee4c58}.combat-active #minimap-exits .zone-exit-button{border-color:#bf626a;color:#ffd4d8}.zone-passage-legend{color:#ff9fa7;font-size:.85rem}
+
+#world-time{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:20;white-space:nowrap;font-size:.8rem;padding:4px 8px;background:#152632dd;border-radius:7px;color:#f2e7c9}
+.battle-map[data-phase=night]{filter:brightness(.42) saturate(.7)}
+.battle-map[data-phase=dusk],.battle-map[data-phase=dawn]{filter:brightness(.7)}
+.battle-map .vision-memory{opacity:.18}
+
+.hud-menu-open #world-time{display:none}
+
+/* One map level at a time, with a persistent directory beside the plan. */
+#region-map{display:grid;grid-template-columns:minmax(240px,290px) minmax(0,1fr);gap:16px;align-items:start}
+#region-map>.atlas-navigation{position:static;grid-column:auto;max-height:clamp(440px,68vh,680px);overflow:auto;overscroll-behavior:contain}
+#region-map>svg.zone-map{margin:0;min-width:0;height:clamp(440px,68vh,680px);min-height:440px}
+svg.zone-map[hidden]{display:none!important}
+.atlas-navigation{min-width:0}
+.atlas-navigation .atlas-eyebrow{margin:0 0 12px;color:#dac391;letter-spacing:.1em}
+.atlas-levels{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.atlas-navigation button,.atlas-navigation select,.atlas-navigation input{box-sizing:border-box;max-width:100%}
+.atlas-levels button{padding:9px 7px;font-size:.85rem}
+.atlas-levels button[aria-pressed=false]{background:#243b43;color:#d6e1dc;border-color:#60716c}
+.atlas-navigation button[aria-pressed=true]{background:#ead3a0;color:#172a30;border-color:#f5deaa}
+.atlas-navigation label{display:grid;gap:6px;margin:12px 0;font-size:.8rem;color:#dce2df}
+.atlas-navigation input,.atlas-navigation select{width:100%;min-height:44px;background:#12232b;color:#f1ead7;border:1px solid #687975;border-radius:7px;padding:8px}
+.atlas-navigation>[data-atlas-current]{width:100%;margin-top:4px}
+.atlas-map-legend{display:flex;flex-wrap:wrap;gap:8px 12px;border-block:1px solid #63746b66;padding:12px 0;margin:12px 0;font-size:.78rem}
+[data-map-kind=pnj]{--map-color:#7dc9ff}
+[data-map-kind=coach]{--map-color:#f5ce78}
+[data-map-kind=inn]{--map-color:#d5b7ff}
+.mini-inn circle{fill:#d5b7ff}
+.legend-inn{background:#d5b7ff}
+#market-tools{margin-block:14px;align-items:end}#market-tools label{min-width:150px}#market-tools input[type=number]{max-width:120px}#market-tools input[type=checkbox]{min-height:auto;width:20px;height:20px;vertical-align:middle}
+#market-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}.market-card{padding:14px}.market-card .actions{display:flex;flex-wrap:wrap;gap:8px}.market-card button{min-height:44px}.market-total{font-weight:600;color:#efd292}
+.market-wallet{position:sticky;top:0;z-index:1;background:#17262d}
+#inn-services{border-top:1px solid #93816666;margin-top:12px;padding-top:10px;max-height:46vh;overflow:auto}
+#inn-services h4{margin:0 0 10px;color:#ead3a0}
+#inn-services label{display:grid;gap:6px;margin-block:10px}
+#inn-services select{max-width:100%;min-height:44px}
+#inn-services .actions{display:flex;flex-wrap:wrap;gap:8px}
+.combat-active .combat-mode > #npc-view:has(#inn-services:not([hidden])){max-height:70dvh;overflow:auto}
+#npc-view:has(#inn-services:not([hidden])) > :is(#npc-title,#npc-dialogue,#npc-actions){display:none}
+#npc-view #inn-services{flex:none;max-height:none;margin:0;padding:0;border:0}
+#inn-services .actions button{min-height:44px}
+.mini-coach circle,.map-node[data-service=coach]>circle{fill:#f5ce78}
+.legend-coach{background:#f5ce78}
+.bestiary-preview-modes{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.bestiary-preview-modes button[aria-pressed=true]{background:#ead3a0;color:#172a30}
+.bestiary-model3d{display:block;width:100%;height:240px;border-radius:10px}
+[data-map-kind=carte]{--map-color:#8fdeb4}
+[data-map-kind=atelier]{--map-color:#f1cc73}
+[data-map-kind=rencontre]{--map-color:#ffa091}
+[data-map-kind=repère]{--map-color:#d3b6ff}
+.atlas-map-legend [data-map-kind]{color:var(--map-color)}
+.atlas-exit-key{color:#ff9fa7}
+.atlas-reference-key{color:#e1c695}
+.torch-flame{transform-box:fill-box;transform-origin:50% 100%;animation:torch-flicker .38s ease-in-out infinite alternate;filter:brightness(2)}
+@keyframes torch-flicker{from{transform:scale(.9,1.05) rotate(-4deg)}to{transform:scale(1.08,.9) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.torch-flame{animation:none}}
+.atlas-directory{margin:12px 0}
+.atlas-directory summary{cursor:pointer;min-height:32px;font-size:.9rem;color:#f0ddb7}
+[data-atlas-points]{display:grid;gap:6px;max-height:200px;overflow:auto;overscroll-behavior:contain}
+[data-atlas-point]{text-align:left;border-left:4px solid var(--map-color);padding:10px;font-size:.82rem;line-height:1.4;overflow-wrap:anywhere}
+[data-atlas-selection]:not(:empty){border-top:1px solid #8d997c;padding-top:12px}
+[data-atlas-selection] h4{margin:0 0 8px;color:#f0ddb7}
+[data-atlas-selection] button{width:100%}
+.atlas-navigation .atlas-map-instructions{font-size:.75rem;color:#c2cbbf}
+.zone-map [data-map-kind]>circle:not(.objective-ring){fill:var(--map-color);stroke:#263a44;stroke-width:2}
+.zone-map [data-map-kind][aria-pressed=true]>circle:not(.objective-ring){stroke:#fff2be;stroke-width:5}
+.zone-map [data-map-kind]:focus-visible>circle:not(.objective-ring){stroke:white;stroke-width:5}
+.zone-map [data-map-kind] .point-icon{fill:#142633;font-weight:800}
+.atlas-branch{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.atlas-reference>circle{fill:#e1c695;stroke:#7c674b;stroke-width:2}.atlas-reference .point-icon{fill:#25373d}
+.atlas-reference .place-label{fill:#e1c695}
+.mini-site circle{fill:#7dc9ff}.mini-site text{fill:#132b3a;font-weight:800;pointer-events:none}.legend-site{background:#7dc9ff}
+#region-map>svg[data-map^="detail:"]{background-color:#12222b;background-image:linear-gradient(#9badb009 1px,transparent 1px),linear-gradient(90deg,#9badb009 1px,transparent 1px);background-size:32px 32px}
+@media(max-width:850px){
+  #region-map{grid-template-columns:minmax(0,1fr)}
+  #region-map>.atlas-navigation{max-height:300px}
+  #region-map>svg.zone-map{height:420px;min-height:360px}
+  .atlas-levels{grid-template-columns:1fr 1fr}
+}
+
+/* Merchant interaction is separate from the personal journal. */
+#trade-view{width:min(960px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:20px;border:3px solid #795438;border-radius:14px;background:#f0e1bf;color:#352414;overflow:auto}
+#trade-view::backdrop{background:#0c191dcc}
+#trade-view .trade-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #b59a6d;margin-bottom:12px}
+#trade-view h2,#trade-view strong,#trade-view label,#trade-view p,#trade-view .atlas-wallet{color:#483320}
+#trade-view .atlas-wallet{background:none;border:0;padding:0;position:static;color:#483320!important}
+#trade-view .atlas-toolbar,#trade-view .market-card{background:#e6d4ad;border-color:#b59a6d;box-shadow:none}
+#trade-view input,#trade-view select{background:#fff4d8;color:#352414;border-color:#94774f}
+#trade-view .muted{color:#685239}
+#trade-view #market-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+#trade-view #market-tools label{flex:1;min-width:120px}
+.local-service-dialog{width:min(800px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:20px;border:3px solid #795438;border-radius:14px;background:#f0e1bf;color:#483320;overflow:auto}
+.local-service-dialog::backdrop{background:#0c191dcc}
+.local-service-dialog h2,.local-service-dialog p{color:#483320}
+.local-service-dialog .trade-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.local-service-dialog button{background:#4f6b54;color:#fff3d5;border:1px solid #8b704d}
+#bank-view h3,#bank-view span,#bank-view label{color:#483320}
+#bank-view input{background:#fff4d8;color:#352414;border-color:#94774f;max-width:160px}
+#bank-view .bank-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #b59a6d;padding:10px 0}
+#bank-view .bank-row span{flex:1;min-width:140px}
+#bank-view .actions{margin-top:12px}
+#guild-lore-view strong,#guild-lore-view label{color:#483320}
+#guild-lore-view input{background:#fff4d8;color:#352414;border-color:#94774f}
+#guild-lore-view .bank-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #b59a6d;padding:10px 0}
+.local-service-content{display:flex;flex-wrap:wrap;gap:12px}
+.local-service-content p{width:100%}

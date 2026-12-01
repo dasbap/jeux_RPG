@@ -1,0 +1,574 @@
+{
+  "date": "2026-11-28",
+  "scope": "Read-only recheck of 10 current source-client menus and their RPG normalization dependencies. No full-suite, packaged-client or live-service claims.",
+  "head": "b3612445e8b1ac1364690dffde22bc80c9c1a2ff",
+  "product_changes_during_recheck": false,
+  "application_build": false,
+  "catalogs": [
+    {
+      "file": "world.json",
+      "equal": true,
+      "sha256": "19c77795a9526f3ecbd0d2e93c316d0a437e508a7a0aeb131fd966d32a76fe75"
+    },
+    {
+      "file": "encounters.json",
+      "equal": true,
+      "sha256": "8ec25208ab2f0a678cd7229b8e92b20c1f97df4fc4a3dbe2b98d96b08ea71f95"
+    },
+    {
+      "file": "mobs.json",
+      "equal": true,
+      "sha256": "cba8764bea3829b4c737258e1fcda46e6d24a082968a0a55388a1967b801dbc2"
+    },
+    {
+      "file": "content.json",
+      "equal": true,
+      "sha256": "236ddac4f67fc2b40a17b62ffc0507bd3e6a9b8c28a2f84999f61fdba69e49d4"
+    },
+    {
+      "file": "classes.json",
+      "equal": true,
+      "sha256": "7aab0c3c2ed1610cfc7c59cea16e8e1b006f9cb8fdc8f8bf8d1c71baf80cbb89"
+    }
+  ],
+  "narrative_npcs": 24,
+  "narrative_npc_fields": {
+    "greeting": 24,
+    "topics": 24,
+    "greetings": 8,
+    "service": 1
+  },
+  "dialogues": {
+    "spoken_or_stored_strings_scanned": 187,
+    "lexical_candidates": 23,
+    "confirmed_active_source_paths": 9,
+    "latent_source_paths": 3,
+    "contextual_rewording_candidates": 1,
+    "triage": [
+      {
+        "path": "content.quests.0.dialogue.accept",
+        "line": 30,
+        "terms": [
+          "quête",
+          "comptent",
+          "Récompense"
+        ],
+        "text": "Repoussez 4 gobelins ordinaires dans la Lisière, puis rendez la quête à Mira. Les gardes et le chef ne comptent pas. Récompense d’accès : forge de Rosée.",
+        "verdict": "ecart_confirme",
+        "reason": "Le PNJ demande de rendre une quête à Mira et annonce une récompense d’accès à une fonctionnalité."
+      },
+      {
+        "path": "content.quests.22.dialogue.complete",
+        "line": 573,
+        "terms": [
+          "compte"
+        ],
+        "text": "Pas un compte de plus dans un rapport. Des noms. Merci de les avoir confiés à quelqu’un qui les gardera.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      },
+      {
+        "path": "content.quests.24.dialogue.accept",
+        "line": 625,
+        "terms": [
+          "quête",
+          "récompenses"
+        ],
+        "text": "Recueillez les avis de Mira, Garrik et Élyne dans l’ordre de votre choix. Proposez ensuite à Oriel un avenir pour la Veille, puis rendez-lui cette quête. Les deux conclusions donnent les mêmes récompenses.",
+        "verdict": "ecart_confirme",
+        "reason": "Le PNJ décrit les deux conclusions et leur égalité de récompenses, en demandant de rendre cette quête."
+      },
+      {
+        "path": "content.quests.25.dialogue.accept",
+        "line": 657,
+        "terms": [
+          "Contrat"
+        ],
+        "text": "Repoussez 5 gobelins ordinaires dans la Lisière, puis revenez voir Mira. Contrat facultatif répétable pour les voyageurs qui souhaitent continuer à patrouiller.",
+        "verdict": "a_reformuler_avec_contexte",
+        "reason": "Contrat facultatif répétable : une patrouille renouvelable est RP, mais la formulation ressemble à une classification de menu."
+      },
+      {
+        "path": "content.quests.30.dialogue.accept",
+        "line": 795,
+        "terms": [
+          "cartes",
+          "comptent"
+        ],
+        "text": "Vainquez 3 slimes bleus dans le Delta des Roseaux, puis revenez voir Élyne au port de Brume. Les slimes des autres cartes ne comptent pas.",
+        "verdict": "ecart_confirme",
+        "reason": "Le PNJ parle des autres cartes pour délimiter le décompte des éliminations."
+      },
+      {
+        "path": "content.quests.30.dialogue.active",
+        "line": 798,
+        "terms": [
+          "carte",
+          "comptent"
+        ],
+        "text": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+        "verdict": "contenu_latent_a_normaliser",
+        "reason": "Formulation technique enregistrée ; le moteur narratif actuel ne lit que accept/complete, pas dialogue.active."
+      },
+      {
+        "path": "content.quests.31.dialogue.active",
+        "line": 798,
+        "terms": [
+          "carte",
+          "comptent"
+        ],
+        "text": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+        "verdict": "contenu_latent_a_normaliser",
+        "reason": "Formulation technique enregistrée ; le moteur narratif actuel ne lit que accept/complete, pas dialogue.active."
+      },
+      {
+        "path": "content.quests.32.dialogue.accept",
+        "line": 837,
+        "terms": [
+          "comptent"
+        ],
+        "text": "Vainquez 2 slimes bleus à la Lagune des Roseaux, dans les Rivages du Sud, puis revenez voir Élyne. Les créatures du delta ne comptent pas pour cette mission.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      },
+      {
+        "path": "content.quests.32.dialogue.active",
+        "line": 798,
+        "terms": [
+          "carte",
+          "comptent"
+        ],
+        "text": "Seules les créatures vaincues sur la carte indiquée comptent. Revenez me voir ensuite.",
+        "verdict": "contenu_latent_a_normaliser",
+        "reason": "Formulation technique enregistrée ; le moteur narratif actuel ne lit que accept/complete, pas dialogue.active."
+      },
+      {
+        "path": "content.quests.33.dialogue.complete",
+        "line": 869,
+        "terms": [
+          "compter"
+        ],
+        "text": "Des chemins dégagés et des repères fiables : voilà une relève sur laquelle le port peut compter.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      },
+      {
+        "path": "content.narrative.npcs.mira.topics.0.text",
+        "line": 3732,
+        "terms": [
+          "cartes",
+          "contrat"
+        ],
+        "text": "Depuis Rosée · place et portes, prends la sortie sud « Rosée · quartier des maisons ». Suis ensuite les panneaux : Lisière méridionale → Grand Bois des Hêtres → Clairière des Haltes → Rives de l’Aulne → Bois des Hautes Racines → Ravin des Cascades · corniche → Passerelle des Vents → Forêt des Embruns → Estuaire de la Rivière Grise → Dunes de Brume → Brume · port des Marées. Le trajet traverse dix grandes cartes entre nos villes. Au Ravin des Cascades, reste sur la corniche pour continuer ; l’escalier permet une exploration facultative du fond et de sa grotte. Aucun contrat n’est nécessaire pour passer.",
+        "verdict": "ecart_confirme",
+        "reason": "Le trajet géographique est décrit comme dix grandes cartes."
+      },
+      {
+        "path": "content.narrative.npcs.mira.topics.1.text",
+        "line": 3737,
+        "terms": [
+          "contrat",
+          "ouvre"
+        ],
+        "text": "Garrik travaille au nord-est de cette place, dans la forge. Son charbon sert d’abord aux réparations des patrouilles. Pour utiliser l’atelier, termine puis rends-moi « Protéger la lisière ». Ce contrat ouvre la forge, pas les routes du monde.",
+        "verdict": "ecart_confirme",
+        "reason": "L’accès à la forge est présenté comme une quête à rendre et un contrat qui ouvre la fonctionnalité."
+      },
+      {
+        "path": "content.narrative.npcs.mira.topics.5.text",
+        "line": 3769,
+        "terms": [
+          "carte",
+          "réapparition"
+        ],
+        "text": "L’Auberge des Premières Lueurs se trouve au sud de la place, près de la route du quartier des maisons. Repère sa lune sur la carte. La chambre coûte 15 bronze pour sept jours du monde ; l’aubergiste peut aussi fixer ton unique point de réapparition.",
+        "verdict": "ecart_confirme",
+        "reason": "Le PNJ connaît l’unicité du point de réapparition du joueur."
+      },
+      {
+        "path": "content.narrative.npcs.neran.topics.2.text",
+        "line": 3933,
+        "terms": [
+          "carte"
+        ],
+        "text": "Depuis Carrière des Échos, prends la sortie nord « Contreforts de Rosée ». Suis ensuite les panneaux : Rosée · remparts et porte du Nord → Rosée · place et portes. Mira est sur la place, à l’intérieur des remparts. Garrik travaille à la forge de cette même carte.",
+        "verdict": "ecart_confirme",
+        "reason": "Le lieu de travail de Garrik est défini comme étant sur cette même carte."
+      },
+      {
+        "path": "content.narrative.npcs.oriel.greeting",
+        "line": 3980,
+        "terms": [
+          "compte"
+        ],
+        "text": "Bienvenue à Brume. Si quelqu’un te demande si tu as entendu les cloches, dis-lui d’abord à quelle heure. Ici, la différence compte.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      },
+      {
+        "path": "content.narrative.npcs.oriel.topics.3.text",
+        "line": 4016,
+        "terms": [
+          "récompenses",
+          "récit"
+        ],
+        "text": "Nous avons deux façons de confier la cloche. Les deux préservent l’accès aux régions et les mêmes récompenses. Ce choix est définitif pour ton récit : prends le temps de lire les deux propositions.",
+        "verdict": "ecart_confirme",
+        "reason": "Le PNJ parle de l’accès aux régions, des mêmes récompenses et d’un choix définitif pour le récit du joueur."
+      },
+      {
+        "path": "content.narrative.npcs.oriel.topics.5.text",
+        "line": 4064,
+        "terms": [
+          "cartes"
+        ],
+        "text": "Depuis Brume · port des Marées, prends la sortie nord « Lac des Reflets Salés ». Sur le lac, la sortie est mène au Delta des Roseaux. Les repères portent les noms de leurs cartes.",
+        "verdict": "ecart_confirme",
+        "reason": "La direction est exprimée à partir de noms de cartes plutôt que de lieux."
+      },
+      {
+        "path": "content.narrative.npcs.oriel.topics.6.text",
+        "line": 4069,
+        "terms": [
+          "carte"
+        ],
+        "text": "Depuis Brume · port des Marées, prends la sortie sud « Plage des Coquillages ». La plage donne ensuite accès à l’Océan de Brume. Suis les pontons et les embarcadères indiqués sur la carte.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      },
+      {
+        "path": "content.narrative.npcs.oriel.topics.8.text",
+        "line": 4079,
+        "terms": [
+          "carte"
+        ],
+        "text": "Tu es déjà à Brume · port des Marées. L’Auberge de l’Ancre Dorée se trouve au sud du Relais de Brume. Sa lune sur la carte distingue l’auberge du cheval des diligences. Une chambre coûte 15 bronze pour sept jours du monde.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      },
+      {
+        "path": "content.narrative.npcs.brume_repere_lac.greeting",
+        "line": 3538,
+        "terms": [
+          "niveau"
+        ],
+        "text": "La marque haute du lac correspond aux marées du port. Vous notez le niveau sur votre relevé.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      },
+      {
+        "path": "content.narrative.npcs.brume_repere_lac.topics.0.text",
+        "line": 3538,
+        "terms": [
+          "niveau"
+        ],
+        "text": "La marque haute du lac correspond aux marées du port. Vous notez le niveau sur votre relevé.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      },
+      {
+        "path": "content.narrative.npcs.brume_releve_lac.greeting",
+        "line": 3574,
+        "terms": [
+          "niveau"
+        ],
+        "text": "La tablette indique un décalage régulier entre le reflet du phare et le niveau du lac. Rien ne signale une panne : la brume dévie la lumière.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      },
+      {
+        "path": "content.narrative.npcs.brume_releve_lac.topics.0.text",
+        "line": 3574,
+        "terms": [
+          "niveau"
+        ],
+        "text": "La tablette indique un décalage régulier entre le reflet du phare et le niveau du lac. Rien ne signale une panne : la brume dévie la lumière.",
+        "verdict": "pas_ecart_confirme",
+        "reason": "Contexte compatible avec carte physique, contrat, niveau d’eau ou compte rendu ; le mot seul ne constitue pas une violation."
+      }
+    ]
+  },
+  "runtime": {
+    "location": "rosee_prairies",
+    "player_fields": [
+      "attack_range",
+      "can_attack",
+      "casting",
+      "class_name",
+      "coins",
+      "cooldown_real_seconds",
+      "effects",
+      "energies",
+      "equipment",
+      "equipment_locked_reason",
+      "equipment_sets",
+      "exp",
+      "forge",
+      "gear",
+      "gold",
+      "hp",
+      "id",
+      "inventory",
+      "invocation_limit",
+      "invocations",
+      "level",
+      "market",
+      "market_max_quantity",
+      "max_hp",
+      "name",
+      "next_level_exp",
+      "skills",
+      "stats",
+      "stored_gear",
+      "stunned",
+      "upcoming_skills"
+    ],
+    "inventory": {},
+    "level": 1,
+    "upcoming_skills": [
+      {
+        "level": 5,
+        "name": "Shield Bash"
+      },
+      {
+        "level": 10,
+        "name": "Charge"
+      },
+      {
+        "level": 20,
+        "name": "Holy Strike"
+      }
+    ],
+    "skills_beyond_five_levels": [
+      {
+        "level": 10,
+        "name": "Charge"
+      },
+      {
+        "level": 20,
+        "name": "Holy Strike"
+      }
+    ],
+    "initial_energies": [
+      "Aura"
+    ],
+    "bestiary_at_zero_kills": {
+      "mob": "goblin",
+      "kills": 0,
+      "entry_fields": [
+        "abilities",
+        "attack_name",
+        "attack_range",
+        "description",
+        "hp",
+        "id",
+        "locations",
+        "loot",
+        "materials_usage",
+        "name",
+        "rank",
+        "rare_loot",
+        "resistances",
+        "spawn_maps",
+        "stats",
+        "weaknesses",
+        "xp"
+      ],
+      "stats_visible": true,
+      "weaknesses_visible": true
+    },
+    "world_life": {
+      "available": true,
+      "towns": [
+        {
+          "id": "brume",
+          "name": "Brume · port des Marées",
+          "food": 60,
+          "gold": 80,
+          "guards": 12,
+          "stone": 30,
+          "wood": 40
+        },
+        {
+          "id": "rosee",
+          "name": "Rosée · place et portes",
+          "food": 60,
+          "gold": 80,
+          "guards": 12,
+          "stone": 30,
+          "wood": 40
+        }
+      ]
+    },
+    "forge_recipe_count": 14,
+    "achievement_reward_probe": {
+      "kills": 100,
+      "xp_before": 0,
+      "xp_after": 0,
+      "unlocked": 7,
+      "view_type": "dict"
+    },
+    "gear_sale": {
+      "recipe": "casque",
+      "crafted_or_owned": true,
+      "accepted": false,
+      "error": "unknown_item",
+      "message": "Ce matériau n’est pas coté."
+    }
+  },
+  "menus": [
+    {
+      "view": "inventory",
+      "topFilters": [
+        "Tout le sac",
+        "Équipement",
+        "Matériaux"
+      ],
+      "commerceInBag": true,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    },
+    {
+      "view": "stats",
+      "topFilters": [],
+      "commerceInBag": false,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    },
+    {
+      "view": "quest",
+      "topFilters": [
+        "Toutes",
+        "En cours",
+        "À rendre",
+        "Terminées"
+      ],
+      "commerceInBag": false,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    },
+    {
+      "view": "map",
+      "topFilters": [
+        "Monde",
+        "Détail de la zone"
+      ],
+      "commerceInBag": false,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    },
+    {
+      "view": "bestiary",
+      "topFilters": [
+        "Sprite 2D",
+        "Modèle 3D",
+        "‹",
+        "›"
+      ],
+      "commerceInBag": false,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    },
+    {
+      "view": "social",
+      "topFilters": [],
+      "commerceInBag": false,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    },
+    {
+      "view": "options",
+      "topFilters": [],
+      "commerceInBag": false,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    },
+    {
+      "view": "guide",
+      "topFilters": [],
+      "commerceInBag": false,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    },
+    {
+      "view": "equipment",
+      "topFilters": [
+        "Tous les emplacements",
+        "Arme",
+        "Tête",
+        "Torse",
+        "Mains",
+        "Jambes",
+        "Pieds",
+        "Ceinture"
+      ],
+      "commerceInBag": false,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    },
+    {
+      "view": "achievements",
+      "topFilters": [],
+      "commerceInBag": false,
+      "worldLifePanelVisible": false,
+      "worldLifeReceived": true,
+      "bookmarks": 10
+    }
+  ],
+  "browser_errors": [],
+  "desktop_download_policy": {
+    "source": "desktop/main.cjs actual will-download callback",
+    "solo": {
+      "filename": "jeux-rpg-solo-2026-11-28.sqlite3",
+      "allowed": true,
+      "saveDialog": true
+    },
+    "online": {
+      "filename": "jeux-rpg-online-vers-solo.sqlite3",
+      "allowed": false,
+      "saveDialog": false
+    },
+    "regression": "Online-to-solo filename is rejected by the source desktop download policy; installed binary not tested",
+    "build": false
+  },
+  "checks": {
+    "python_tests": 101,
+    "python_failures": 0,
+    "node_tests": 28,
+    "node_failures": 0,
+    "builder_validate": true,
+    "catalog_source_equals_shipped": true
+  },
+  "previous_journal_geometry_report": ".data/journal-integration/checks.json",
+  "local_scripts_and_screenshots": ".data/normalisation-recheck-20261128/",
+  "normalization_status_deltas": [
+    {
+      "rule": "NORM-059",
+      "before": "Partiel",
+      "after": "Conforme vérifié dans les menus testés",
+      "evidence": "History/back/close/session tests and real journal navigation"
+    },
+    {
+      "rule": "NORM-060",
+      "before": "Écart confirmé",
+      "after": "Conforme vérifié dans les formats testés",
+      "evidence": "Open two-page journal; ten moving bookmarks; previous geometry report and current browser screenshots"
+    },
+    {
+      "rule": "NORM-061",
+      "before": "Partiel",
+      "after": "Conforme vérifié dans le client testé",
+      "evidence": "One creature across two pages with native previous/next and 2D/3D controls"
+    }
+  ],
+  "remaining_93_rule_matrix": "Baseline remains in NORMALISATION.md. Do not treat all its entries as freshly reproduced; this recheck reports its actual source/runtime/browser scope."
+}
