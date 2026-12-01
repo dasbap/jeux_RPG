@@ -47,6 +47,20 @@ Référentiel annoncé : `agents-skills/rpg-normalisation/SKILL.md`, non accessi
 | A111-10 | Mineur | Menu récupération : géométrie mobile, clavier, focus, absence de chevauchement avec carte et HUD. |
 | A111-11 | Majeur | Expiration, interruption et récupération en auberge après sauvegarde/reconnexion ; contrôler durée de location et absence de saut temporel, en solo et en ligne. |
 
+| A111-12 | Majeur | Normalisation des couleurs du journal : éliminer les fonds bleus inadaptés et les textes illisibles, harmoniser toutes les rubriques avec le thème du livre et contrôler les contrastes sur ordinateur et mobile. |
+
+### A111-12 — Critères de réussite visuels du journal
+
+- [ ] Inventorier les couleurs héritées du HUD et des anciens menus, notamment les fonds bleus des cartes, panneaux, tableaux et contrôles.
+- [ ] Définir une palette commune au journal : parchemin, brun, encre sombre et accents dorés discrets ; adapter les surfaces et le texte à chaque contexte.
+- [ ] Centraliser les couleurs dans des variables CSS propres au journal, sans changer involontairement le HUD, la carte ou les dialogues externes.
+- [ ] Harmoniser les dix rubriques, les titres, textes secondaires, bordures, boutons, filtres, champs, listes, infobulles et états sélectionnés, survolés, désactivés et de focus.
+- [ ] Conserver les couleurs sémantiques nécessaires (rareté, PV, mana, aura, foi, endurance, erreurs et succès), avec des libellés lisibles et sans dépendre uniquement de la couleur.
+- [ ] Viser un contraste WCAG AA de 4,5:1 pour le texte courant, 3:1 pour le grand texte et les composants concernés ; contrôler le fond de parchemin réel, y compris les textures et transparences.
+- [ ] Vérifier toutes les rubriques et leurs sous-panneaux avec captures navigateur sur ordinateur et mobile paysage, ainsi que les états interactifs. Ajouter des régressions de contraste et de styles lorsque possible.
+
+La palette est une orientation de conception, pas une validation des teintes définitives. Le défaut de lisibilité est signalé par l'utilisateur ; l'inventaire des sélecteurs et les captures restent à réaliser. Aucun changement de styles n'est effectué par cette entrée documentaire.
+
 Les écarts A111-01, A111-02 et A111-04 reçoivent des régressions complémentaires dans ce commit ; ils ne sont pas fermés avant résultats. A111-03 est un risque établi par lecture du rendu, pas une reproduction réseau. Les autres points nécessitent les parcours ou décisions cités. Ressources : fixtures temporaires Python, Chromium/Playwright, Pyodide, tests de présence à deux sessions et catalogues Builder existants.
 
 ## Preuves CI sur f20136b
