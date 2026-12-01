@@ -1399,7 +1399,9 @@ def execute(party, player, action, params, now, error):
         effort = fatigue.prepare_work(party, player, "harvest", now, error)
         carrying.share_loot(party, corpse["loot"], error)
         corpse["harvested"].append(player)
-        fatigue.finish_work(party, player, effort, now, progression.ACTION_SECONDS, progression.RATIO)
+        fatigue.finish_work(
+            party, player, effort, now, progression.ACTION_SECONDS, progression.RATIO
+        )
         messages = [
             f"{actor.name} dépèce {corpse['name']} : "
             + ", ".join(f"{v} {k}" for k, v in corpse["loot"].items())
@@ -1422,7 +1424,9 @@ def execute(party, player, action, params, now, error):
         from . import fatigue
 
         party["ready"][player] = (
-            now + progression.ACTION_SECONDS * progression.RATIO
+            now
+            + progression.ACTION_SECONDS
+            * progression.RATIO
             * fatigue.duration_factor(party, player)
         )
     return messages

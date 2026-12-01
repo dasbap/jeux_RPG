@@ -510,7 +510,9 @@ def execute(party, player, action, recipe, error, now=None):
         messages.append(
             f"{actor.name} a terminé la fabrication de sa veste. Attendez que les autres joueurs équipent la leur."
         )
-    fatigue.finish_work(party, player, effort, now, progression.ACTION_SECONDS, progression.RATIO)
+    fatigue.finish_work(
+        party, player, effort, now, progression.ACTION_SECONDS, progression.RATIO
+    )
     return messages, False
 
 

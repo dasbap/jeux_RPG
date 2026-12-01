@@ -40,7 +40,11 @@ def settings():
 
 
 def capacity(data, rules):
-    return max(1, rules["stamina_base"] + rules["stamina_per_endurance"] * data["stats"]["endurance"]["max"])
+    return max(
+        1,
+        rules["stamina_base"]
+        + rules["stamina_per_endurance"] * data["stats"]["endurance"]["max"],
+    )
 
 
 def state(party, player, now, rules):
@@ -48,7 +52,14 @@ def state(party, player, now, rules):
     maximum = capacity(data, rules)
     record = party.setdefault("fatigue", {}).setdefault(
         player,
-        {"current": float(maximum), "max": maximum, "at": now, "mode": "idle", "fractions": {}, "hp": data["stats"]["hp"]["current"]},
+        {
+            "current": float(maximum),
+            "max": maximum,
+            "at": now,
+            "mode": "idle",
+            "fractions": {},
+            "hp": data["stats"]["hp"]["current"],
+        },
     )
     record.setdefault("pace", "walk")
     record["max"] = maximum
@@ -88,16 +99,21 @@ def set_pace(party, player, pace, now, error):
         raise error("invalid_pace", "Allure inconnue.", 409)
     unit = (party.get("battle") or {}).get("players", {}).get(player)
     if unit is None or party.get("transit"):
-        raise error("pace_unavailable", "Changez d’allure pendant l’exploration à pied.", 409)
+        raise error(
+            "pace_unavailable", "Changez d’allure pendant l’exploration à pied.", 409
+        )
     from . import tactics
     from .free_movement import stop
 
     tactics.ready(party, player, now, error, redirect=True)
-    if unit.get("route") or (any(unit.get("motion_axis", [])) and now < unit.get("motion_until", 0)):
+    if unit.get("route") or (
+        any(unit.get("motion_axis", [])) and now < unit.get("motion_until", 0)
+    ):
         raise error("pace_unavailable", "Arrêtez-vous avant de changer d’allure.", 409)
     record = state(party, player, now, rules)
     if pace == "run" and (
-        unit.get("hidden") or record["current"] <= 0
+        unit.get("hidden")
+        or record["current"] <= 0
         or record["current"] < record["max"] * rules["run_min_percent"] / 100
     ):
         raise error("pace_unavailable", "Vous ne pouvez pas courir dans cet état.", 409)
@@ -107,7 +123,9 @@ def set_pace(party, player, pace, now, error):
     sync_unit(party, player)
     unit["position_budget_at"] = now
     unit["position_budget"] = 0
-    return ["Vous choisissez de courir." if pace == "run" else "Vous reprenez la marche."]
+    return [
+        "Vous choisissez de courir." if pace == "run" else "Vous reprenez la marche."
+    ]
 
 
 def sync_unit(party, player):
@@ -125,35 +143,60 @@ def view(party, player):
     if not rules or not record:
         return None
     return {
-        "type": "Stamina", "max": record["max"], "current": round(record["current"], 4),
-        "activity": record["mode"], "duration_factor": duration_factor(party, player),
+        "type": "Stamina",
+        "max": record["max"],
+        "current": round(record["current"], 4),
+        "activity": record["mode"],
+        "duration_factor": duration_factor(party, player),
         "pace": record.get("pace", "walk"),
-        "can_run": record["current"] > 0 and record["current"] >= record["max"] * rules["run_min_percent"] / 100,
-        "strike_cost": rules["stamina_strike_cost"], "skill_cost": rules["stamina_skill_cost"],
+        "can_run": record["current"] > 0
+        and record["current"] >= record["max"] * rules["run_min_percent"] / 100,
+        "strike_cost": rules["stamina_strike_cost"],
+        "skill_cost": rules["stamina_skill_cost"],
     }
 
 
 def threatened(party):
     from .mob_rules import is_hostile
 
-    return any(is_hostile(mob) and (mob.get("alerted") or not party.get("field_map")) for mob in party.get("mobs", []))
+    return any(
+        is_hostile(mob) and (mob.get("alerted") or not party.get("field_map"))
+        for mob in party.get("mobs", [])
+    )
 
 
 def activity(party, player, record, instant, hostile):
     unit = (party.get("battle") or {}).get("players", {}).get(player, {})
     transit = party.get("transit")
-    walking = transit and transit.get("mode") != "coach" and not transit.get("waiting") and transit.get("paused_at") is None and transit.get("started_at", -math.inf) <= instant < transit.get("ready_at", math.inf)
-    if walking or (not transit and party.get("journey")) or unit.get("route") or (
-        any(unit.get("motion_axis", [])) and instant < unit.get("motion_until", 0)
+    walking = (
+        transit
+        and transit.get("mode") != "coach"
+        and not transit.get("waiting")
+        and transit.get("paused_at") is None
+        and transit.get("started_at", -math.inf)
+        <= instant
+        < transit.get("ready_at", math.inf)
+    )
+    if (
+        walking
+        or (not transit and party.get("journey"))
+        or unit.get("route")
+        or (any(unit.get("motion_axis", [])) and instant < unit.get("motion_until", 0))
     ):
         return "movement"
-    if hostile or instant < party.get("ready", {}).get(player, 0) or instant < (unit.get("casting") or {}).get("ends_at", 0):
+    if (
+        hostile
+        or instant < party.get("ready", {}).get(player, 0)
+        or instant < (unit.get("casting") or {}).get("ends_at", 0)
+    ):
         return "combat"
     return record["mode"]
 
 
 def rates(mode, rules):
-    health = rules["health_rest_percent"] if mode == "rest" else rules["health_idle_percent"]
+    health = (
+        rules["health_rest_percent"] if mode == "rest" else rules["health_idle_percent"]
+    )
     stamina = {
         "idle": rules["stamina_idle_percent"],
         "rest": rules["stamina_rest_percent"],
@@ -161,8 +204,13 @@ def rates(mode, rules):
         "prayer": rules["stamina_prayer_percent"],
     }.get(mode, 0)
     energy = (
-        0 if mode == "prayer" else rules["energy_meditation_percent"] if mode == "meditation"
-        else rules["energy_active_percent"] if mode in ("movement", "combat") else rules["energy_idle_percent"]
+        0
+        if mode == "prayer"
+        else rules["energy_meditation_percent"]
+        if mode == "meditation"
+        else rules["energy_active_percent"]
+        if mode in ("movement", "combat")
+        else rules["energy_idle_percent"]
     )
     return health, stamina, energy
 
@@ -184,13 +232,24 @@ def gain(resource, amount, fractions, key):
 
 
 def prayer_rate(energy, time_rules):
-    return min(time_rules["energy_regen_max"], max(time_rules["energy_regen_min"], energy["max"] * min(time_rules["energy_regen_fraction"], energy["regen"]) / time_rules["energy_regen_divisor"]))
+    return min(
+        time_rules["energy_regen_max"],
+        max(
+            time_rules["energy_regen_min"],
+            energy["max"]
+            * min(time_rules["energy_regen_fraction"], energy["regen"])
+            / time_rules["energy_regen_divisor"],
+        ),
+    )
 
 
 def travel_factor(party):
     return max(
-        (duration_factor(party, player) for player, data in party["characters"].items()
-         if data["stats"]["hp"]["current"] > 0),
+        (
+            duration_factor(party, player)
+            for player, data in party["characters"].items()
+            if data["stats"]["hp"]["current"] > 0
+        ),
         default=1.0,
     )
 
@@ -198,9 +257,13 @@ def travel_factor(party):
 def travel_effort(party, record, start, end, rules):
     transit = party.get("transit")
     if (
-        not transit or transit.get("mode") == "coach" or transit.get("waiting")
-        or transit.get("paused_at") is not None or party.get("battle")
-        or "started_at" not in transit or "ready_at" not in transit
+        not transit
+        or transit.get("mode") == "coach"
+        or transit.get("waiting")
+        or transit.get("paused_at") is not None
+        or party.get("battle")
+        or "started_at" not in transit
+        or "ready_at" not in transit
     ):
         return 0.0
     elapsed = max(0, min(end, transit["ready_at"]) - max(start, transit["started_at"]))
@@ -233,14 +296,19 @@ def tick(party, now, ratio, time_rules, force=False):
         if party.get("transit") or party.get("journey"):
             record["pace"] = "walk"
         if record["mode"] != "idle" and (
-            damaged or hp["current"] <= 0 or party.get("transit") or party.get("journey")
+            damaged
+            or hp["current"] <= 0
+            or party.get("transit")
+            or party.get("journey")
             or activity(party, player, record, start, hostile) in ("movement", "combat")
         ):
             interrupt(party, player)
             changed = True
         if hp["current"] > 0 and record["hp"] <= 0:
             interrupt(party, player)
-            record.update(at=now, hp=hp["current"], mode="idle", pace="walk", fractions={})
+            record.update(
+                at=now, hp=hp["current"], mode="idle", pace="walk", fractions={}
+            )
             sync_unit(party, player)
             changed = True
             continue
@@ -253,20 +321,43 @@ def tick(party, now, ratio, time_rules, force=False):
             continue
         changed |= travel_effort(party, record, start, now, rules) > 0
         transit = party.get("transit") or {}
-        boundaries = sorted({start, now, *(end for end in (unit.get("motion_until", 0), party.get("ready", {}).get(player, 0), (unit.get("casting") or {}).get("ends_at", 0), transit.get("started_at", 0), transit.get("ready_at", 0)) if start < end < now)})
+        boundaries = sorted(
+            {
+                start,
+                now,
+                *(
+                    end
+                    for end in (
+                        unit.get("motion_until", 0),
+                        party.get("ready", {}).get(player, 0),
+                        (unit.get("casting") or {}).get("ends_at", 0),
+                        transit.get("started_at", 0),
+                        transit.get("ready_at", 0),
+                    )
+                    if start < end < now
+                ),
+            }
+        )
         for left, right in zip(boundaries, boundaries[1:], strict=False):
             mode = activity(party, player, record, (left + right) / 2, hostile)
             seconds = (right - left) / ratio
             health, stamina, energy_rate = rates(mode, rules)
-            changed |= gain(hp, hp["max"] * health * seconds / 6000, record["fractions"], "hp")
+            changed |= gain(
+                hp, hp["max"] * health * seconds / 6000, record["fractions"], "hp"
+            )
             previous = record["current"]
-            record["current"] = min(record["max"], previous + record["max"] * stamina * seconds / 6000)
+            record["current"] = min(
+                record["max"], previous + record["max"] * stamina * seconds / 6000
+            )
             changed |= record["current"] != previous
             for energy in data.get("energies", []):
                 if energy["type"] == "Foie":
                     amount = (
-                        prayer_rate(energy, time_rules) * seconds * religion.prayer_multiplier(party, player)
-                        if mode == "prayer" else 0
+                        prayer_rate(energy, time_rules)
+                        * seconds
+                        * religion.prayer_multiplier(party, player)
+                        if mode == "prayer"
+                        else 0
                     )
                 else:
                     amount = energy["max"] * energy_rate * seconds / 6000
@@ -292,7 +383,11 @@ def set_mode(party, player, mode, now, error):
 
         reason = economy.lock_reason(party, player)
         if reason or threatened(party) or party.get("ready", {}).get(player, 0) > now:
-            raise error("recovery_unavailable", reason or "Attendez d’être disponible et en sécurité.", 409)
+            raise error(
+                "recovery_unavailable",
+                reason or "Attendez d’être disponible et en sécurité.",
+                409,
+            )
     record = state(party, player, now, rules)
     unit = (party.get("battle") or {}).get("players", {}).get(player)
     if unit is not None:
@@ -304,7 +399,14 @@ def set_mode(party, player, mode, now, error):
     if mode != "idle":
         record["pace"] = "walk"
     sync_unit(party, player)
-    return [{"idle": "Vous reprenez vos activités.", "rest": "Vous prenez le temps de vous reposer.", "meditation": "Vous commencez à méditer.", "prayer": "Vous commencez à prier."}[mode]]
+    return [
+        {
+            "idle": "Vous reprenez vos activités.",
+            "rest": "Vous prenez le temps de vous reposer.",
+            "meditation": "Vous commencez à méditer.",
+            "prayer": "Vous commencez à prier.",
+        }[mode]
+    ]
 
 
 def walk(party, player, distance, now):
@@ -313,7 +415,9 @@ def walk(party, player, distance, now):
         return
     record = state(party, player, now, rules)
     multiplier = rules["stamina_run_multiplier"] if running(party, player) else 1
-    record["current"] = max(0.0, record["current"] - distance * rules["stamina_walk_cost"] * multiplier)
+    record["current"] = max(
+        0.0, record["current"] - distance * rules["stamina_walk_cost"] * multiplier
+    )
     if record["current"] <= 0:
         record["pace"] = "walk"
     interrupt(party, player)
@@ -325,8 +429,16 @@ def attack_cost(actor, skill=None):
     if not rules:
         return 0
     if skill is None:
-        return rules["stamina_strike_cost"] if actor.combat_profile.get("attack_stat", "force") == "force" else 0
-    return rules["stamina_skill_cost"] if skill.DamageType and skill.DamageType.name == "PHYSICAL" else 0
+        return (
+            rules["stamina_strike_cost"]
+            if actor.combat_profile.get("attack_stat", "force") == "force"
+            else 0
+        )
+    return (
+        rules["stamina_skill_cost"]
+        if skill.DamageType and skill.DamageType.name == "PHYSICAL"
+        else 0
+    )
 
 
 def check_effort(party, player, cost, now, error):
@@ -335,7 +447,9 @@ def check_effort(party, player, cost, now, error):
         return
     record = state(party, player, now, rules)
     if record["current"] + 1e-9 < cost:
-        raise error("stamina_empty", "Vous êtes trop fatigué pour cet effort physique.", 409)
+        raise error(
+            "stamina_empty", "Vous êtes trop fatigué pour cet effort physique.", 409
+        )
 
 
 def spend_effort(party, player, cost, now):
@@ -366,7 +480,11 @@ def prepare_work(party, player, kind, now, error):
         or any(effect.get("group") == "stun" for effect in data.get("effects", []))
         or party.get("ready", {}).get(player, 0) > now
     ):
-        raise error("work_unavailable", "Vous n’êtes pas encore en état d’effectuer ce travail.", 409)
+        raise error(
+            "work_unavailable",
+            "Vous n’êtes pas encore en état d’effectuer ce travail.",
+            409,
+        )
     cost = rules[f"stamina_{kind}_cost"]
     check_effort(party, player, cost, now, error)
     return cost, duration_factor(party, player)

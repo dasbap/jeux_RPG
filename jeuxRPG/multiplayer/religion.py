@@ -12,7 +12,9 @@ def catalogues():
 
 
 def identifier(value):
-    return isinstance(value, str) and re.fullmatch(r"[a-z0-9_]{1,64}", value) is not None
+    return (
+        isinstance(value, str) and re.fullmatch(r"[a-z0-9_]{1,64}", value) is not None
+    )
 
 
 def number(value, lower, upper, integer=False):
@@ -28,25 +30,41 @@ def validate(data):
     expected = (
         {"name", "description"},
         {
-            "name", "description", "deity", "prayer_multiplier",
-            "allegiance_multiplier", "member_capacity_bonus", "service_capacity_bonus",
-            "renown", "renown_capacity_factor",
+            "name",
+            "description",
+            "deity",
+            "prayer_multiplier",
+            "allegiance_multiplier",
+            "member_capacity_bonus",
+            "service_capacity_bonus",
+            "renown",
+            "renown_capacity_factor",
         },
         {"name", "church", "map", "site"},
     )
-    for key, values, fields in zip(SECTIONS, (deities, churches, sites), expected, strict=True):
+    for key, values, fields in zip(
+        SECTIONS, (deities, churches, sites), expected, strict=True
+    ):
         if not isinstance(values, dict) or len(values) > 200:
             raise ValueError(f"{key} : catalogue religieux invalide.")
         for item, value in values.items():
             if (
-                not identifier(item) or not isinstance(value, dict) or set(value) != fields
-                or not isinstance(value["name"], str) or not 1 <= len(value["name"].strip()) <= 100
-                or ("description" in value and (
-                    not isinstance(value["description"], str)
-                    or not 1 <= len(value["description"].strip()) <= 2000
-                ))
+                not identifier(item)
+                or not isinstance(value, dict)
+                or set(value) != fields
+                or not isinstance(value["name"], str)
+                or not 1 <= len(value["name"].strip()) <= 100
+                or (
+                    "description" in value
+                    and (
+                        not isinstance(value["description"], str)
+                        or not 1 <= len(value["description"].strip()) <= 2000
+                    )
+                )
             ):
-                raise ValueError(f"{key} : identifiant ou définition religieuse invalide.")
+                raise ValueError(
+                    f"{key} : identifiant ou définition religieuse invalide."
+                )
     for church in churches.values():
         if not identifier(church["deity"]) or church["deity"] not in deities:
             raise ValueError("Église : divinité inconnue.")
@@ -55,19 +73,27 @@ def validate(data):
             and number(church["allegiance_multiplier"], 1, 100)
             and 1 < church["prayer_multiplier"] < church["allegiance_multiplier"]
         ):
-            raise ValueError("Église : la prière sur place doit dépasser la prière individuelle, et l’allégeance doit dépasser la prière sur place.")
-        if not all(number(church[key], 0, 100000, integer=True) for key in (
-            "member_capacity_bonus", "service_capacity_bonus", "renown"
-        )) or not number(church["renown_capacity_factor"], 0, 100):
+            raise ValueError(
+                "Église : la prière sur place doit dépasser la prière individuelle, et l’allégeance doit dépasser la prière sur place."
+            )
+        if not all(
+            number(church[key], 0, 100000, integer=True)
+            for key in ("member_capacity_bonus", "service_capacity_bonus", "renown")
+        ) or not number(church["renown_capacity_factor"], 0, 100):
             raise ValueError("Église : capacité de foi ou renommée invalide.")
         if church["service_capacity_bonus"] < church["member_capacity_bonus"]:
-            raise ValueError("Église : le bonus de service doit au moins égaler celui d’appartenance.")
+            raise ValueError(
+                "Église : le bonus de service doit au moins égaler celui d’appartenance."
+            )
     locations = set()
     for site in sites.values():
         if (
             not identifier(site["church"])
             or site["church"] not in churches
-            or not all(isinstance(site[key], str) and 1 <= len(site[key]) <= 128 for key in ("map", "site"))
+            or not all(
+                isinstance(site[key], str) and 1 <= len(site[key]) <= 128
+                for key in ("map", "site")
+            )
         ):
             raise ValueError("Lieu de prière : Église, carte ou lieu invalide.")
         location = (site["map"], site["site"])
@@ -95,7 +121,14 @@ def state(party, player):
 
 
 def faith(party, player):
-    return next((energy for energy in party["characters"][player].get("energies", []) if energy["type"] == "Foie"), None)
+    return next(
+        (
+            energy
+            for energy in party["characters"][player].get("energies", [])
+            if energy["type"] == "Foie"
+        ),
+        None,
+    )
 
 
 def nearby_sites(party, player, data):
@@ -140,11 +173,16 @@ def prayer_multiplier(party, player):
     church_id = prayer["church"]
     church = data["churches"].get(church_id)
     if (
-        not church or prayer.get("deity") != church["deity"]
+        not church
+        or prayer.get("deity") != church["deity"]
         or not church_nearby(party, player, church_id, data)
     ):
         return 1.0
-    return church["allegiance_multiplier"] if personal.get("membership") == church_id else church["prayer_multiplier"]
+    return (
+        church["allegiance_multiplier"]
+        if personal.get("membership") == church_id
+        else church["prayer_multiplier"]
+    )
 
 
 def capacity_bonus(personal, data):
@@ -152,7 +190,9 @@ def capacity_bonus(personal, data):
     church = data["churches"].get(service or personal.get("membership"))
     if not church:
         return 0
-    bonus = church["service_capacity_bonus"] if service else church["member_capacity_bonus"]
+    bonus = (
+        church["service_capacity_bonus"] if service else church["member_capacity_bonus"]
+    )
     return bonus + math.floor(church["renown"] * church["renown_capacity_factor"])
 
 
@@ -181,8 +221,10 @@ def sync_capacity(party, player):
 def assign_service(party, player, church_id, role, error):
     data = catalogues()
     if (
-        not identifier(church_id) or church_id not in data["churches"]
-        or not isinstance(role, str) or not 1 <= len(role.strip()) <= 100
+        not identifier(church_id)
+        or church_id not in data["churches"]
+        or not isinstance(role, str)
+        or not 1 <= len(role.strip()) <= 100
     ):
         raise error("invalid_service", "Service religieux inconnu.", 409)
     current = record(party, player).get("service")
@@ -206,10 +248,27 @@ def view(party, player):
     personal = record(party, player)
     churches = data["churches"]
     local = {site["church"] for site in nearby_sites(party, player, data)}
-    identifiers = local | {key for key in (personal.get("membership"), personal.get("service")) if key in churches}
+    identifiers = local | {
+        key
+        for key in (personal.get("membership"), personal.get("service"))
+        if key in churches
+    }
     return {
-        "deities": [{"id": key, "name": value["name"], "description": value["description"]} for key, value in data["deities"].items()],
-        "churches": [{"id": key, "name": value["name"], "description": value["description"], "deity": value["deity"], "nearby": key in local} for key, value in churches.items() if key in identifiers],
+        "deities": [
+            {"id": key, "name": value["name"], "description": value["description"]}
+            for key, value in data["deities"].items()
+        ],
+        "churches": [
+            {
+                "id": key,
+                "name": value["name"],
+                "description": value["description"],
+                "deity": value["deity"],
+                "nearby": key in local,
+            }
+            for key, value in churches.items()
+            if key in identifiers
+        ],
         "membership": personal.get("membership"),
         "service": personal.get("service"),
         "role": personal.get("role"),
@@ -221,9 +280,15 @@ def view(party, player):
 def command(party, player, params, now, error):
     from . import economy, fatigue
 
-    operation, deity, church_id = (params.get(key) for key in ("operation", "deity", "church"))
+    operation, deity, church_id = (
+        params.get(key) for key in ("operation", "deity", "church")
+    )
     data = catalogues()
-    if not fatigue.settings() or not all(isinstance(value, str) for value in (operation, deity, church_id)) or operation not in ("pray", "join", "leave"):
+    if (
+        not fatigue.settings()
+        or not all(isinstance(value, str) for value in (operation, deity, church_id))
+        or operation not in ("pray", "join", "leave")
+    ):
         raise error("invalid_religion", "Choix religieux inconnu.", 409)
     if operation == "pray":
         if not identifier(deity) or deity not in data["deities"]:
@@ -232,10 +297,17 @@ def command(party, player, params, now, error):
         raise error("invalid_religion", "Choisissez une Église.", 409)
     personal = record(party, player)
     church = data["churches"].get(church_id) if church_id else None
-    orphaned = operation == "leave" and not church and personal.get("membership") == church_id
-    if church_id and not orphaned and (
-        not church or not church_nearby(party, player, church_id, data)
-        or (operation == "pray" and church["deity"] != deity)
+    orphaned = (
+        operation == "leave" and not church and personal.get("membership") == church_id
+    )
+    if (
+        church_id
+        and not orphaned
+        and (
+            not church
+            or not church_nearby(party, player, church_id, data)
+            or (operation == "pray" and church["deity"] != deity)
+        )
     ):
         raise error("wrong_location", "Approchez-vous du lieu de culte concerné.", 409)
     reason = economy.lock_reason(party, player)
@@ -243,8 +315,17 @@ def command(party, player, params, now, error):
     moving = unit.get("route") or (
         any(unit.get("motion_axis", [])) and now < unit.get("motion_until", 0)
     )
-    if reason or moving or fatigue.threatened(party) or party.get("ready", {}).get(player, 0) > now:
-        raise error("religion_unavailable", reason or "Vous devez être disponible et en sécurité.", 409)
+    if (
+        reason
+        or moving
+        or fatigue.threatened(party)
+        or party.get("ready", {}).get(player, 0) > now
+    ):
+        raise error(
+            "religion_unavailable",
+            reason or "Vous devez être disponible et en sécurité.",
+            409,
+        )
     if operation == "join" and personal.get("membership"):
         raise error("already_member", "Vous appartenez déjà à une Église.", 409)
     if operation == "leave" and personal.get("membership") != church_id:
@@ -252,13 +333,19 @@ def command(party, player, params, now, error):
     if operation == "pray":
         fatigue.set_mode(party, player, "prayer", now, error)
         state(party, player)["prayer"] = {"deity": deity, "church": church_id or None}
-        return [f"Vous adressez votre prière à {data['deities'][deity]['name']}."], False
+        return [
+            f"Vous adressez votre prière à {data['deities'][deity]['name']}."
+        ], False
     fatigue.interrupt(party, player)
     if operation == "join":
         state(party, player)["membership"] = church_id
         message = f"Vous prêtez allégeance à {church['name']}."
     else:
         personal.pop("membership", None)
-        message = f"Vous quittez {church['name']}." if church else "Vous renoncez à votre ancienne allégeance."
+        message = (
+            f"Vous quittez {church['name']}."
+            if church
+            else "Vous renoncez à votre ancienne allégeance."
+        )
     sync_capacity(party, player)
     return [message], False

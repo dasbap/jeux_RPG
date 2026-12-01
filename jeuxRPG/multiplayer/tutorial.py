@@ -64,7 +64,11 @@ def pack(character):
                     }
                 )
     return {
-        **({"religion": deepcopy(character._religion)} if getattr(character, "_religion", None) else {}),
+        **(
+            {"religion": deepcopy(character._religion)}
+            if getattr(character, "_religion", None)
+            else {}
+        ),
         "class_name": character.char_class,
         "id": character.user_id,
         "name": character.name,
@@ -310,12 +314,16 @@ def _players_view(party, result, now, viewer):
                 if party["battle"]
                 else False,
                 "casting": tactics.cast_view(party, player_id, now),
-                "energies": data["energies"] + (
+                "energies": data["energies"]
+                + (
                     [{key: recovery[key] for key in ("type", "current", "max")}]
-                    if recovery else []
+                    if recovery
+                    else []
                 ),
                 "fatigue": recovery,
-                "religion": religion.view(party, player_id) if player_id == viewer else None,
+                "religion": religion.view(party, player_id)
+                if player_id == viewer
+                else None,
                 "attack_stamina_cost": fatigue.attack_cost(character),
                 "inventory": party["inventory"][player_id],
                 "bag": carrying.view(party, player_id),
@@ -1011,11 +1019,14 @@ def continue_journey(party, now, random, messages):
     transit = party["transit"]
     if transit:
         if (
-            fatigue.settings() and not transit.get("waiting")
+            fatigue.settings()
+            and not transit.get("waiting")
             and transit.get("paused_at") is None
             and (transit["remaining"] <= 0 or now >= transit["ready_at"])
         ):
-            fatigue.tick(party, now, progression.RATIO, progression.RULES["time"], force=True)
+            fatigue.tick(
+                party, now, progression.RATIO, progression.RULES["time"], force=True
+            )
         if transit.get("waiting"):
             if transit.get("next_encounter", now + 1) <= now:
                 transit["next_encounter"] = now + 150
@@ -1154,7 +1165,9 @@ def redirect_journey(
             cost = duration
             previous = endpoint
             for point in route:
-                cost += world.walking_seconds(previous, point) * fatigue.travel_factor(party)
+                cost += world.walking_seconds(previous, point) * fatigue.travel_factor(
+                    party
+                )
                 previous = point
             detours = world.dungeon_detours(source, destination, [endpoint, *route])
             candidates.append((detours, cost, endpoint, duration, route))
@@ -1168,7 +1181,9 @@ def redirect_journey(
     reverse = endpoint == source
     segment = min(duration, max(0, transit["ready_at"] - now))
     if fatigue.settings():
-        fatigue.tick(party, now, progression.RATIO, progression.RULES["time"], force=True)
+        fatigue.tick(
+            party, now, progression.RATIO, progression.RULES["time"], force=True
+        )
     party["journey"] = route
     party["transit"] = {
         "source": transit["destination"] if reverse else source,
@@ -1179,7 +1194,11 @@ def redirect_journey(
         "ready_at": now + segment,
         "segment": segment,
         "hazard": transit["hazard"],
-        **({"fatigue_travel_factor": transit.get("fatigue_travel_factor", 1.0)} if fatigue.settings() else {}),
+        **(
+            {"fatigue_travel_factor": transit.get("fatigue_travel_factor", 1.0)}
+            if fatigue.settings()
+            else {}
+        ),
     }
     messages.append(
         f"Vous {'faites demi-tour' if reverse else 'changez d’itinéraire'} vers {world.point_name(destination)}."

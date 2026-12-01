@@ -39,9 +39,7 @@ def test_banked_materials_cannot_be_sold_as_carried_stock(monkeypatch):
     )
     before = deepcopy(party)
     with pytest.raises(GameError) as error:
-        economy.execute(
-            party, "p", {"merchant": True}, "sell", "peau", 1, GameError
-        )
+        economy.execute(party, "p", {"merchant": True}, "sell", "peau", 1, GameError)
     assert error.value.code == "missing_materials"
     assert party == before
 
@@ -55,7 +53,9 @@ def test_full_bag_does_not_spend_bank_funds_or_consume_permission(monkeypatch):
         economy, "prices", lambda: {"peau": {"name": "Peau", "buy": 200, "sell": 30}}
     )
     monkeypatch.setattr(carrying, "capacity", lambda *args: 40)
-    monkeypatch.setattr(carrying, "used_slots", lambda *args: 40 if len(args) == 2 else 41)
+    monkeypatch.setattr(
+        carrying, "used_slots", lambda *args: 40 if len(args) == 2 else 41
+    )
     banks.account(party, "p", True)["funds"] = 1000
     banks.authorize(party, "p", "shop", "buy:peau", 1, 200, 10, GameError)
     token = banks.permission(party, "p", 10)["token"]

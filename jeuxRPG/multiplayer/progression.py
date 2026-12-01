@@ -146,7 +146,7 @@ def resources(party, now, force=False):
     for key, data in party["characters"].items():
         character = unpack(data)
         fractions = party.setdefault("regen_fraction", {}).setdefault(key, {})
-        for energy in (() if enabled else character.energie):
+        for energy in () if enabled else character.energie:
             rate = min(
                 RULES["time"]["energy_regen_max"],
                 max(

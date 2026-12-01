@@ -312,9 +312,7 @@ def transition(party, gate, player, now):
         }
         if fatigue.settings():
             party["transit"]["fatigue_travel_factor"] = travel_factor
-        return [
-            f"Vous empruntez {gate['name']} ({duration / 60:g} min en jeu)."
-        ]
+        return [f"Vous empruntez {gate['name']} ({duration / 60:g} min en jeu)."]
     if destination:
         followers = []
         for mob in pursuers:
@@ -486,7 +484,9 @@ def execute(party, player, action, params, now, error, random):
     party.update(battle=None, position=site)
     try:
         if action in ("craft", "upgrade"):
-            return forge.execute(party, player, action, params["recipe"], error, now=now)
+            return forge.execute(
+                party, player, action, params["recipe"], error, now=now
+            )
         return tutorial.execute_one(party, player, action, params, now, error, random)
     finally:
         party.update(battle=battle, position=position)

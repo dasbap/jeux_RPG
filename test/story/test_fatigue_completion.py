@@ -30,7 +30,15 @@ def rules(monkeypatch):
 @pytest.fixture
 def party(rules):
     data = {
-        "characters": {"p": {"stats": {"hp": {"max": 100, "current": 80}, "endurance": {"max": 10, "current": 10}}, "energies": []}},
+        "characters": {
+            "p": {
+                "stats": {
+                    "hp": {"max": 100, "current": 80},
+                    "endurance": {"max": 10, "current": 10},
+                },
+                "energies": [],
+            }
+        },
         "battle": None,
         "mobs": [],
         "ready": {"p": 0},
@@ -74,7 +82,9 @@ def test_travel_cost_is_based_on_distance_equivalent_not_poll_count(party):
     assert restored["fatigue"]["p"]["current"] == pytest.approx(95)
 
 
-@pytest.mark.parametrize("extra", [{"mode": "coach"}, {"waiting": True}, {"paused_at": 0}])
+@pytest.mark.parametrize(
+    "extra", [{"mode": "coach"}, {"waiting": True}, {"paused_at": 0}]
+)
 def test_passive_or_interrupted_travel_has_no_effort(party, extra):
     party["transit"] = {"started_at": 0, "ready_at": 180, **extra}
     party["fatigue"]["p"]["current"] = 20

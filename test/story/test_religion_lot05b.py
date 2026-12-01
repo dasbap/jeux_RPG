@@ -57,7 +57,9 @@ def catalogue(monkeypatch):
         ],
     )
     monkeypatch.setattr(economy, "lock_reason", lambda party, player: "")
-    monkeypatch.setattr(fatigue, "settings", lambda: dict(fatigue.DEFAULT_RULES, enabled=True))
+    monkeypatch.setattr(
+        fatigue, "settings", lambda: dict(fatigue.DEFAULT_RULES, enabled=True)
+    )
     return data
 
 
@@ -66,7 +68,10 @@ def party(catalogue):
     data = {
         "characters": {
             "p": {
-                "stats": {"hp": {"max": 100, "current": 80}, "endurance": {"max": 10, "current": 10}},
+                "stats": {
+                    "hp": {"max": 100, "current": 80},
+                    "endurance": {"max": 10, "current": 10},
+                },
                 "energies": [
                     {"type": kind, "max": 100, "current": 0, "regen": 0.1}
                     for kind in ("Foie", "Mana", "Aura")
@@ -84,7 +89,11 @@ def party(catalogue):
 
 def choose(party, operation, church="", deity="", now=0):
     return religion.command(
-        party, "p", {"operation": operation, "church": church, "deity": deity}, now, Refusal
+        party,
+        "p",
+        {"operation": operation, "church": church, "deity": deity},
+        now,
+        Refusal,
     )
 
 
@@ -102,8 +111,14 @@ def test_catalogue_and_legacy_empty_catalogue(catalogue):
 
 @pytest.mark.parametrize(
     "field,value",
-    [("deity", "missing"), ("prayer_multiplier", 1), ("allegiance_multiplier", 2),
-     ("renown", -1), ("member_capacity_bonus", True), ("service_capacity_bonus", 1)],
+    [
+        ("deity", "missing"),
+        ("prayer_multiplier", 1),
+        ("allegiance_multiplier", 2),
+        ("renown", -1),
+        ("member_capacity_bonus", True),
+        ("service_capacity_bonus", 1),
+    ],
 )
 def test_invalid_church_rules(catalogue, field, value):
     data = deepcopy(catalogue)
@@ -126,7 +141,10 @@ def test_individual_prayer_and_local_bonus(party):
     choose(member, "pray", church="a", deity="a")
     for entry in (private, visitor, member):
         fatigue.tick(entry, 30, 3, TIME, force=True)
-        assert [e["current"] for e in entry["characters"]["p"]["energies"][1:]] == [0, 0]
+        assert [e["current"] for e in entry["characters"]["p"]["energies"][1:]] == [
+            0,
+            0,
+        ]
     assert religion.faith(private, "p")["current"] == 10
     assert religion.faith(visitor, "p")["current"] == 20
     assert religion.faith(member, "p")["current"] == 33
@@ -208,7 +226,9 @@ def test_prayer_target_is_cleared_on_interruption(party):
 def test_local_view_does_not_reveal_remote_churches_or_map_positions(party):
     projection = religion.view(party, "p")
     assert [item["id"] for item in projection["churches"]] == ["a"]
-    assert all("map" not in item and "site" not in item for item in projection["churches"])
+    assert all(
+        "map" not in item and "site" not in item for item in projection["churches"]
+    )
     assert {item["id"] for item in projection["deities"]} == {"a", "b"}
 
 

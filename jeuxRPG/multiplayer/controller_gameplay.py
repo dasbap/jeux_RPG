@@ -185,15 +185,25 @@ def discovery_locations(text, maps):
 def rows(project, section):
     values = catalog(project, section)
     if section == "deities":
-        return [(key, value["name"], value["description"]) for key, value in values.items()]
+        return [
+            (key, value["name"], value["description"]) for key, value in values.items()
+        ]
     if section == "churches":
         return [
-            (key, value["name"], f"Divinité : {value['deity']} · Renommée : {value['renown']}")
+            (
+                key,
+                value["name"],
+                f"Divinité : {value['deity']} · Renommée : {value['renown']}",
+            )
             for key, value in values.items()
         ]
     if section == "worship_sites":
         return [
-            (key, value["name"], f"{value['church']} · {value['map']} / {value['site']}")
+            (
+                key,
+                value["name"],
+                f"{value['church']} · {value['map']} / {value['site']}",
+            )
             for key, value in values.items()
         ]
     if section == "respawn_profiles":
@@ -294,12 +304,14 @@ def references(project, section, key):
     result = []
     if section == "deities":
         result.extend(
-            "Églises/" + name for name, value in gameplay.get("churches", {}).items()
+            "Églises/" + name
+            for name, value in gameplay.get("churches", {}).items()
             if value["deity"] == key
         )
     if section == "churches":
         result.extend(
-            "Lieux de culte/" + name for name, value in gameplay.get("worship_sites", {}).items()
+            "Lieux de culte/" + name
+            for name, value in gameplay.get("worship_sites", {}).items()
             if value["church"] == key
         )
     if section == "respawn_profiles":
@@ -592,20 +604,33 @@ class ControllerGameplayMixin:
                 "renown": 0,
                 "renown_capacity_factor": 0.0,
             }
-            result = self.form("Église", {"id": key or "", **initial}, {"deity": deities})
+            result = self.form(
+                "Église", {"id": key or "", **initial}, {"deity": deities}
+            )
         elif section == "worship_sites":
             churches = list(catalog(self.project, "churches"))
             points = [
                 (map_id, point["id"])
                 for map_id, definition in self.project.maps.items()
-                for point in definition.get("sites", []) if not point.get("owner")
+                for point in definition.get("sites", [])
+                if not point.get("owner")
             ]
             if not churches or not points:
                 raise ValueError("Définissez une Église et un lieu sur une carte.")
-            initial = old or {"name": "", "church": churches[0], "map": points[0][0], "site": points[0][1]}
+            initial = old or {
+                "name": "",
+                "church": churches[0],
+                "map": points[0][0],
+                "site": points[0][1],
+            }
             result = self.form(
-                "Lieu de culte", {"id": key or "", **initial},
-                {"church": churches, "map": sorted({p[0] for p in points}), "site": sorted({p[1] for p in points})},
+                "Lieu de culte",
+                {"id": key or "", **initial},
+                {
+                    "church": churches,
+                    "map": sorted({p[0] for p in points}),
+                    "site": sorted({p[1] for p in points}),
+                },
             )
         if result is None:
             return None

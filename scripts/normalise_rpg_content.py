@@ -15,8 +15,14 @@ def normalise(project):
         npcs[npc_id]["greeting"] = greeting
     topic_replies = {
         ("clearing:0", "apres"): "J’ai terminé ma tournée sans oublier personne.",
-        ("forge", "metier"): "Le bruit du métal m’indique quand il risque de céder. Il faut écouter chaque coup et travailler avec soin.",
-        ("elyne", "sanctuaire"): "Le Seigneur gobelin veut imposer sa voix aux autres clans. Il profite d’une attache déjà rompue ; il n’a pas créé la catastrophe. Le chemin du Sanctuaire reste ouvert.",
+        (
+            "forge",
+            "metier",
+        ): "Le bruit du métal m’indique quand il risque de céder. Il faut écouter chaque coup et travailler avec soin.",
+        (
+            "elyne",
+            "sanctuaire",
+        ): "Le Seigneur gobelin veut imposer sa voix aux autres clans. Il profite d’une attache déjà rompue ; il n’a pas créé la catastrophe. Le chemin du Sanctuaire reste ouvert.",
     }
     for (npc_id, topic_id), reply in topic_replies.items():
         topic = next(t for t in npcs[npc_id]["topics"] if t["id"] == topic_id)

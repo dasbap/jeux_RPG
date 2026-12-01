@@ -771,8 +771,12 @@ def validate(data):
     fatigue_rules = data["rules"].get("fatigue")
     if isinstance(fatigue_rules, dict):
         for key in (
-            "stamina_run_multiplier", "run_speed_multiplier", "run_min_percent",
-            "stamina_travel_cost_per_game_minute", "stamina_craft_cost", "stamina_harvest_cost",
+            "stamina_run_multiplier",
+            "run_speed_multiplier",
+            "run_min_percent",
+            "stamina_travel_cost_per_game_minute",
+            "stamina_craft_cost",
+            "stamina_harvest_cost",
         ):
             fatigue_rules.setdefault(key, FATIGUE_RULES[key])
     validate_rules(data["rules"])

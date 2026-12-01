@@ -236,8 +236,13 @@ def report_player_position(party, player, actor, position, now, error, sequence=
     unit = party["battle"]["players"][player]
     source = list(unit["position"])
     accepted = report_position(
-        unit, tactics.PRESETS[party["battle"]["preset"]], actor,
-        position, now, error, sequence,
+        unit,
+        tactics.PRESETS[party["battle"]["preset"]],
+        actor,
+        position,
+        now,
+        error,
+        sequence,
     )
     if accepted:
         fatigue.walk(party, player, math.dist(source, unit["position"]), now)
@@ -287,8 +292,10 @@ def advance(unit, preset, actor, now):
     until = now if route else min(now, unit.get("motion_until", previous))
     catchup = max(MAX_CATCHUP, 1.5 * RATIO) if route else MAX_CATCHUP
     elapsed = min(catchup, max(0, until - previous))
-    speed = unit.get("carry_speed_factor", 1) * unit.get("fatigue_speed_factor", 1) / (
-        tactics.STEALTH_MOVE_TIME if unit.get("hidden") else tactics.MOVE_TIME
+    speed = (
+        unit.get("carry_speed_factor", 1)
+        * unit.get("fatigue_speed_factor", 1)
+        / (tactics.STEALTH_MOVE_TIME if unit.get("hidden") else tactics.MOVE_TIME)
     )
     slow_until = max(
         unit.get("attack_slow_until", 0), (unit.get("casting") or {}).get("ends_at", 0)

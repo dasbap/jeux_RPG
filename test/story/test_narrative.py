@@ -270,7 +270,13 @@ def test_forge_recognizes_existing_equipment_only_for_its_owner(story):
         choose(p, "forge", "accept:upgrade_bottes_lucioles")
     claim(p, "forge", "craft_bottes_lucioles")
     tutorial.execute(
-        p, "p", "upgrade", {"recipe": "bottes_lucioles"}, p["ready"]["p"], GameError, lambda: 1
+        p,
+        "p",
+        "upgrade",
+        {"recipe": "bottes_lucioles"},
+        p["ready"]["p"],
+        GameError,
+        lambda: 1,
     )
     accept(p, "forge", "upgrade_bottes_lucioles")
     assert (
@@ -336,7 +342,9 @@ def test_replaced_equipment_remains_recognized_before_accepting_its_quests(story
         ("upgrade", "bottes_lucioles"),
         ("craft", "bottes"),
     ]:
-        tutorial.execute(p, "p", action, {"recipe": recipe}, p["ready"]["p"], GameError, lambda: 1)
+        tutorial.execute(
+            p, "p", action, {"recipe": recipe}, p["ready"]["p"], GameError, lambda: 1
+        )
     assert p["equipment"]["p"]["feet"]["recipe"] == "bottes"
     accept(p, "forge", "craft_bottes_lucioles")
     claim(p, "forge", "craft_bottes_lucioles")
