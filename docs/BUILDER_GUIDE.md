@@ -415,3 +415,7 @@ Les scénarios particuliers (quête, boss, labyrinthe) conservent leurs règles.
 
 Après ajout et export du projet vers `jeuxRPG/maps/`, vérifier ces invariants avec
 `python -m pytest test/world/test_world_connectivity.py test/builder/test_builder_zone_views.py test/world/test_logical_zones.py test/world/test_region_extensions.py -q`.
+
+### Atelier de création — navigation
+
+Les catalogues sont regroupés par domaine dans la navigation latérale. Sélectionnez une ligne pour voir son nom, son identifiant et son résumé ; double-cliquez pour modifier. Les opérations avancées et destructives sont dans les menus secondaires. Enregistrer et Vérifier le projet restent disponibles en haut. Le Builder de cartes reste accessible depuis la navigation.
