@@ -5,7 +5,6 @@ import pytest
 
 from jeuxRPG.multiplayer import fatigue
 
-
 TIME = {
     "resource_interval_real": 1,
     "energy_regen_max": 1.5,

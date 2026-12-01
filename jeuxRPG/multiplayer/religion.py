@@ -1,7 +1,6 @@
 import math
 import re
 
-
 SECTIONS = ("deities", "churches", "worship_sites")
 
 
@@ -65,7 +64,11 @@ def validate(data):
             raise ValueError("Église : le bonus de service doit au moins égaler celui d’appartenance.")
     locations = set()
     for site in sites.values():
-        if not all(identifier(site[key]) for key in ("church", "map", "site")) or site["church"] not in churches:
+        if (
+            not identifier(site["church"])
+            or site["church"] not in churches
+            or not all(isinstance(site[key], str) and 1 <= len(site[key]) <= 128 for key in ("map", "site"))
+        ):
             raise ValueError("Lieu de prière : Église, carte ou lieu invalide.")
         location = (site["map"], site["site"])
         if location in locations:

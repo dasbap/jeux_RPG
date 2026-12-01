@@ -632,6 +632,13 @@ def _attack_survivors(
     return defeated
 
 
+def _spend_simple_attack(party, player_id, actor, now, error, resolved):
+    from . import fatigue
+
+    if not resolved:
+        fatigue.spend_attack(party, player_id, actor, None, now, error)
+
+
 def _execute_attack(party, player_id, action, params, now, error, random, resolved):
     from . import fatigue
 
@@ -669,8 +676,7 @@ def _execute_attack(party, player_id, action, params, now, error, random, resolv
         before_hp = target.hp.current_value
         from .free_movement import attacking
 
-        if not resolved:
-            fatigue.spend_attack(party, player_id, actor, None, now, error)
+        _spend_simple_attack(party, player_id, actor, now, error, resolved)
         attacking(party, player_id, now)
         target.lose_hp(actor, progression.simple_damage(actor))
         messages.append(
@@ -1314,13 +1320,9 @@ def _merchant_command(party, player_id, action, params, error, now):
     ), False
 
 
-def execute(party, player_id, action, params, now, error, random):
-    migrate(party, now)
-    progression.resources(party, now, force=True)
-    messages = []
-    from . import banks, bestiary_notes, carrying, fatigue, religion
+def _recovery_command(party, player_id, action, params, now, error):
+    from . import fatigue, religion
 
-    carrying.sync(party, now)
     if action == "religion":
         return religion.command(party, player_id, params, now, error)
     if action == "pace":
@@ -1332,6 +1334,19 @@ def execute(party, player_id, action, params, now, error, random):
         action == "move_axis" and (params.get("x") or params.get("y"))
     ):
         fatigue.interrupt(party, player_id)
+    return None
+
+
+def execute(party, player_id, action, params, now, error, random):
+    migrate(party, now)
+    progression.resources(party, now, force=True)
+    messages = []
+    from . import banks, bestiary_notes, carrying
+
+    carrying.sync(party, now)
+    recovery = _recovery_command(party, player_id, action, params, now, error)
+    if recovery is not None:
+        return recovery
     if action in ("bank", "inn", "lore"):
         return {
             "bank": banks.command,

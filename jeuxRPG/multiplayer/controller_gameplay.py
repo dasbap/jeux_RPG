@@ -40,6 +40,27 @@ LABELS = {
     "start": "Apparition initiale du personnage",
 }
 FIELD_LABELS = {
+    "stamina_base": "Réserve physique de base",
+    "stamina_per_endurance": "Réserve par point d’endurance",
+    "stamina_walk_cost": "Coût de marche par case",
+    "stamina_run_multiplier": "Multiplicateur du coût de course",
+    "run_speed_multiplier": "Multiplicateur de vitesse de course",
+    "run_min_percent": "Endurance minimale pour courir (%)",
+    "stamina_travel_cost_per_game_minute": "Coût de marche régionale par minute de jeu",
+    "stamina_craft_cost": "Coût de fabrication",
+    "stamina_harvest_cost": "Coût de dépeçage",
+    "stamina_strike_cost": "Coût d’attaque simple",
+    "stamina_skill_cost": "Coût de technique physique",
+    "fatigue_duration_max": "Multiplicateur maximal de durée",
+    "health_idle_percent": "Santé naturelle (% par minute réelle)",
+    "health_rest_percent": "Santé au repos (% par minute réelle)",
+    "stamina_idle_percent": "Endurance inactive (% par minute réelle)",
+    "stamina_rest_percent": "Endurance au repos (% par minute réelle)",
+    "stamina_meditation_percent": "Endurance en méditation (% par minute réelle)",
+    "stamina_prayer_percent": "Endurance en prière (% par minute réelle)",
+    "energy_active_percent": "Énergies en activité (% par minute réelle)",
+    "energy_idle_percent": "Énergies inactives (% par minute réelle)",
+    "energy_meditation_percent": "Énergies en méditation (% par minute réelle)",
     "enabled": "Activé",
     "first_kills": "Éliminations pour les premières connaissances",
     "familiar_kills": "Éliminations pour les caractéristiques et affinités",
@@ -550,13 +571,7 @@ class ControllerGameplayMixin:
             )
         return result
 
-    def gameplay_form(self, section, key, new):
-        values = catalog(self.project, section)
-        old = (
-            None
-            if new
-            else deepcopy(values[int(key)] if isinstance(values, list) else values[key])
-        )
+    def religion_form(self, section, key, old):
         if section == "deities":
             result = self.form(
                 "Divinité",
@@ -570,8 +585,8 @@ class ControllerGameplayMixin:
                 "name": "",
                 "description": "",
                 "deity": deities[0],
-                "prayer_multiplier": 1.0,
-                "allegiance_multiplier": 1.0,
+                "prayer_multiplier": 2.0,
+                "allegiance_multiplier": 3.0,
                 "member_capacity_bonus": 0,
                 "service_capacity_bonus": 0,
                 "renown": 0,
@@ -592,7 +607,20 @@ class ControllerGameplayMixin:
                 "Lieu de culte", {"id": key or "", **initial},
                 {"church": churches, "map": sorted({p[0] for p in points}), "site": sorted({p[1] for p in points})},
             )
-        elif section == "respawn_profiles":
+        if result is None:
+            return None
+        return result.pop("id"), result
+
+    def gameplay_form(self, section, key, new):
+        values = catalog(self.project, section)
+        old = (
+            None
+            if new
+            else deepcopy(values[int(key)] if isinstance(values, list) else values[key])
+        )
+        if section in ("deities", "churches", "worship_sites"):
+            return self.religion_form(section, key, old)
+        if section == "respawn_profiles":
             result = self.form(
                 "Profil de réapparition",
                 {

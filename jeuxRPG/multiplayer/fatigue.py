@@ -232,10 +232,12 @@ def tick(party, now, ratio, time_rules, force=False):
         damaged = hp["current"] < record["hp"]
         if party.get("transit") or party.get("journey"):
             record["pace"] = "walk"
-        if damaged or hp["current"] <= 0 or party.get("transit") or party.get("journey") or activity(party, player, record, start, hostile) in ("movement", "combat"):
-            if record["mode"] != "idle":
-                interrupt(party, player)
-                changed = True
+        if record["mode"] != "idle" and (
+            damaged or hp["current"] <= 0 or party.get("transit") or party.get("journey")
+            or activity(party, player, record, start, hostile) in ("movement", "combat")
+        ):
+            interrupt(party, player)
+            changed = True
         if hp["current"] > 0 and record["hp"] <= 0:
             interrupt(party, player)
             record.update(at=now, hp=hp["current"], mode="idle", pace="walk", fractions={})
