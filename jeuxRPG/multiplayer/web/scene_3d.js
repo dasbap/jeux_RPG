@@ -135,7 +135,11 @@
         mesh.quad(a,b,[b[0],-.55,b[2]],[a[0],-.55,a[2]],rgb("#655d49"),.8);
       }
     }
-    const decorations=new Set((map.decorations||[]).map(d=>d.position.join()));
+    const decorations=new Set((map.decorations||[]).flatMap(d=>{
+      if(!d.kind.startsWith("asset:"))return [d.position.join()];
+      const [x,z]=d.position;
+      return [d.position.join(),...(d.footprint||[[0,0]]).map(([dx,dz])=>`${x+dx},${z+dz}`)];
+    }));
     const walls=new Set((map.decorations||[]).filter(d=>d.kind==="wall").map(d=>d.position.join()));
     for(const cells of roofGroups(map)){
       const xs=cells.map(p=>p[0]),zs=cells.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;

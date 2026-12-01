@@ -1,8 +1,9 @@
 import base64
 import json
-import struct
 import math
 import re
+import struct
+from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
 
@@ -142,3 +143,23 @@ def add_asset(data, item):
     data.setdefault("decorations", []).append(item)
     if item.get("solid"):
         data.setdefault("cover", []).extend(footprint(item))
+
+
+def rotate_asset(data, point):
+    result = deepcopy(data)
+    item = next(
+        (
+            obj
+            for obj in result.get("decorations", [])
+            if obj["kind"].startswith(PREFIX) and point in footprint(obj)
+        ),
+        None,
+    )
+    if item is None:
+        raise ValueError("Cliquez sur un modèle 3D déjà placé.")
+    remove_asset(result, item)
+    item["rotation"] = (item.get("rotation", 0) + 90) % 360
+    item["footprint"] = asset_offsets(item)
+    validate_asset(item)
+    add_asset(result, item)
+    return result
