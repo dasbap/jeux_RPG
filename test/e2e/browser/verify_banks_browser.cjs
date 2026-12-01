@@ -31,12 +31,12 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
     await page.evaluate(()=>showView("inventory",{toggle:false}));assert.match(await page.locator("#gold-balance").getAttribute("title"),/Fonds en banque/);
    }else if(current.kind==="merchant"){
     await page.getByRole("button",{name:"Commercer",exact:true}).click();assert(await page.locator("#bag-upgrade").isDisabled());
-    await page.getByRole("button",{name:/Autoriser un paiement bancaire unique/}).first().click();
+    await page.getByRole("button",{name:/Je vous autorise à prélever/}).first().click();
     await page.waitForFunction(()=>!busy&&session.tutorial.bank_permission?.item==="bag_upgrade");assert.equal(await page.evaluate(()=>session.tutorial.bank.funds),5000);
-    await page.getByRole("button",{name:/Confirmer le paiement bancaire/}).click();
+    await page.getByRole("button",{name:/Je conclus cet achat/}).click();
     await page.waitForFunction(()=>!busy&&session.tutorial.players.find(p=>p.id===session.me).bag.capacity===50);
     assert.equal(await page.evaluate(()=>session.tutorial.bank.funds),4800);assert.equal(await page.evaluate(()=>session.tutorial.bank_permission),null);
-    await page.getByRole("button",{name:/Confirmer le paiement bancaire/}).waitFor({state:"hidden"});assert.equal(await page.getByRole("button",{name:/Confirmer le paiement bancaire/}).count(),0);
+    await page.getByRole("button",{name:/Je conclus cet achat/}).waitFor({state:"hidden"});assert.equal(await page.getByRole("button",{name:/Je conclus cet achat/}).count(),0);
     await page.screenshot({path:path.join(out,"bank-payment-1440.png"),animations:"disabled"});
    }else if(current.kind==="guild"){
     await page.evaluate(()=>showView("bestiary",{toggle:false}));await page.waitForSelector(".bestiary-selected");

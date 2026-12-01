@@ -120,8 +120,44 @@ function equipmentCard(item,me) {
 function bankPurchaseButton(adventure,me,merchant,kind,item,quantity,price){
   const total=quantity*price;if(total<(adventure.bank?.large_purchase_bronze||200)||(adventure.bank?.funds||0)<total)return null;
   const permit=adventure.bank_permission,offer=kind==="bag_upgrade"?"bag_upgrade":`buy:${item}`,matches=permit&&permit.npc===merchant.id&&permit.item===offer&&permit.quantity===quantity&&permit.unit_price===price;
-  const button=menuNode("button","bank-purchase",matches?`Confirmer le paiement bancaire · ${moneyText(total)}`:`Autoriser un paiement bancaire unique · ${moneyText(total)}`);button.type="button";button.disabled=busy||Boolean(merchant.locked_reason);
+  const button=menuNode("button","bank-purchase",matches?`Je conclus cet achat · ${moneyText(total)}`:`Je vous autorise à prélever ${moneyText(total)} sur mon compte pour cet achat`);button.type="button";button.disabled=busy||Boolean(merchant.locked_reason);
+  button.title=matches?"Le montant convenu sera prélevé une seule fois.":"Cet accord ne vaut que pour cette offre ; aucun fonds ne sera encore prélevé.";
   button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);if(matches)tutorialCommand(kind,{npc:merchant.id,...(kind==="buy"?{item,quantity}:{}),unit_price:price,bank_permission:permit.token});else tutorialCommand("bank",{npc:merchant.id,operation:"authorize",item:offer,quantity,branch:"",unit_price:price});};return button;
+}
+function mountFullscreenOption() {
+  const root = $("options-view");
+  if (!root || $("options-fullscreen")) return;
+  const button = menuNode("button", "", "Plein écran");
+  button.id = "options-fullscreen";
+  button.type = "button";
+  const supported = document.fullscreenEnabled !== false &&
+    typeof document.documentElement.requestFullscreen === "function" &&
+    typeof document.exitFullscreen === "function";
+  let pending = false;
+  function sync() {
+    const active = Boolean(document.fullscreenElement);
+    button.textContent = active ? "Quitter le plein écran" : "Plein écran";
+    button.setAttribute("aria-pressed", String(active));
+    button.disabled = !supported || pending;
+    button.title = supported ? "Modifier le mode d’affichage" : "Plein écran indisponible sur ce client.";
+  }
+  button.onclick = async () => {
+    if (!supported || pending) return;
+    pending = true;
+    sync();
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (error) {
+      message("Le plein écran n’a pas pu être modifié.", true);
+    } finally {
+      pending = false;
+      sync();
+    }
+  };
+  document.addEventListener("fullscreenchange", sync);
+  root.append(button);
+  sync();
 }
 function openMarket(){
   const adventure=session?.tutorial,me=adventure?.players.find(player=>player.id===session.me);
@@ -178,7 +214,7 @@ function renderMarket(adventure,me){
 
 function renderInventory(adventure,me) {
   const query=$("inventory-search").value.trim().toLocaleLowerCase(),kind=$("inventory-kind").value;
-  if(!sectionChanged("inventory-menu",[session.id,me.class_name,me.gear,me.stored_gear,me.equipment_sets,me.forge,me.inventory,me.bag,me.market,adventure.material_names,query,kind,busy,me.equipment_locked_reason]))return;
+  if(!sectionChanged("inventory-menu",[session.id,me.class_name,me.gear,me.stored_gear,me.equipment_sets,me.forge,me.inventory,me.bag,adventure.material_names,query,kind,busy,me.equipment_locked_reason]))return;
   let status=$("bag-status");if(!status){status=menuNode("p","bag-status");status.id="bag-status";$("gold-balance").after(status);}
   const kg=grams=>(grams/1000).toLocaleString("fr-FR",{maximumFractionDigits:2});
   status.textContent=me.bag?`Sac : ${me.bag.used_slots} / ${me.bag.capacity} emplacements · Charge : ${kg(me.bag.weight_grams)} kg · Ralentissement à ${kg(me.bag.soft_load_grams)} kg · Arrêt à ${kg(me.bag.stop_load_grams)} kg${me.bag.speed_factor===0?" · Trop chargé pour avancer":me.bag.speed_factor<1?` · Vitesse réduite de ${Math.round((1-me.bag.speed_factor)*100)} %`:""}`:"";
@@ -190,7 +226,8 @@ function renderInventory(adventure,me) {
   for(const piece of pieces)$("inventory-gear").append(equipmentCard(piece,me));
   const stacks=me.bag?.stacks||Object.entries(me.inventory||{}).map(([id,quantity])=>({id,quantity,name:adventure.material_names?.[id]||id,category:"material"}));
   const materials=kind==="gear"?[]:stacks.filter(item=>item.quantity>0&&matches(item.name)&&(!kind||item.category===(kind==="materials"?"material":kind)));
-  for(const item of materials){const card=menuNode("article","material-card"),icon=menuNode("span","item-icon");icon.append(menuIcon(item.category==="quest"?"quest":"crafting"));card.dataset.material=item.id;card.dataset.quantity=item.quantity;const price=me.market?.find(price=>price.id===item.id);card.append(icon,menuNode("strong","",item.name),menuBadge(`× ${item.quantity}`),menuNode("p","muted",item.category==="quest"?"Objet de quête · sans emplacement":`${item.stack_limit?`Pile de ${item.stack_limit} au maximum · `:""}${price?`Revente : ${moneyText(price.sell)} l’unité`:"Ressource"}`));$("inventory-details").append(card);}
+  const categories={consumable:"Consommable",loot:"Butin",material:"Matériau"};
+  for(const item of materials){const card=menuNode("article","material-card"),icon=menuNode("span","item-icon");icon.append(menuIcon(item.category==="quest"?"quest":"crafting"));card.dataset.material=item.id;card.dataset.quantity=item.quantity;card.append(icon,menuNode("strong","",item.name),menuBadge(`× ${item.quantity}`),menuNode("p","muted",item.category==="quest"?"Objet de quête · sans emplacement":`${item.stack_limit?`Pile de ${item.stack_limit} au maximum · `:""}${categories[item.category]||"Ressource"}`));$("inventory-details").append(card);}
   $("inventory-empty").hidden=Boolean(pieces.length+materials.length);
   $("inventory-equipment-title").hidden=!pieces.length;$("inventory-materials-title").hidden=!materials.length;
   globalThis.RPGJournal?.refresh();

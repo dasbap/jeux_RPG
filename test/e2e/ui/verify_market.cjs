@@ -27,9 +27,13 @@ test("invalid quantities, insufficient stock and unsafe commerce disable actions
 });
 test("bank payment first requests a single purchase permission then binds it to confirmation",()=>{
  const {document,adventure,change,calls,render}=setup();adventure.bank={funds:1000,large_purchase_bronze:200};change("market-quantity","3");
- const row=document.querySelector('[data-market-item="fur"]');row.querySelector(".bank-purchase").click();
+ const row=document.querySelector('[data-market-item="fur"]'),offer=row.querySelector(".bank-purchase");
+ assert.match(offer.textContent,/Je vous autorise à prélever 15 argent sur mon compte pour cet achat/);
+ assert.equal(calls.length,0);offer.click();
  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])),["bank",{npc:"shop",operation:"authorize",item:"buy:fur",quantity:3,branch:"",unit_price:100}]);
  adventure.bank_permission={token:"once",npc:"shop",item:"buy:fur",quantity:3,unit_price:100};render();
- document.querySelector('[data-market-item="fur"] .bank-purchase').click();
+ const accepted=document.querySelector('[data-market-item="fur"] .bank-purchase');
+ assert.match(accepted.textContent,/Je conclus cet achat · 15 argent/);
+ assert.equal(calls.length,1);accepted.click();
  assert.deepEqual(JSON.parse(JSON.stringify(calls[1])),["buy",{npc:"shop",item:"fur",quantity:3,unit_price:100,bank_permission:"once"}]);
 });
