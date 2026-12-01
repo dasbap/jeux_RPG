@@ -423,3 +423,7 @@ Les catalogues sont regroupés par domaine dans la navigation latérale. Sélect
 ### Modèles 3D importés
 
 Copier les GLB dans `dist/blender-rpg/environment/`, puis lancer `python -m scripts.compile_blender_models`. Dans le Builder, ouvrir Modèles 3D importés, actualiser le catalogue, choisir le modèle et l’outil de placement. Régler l’échelle, la rotation en degrés et la hauteur en cases. La collision facultative bloque uniquement la case centrale ; pour un grand bâtiment, peindre les autres cases de collision séparément. Les anciens décors restent inchangés. Le pack compilé doit accompagner les cartes exportées.
+
+### Aperçu navigateur 3D
+
+L’aperçu autonome embarque le pack de modèles compilé et réutilise la géométrie du moteur de jeu. La vue 3D s’ouvre par défaut si WebGL est disponible ; le bouton permet de revenir à la vue 2D. La molette règle le zoom, le glissement déplace la caméra et les repères PNJ/spawns/TP peuvent être masqués. Les modifications non enregistrées sont incluses dans l’instantané. Recompiler les nouveaux GLB avant d’ouvrir l’aperçu.
