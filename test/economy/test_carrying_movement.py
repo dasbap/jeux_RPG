@@ -39,7 +39,10 @@ def test_weight_change_does_not_retain_fast_position_credit(arena, monkeypatch):
 @pytest.mark.parametrize("pace", ["walk", "run"])
 @pytest.mark.parametrize("load", [0.0, 0.5, 1.0])
 def test_click_route_combines_fatigue_and_load_without_extra_effort(
-    arena, monkeypatch, pace, load  # noqa: F811
+    arena,  # noqa: F811
+    monkeypatch,
+    pace,
+    load,
 ):
     data, unit, _ = arena
     rules = dict(fatigue.DEFAULT_RULES, enabled=True)
