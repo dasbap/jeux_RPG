@@ -118,9 +118,17 @@ def _sell_equipment(
 
 
 def _buy_material(
-    party, player, merchant, definition, quantity, error, account, now, bank_permission
+    party,
+    player,
+    merchant,
+    item,
+    definition,
+    quantity,
+    error,
+    account,
+    now,
+    bank_permission,
 ):
-    item = definition["id"]
     ledger = party.get("_merchant_ledger")
     total = definition["buy"] * quantity
     if account is not None and account["stock"].get(item, 0) < quantity:
@@ -152,8 +160,7 @@ def _buy_material(
     return [f"Achat : {quantity} {definition['name']} pour {money.label(total)}."]
 
 
-def _sell_material(party, player, merchant, definition, quantity, error, account):
-    item = definition["id"]
+def _sell_material(party, player, merchant, item, definition, quantity, error, account):
     ledger = party.get("_merchant_ledger")
     inventory = party["inventory"][player]
     if inventory.get(item, 0) < quantity:
@@ -271,6 +278,7 @@ def execute(
             party,
             player,
             merchant,
+            item,
             definition,
             quantity,
             error,
@@ -278,4 +286,6 @@ def execute(
             now,
             bank_permission,
         )
-    return _sell_material(party, player, merchant, definition, quantity, error, account)
+    return _sell_material(
+        party, player, merchant, item, definition, quantity, error, account
+    )

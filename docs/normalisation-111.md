@@ -230,3 +230,5 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Proposer les pièces d’occasion par identité stable dérivée de leurs caractéristiques, au prix canonique de rachat existant (aucune marge inventée). Achat sur monnaie portée, refus d’offre obsolète, de doublon et de sac plein ; réception en réserve sans bonus automatique.
 - [x] Régression aller-retour exact, devis périmé, stock épuisé et conservation monétaire.
 - [ ] CI et parcours UI ; réapprovisionnement, marges éventuelles, financement bancaire des pièces, activation des budgets, solo et tiers payeurs restent ouverts.
+
+- Recontrôle 8773b9f : lint, Vercel, Windows, Builder et D1 verts ; Python 3.13 : 2583 réussis, deux régressions bancaires KeyError id. Restaurer le passage explicite de la clé article aux fonctions achat/vente, sans exiger une clé redondante dans la définition tarifaire. Aucun test ni contrainte modifié ; nouvelle CI requise.
