@@ -232,3 +232,11 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [ ] CI et parcours UI ; réapprovisionnement, marges éventuelles, financement bancaire des pièces, activation des budgets, solo et tiers payeurs restent ouverts.
 
 - Recontrôle 8773b9f : lint, Vercel, Windows, Builder et D1 verts ; Python 3.13 : 2583 réussis, deux régressions bancaires KeyError id. Restaurer le passage explicite de la clé article aux fonctions achat/vente, sans exiger une clé redondante dans la définition tarifaire. Aucun test ni contrainte modifié ; nouvelle CI requise.
+
+### A111-06 — Sixième tranche : réapprovisionnement local
+
+- [x] Tous les checks de 5412809 sont verts.
+- [x] Réapprovisionnement des comptes marchands déjà initialisés sur le calendrier économique existant, depuis les réserves de leur localité (ou localité de rattachement explicite). Le stock initial configuré sert de cible, pas de plafond de rachat. Prix de gros existant de la caravane : max(1, sell). Aucun nouveau chiffre ni événement.
+- [x] Quantités limitées par fonds, besoin et réserve ; transfert intégral de monnaie et de biens ; aucun approvisionnement durant un raid, aucune destruction du surplus, aucun compte créé à la consultation.
+- [x] Tests paramétrés de conservation, pénurie, surplus, raid et rattrapage après sérialisation.
+- [ ] CI et activation des budgets réels, producteurs individuels et provenance, migration des règles de production, tiers payeurs et solo restent ouverts. La configuration des sites reste une dépendance du calendrier ; changement de configuration en cours de rattrapage non couvert.

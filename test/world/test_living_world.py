@@ -376,3 +376,61 @@ def test_persistent_calendar_is_atomic_and_recovers_after_transaction_rollback(
     db.row_factory = sqlite3.Row
     assert LivingWorld(db, catalog).load(1, 100) == final
     db.close()
+
+
+@pytest.mark.parametrize(
+    "budget,available,stock,raid,expected",
+    [
+        (20, 10, 0, False, 5),
+        (2, 10, 0, False, 2),
+        (20, 1, 0, False, 1),
+        (20, 10, 5, False, 0),
+        (20, 10, 8, False, 0),
+        (0, 10, 0, False, 0),
+        (20, 10, 0, True, 0),
+    ],
+)
+def test_fixed_merchant_local_supply(
+    catalog, monkeypatch, budget, available, stock, raid, expected
+):
+    from jeuxRPG.multiplayer import merchant_supply
+
+    site = {
+        "id": "shop",
+        "merchant_economy": {"gold": 20, "stock": {"wood": 5}},
+    }
+    monkeypatch.setattr(merchant_supply, "local_merchants", lambda town: [site])
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    town = state["towns"]["a"]
+    town.update(gold=500, goods={"wood": available}, raid=raid)
+    state["fixed_merchants"] = {
+        "shop": {"gold": budget, "stock": {"wood": stock}, "equipment": []}
+    }
+    simulation._restock_fixed_merchants(state, "a")
+    merchant = state["fixed_merchants"]["shop"]
+    assert merchant["stock"]["wood"] == stock + expected
+    assert merchant["gold"] == budget - expected
+    assert town["goods"]["wood"] == available - expected
+    assert town["gold"] == 500 + expected
+    assert merchant["equipment"] == []
+
+
+def test_fixed_merchant_supply_replays_through_existing_calendar(catalog, monkeypatch):
+    from jeuxRPG.multiplayer import merchant_supply
+
+    site = {"id": "shop", "merchant_economy": {"gold": 20, "stock": {"wood": 5}}}
+    monkeypatch.setattr(
+        merchant_supply, "local_merchants", lambda town: [site] if town == "a" else []
+    )
+    simulation = WorldSimulation(catalog)
+    initial = simulation.create(0)
+    initial["fixed_merchants"] = {"shop": {"gold": 20, "stock": {"wood": 0}}}
+    continuous = finish(simulation, deepcopy(initial), 10)
+    resumed = finish(simulation, json.loads(json.dumps(initial)), 10, budget=1)
+    assert canonical(continuous) == canonical(resumed)
+    assert resumed["fixed_merchants"]["shop"]["stock"]["wood"] == 5
+    assert resumed["fixed_merchants"]["shop"]["gold"] == 15
+    assert resumed["towns"]["a"]["gold"] == 88
+    again, count = simulation.advance(resumed, 10)
+    assert count == 0 and again == resumed

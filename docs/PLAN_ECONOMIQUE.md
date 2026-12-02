@@ -16,10 +16,10 @@ explicitement validée. Les valeurs techniques déjà présentes sont décrites 
 | Domaine | Comportement existant | Limite à traiter |
 | --- | --- | --- |
 | Monnaie | Entiers en bronze, `money.py`, solde personnel `gold` | Conserver les conversions et la séparation des comptes |
-| Marchands fixes | `economy.py`, prix du catalogue, contrôles de proximité et de sécurité | Aucun budget ni stock marchand propre |
+| Marchands fixes | `economy.py`, prix du catalogue, contrôles de proximité et de sécurité | Budgets et stocks facultatifs, achats et rachats de matériaux et équipements ; activation et barèmes à définir |
 | Caravane | `living_world.py`, stock et trésorerie limitant le réapprovisionnement ; `living_world_service.py` débite le joueur et crédite la caravane | Rachat joueur vers caravane ajouté dans A111-06 ; provenance des lots encore ouverte |
 | Localités | Stocks, trésorerie, intégrité, gardes, raids et reconstruction dans `WorldSimulation` | Même modèle de production pour toutes les localités ; pas de richesse générale distincte ni de distinction village/ville/capitale dans le catalogue vivant |
-| Ressources | Matériaux et prix éditables, `author_economy.py`, carte et réserves municipales | Aucune relation complète entre production régionale, marchandises importées et stock marchand |
+| Ressources | Matériaux et prix éditables, `author_economy.py`, carte et réserves municipales | Réapprovisionnement des comptes marchands initialisés depuis les réserves municipales au tick économique ; provenance et producteurs individuels encore ouverts |
 | Auberges | Règles historiques de chambre et de remise dans `inns.py` | Les remises actuelles peuvent conduire à un séjour gratuit ; aucune dette ni embauche |
 | Diligences | Routes dirigées et accès dans `coaches.py` | Tarif configurable et paiement du trajet par l’initiateur ; budget du prestataire et paiement par tiers encore différés |
 | Banque | Dépôts personnels, transport payé sur soi, accord bancaire ponctuel | Ne pas confondre dette, paiement par tiers et prélèvement bancaire |

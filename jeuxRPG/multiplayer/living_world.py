@@ -248,6 +248,7 @@ class WorldSimulation:
     def _event(self, state, at, identity, kind, entity, cycle):
         if kind == "economy":
             self._economy(state["towns"][entity])
+            self._restock_fixed_merchants(state, entity)
             schedule(state, at + self.rules["economy_period"], kind, entity, cycle + 1)
         elif kind == "patrol":
             patrol = state["patrols"][entity]
@@ -270,6 +271,11 @@ class WorldSimulation:
             self._merchant(state, at, identity, kind, cycle)
         else:
             raise ValueError("Type d'événement inconnu")
+
+    def _restock_fixed_merchants(self, state, entity):
+        from .merchant_supply import restock_local_merchants
+
+        restock_local_merchants(state, entity, self.catalog["goods"])
 
     def _economy(self, town):
         for key, quantity in (("food", 6), ("wood", 4), ("stone", 2)):
