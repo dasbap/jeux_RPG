@@ -28,7 +28,7 @@ jobs:
       - run: python -m pytest test/builder/test_map_layout_editor.py test/server/test_controller_gameplay.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       matrix:
         python-version: ['3.11', '3.12', '3.13']
@@ -41,7 +41,7 @@ jobs:
       - if: matrix.python-version == '3.12'
         run: python -m pip install pytest-cov==7.1.0 ruff==0.16.10
       - if: matrix.python-version == '3.12'
-        run: python -m pytest -q -n auto --dist loadfile --cov=jeuxRPG --cov-branch --cov-report=json:coverage.json --cov-report=xml:coverage.xml
+        run: python -m pytest -q -n 2 --dist loadfile --max-worker-restart=0 --durations=25 --cov=jeuxRPG --cov-branch --cov-report=json:coverage.json --cov-report=xml:coverage.xml
       - name: Verifier le chiffrement de sauvegarde sur une fixture
         if: matrix.python-version == '3.12'
         run: |

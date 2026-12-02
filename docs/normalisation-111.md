@@ -119,3 +119,12 @@ A111-16 : conserver le span de caméra en mémoire entre les zones, recentrer à
 Journaux : [Ruff](https://github.com/dasbap/jeux_RPG/actions/runs/46858767292), [moteur](https://github.com/dasbap/jeux_RPG/actions/runs/46858767147), [Vercel](https://github.com/dasbap/jeux_RPG/actions/runs/46858767396), [Windows](https://github.com/dasbap/jeux_RPG/actions/runs/46858767280). Aucun test désactivé ni fusion.
 
 Le catalogue solo est un fichier JSON dédié, généré à partir du pack réel lors de la création de l'archive. Le test d'archive compare son contenu au catalogue source et vérifie la présence de house_medieval ; le format de l'archive reste limité à Python, JSON et SQL.
+
+## Recontrôle CI sur 54a754a
+
+- [x] A111-17 : Ruff validé.
+- [x] A111-18 : UI WebAssembly, Vercel Preview et Windows hors ligne validés par les workflows.
+- [x] Python 3.11 et 3.13, Builder, D1, installation et performance validés.
+- [ ] A111-19 : Python 3.12 avec couverture : plusieurs workers xdist se terminent anormalement. Journal complet indisponible pendant le job ; saturation de ressources possible, non démontrée. Limiter la concurrence à deux workers, interdire les redémarrages automatiques pour conserver le premier échec, afficher les durées des tests et donner une marge au job. Conserver tous les tests, la couverture de branches et les seuils qualité. Vérifier le résultat avant clôture.
+
+[Workflow moteur](https://github.com/dasbap/jeux_RPG/actions/runs/46860489460). Les validations métier et visuelles non démontrées restent ouvertes.
