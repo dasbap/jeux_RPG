@@ -30,10 +30,12 @@ const {chromium}=require("../../../.ui-test/node_modules/playwright");
   await page.reload();
   await page.waitForFunction(() => session?.tutorial?.players.find(p => p.id === session.me)?.fatigue?.activity === "inn");
   assert(await page.locator("#inn-leave-hud").isVisible());
+  assert(!(await panel.isVisible()));
   await page.locator("#inn-leave-hud").click();
   await page.waitForFunction(() => session?.tutorial?.players.find(p => p.id === session.me)?.fatigue?.activity === "idle");
   await page.waitForFunction(() => Boolean(session?.tutorial?.inns?.nearby?.[0]?.active_respawn));
   assert.equal(await page.evaluate(()=>session.tutorial.players.find(p=>p.id===session.me).gold),20);
+  assert(!(await page.locator("#inn-leave-hud").isVisible()));
   for(const [width,height] of [[1440,900],[844,390]]){
    await page.setViewportSize({width,height});await page.evaluate(()=>toggleGameMenu(false));
    assert(await panel.isVisible());assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

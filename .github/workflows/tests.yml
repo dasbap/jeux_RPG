@@ -125,6 +125,8 @@ jobs:
       - run: node test/e2e/node/verify_map_navigation.cjs
       - run: node test/e2e/ui/verify_endgame_ui.cjs
       - run: node test/e2e/ui/verify_admin_ui.cjs
+      - name: Verifier le parcours auberge et sa persistance navigateur
+        run: python test/checks/verify_inns.py
       - run: python test/checks/verify_http_ui.py
         env:
           RPG_VERIFY_HUD_LAYOUT: '1'
@@ -132,5 +134,7 @@ jobs:
         if: always()
         with:
           name: hud-captures
-          path: hud-captures
+          path: |
+            hud-captures
+            .data/inn-*.png
           if-no-files-found: ignore

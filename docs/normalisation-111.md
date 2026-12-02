@@ -35,7 +35,7 @@ Référentiel annoncé : `agents-skills/rpg-normalisation/SKILL.md`, non accessi
 
 | ID | Gravité | Écart / critère de réussite |
 | --- | --- | --- |
-| A111-01 | Majeur | Test auberge échoue si fatigue désactivée dans la fixture. Activer explicitement les règles dans le test, mesurer 50 % d'endurance après 60 secondes réelles, conserver le paiement et la sortie. |
+| A111-01 | Majeur | Validé : règles activées explicitement dans test_free_rest_is_available_only_during_a_paid_or_discounted_stay, récupération de 50 % après 60 secondes réelles, paiement et sortie contrôlés. CI Python 3.11–3.13 verte sur bdf6ff0. |
 | A111-02 | Majeur | Scénario navigateur historique attend un panneau visible durant le séjour. Vérifier bouton de sortie, panneau masqué, reprise après reload et retour à l'état idle. |
 | A111-03 | Majeur | Disparition réseau hors groupe à vérifier : scene_3d.js affiche les entrées presenceState.nearby sans filtre auberge. Vérifier deux sessions distinctes, absence de silhouette, présence à la sortie et expiration. |
 | A111-04 | Majeur | Prédiction par clic : régression dédiée aux facteurs fatigue, course et surcharge ; vérifier aussi la consommation sur trajet réel. |
@@ -125,7 +125,7 @@ Le catalogue solo est un fichier JSON dédié, généré à partir du pack réel
 - [x] A111-17 : Ruff validé.
 - [x] A111-18 : UI WebAssembly, Vercel Preview et Windows hors ligne validés par les workflows.
 - [x] Python 3.11 et 3.13, Builder, D1, installation et performance validés.
-- [ ] A111-19 : Python 3.12 avec couverture : plusieurs workers xdist se terminent anormalement. Journal complet indisponible pendant le job ; saturation de ressources possible, non démontrée. Limiter la concurrence à deux workers, interdire les redémarrages automatiques pour conserver le premier échec, afficher les durées des tests et donner une marge au job. Conserver tous les tests, la couverture de branches et les seuils qualité. Vérifier le résultat avant clôture.
+- [x] A111-19 : Python 3.12 avec couverture : plusieurs workers xdist se terminent anormalement. Journal complet indisponible pendant le job ; saturation de ressources possible, non démontrée. Limiter la concurrence à deux workers, interdire les redémarrages automatiques pour conserver le premier échec, afficher les durées des tests et donner une marge au job. Conserver tous les tests, la couverture de branches et les seuils qualité. Vérifier le résultat avant clôture.
 
 [Workflow moteur](https://github.com/dasbap/jeux_RPG/actions/runs/46860489460). Les validations métier et visuelles non démontrées restent ouvertes.
 
@@ -134,4 +134,12 @@ Le catalogue solo est un fichier JSON dédié, généré à partir du pack réel
 - [x] Identifier le test obsolète : le Notebook est désormais imbriqué dans Workspace, et non directement sous la fenêtre racine.
 - [x] Adapter le test à la navigation réelle du Controller : vérifier la page Sprites, son entrée latérale et sa sélection ; conserver les assertions globales d'annulation et de rétablissement.
 - [x] Ajouter test/assets/test_sprites.py au job Builder Windows afin de couvrir le parcours Tk ignoré sur Ubuntu sans affichage.
-- [ ] Confirmer le résultat du job Windows et du test local ; aucun changement de l'interface nécessaire pour cette erreur.
+- [x] Confirmer le résultat du job Windows (46864905436) et du test local (confirmation utilisateur).
+
+## Reprise fonctionnelle — A111-01 et A111-02
+
+- [x] CI complète verte sur bdf6ff0 : [moteur](https://github.com/dasbap/jeux_RPG/actions/runs/46864905436), [Ruff](https://github.com/dasbap/jeux_RPG/actions/runs/46864905504), [Vercel](https://github.com/dasbap/jeux_RPG/actions/runs/46864905199), [Windows](https://github.com/dasbap/jeux_RPG/actions/runs/46864905238).
+- [x] A111-01 : vérifier la régression Python existante, exécutée dans la matrice verte.
+- [x] A111-02 : inventorier le scénario navigateur existant ; il n'était pas appelé par le workflow UI. Ajouter son exécution réelle sur SQLite temporaire et conserver les captures desktop/mobile dans les artefacts.
+- [x] Renforcer les assertions : panneau masqué après rechargement et bouton de sortie masqué après retour à idle.
+- [ ] A111-02 : valider le nouveau parcours CI, puis examiner A111-03 (présence entre sessions). Aucun tarif ni règle métier modifiés.
