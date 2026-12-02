@@ -1102,8 +1102,16 @@ class MapEditor:
 
                     candidate = deepcopy(self.maps)
                     candidate[self.selected.get()][field] = [
-                        item for item in data.get(field, []) if item["position"] != point
-                    ] + [{**result, "position": point, "owner": result.get("owner") or None}]
+                        item
+                        for item in data.get(field, [])
+                        if item["position"] != point
+                    ] + [
+                        {
+                            **result,
+                            "position": point,
+                            "owner": result.get("owner") or None,
+                        }
+                    ]
                     validate(candidate)
                 except ValueError as exc:
                     self.messages.showerror("Économie du marchand", str(exc))

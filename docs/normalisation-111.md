@@ -207,3 +207,9 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Tous les jobs moteur, UI, Windows, installation, performance et Vercel verts sur 0f5dde2 ; lint seul rouge, appliquer exactement les deux corrections Ruff.
 - [x] Champ JSON éditable dans le formulaire PNJ, validation avant remplacement du site ; projection du stock et de la capacité de rachat dans la boutique locale, sans exposer la trésorerie brute.
 - [ ] Validation du nouveau patch, tests UI et Builder, barèmes initiaux, équipement, réapprovisionnement, tiers payeurs et solo sans monde vivant restent ouverts.
+
+### Recontrôle CI 74df7d8
+
+- Moteur Python 3.11–3.13, Builder, UI, D1, Windows, installation et performance réussis.
+- Ruff : appliquer les deux diffs exacts de formatage dans map_editor.py et service.py.
+- Vercel : timeout locator.waitFor avant la première confirmation d’aventure en ligne. Ajouter des diagnostics de phase et compteurs sans journaliser les identifiants ; conserver toutes les assertions et délais. Cause non établie, nouvelle exécution nécessaire.

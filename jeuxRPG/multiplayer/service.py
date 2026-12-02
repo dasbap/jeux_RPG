@@ -563,8 +563,12 @@ class GameService(AccountMixin, LivingWorldMixin):
                             ),
                             {},
                         )
-                        realm = self.runtime_presence.get(player["id"], {}).get("realm", 1)
-                        ledger = self.world_life.load(realm, now).get("fixed_merchants", {})
+                        realm = self.runtime_presence.get(player["id"], {}).get(
+                            "realm", 1
+                        )
+                        ledger = self.world_life.load(realm, now).get(
+                            "fixed_merchants", {}
+                        )
                         availability = economy.merchant_availability(site, ledger)
                         if availability is not None:
                             merchant["availability"] = availability

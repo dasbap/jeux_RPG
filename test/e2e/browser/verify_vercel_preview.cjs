@@ -114,6 +114,7 @@ async function verify() {
       return result.ok && result.headers.get("X-RPG-Save-Pending") === "0";
     }, null, {timeout: 60000, polling: 1000});
   };
+  let phase = "initialisation preview";
   try {
     let current = await context(), page = await current.newPage();
     await page.goto(base);
@@ -124,14 +125,17 @@ async function verify() {
     await page.fill("#account-password", credentials.password);
     await page.fill("#name", "Recette Vercel");
     await page.selectOption("#class-name", "Knight");
+    phase = "inscription et creation du personnage";
     await page.click("#register-form button[type=submit]");
     await page.locator("#tutorial").waitFor({state: "visible", timeout: 60000});
+    phase = "aventure en ligne et sauvegarde";
     await page.click("#tutorial"); await adventure(page); await saved(page);
     console.log("Vercel : aventure en ligne et sauvegarde confirmees.");
     const sessionId = await page.evaluate(() => session.id);
     await page.screenshot({path: path.join(output, "online.png")});
     await closeContext(current);
 
+    phase = "connexion et reprise en ligne";
     current = await context(); page = await current.newPage(); await page.goto(base);
     await page.click("#registration details summary");
     await page.fill("#login-name", credentials.username); await page.fill("#login-password", credentials.password);
@@ -144,6 +148,7 @@ async function verify() {
     console.log("Vercel : connexion par mot de passe, reprise et WebSocket verifies.");
     await closeContext(current);
 
+    phase = "orientation mobile et moteur solo";
     current = await context(true); page = await current.newPage(); await page.goto(base);
     await page.locator("#landscape-required").waitFor({state: "visible"});
     await page.keyboard.press("Escape"); assert(await page.locator("#landscape-required").isVisible());
@@ -155,6 +160,7 @@ async function verify() {
     await page.fill("#new-character-name", "Solo Vercel"); await page.selectOption("#new-character-class", "Knight");
     await page.click("#character-create button"); await page.click("#tutorial"); await adventure(page);
     const soloId = await page.evaluate(async () => { await soloTransport.flush(); return session.id; });
+    phase = "rechargement et reprise solo";
     await page.reload({waitUntil: "domcontentloaded", timeout: 60000}); await adventure(page);
     assert.equal(await page.evaluate(() => session.id), soloId);
     await page.screenshot({path: path.join(output, "solo-landscape.png")});
@@ -163,6 +169,10 @@ async function verify() {
     const report = {release, base, browser: browser.version(), signup: true, online: true, passwordResume: true, websocket: true, websocketReplies: socketReplies, soloResume: true, landscape: true, pageErrors: errors.length, serverErrors: failures.length};
     fs.writeFileSync(path.join(output, "report.json"), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
+  } catch (error) {
+    console.error(`Etape Vercel : ${phase}`);
+    console.error(`Erreurs navigateur : ${errors.length} ; erreurs HTTP/RPC : ${failures.length} ; erreurs WebSocket : ${socketErrors.length}`);
+    throw error;
   } finally {
     await Promise.all(browser.contexts().map(closeContext));
     await browser.close();
