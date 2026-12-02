@@ -200,3 +200,16 @@ test("click routes respect fatigue, running and carried weight", () => {
   assert(Math.abs(running.sample(1000)[0] - 4.5) < 1e-8);
   assert.deepEqual(Array.from(overloaded.sample(1000)), [0, 0]);
 });
+
+
+test("click route combines load, fatigue, running and temporary combat slowdown", () => {
+  const {RouteTrack} = setup();
+  const rules = {speed: 1, stealth_speed: 0.5, ratio: 3, attack_factor: 0.55};
+  for (const fatigue of [1 / 3, 1, 1.5]) {
+    for (const load of [0, 0.5, 1]) {
+      const unit = {carry_speed_factor: load, fatigue_speed_factor: fatigue, attack_slow_until: 1.5};
+      const track = new RouteTrack([0, 0], [[10, 0]], 0, rules, unit, 0);
+      assert(Math.abs(track.sample(1000)[0] - 3 * load * fatigue * (0.5 + 0.5 * 0.55)) < 1e-8);
+    }
+  }
+});

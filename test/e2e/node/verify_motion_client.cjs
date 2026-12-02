@@ -212,3 +212,19 @@ test("compact movement acknowledgements update fog without rewinding the player"
     vision: {encounter: 2, map: "other", explored: [[19, 19]]}
   }), false);
 });
+
+
+test("directional prediction combines fatigue, running and load", () => {
+  for (const fatigue of [1 / 3, 1, 1.5]) {
+    for (const load of [0, 0.5, 1]) {
+      const s = setup();
+      Object.assign(s.adventure.battle.players.hero, {
+        fatigue_speed_factor: fatigue, carry_speed_factor: load
+      });
+      s.motion.sync(s.adventure, s.me, 100);
+      s.motion.set([1, 0]);
+      s.setTime(116);
+      assert(Math.abs(s.frame()[0] - (4 + 0.016 * 2.5 * fatigue * load)) < 1e-7);
+    }
+  }
+});

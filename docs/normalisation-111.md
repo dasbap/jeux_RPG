@@ -150,6 +150,16 @@ Le catalogue solo est un fichier JSON dédié, généré à partir du pack réel
 - [x] Recontrôler les quatre remarques Copilot : checkpoint unique dans fatigue.interrupt, appelé par la sortie et l'expiration ; accounts.world_presence exclut les occupants, quelle que soit leur relation sociale. Les deux régressions existantes passent dans la matrice précédente.
 - [x] Étendre la régression de présence aux joueurs alliés et non alliés, et contrôler l'absence de voisins pour l'occupant.
 - [x] Ajouter un scénario à deux sessions avec interruption manuelle ou expiration par fatigue.tick, checkpoint unique, suppression du drapeau in_inn, réapparition et cache vidé.
-- [ ] Valider les nouveaux tests dans la CI ; ils utilisent une fixture d'occupation plutôt qu'un achat réel (le parcours achat/rechargement est couvert par A111-02). Vérification visuelle simultanée dans deux navigateurs encore à réaliser si nécessaire.
+- [x] Nouveaux tests validés dans la CI sur 24077e3 ; ils utilisent une fixture d'occupation plutôt qu'un achat réel (le parcours achat/rechargement est couvert par A111-02). Vérification visuelle simultanée dans deux navigateurs encore à réaliser si nécessaire.
 
 A111-11 : sortie et expiration après restauration de snapshot déjà couvertes par test_inn_exit_survives_runtime_snapshot_restore ; autres contrôles temporels à conserver ouverts. Aucun changement de logique métier dans ce patch.
+
+## A111-04 — Cohérence du déplacement et consommation réelle
+
+- [x] CI complète verte sur 24077e3 : [moteur et UI](https://github.com/dasbap/jeux_RPG/actions/runs/46887135316). A111-03 validé sur son périmètre automatisé.
+- [x] Vérifier les facteurs multiplicatifs dans free_movement.py, motion_client.js et RouteTrack (scene_3d.js). Les corrections historiques sont présentes.
+- [x] Ajouter les combinaisons marche/course, fatigue, charge et surcharge sur une route réelle côté serveur, avec vérification de la consommation proportionnelle à la distance parcourue.
+- [x] Ajouter les combinaisons de facteurs au rendu par clic et aux entrées directionnelles, avec ralentissement temporaire de combat pour la route.
+- [ ] Valider les nouvelles régressions dans la CI ; aucune règle ni coefficient modifié. Les tests utilisent une charge simulée ; la vérification visuelle et la mesure de latence restent distinctes.
+
+Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sans consentement.
