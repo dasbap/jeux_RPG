@@ -117,3 +117,5 @@ A111-16 : conserver le span de caméra en mémoire entre les zones, recentrer à
 - [ ] Confirmer Python 3.11 et 3.12 et les régressions A111-01 à A111-16 sur le nouveau commit ; ne pas fermer les contrôles visuels, réseau ou métier non démontrés.
 
 Journaux : [Ruff](https://github.com/dasbap/jeux_RPG/actions/runs/46858767292), [moteur](https://github.com/dasbap/jeux_RPG/actions/runs/46858767147), [Vercel](https://github.com/dasbap/jeux_RPG/actions/runs/46858767396), [Windows](https://github.com/dasbap/jeux_RPG/actions/runs/46858767280). Aucun test désactivé ni fusion.
+
+Le catalogue solo est un fichier JSON dédié, généré à partir du pack réel lors de la création de l'archive. Le test d'archive compare son contenu au catalogue source et vérifie la présence de house_medieval ; le format de l'archive reste limité à Python, JSON et SQL.

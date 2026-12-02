@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 PACK = Path(__file__).parent / "web" / "models_3d_data.js"
+SOLO_CATALOG = Path(__file__).parent / "solo_model_catalog.json"
 PREFIX = "asset:"
 NAMES = {
     "bank": "Banque",
@@ -37,6 +38,8 @@ def _catalog(path, stamp):
 
 def catalog(path=PACK):
     try:
+        if path == PACK and not path.exists() and SOLO_CATALOG.is_file():
+            return json.loads(SOLO_CATALOG.read_text(encoding="utf-8"))
         return _catalog(path, path.stat().st_mtime_ns)
     except (OSError, ValueError, KeyError, IndexError):
         return {}

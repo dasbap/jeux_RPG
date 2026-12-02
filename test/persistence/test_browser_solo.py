@@ -7,6 +7,7 @@ import pytest
 
 from jeuxRPG.multiplayer.browser_solo import SoloGame
 from jeuxRPG.multiplayer.browser_solo_assets import client_csp, engine_archive
+from jeuxRPG.multiplayer.decoration_catalog import catalog
 from jeuxRPG.multiplayer.service import GameError
 
 
@@ -150,6 +151,11 @@ def test_solo_separates_characters_and_rejects_online_features():
 def test_solo_archive_contains_engine_without_runtime_secrets():
     with zipfile.ZipFile(io.BytesIO(engine_archive())) as archive:
         names = archive.namelist()
+        models = json.loads(
+            archive.read("jeuxRPG/multiplayer/solo_model_catalog.json")
+        )
+    assert models == catalog()
+    assert "house_medieval" in models
     assert "jeuxRPG/multiplayer/browser_solo.py" in names
     for module in ("living_world", "living_world_catalog", "living_world_service"):
         assert f"jeuxRPG/multiplayer/{module}.py" in names
