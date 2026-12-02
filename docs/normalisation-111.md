@@ -163,3 +163,12 @@ A111-11 : sortie et expiration après restauration de snapshot déjà couvertes 
 - [ ] Valider les nouvelles régressions dans la CI ; aucune règle ni coefficient modifié. Les tests utilisent une charge simulée ; la vérification visuelle et la mesure de latence restent distinctes.
 
 Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sans consentement.
+
+## A111-05 — Frais de diligence
+
+- [x] Ajouter fare_bronze au catalogue canonique des lignes et au Builder ; garder les deux content.json identiques. Les anciennes lignes sont migrées à 5 bronze.
+- [x] Afficher prix, durée et monnaie portée, demander une confirmation distincte, refuser les devis obsolètes et les soldes insuffisants côté serveur.
+- [x] Débiter une seule fois l’initiateur pour le groupe, sans débit des compagnons ni de la banque ; checkpoint durable au départ et conservation de l’arrivée existante.
+- [x] Choix de tarifs initiaux, modifiables : Rosée–Brume et retour 20 bronze, Rosée–Éveillés et Rosée–Prairies 5, Rosée–Lisière 6, Brume–Tour 8. La dépense est un coût de service sans crédit marchand tant que le budget du prestataire n’existe pas. Pas de paiement rétroactif.
+- [x] Tests de refus atomique, devis invalide, solde exact, paiement de groupe, répétition, sérialisation, modification Builder et confirmation UI ajoutés. Parcours navigateur réel raccordé à la CI.
+- [ ] Valider la CI du nouveau patch, la persistance réseau et les parcours navigateur réels. A111-06 reste ouvert pour les budgets et le paiement par tiers.

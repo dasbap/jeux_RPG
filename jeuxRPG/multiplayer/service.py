@@ -801,7 +801,13 @@ class GameService(AccountMixin, LivingWorldMixin):
             "pace": {"session_id", "revision", "pace"},
             "religion": {"session_id", "revision", "operation", "deity", "church"},
             "skill": {"session_id", "revision", "skill_name", "target"},
-            "coach": {"session_id", "revision", "station", "destination"},
+            "coach": {
+                "session_id",
+                "revision",
+                "station",
+                "destination",
+                "expected_cost",
+            },
             "inn": {
                 "session_id",
                 "revision",

@@ -1407,6 +1407,7 @@ def execute(party, player_id, action, params, now, error, random):
             params.get("destination"),
             now,
             error,
+            expected_cost=params.get("expected_cost"),
         )
     if action == "enter_zone":
         return _enter_world_zone(party, now, error)

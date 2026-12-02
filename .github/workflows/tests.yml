@@ -95,7 +95,7 @@ jobs:
       - run: python test/checks/audit_builder_content.py --output .data/builder-inventory.json
       - run: python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
       - run: node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json
-      - run: node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs
+      - run: node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs test/e2e/ui/verify_coaches.cjs
       - run: node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
       - run: python test/checks/audit_map_links.py --output .data/map-links.json
       - run: python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
@@ -127,6 +127,8 @@ jobs:
       - run: node test/e2e/ui/verify_admin_ui.cjs
       - name: Verifier le parcours auberge et sa persistance navigateur
         run: python test/checks/verify_inns.py
+      - name: Verifier le paiement de diligence et sa persistance navigateur
+        run: python test/e2e/browser/verify_coaches_browser.py
       - run: python test/checks/verify_http_ui.py
         env:
           RPG_VERIFY_HUD_LAYOUT: '1'
@@ -137,4 +139,5 @@ jobs:
           path: |
             hud-captures
             .data/inn-*.png
+            .data/coach-*.png
           if-no-files-found: ignore

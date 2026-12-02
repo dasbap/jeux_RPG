@@ -1,5 +1,6 @@
 from copy import deepcopy
 
+from .coaches import DEFAULT_FARE_BRONZE
 from .gameplay_catalog import STATS, identifier
 
 SECTIONS = [
@@ -90,6 +91,7 @@ FIELD_LABELS = {
     "weapon_type": "Type d’arme (facultatif)",
     "boarding": "Embarquement autorisé",
     "duration_seconds": "Durée du voyage (secondes réelles)",
+    "fare_bronze": "Tarif du trajet (bronze)",
     "from": "Relais de départ",
     "to": "Arrêt de destination",
     "classes": "Classes autorisées",
@@ -230,7 +232,8 @@ def rows(project, section):
             (
                 key,
                 value["name"],
-                f"{value['from']} \u2192 {value['to']} : {value['duration_seconds']} s",
+                f"{value['from']} \u2192 {value['to']} : {value['duration_seconds']} s"
+                f" / {value['fare_bronze']} bronze",
             )
             for key, value in values.items()
         ]
@@ -592,6 +595,7 @@ class ControllerGameplayMixin:
                 "from": next(iter(stops)),
                 "to": next(iter(stops)),
                 "duration_seconds": 8,
+                "fare_bronze": DEFAULT_FARE_BRONZE,
             }
             result = self.form(
                 "Ligne de diligence (sens unique)",

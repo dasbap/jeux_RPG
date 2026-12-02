@@ -54,6 +54,8 @@ def main(passages=False, harvest=False):
                 [12, 2] if passages else stop["position"],
                 service.clock.now(),
             )
+            if not passages and not harvest:
+                party["gold"][player] = 100
             if harvest:
                 position = stop["position"]
                 party["battle"]["corpses"] = [
@@ -104,10 +106,14 @@ def main(passages=False, harvest=False):
                 encoding="utf-8",
                 capture_output=True,
                 timeout=90,
-                env={
-                    **os.environ,
-                    "PLAYWRIGHT_BROWSERS_PATH": str(root / ".data/browser-binaries"),
-                },
+                env=(
+                    {
+                        **os.environ,
+                        "PLAYWRIGHT_BROWSERS_PATH": str(root / ".data/browser-binaries"),
+                    }
+                    if passages or harvest
+                    else os.environ.copy()
+                ),
             )
             print(result.stdout)
             if result.returncode:
@@ -129,6 +135,8 @@ def main(passages=False, harvest=False):
                 and saved["battle"]
                 and not saved["transit"]
             )
+            if not passages:
+                assert saved["gold"][player] == 94
             print(
                 "Coach API, travel, physical arrival and SQLite persistence verified."
             )
