@@ -220,3 +220,5 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Les marchands configurés rachètent les pièces portées ou stockées au prix canonique, débitent leur trésorerie et conservent la pièce complète dans leur inventaire persistant. La recette reste connue du vendeur.
 - [x] Projection locale de la possibilité de rachat, sans publier le solde brut ; tests de fonds suffisants/insuffisants, pièce portée/rangée et répétition.
 - [ ] CI, revente des pièces par le marchand, réapprovisionnement, activation des budgets réels, tiers payeurs et barèmes D08 restent ouverts.
+
+- Correction CI 8204995 : Ruff C901 (complexité 21/20) ; extraire le rachat d'équipement dans une fonction dédiée sans modifier les règles ni désactiver le lint. Nouvelle validation requise.

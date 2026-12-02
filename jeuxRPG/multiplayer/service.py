@@ -571,9 +571,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                         )
                         availability = economy.merchant_availability(site, ledger)
                         if availability is not None:
-                            account = ledger.get(
-                                site["id"], site["merchant_economy"]
-                            )
+                            account = ledger.get(site["id"], site["merchant_economy"])
                             customer = next(
                                 entry
                                 for entry in result["tutorial"]["players"]

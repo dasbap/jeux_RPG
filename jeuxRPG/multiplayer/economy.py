@@ -65,6 +65,27 @@ def lock_reason(party, player):
     return ""
 
 
+def _sell_equipment(
+    party, player, merchant, item, quantity, unit_price, error, account
+):
+    from . import forge
+
+    if account is None:
+        return forge.sell(party, player, item, quantity, unit_price, error)
+    piece = forge.owned_piece(party, player, item)
+    if piece is None:
+        return forge.sell(party, player, item, quantity, unit_price, error)
+    price = forge.sale_price(piece)
+    if account["gold"] < price:
+        raise error("merchant_funds", "Budget marchand insuffisant.", 409)
+    purchased = deepcopy(piece)
+    messages = forge.sell(party, player, item, quantity, unit_price, error)
+    account["gold"] -= price
+    account.setdefault("equipment", []).append(purchased)
+    party["_merchant_ledger"][merchant["id"]] = account
+    return messages
+
+
 def execute(
     party,
     player,
@@ -95,20 +116,9 @@ def execute(
     if ledger is not None and configuration is not None:
         account = deepcopy(ledger.get(merchant["id"], configuration))
     if action == "sell" and item in forge.RECIPES:
-        if account is None:
-            return forge.sell(party, player, item, quantity, unit_price, error)
-        piece = forge.owned_piece(party, player, item)
-        if piece is None:
-            return forge.sell(party, player, item, quantity, unit_price, error)
-        price = forge.sale_price(piece)
-        if account["gold"] < price:
-            raise error("merchant_funds", "Budget marchand insuffisant.", 409)
-        purchased = deepcopy(piece)
-        messages = forge.sell(party, player, item, quantity, unit_price, error)
-        account["gold"] -= price
-        account.setdefault("equipment", []).append(purchased)
-        ledger[merchant["id"]] = account
-        return messages
+        return _sell_equipment(
+            party, player, merchant, item, quantity, unit_price, error, account
+        )
     definition = prices().get(item)
     if definition is None:
         raise error("unknown_item", "Ce matériau n’est pas coté.")
