@@ -275,9 +275,7 @@ def test_dead_customer_cannot_buy_or_sell():
 
 
 def test_configured_merchant_conserves_stock_and_budget():
-    party = tutorial.new_party(
-        [{"id": "p", "name": "Client", "class_name": "Knight"}]
-    )
+    party = tutorial.new_party([{"id": "p", "name": "Client", "class_name": "Knight"}])
     price = economy.prices()["peau"]
     party["gold"]["p"] = price["buy"]
     party["_merchant_ledger"] = {}
@@ -298,9 +296,7 @@ def test_configured_merchant_conserves_stock_and_budget():
 
 
 def test_configured_merchant_refuses_empty_stock_and_wallet():
-    party = tutorial.new_party(
-        [{"id": "p", "name": "Client", "class_name": "Knight"}]
-    )
+    party = tutorial.new_party([{"id": "p", "name": "Client", "class_name": "Knight"}])
     party["gold"]["p"] = 100000
     party["inventory"]["p"]["peau"] = 1
     party["_merchant_ledger"] = {}

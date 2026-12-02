@@ -1,4 +1,5 @@
 import argparse
+import json
 from copy import deepcopy
 from pathlib import Path
 
@@ -1084,9 +1085,29 @@ class MapEditor:
                 **(existing or {}),
             }
         )
+        if field == "sites":
+            account = values.pop("merchant_economy", None)
+            values["merchant_economy"] = (
+                json.dumps(account, ensure_ascii=False) if account is not None else ""
+            )
         result = self.form(tool, values)
         if result is None:
             return
+        if field == "sites":
+            raw = result.pop("merchant_economy", "").strip()
+            if raw:
+                try:
+                    result["merchant_economy"] = json.loads(raw)
+                    from .map_assets import validate
+
+                    candidate = deepcopy(self.maps)
+                    candidate[self.selected.get()][field] = [
+                        item for item in data.get(field, []) if item["position"] != point
+                    ] + [{**result, "position": point, "owner": result.get("owner") or None}]
+                    validate(candidate)
+                except ValueError as exc:
+                    self.messages.showerror("Économie du marchand", str(exc))
+                    return
         result["position"] = point
         if field == "exits" and result.get("pick_points"):
             self.graphical_portal(point, result)
@@ -1237,6 +1258,7 @@ class MapEditor:
                 "dialogue": "Dialogue",
                 "owner": "Joueur lié (leader ou ID, vide = fixe)",
                 "merchant": "Marchand",
+                "merchant_economy": "Budget et stock JSON (vide = commerce historique)",
                 "bank": "Banque : dépôts et retraits",
                 "lore_seller": "Guilde : consultation des relevés de créatures",
                 "municipal_service": "Service municipal : administration ou warehouse (entrepôt)",

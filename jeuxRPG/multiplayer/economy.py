@@ -17,6 +17,20 @@ def migrate(party):
         gold.setdefault(player, content.WORLD.get("starting_gold", 0))
 
 
+def merchant_availability(merchant, ledger):
+    configuration = merchant.get("merchant_economy")
+    if configuration is None:
+        return None
+    account = ledger.get(merchant["id"], configuration)
+    return {
+        "stock": deepcopy(account["stock"]),
+        "sell_capacity": {
+            key: account["gold"] // item["sell"] if item["sell"] else None
+            for key, item in prices().items()
+        },
+    }
+
+
 def reward(party, player, definition):
     amount = definition.get("reward_bronze", 0)
     if amount:

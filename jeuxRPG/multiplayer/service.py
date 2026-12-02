@@ -550,6 +550,24 @@ class GameService(AccountMixin, LivingWorldMixin):
                     traveller=life["merchant"] if life else None,
                 )
                 if life:
+                    merchant = result["tutorial"].get("merchant")
+                    if merchant:
+                        from . import economy, fields
+
+                        site = next(
+                            (
+                                site
+                                for definition in fields.MAPS.values()
+                                for site in definition.get("sites", [])
+                                if site["id"] == merchant["id"] and site.get("merchant")
+                            ),
+                            {},
+                        )
+                        realm = self.runtime_presence.get(player["id"], {}).get("realm", 1)
+                        ledger = self.world_life.load(realm, now).get("fixed_merchants", {})
+                        availability = economy.merchant_availability(site, ledger)
+                        if availability is not None:
+                            merchant["availability"] = availability
                     if party.get("field_map"):
                         explored = {
                             tuple(point)

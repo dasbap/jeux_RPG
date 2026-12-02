@@ -196,19 +196,21 @@ function renderMarket(adventure,me){
   for(const price of prices){
     const row=menuNode("article","codex-card market-card");row.dataset.marketItem=price.id;
     row.append(menuNode("strong","",price.name),menuNode("p","muted",`Unité : achat ${moneyText(price.buy)} · revente ${moneyText(price.sell)} · possédés : ${me.inventory[price.id]||0}`));
+    const availability=merchant.availability,stock=availability?.stock?.[price.id]||0,capacity=availability?.sell_capacity?.[price.id];
+    if(availability)row.append(menuNode("p","muted",`Stock marchand : ${stock} · Rachat possible : ${capacity??"sans limite"}`));
     row.append(menuNode("p","market-total",valid?`Lot ×${quantity} : achat ${moneyText(price.buy*quantity)} · revente ${moneyText(price.sell*quantity)}`:"Quantité invalide"));
     const actions=menuNode("div","actions");
     for(const [operation,label] of [["buy","Acheter"],["sell","Vendre"]]){
       const button=menuNode("button","",`${label}${valid?` ×${quantity}`:""}`);button.type="button";button.dataset.marketAction=operation;
-      button.disabled=busy||!valid||Boolean(merchant.locked_reason)||(operation==="buy"?(me.gold||0)<price.buy*quantity:(me.inventory[price.id]||0)<quantity);
+      button.disabled=busy||!valid||Boolean(merchant.locked_reason)||(operation==="buy"?(me.gold||0)<price.buy*quantity||Boolean(availability&&stock<quantity):(me.inventory[price.id]||0)<quantity||Boolean(availability&&capacity!=null&&capacity<quantity));
       button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand(operation,{npc:merchant.id,item:price.id,quantity,unit_price:price[operation]});};actions.append(button);
     }
-    if(valid){const bankButton=bankPurchaseButton(adventure,me,merchant,"buy",price.id,quantity,price.buy);if(bankButton)actions.append(bankButton);}row.append(actions);root.append(row);
+    if(valid&&(!availability||stock>=quantity)){const bankButton=bankPurchaseButton(adventure,me,merchant,"buy",price.id,quantity,price.buy);if(bankButton)actions.append(bankButton);}row.append(actions);root.append(row);
   }
   if(!prices.length)root.append(menuNode("p","muted","Aucune ressource ne correspond à ces filtres."));
   for(const piece of (me.gear_market||[]).filter(piece=>piece.name.toLocaleLowerCase().includes(query))){
     const row=menuNode("article","codex-card market-card");row.dataset.gearSale=piece.recipe;row.append(menuNode("strong","",`${piece.name} +${piece.level}`),menuNode("p","",`Revente : ${moneyText(piece.sell)}${me.gear?.some(worn=>worn.recipe===piece.recipe)?" · pièce équipée":" · pièce en réserve"}`));
-    const button=menuNode("button","","Vendre l’équipement");button.type="button";button.disabled=busy||Boolean(merchant.locked_reason);button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand("sell",{npc:merchant.id,item:piece.recipe,quantity:1,unit_price:piece.sell});};row.append(button);root.append(row);
+    const button=menuNode("button","","Vendre l’équipement");button.type="button";button.disabled=busy||Boolean(merchant.locked_reason)||Boolean(merchant.availability);button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand("sell",{npc:merchant.id,item:piece.recipe,quantity:1,unit_price:piece.sell});};row.append(button);root.append(row);
   }
 }
 

@@ -244,9 +244,7 @@ def _validate_map_sites(key, definition, site_owners):
                 or account["gold"] < 0
                 or not isinstance(account["stock"], dict)
                 or any(
-                    not isinstance(item, str)
-                    or type(count) is not int
-                    or count < 0
+                    not isinstance(item, str) or type(count) is not int or count < 0
                     for item, count in account["stock"].items()
                 )
             ):

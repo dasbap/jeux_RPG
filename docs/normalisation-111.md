@@ -201,3 +201,9 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 
 - Les workflows publiés sur 8cc7c06 sont réussis, notamment les tests moteur et le lint (https://github.com/dasbap/jeux_RPG/actions/runs/46926630006).
 - Aucun workflow Actions enregistré sur 0bf5df89 au moment du contrôle ; seul Vercel Preview Comments a publié un check. Nouvelle tentative de déclenchement via ce commit de suivi, sans modification du moteur. La validation des marchands fixes reste ouverte.
+
+### A111-06 — Troisième tranche : édition et affichage
+
+- [x] Tous les jobs moteur, UI, Windows, installation, performance et Vercel verts sur 0f5dde2 ; lint seul rouge, appliquer exactement les deux corrections Ruff.
+- [x] Champ JSON éditable dans le formulaire PNJ, validation avant remplacement du site ; projection du stock et de la capacité de rachat dans la boutique locale, sans exposer la trésorerie brute.
+- [ ] Validation du nouveau patch, tests UI et Builder, barèmes initiaux, équipement, réapprovisionnement, tiers payeurs et solo sans monde vivant restent ouverts.
