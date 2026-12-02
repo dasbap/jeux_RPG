@@ -234,6 +234,23 @@ def _validate_map_sites(key, definition, site_owners):
             raise ValueError(f"{key} : dialogue invalide.")
         if type(site.get("merchant", False)) is not bool:
             raise ValueError(f"{key} : statut marchand invalide.")
+        if "merchant_economy" in site:
+            account = site["merchant_economy"]
+            if (
+                not site.get("merchant")
+                or not isinstance(account, dict)
+                or set(account) != {"gold", "stock"}
+                or type(account["gold"]) is not int
+                or account["gold"] < 0
+                or not isinstance(account["stock"], dict)
+                or any(
+                    not isinstance(item, str)
+                    or type(count) is not int
+                    or count < 0
+                    for item, count in account["stock"].items()
+                )
+            ):
+                raise ValueError(f"{key} : budget ou stock marchand invalide.")
         if type(site.get("bank", False)) is not bool:
             raise ValueError(f"{key} : service bancaire invalide.")
         if type(site.get("lore_seller", False)) is not bool:

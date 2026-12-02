@@ -189,3 +189,10 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [ ] Valider CI, parcours visuel, marchands fixes, provenance des lots, richesse des PNJ et tiers payeurs. A111-06 reste partiel.
 
 - Correction CI 3dc9f7b : préparation du budget de la caravane dans une transaction réelle ; formatage Ruff de living_world_service.py. Les 2576 autres tests Python 3.11 passent ; nouvelle validation requise.
+
+## A111-06 — Deuxième tranche : marchands fixes configurables
+
+- [x] Configuration facultative merchant_economy (gold, stock) validée dans les sites du Builder JSON.
+- [x] Achat et rachat de matériaux conservatifs, refus de stock/budget insuffisant ; paiement bancaire existant crédité au marchand.
+- [x] État partagé du royaume dans world_life, sauvegardé avec la commande, sans catalogue dupliqué. Tests unitaires de conservation et refus atomiques.
+- [ ] CI, test intersession et reprise ; interface d'édition et projection des stocks, activation des marchands publiés, solo sans monde vivant, équipements, réapprovisionnement, tiers payeurs et barèmes D08 restent ouverts. Aucun budget initial inventé.

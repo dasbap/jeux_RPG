@@ -272,3 +272,46 @@ def test_dead_customer_cannot_buy_or_sell():
         with pytest.raises(GameError):
             economy.execute(data, "p", {"merchant": True}, action, "peau", 1, GameError)
         assert json.dumps(data, sort_keys=True) == before
+
+
+def test_configured_merchant_conserves_stock_and_budget():
+    party = tutorial.new_party(
+        [{"id": "p", "name": "Client", "class_name": "Knight"}]
+    )
+    price = economy.prices()["peau"]
+    party["gold"]["p"] = price["buy"]
+    party["_merchant_ledger"] = {}
+    merchant = {
+        "id": "shop",
+        "merchant": True,
+        "merchant_economy": {"gold": 0, "stock": {"peau": 1}},
+    }
+    economy.execute(party, "p", merchant, "buy", "peau", 1, GameError)
+    account = party["_merchant_ledger"]["shop"]
+    assert account == {"gold": price["buy"], "stock": {"peau": 0}}
+    assert party["gold"]["p"] == 0
+    economy.execute(party, "p", merchant, "sell", "peau", 1, GameError)
+    account = party["_merchant_ledger"]["shop"]
+    assert account["gold"] == price["buy"] - price["sell"]
+    assert account["stock"]["peau"] == 1
+    assert party["gold"]["p"] == price["sell"]
+
+
+def test_configured_merchant_refuses_empty_stock_and_wallet():
+    party = tutorial.new_party(
+        [{"id": "p", "name": "Client", "class_name": "Knight"}]
+    )
+    party["gold"]["p"] = 100000
+    party["inventory"]["p"]["peau"] = 1
+    party["_merchant_ledger"] = {}
+    merchant = {
+        "id": "shop",
+        "merchant": True,
+        "merchant_economy": {"gold": 0, "stock": {}},
+    }
+    before = json.dumps(party, sort_keys=True)
+    for action, code in (("buy", "merchant_stock"), ("sell", "merchant_funds")):
+        with pytest.raises(GameError) as failure:
+            economy.execute(party, "p", merchant, action, "peau", 1, GameError)
+        assert failure.value.code == code
+        assert json.dumps(party, sort_keys=True) == before

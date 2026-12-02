@@ -12,6 +12,7 @@ import unicodedata
 import uuid
 from collections import OrderedDict, deque
 from contextlib import contextmanager
+from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -1331,9 +1332,22 @@ class GameService(AccountMixin, LivingWorldMixin):
             )
         if "encounter" in params and not same_encounter:
             raise GameError("stale_encounter", "Ce combat n’est plus actif.", 409)
+        merchant_state = None
+        if action in ("buy", "sell") and self.world_life is not None:
+            realm = self.runtime_presence.get(player_id, {}).get("realm", 1)
+            merchant_state = deepcopy(self.world_life.load(realm, now))
+            party["_merchant_ledger"] = deepcopy(
+                merchant_state.get("fixed_merchants", {})
+            )
         messages, finished = tutorial.execute(
             party, player_id, action, params, now, GameError, self.random
         )
+        if merchant_state is not None:
+            ledger = party.pop("_merchant_ledger")
+            if ledger != merchant_state.get("fixed_merchants", {}):
+                merchant_state["fixed_merchants"] = ledger
+                self.world_life.save(realm, merchant_state)
+                party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
         from . import achievements, carrying, fields, tactics
 
         messages.extend(achievements.settle(party))

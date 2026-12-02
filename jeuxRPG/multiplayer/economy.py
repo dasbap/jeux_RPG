@@ -75,7 +75,16 @@ def execute(
         raise error("invalid_quantity", "Quantité d’échange invalide.")
     from . import forge
 
+    ledger = party.get("_merchant_ledger")
+    configuration = merchant.get("merchant_economy")
+    account = None
+    if ledger is not None and configuration is not None:
+        account = deepcopy(ledger.get(merchant["id"], configuration))
     if action == "sell" and item in forge.RECIPES:
+        if account is not None:
+            raise error(
+                "merchant_item", "Ce marchand ne rachète que des matériaux.", 409
+            )
         return forge.sell(party, player, item, quantity, unit_price, error)
     definition = prices().get(item)
     if definition is None:
@@ -93,6 +102,8 @@ def execute(
     inventory = party["inventory"][player]
     if action == "buy":
         total = definition["buy"] * quantity
+        if account is not None and account["stock"].get(item, 0) < quantity:
+            raise error("merchant_stock", "Stock marchand insuffisant.", 409)
         if not bank_permission and party["gold"][player] < total:
             raise error("missing_gold", "Monnaie insuffisante.", 409)
         carrying.ensure_fits(party, player, {item: quantity}, error)
@@ -113,11 +124,21 @@ def execute(
         else:
             party["gold"][player] -= total
         carrying.add(party, player, {item: quantity}, error)
+        if account is not None:
+            account["stock"][item] -= quantity
+            account["gold"] += total
+            ledger[merchant["id"]] = account
         return [f"Achat : {quantity} {definition['name']} pour {money.label(total)}."]
     if action == "sell":
         if inventory.get(item, 0) < quantity:
             raise error("missing_materials", "Matériaux insuffisants.", 409)
         total = definition["sell"] * quantity
+        if account is not None and account["gold"] < total:
+            raise error("merchant_funds", "Budget marchand insuffisant.", 409)
+        if account is not None:
+            account["gold"] -= total
+            account["stock"][item] = account["stock"].get(item, 0) + quantity
+            ledger[merchant["id"]] = account
         inventory[item] -= quantity
         party["gold"][player] += total
         return [f"Vente : {quantity} {definition['name']} pour {money.label(total)}."]
