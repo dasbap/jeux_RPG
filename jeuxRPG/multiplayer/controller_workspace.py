@@ -1,10 +1,30 @@
 from .controller_gameplay import FIXED, SECTIONS
 
 GROUPS = (
-    ("Monde et exploration", ("maps", "world", "coach_stations", "coach_routes", "respawn_profiles")),
-    ("Histoire et personnages", ("npcs", "narrative", "quests", "story", "achievements", "endgame")),
-    ("Créatures et combat", ("mobs", "encounter_chain", "classes", "skills", "skill_models", "summon_control", "xp_classes")),
-    ("Économie et équipement", ("economy", "materials", "recipes", "equipment_sets", "slots", "rare_costs")),
+    (
+        "Monde et exploration",
+        ("maps", "world", "coach_stations", "coach_routes", "respawn_profiles"),
+    ),
+    (
+        "Histoire et personnages",
+        ("npcs", "narrative", "quests", "story", "achievements", "endgame"),
+    ),
+    (
+        "Créatures et combat",
+        (
+            "mobs",
+            "encounter_chain",
+            "classes",
+            "skills",
+            "skill_models",
+            "summon_control",
+            "xp_classes",
+        ),
+    ),
+    (
+        "Économie et équipement",
+        ("economy", "materials", "recipes", "equipment_sets", "slots", "rare_costs"),
+    ),
     ("Religion", ("deities", "churches", "worship_sites")),
     ("Configuration et apparence", ("rules", "interface", "sprites")),
 )
@@ -64,37 +84,70 @@ class Workspace:
         header.pack(fill="x", pady=(0, 12))
         title = self.ttk.Frame(header)
         title.pack(side="left", fill="x", expand=True)
-        self.ttk.Label(title, text="Atelier de création", style="Workspace.Title.TLabel").pack(anchor="w")
-        self.ttk.Label(title, text="Créez le monde, les personnages et les règles de votre RPG.", style="Workspace.Help.TLabel").pack(anchor="w")
-        self.ttk.Button(header, text="Enregistrer", style="Workspace.Primary.TButton", command=controller.save).pack(side="right", padx=(8, 0))
-        self.ttk.Button(header, text="Vérifier le projet", command=controller.validate).pack(side="right")
+        self.ttk.Label(
+            title, text="Atelier de création", style="Workspace.Title.TLabel"
+        ).pack(anchor="w")
+        self.ttk.Label(
+            title,
+            text="Créez le monde, les personnages et les règles de votre RPG.",
+            style="Workspace.Help.TLabel",
+        ).pack(anchor="w")
+        self.ttk.Button(
+            header,
+            text="Enregistrer",
+            style="Workspace.Primary.TButton",
+            command=controller.save,
+        ).pack(side="right", padx=(8, 0))
+        self.ttk.Button(
+            header, text="Vérifier le projet", command=controller.validate
+        ).pack(side="right")
         body = self.ttk.Frame(self.shell)
         body.pack(fill="both", expand=True)
         sidebar = self.ttk.Frame(body, padding=(0, 0, 12, 0))
         sidebar.pack(side="left", fill="y")
-        self.ttk.Label(sidebar, text="CATALOGUES", style="Workspace.Help.TLabel").pack(anchor="w", pady=(0, 8))
+        self.ttk.Label(sidebar, text="CATALOGUES", style="Workspace.Help.TLabel").pack(
+            anchor="w", pady=(0, 8)
+        )
         nav_frame = self.ttk.Frame(sidebar)
         nav_frame.pack(fill="both", expand=True)
-        self.navigation = self.ttk.Treeview(nav_frame, show="tree", selectmode="browse", height=20, style="Workspace.Nav.Treeview")
+        self.navigation = self.ttk.Treeview(
+            nav_frame,
+            show="tree",
+            selectmode="browse",
+            height=20,
+            style="Workspace.Nav.Treeview",
+        )
         self.navigation.column("#0", width=240, minwidth=200, stretch=True)
-        scroll = self.ttk.Scrollbar(nav_frame, orient="vertical", command=self.navigation.yview)
+        scroll = self.ttk.Scrollbar(
+            nav_frame, orient="vertical", command=self.navigation.yview
+        )
         self.navigation.configure(yscrollcommand=scroll.set)
         self.navigation.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
-        self.ttk.Button(sidebar, text="Ouvrir le Builder de cartes", command=controller.builder).pack(fill="x", pady=(10, 4))
-        self.ttk.Button(sidebar, text="Outils avancés…", command=self.advanced).pack(fill="x")
+        self.ttk.Button(
+            sidebar, text="Ouvrir le Builder de cartes", command=controller.builder
+        ).pack(fill="x", pady=(10, 4))
+        self.ttk.Button(sidebar, text="Outils avancés…", command=self.advanced).pack(
+            fill="x"
+        )
         self.notebook = self.ttk.Notebook(body, style="Workspace.TNotebook")
         self.notebook.pack(side="left", fill="both", expand=True)
         footer = self.ttk.Frame(self.shell)
         footer.pack(fill="x", pady=(10, 0))
-        self.ttk.Label(footer, textvariable=self.status_text, style="Workspace.Help.TLabel").pack(side="right")
+        self.ttk.Label(
+            footer, textvariable=self.status_text, style="Workspace.Help.TLabel"
+        ).pack(side="right")
         self.footer = footer
 
     def configure_styles(self):
         self.style.layout("Workspace.TNotebook.Tab", [])
         self.style.configure("Workspace.TNotebook", tabmargins=0, borderwidth=0)
-        self.style.configure("Workspace.Title.TLabel", font=("TkDefaultFont", 20, "bold"))
-        self.style.configure("Workspace.Heading.TLabel", font=("TkDefaultFont", 15, "bold"))
+        self.style.configure(
+            "Workspace.Title.TLabel", font=("TkDefaultFont", 20, "bold")
+        )
+        self.style.configure(
+            "Workspace.Heading.TLabel", font=("TkDefaultFont", 15, "bold")
+        )
         self.style.configure("Workspace.Help.TLabel", foreground="#626e79")
         self.style.configure("Workspace.Primary.TButton", padding=(12, 7))
         self.style.configure("Workspace.Nav.Treeview", rowheight=27)
@@ -110,7 +163,9 @@ class Workspace:
         self.navigation.bind("<<TreeviewSelect>>", self.navigate)
         self.navigation.selection_set("maps")
         self.notebook.select(pages["maps"])
-        self.ttk.Label(self.footer, textvariable=self.controller.status, wraplength=680).pack(side="left", fill="x", expand=True)
+        self.ttk.Label(
+            self.footer, textvariable=self.controller.status, wraplength=680
+        ).pack(side="left", fill="x", expand=True)
         self.refresh_status()
 
     def navigate(self, event=None):
@@ -119,8 +174,12 @@ class Workspace:
             self.notebook.select(self.pages[selection[0]])
 
     def catalog_header(self, page, section, title):
-        self.ttk.Label(page, text=title, style="Workspace.Heading.TLabel").pack(anchor="w")
-        self.ttk.Label(page, text=DESCRIPTIONS[section], wraplength=650, justify="left").pack(anchor="w", fill="x", pady=(4, 14))
+        self.ttk.Label(page, text=title, style="Workspace.Heading.TLabel").pack(
+            anchor="w"
+        )
+        self.ttk.Label(
+            page, text=DESCRIPTIONS[section], wraplength=650, justify="left"
+        ).pack(anchor="w", fill="x", pady=(4, 14))
 
     def catalog_actions(self, page, section, table):
         c = self.controller
@@ -128,7 +187,9 @@ class Workspace:
         row.pack(fill="x", pady=(10, 0))
         selection = self.tk.StringVar(value="Sélectionnez un élément pour le modifier.")
         self.selection_text[section] = selection
-        self.ttk.Label(page, textvariable=selection, wraplength=650, justify="left").pack(anchor="w", fill="x", pady=6)
+        self.ttk.Label(
+            page, textvariable=selection, wraplength=650, justify="left"
+        ).pack(anchor="w", fill="x", pady=6)
         buttons = []
         def button(label, callback, needs_selection=True):
             control = self.ttk.Button(row, text=label, command=callback)
@@ -142,22 +203,35 @@ class Workspace:
         if section == "maps":
             button("Éditer la carte", c.builder)
         menu = self.tk.Menu(row, tearoff=False)
-        if section not in ("world", "maps", "npcs", "economy", "narrative") and section not in FIXED:
-            menu.add_command(label="Dupliquer l’élément", command=lambda: c.duplicate(section))
-        if section not in ("world", "economy", "narrative") and section not in dict(SECTIONS):
-            menu.add_command(label="Renommer l’identifiant", command=lambda: c.rename(section))
+        if (
+            section not in ("world", "maps", "npcs", "economy", "narrative")
+            and section not in FIXED
+        ):
+            menu.add_command(
+                label="Dupliquer l’élément", command=lambda: c.duplicate(section)
+            )
+        if section not in ("world", "economy", "narrative") and section not in dict(
+            SECTIONS
+        ):
+            menu.add_command(
+                label="Renommer l’identifiant", command=lambda: c.rename(section)
+            )
         if section == "mobs":
             menu.add_command(label="Créer une sous-espèce", command=c.subspecies)
         if section not in {"world", *FIXED}:
             if menu.index("end") is not None:
                 menu.add_separator()
-            menu.add_command(label="Supprimer l’élément", command=lambda: c.delete(section))
+            menu.add_command(
+                label="Supprimer l’élément", command=lambda: c.delete(section)
+            )
         if menu.index("end") is not None:
             more = self.ttk.Menubutton(row, text="Autres actions", menu=menu)
             more.pack(side="right")
             buttons.append(more)
         self.action_buttons[section] = buttons
-        table.bind("<<TreeviewSelect>>", lambda event: self.update_selection(section), add="+")
+        table.bind(
+            "<<TreeviewSelect>>", lambda event: self.update_selection(section), add="+"
+        )
         self.update_selection(section)
 
     def update_selection(self, section):
@@ -169,11 +243,17 @@ class Workspace:
             name, details = table.item(selected[0], "values")
             self.selection_text[section].set(f"{name} · {selected[0]}\n{details}")
         else:
-            self.selection_text[section].set("Sélectionnez un élément. Double-cliquez pour le modifier.")
+            self.selection_text[section].set(
+                "Sélectionnez un élément. Double-cliquez pour le modifier."
+            )
 
     def refresh_status(self):
         c = self.controller
-        self.status_text.set("Modifications non enregistrées" if c.project.state() != c.project.snapshot else "Projet enregistré")
+        self.status_text.set(
+            "Modifications non enregistrées"
+            if c.project.state() != c.project.snapshot
+            else "Projet enregistré"
+        )
         for section in self.action_buttons:
             self.update_selection(section)
 
@@ -187,8 +267,16 @@ class Workspace:
         for label, description, callback in (
             ("Annuler", "Revenir à la modification précédente.", c.undo),
             ("Rétablir", "Réappliquer la dernière modification annulée.", c.redo),
-            ("Projet complet (JSON)", "Éditer directement les données techniques. Réservé aux utilisateurs avancés.", c.edit_project_document),
+            (
+                "Projet complet (JSON)",
+                "Éditer directement les données techniques. Réservé aux utilisateurs avancés.",
+                c.edit_project_document,
+            ),
         ):
-            self.ttk.Label(body, text=description, wraplength=400).pack(anchor="w", pady=(8, 3))
+            self.ttk.Label(body, text=description, wraplength=400).pack(
+                anchor="w", pady=(8, 3)
+            )
             self.ttk.Button(body, text=label, command=callback).pack(fill="x")
-        self.ttk.Button(body, text="Fermer", command=panel.destroy).pack(fill="x", pady=(16, 0))
+        self.ttk.Button(body, text="Fermer", command=panel.destroy).pack(
+            fill="x", pady=(16, 0)
+        )

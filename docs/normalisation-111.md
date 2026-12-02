@@ -106,3 +106,14 @@ A111-15 : découverte recalculée après les déplacements acceptés, état de v
 ## Zoom et allure en déplacement
 
 A111-16 : conserver le span de caméra en mémoire entre les zones, recentrer à l’arrivée ; autoriser marche/course pendant le déplacement avec un délai serveur de 1 seconde réelle entre les basculements. Conserver la route et les entrées directionnelles, comptabiliser le déplacement antérieur à l’ancienne allure. Tests ajoutés ; validation CI et ressenti navigateur requis.
+
+## Recontrôle CI du 2 décembre — 5885f84
+
+- [x] Identifier les quatre jobs rouges : Ruff (6 fichiers), UI Pyodide (catalogue 3D absent), Vercel (solo après réussite du parcours en ligne), Windows (initialisation hors ligne).
+- [x] Vérifier les résultats positifs du commit : Python 3.13, Builder, D1, installation, performance, compilation Windows et parcours Vercel en ligne.
+- [x] A111-17 : appliquer les corrections de formatage Ruff indiquées par le journal CI.
+- [x] A111-18 : fournir au moteur solo un catalogue compact dérivé du pack 3D réel, exclu auparavant de l'archive Python ; les géométries restent dans le pack graphique. Ne pas désactiver la validation des modèles inconnus.
+- [ ] Confirmer Ruff, UI WebAssembly, Vercel solo et Windows hors ligne sur le nouveau commit ; la cause commune des deux derniers est probable mais non confirmée.
+- [ ] Confirmer Python 3.11 et 3.12 et les régressions A111-01 à A111-16 sur le nouveau commit ; ne pas fermer les contrôles visuels, réseau ou métier non démontrés.
+
+Journaux : [Ruff](https://github.com/dasbap/jeux_RPG/actions/runs/46858767292), [moteur](https://github.com/dasbap/jeux_RPG/actions/runs/46858767147), [Vercel](https://github.com/dasbap/jeux_RPG/actions/runs/46858767396), [Windows](https://github.com/dasbap/jeux_RPG/actions/runs/46858767280). Aucun test désactivé ni fusion.

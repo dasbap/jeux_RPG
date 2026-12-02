@@ -318,9 +318,7 @@ class MapEditor:
     def refresh_assets(self):
         from .decoration_catalog import catalog
 
-        self.asset_labels = {
-            f"{name} [{key}]": key for key, name in catalog().items()
-        }
+        self.asset_labels = {f"{name} [{key}]": key for key, name in catalog().items()}
         self.asset_selector.configure(values=list(self.asset_labels))
         if self.asset_choice.get() not in self.asset_labels:
             self.asset_choice.set(next(iter(self.asset_labels), ""))
@@ -629,8 +627,12 @@ class MapEditor:
             if decoration["kind"].startswith(PREFIX):
                 for x, y in footprint(decoration):
                     self.canvas.create_rectangle(
-                        x * size, y * size, (x + 1) * size, (y + 1) * size,
-                        outline="#ffd47a", width=2,
+                        x * size,
+                        y * size,
+                        (x + 1) * size,
+                        (y + 1) * size,
+                        outline="#ffd47a",
+                        width=2,
                     )
             self.label(
                 decoration["position"], icons.get(decoration["kind"], "3D"), "#e4dfb8"
@@ -827,7 +829,9 @@ class MapEditor:
                 "Aucun objet ici. Choisissez un PNJ, TP, spawner, décor ou point de patrouille."
             )
             return
-        chosen = next((item for item in objects if item[1] == "decorations"), objects[0])
+        chosen = next(
+            (item for item in objects if item[1] == "decorations"), objects[0]
+        )
         self.move_origin = point[:]
         self.moving_object = (self.selected.get(), chosen[1], chosen[2], chosen[3])
         self.status.set("Glissez puis relâchez sur la case destination.")
@@ -1522,9 +1526,7 @@ class MapEditor:
             map_id, field, index, waypoint = selected
             if field == "decorations":
                 anchor = self.maps[map_id][field][index]["position"]
-                target = [
-                    anchor[i] + target[i] - origin[i] for i in range(2)
-                ]
+                target = [anchor[i] + target[i] - origin[i] for i in range(2)]
             updated = move_object(self.maps, *selected, target)
             self.remember()
             self.maps = updated

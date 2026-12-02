@@ -9,7 +9,10 @@ def test_catalog_discovers_future_models(tmp_path):
     path = tmp_path / "models.js"
     data = {"aliases": {"env:bank": "a", "env:new_mill": "b", "entity:test": "c"}}
     path.write_text("globalThis.RPGModelData=" + json.dumps(data) + ";")
-    assert decoration_catalog.catalog(path) == {"bank": "Banque", "new_mill": "New mill"}
+    assert decoration_catalog.catalog(path) == {
+        "bank": "Banque",
+        "new_mill": "New mill",
+    }
 
 
 def test_asset_parameters(monkeypatch):

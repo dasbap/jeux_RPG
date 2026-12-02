@@ -20,7 +20,9 @@ NAMES = {
 @lru_cache(maxsize=2)
 def _pack(path, stamp):
     source = path.read_text(encoding="utf-8")
-    return json.loads(source.split("globalThis.RPGModelData=", 1)[1].strip().rstrip(";"))
+    return json.loads(
+        source.split("globalThis.RPGModelData=", 1)[1].strip().rstrip(";")
+    )
 
 
 @lru_cache(maxsize=2)
@@ -78,10 +80,7 @@ def validate_asset(item):
 
 def footprint(item):
     x, y = item["position"]
-    return [
-        [x + dx, y + dy]
-        for dx, dy in item.get("footprint", [[0, 0]])
-    ]
+    return [[x + dx, y + dy] for dx, dy in item.get("footprint", [[0, 0]])]
 
 
 def asset_offsets(item, path=PACK):
@@ -113,9 +112,7 @@ def asset_offsets(item, path=PACK):
 def check_placement(data, item):
     cells = footprint(item)
     occupied = {
-        tuple(cell)
-        for obj in data.get("decorations", [])
-        for cell in footprint(obj)
+        tuple(cell) for obj in data.get("decorations", []) for cell in footprint(obj)
     }
     occupied.update(
         tuple(obj["position"])

@@ -43,7 +43,9 @@ class Controller(
         self.workspace = Workspace(self)
         notebook = self.workspace.notebook
         self.page_ids = {}
-        self.status = tk.StringVar(value="Projet ouvert. Les modifications restent en mémoire avant enregistrement.")
+        self.status = tk.StringVar(
+            value="Projet ouvert. Les modifications restent en mémoire avant enregistrement."
+        )
         self.tables = {}
         for section, title in [
             ("maps", "Cartes / zones"),
@@ -65,7 +67,9 @@ class Controller(
             self.catalog_header(page, section, title)
             search = ttk.Frame(page)
             search.pack(fill="x", pady=(0, 8))
-            ttk.Label(search, text="Filtrer par nom, identifiant ou détail").pack(side="left")
+            ttk.Label(search, text="Filtrer par nom, identifiant ou détail").pack(
+                side="left"
+            )
             self.filters[section] = tk.StringVar()
             ttk.Entry(search, textvariable=self.filters[section]).pack(
                 side="left", fill="x", expand=True, padx=8

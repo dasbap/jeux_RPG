@@ -115,23 +115,28 @@ def _validate_map_objects(key, definition, width, height, point):
             from .decoration_catalog import footprint, validate_asset
 
             custom = field == "decorations" and validate_asset(item)
-            if field == "decorations" and not custom and item.get("kind") not in {
-                "tree",
-                "rock",
-                "house",
-                "roof",
-                "bed",
-                "rack",
-                "flowers",
-                "grass",
-                "crystal",
-                "camp",
-                "barricade",
-                "wall",
-                "boat",
-                "lighthouse",
-                "torch",
-            }:
+            if (
+                field == "decorations"
+                and not custom
+                and item.get("kind")
+                not in {
+                    "tree",
+                    "rock",
+                    "house",
+                    "roof",
+                    "bed",
+                    "rack",
+                    "flowers",
+                    "grass",
+                    "crystal",
+                    "camp",
+                    "barricade",
+                    "wall",
+                    "boat",
+                    "lighthouse",
+                    "torch",
+                }
+            ):
                 raise ValueError(f"{key} : décor inconnu.")
             if custom:
                 for cell in footprint(item):
