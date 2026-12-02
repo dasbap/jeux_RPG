@@ -171,7 +171,7 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Débiter une seule fois l’initiateur pour le groupe, sans débit des compagnons ni de la banque ; checkpoint durable au départ et conservation de l’arrivée existante.
 - [x] Choix de tarifs initiaux, modifiables : Rosée–Brume et retour 20 bronze, Rosée–Éveillés et Rosée–Prairies 5, Rosée–Lisière 6, Brume–Tour 8. La dépense est un coût de service sans crédit marchand tant que le budget du prestataire n’existe pas. Pas de paiement rétroactif.
 - [x] Tests de refus atomique, devis invalide, solde exact, paiement de groupe, répétition, sérialisation, modification Builder et confirmation UI ajoutés. Parcours navigateur réel raccordé à la CI.
-- [ ] Valider la CI du nouveau patch, la persistance réseau et les parcours navigateur réels. A111-06 reste ouvert pour les budgets et le paiement par tiers.
+- [x] CI complète verte sur 7dfefea, incluant parcours navigateur et paiement : https://github.com/dasbap/jeux_RPG/actions/runs/46905250754. A111-05 validé sur son périmètre automatisé.
 
 ### Recontrôle A111-05 sur 5f57af7
 
@@ -179,3 +179,11 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - UI : le test simulait tutorialCommand, écrasé par app_world.js ; simuler command, la couche de transport, pour conserver la vraie construction des paramètres.
 - Vercel : parcours en ligne et WebSocket verts, délai de rechargement solo dépassé (30 s). Attendre DOMContentLoaded puis conserver les assertions de reprise existantes ; cause du délai non démontrée.
 - Validation du nouveau commit requise ; aucun test supprimé.
+
+## A111-06 — Première tranche : rachat par la caravane
+
+- [x] Reprendre W01–W13 et D08 ; les barèmes des marchands fixes et des localités restent différés.
+- [x] Utiliser le budget, le stock maximal historique de 30 par article et le prix de revente canonique existants pour permettre un rachat par la caravane. Aucun nouveau barème.
+- [x] Réutiliser proximité, révision, transaction, reçus idempotents et checkpoint partagé du monde vivant ; ajouter le bouton de vente et la capacité de rachat sans exposer la trésorerie brute.
+- [x] Ajouter une régression de conservation des biens et de la monnaie avec budget suffisant ou nul et répétition de commande.
+- [ ] Valider CI, parcours visuel, marchands fixes, provenance des lots, richesse des PNJ et tiers payeurs. A111-06 reste partiel.

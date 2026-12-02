@@ -850,6 +850,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             },
             "world_help": {"session_id", "revision", "town", "kind"},
             "world_buy": {"session_id", "revision", "item", "quantity", "unit_price"},
+            "world_sell": {"session_id", "revision", "item", "quantity", "unit_price"},
             "battle_move": {"session_id", "revision", "encounter", "x", "y", "path"},
             "walk": {"session_id", "revision", "encounter", "x", "y", "path"},
             "move_axis": {"session_id", "revision", "encounter", "x", "y"},
@@ -1059,7 +1060,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             return self._execute_tutorial(player, action, params, now, compact)
         if action == "trade":
             return self._execute_trade(player, action, params, now, compact)
-        if action in ("world_help", "world_buy"):
+        if action in ("world_help", "world_buy", "world_sell"):
             return self._execute_living_world(player, action, params, now, compact)
         if action in (
             "coach",

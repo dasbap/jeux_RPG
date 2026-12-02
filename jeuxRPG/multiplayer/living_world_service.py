@@ -107,7 +107,9 @@ class LivingWorldMixin:
         if action == "world_help":
             message = self._help_town(state, map_id, party, player["id"], params)
         else:
-            message = self._buy_caravan(state, map_id, party, player["id"], params, now)
+            message = self._trade_caravan(
+                state, map_id, party, player["id"], params, now, action
+            )
         # Gold-only contributions must checkpoint the adventure in the same
         # fenced batch as the shared city's new state.
         party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
@@ -174,7 +176,7 @@ class LivingWorldMixin:
         name = self.world_life.simulation.catalog["towns"][town_id]["name"]
         return f"Votre aide à {name} a été prise en compte (10 bronze)."
 
-    def _buy_caravan(self, state, map_id, party, player_id, params, now):
+    def _trade_caravan(self, state, map_id, party, player_id, params, now, action):
         from .service import GameError
 
         item, quantity, quoted = (
@@ -214,7 +216,11 @@ class LivingWorldMixin:
             "merchant"
         ]["stock"]
         offer = next((value for value in offers if value["id"] == item), None)
-        if not offer or offer["quantity"] < quantity:
+        if not offer:
+            raise GameError("merchant_stock", "Article non proposé.", 409)
+        if action == "world_sell":
+            return self._sell_caravan(merchant, party, player_id, offer, quantity, quoted)
+        if offer["quantity"] < quantity:
             raise GameError(
                 "merchant_stock", "Le stock de la caravane est insuffisant.", 409
             )
@@ -236,3 +242,24 @@ class LivingWorldMixin:
         return (
             f"Caravane : achat de {quantity} {offer['name']} pour {money.label(total)}."
         )
+
+    def _sell_caravan(self, merchant, party, player, offer, quantity, quoted):
+        from .service import GameError
+
+        price = offer["sell_price"]
+        if price <= 0 or quoted != price:
+            raise GameError("world_price_changed", "Prix de rachat invalide.", 409)
+        item = offer["id"]
+        inventory = party["inventory"][player]
+        if inventory.get(item, 0) < quantity:
+            raise GameError("missing_materials", "Matériaux insuffisants.", 409)
+        total = price * quantity
+        if merchant["gold"] < total:
+            raise GameError("merchant_funds", "La caravane manque de monnaie.", 409)
+        if quantity > offer["sell_capacity"]:
+            raise GameError("merchant_stock", "Le stock de la caravane est plein.", 409)
+        inventory[item] -= quantity
+        party["gold"][player] += total
+        merchant["gold"] -= total
+        merchant["stock"][item] += quantity
+        return f"Caravane : vente de {quantity} {offer['name']} pour {money.label(total)}."

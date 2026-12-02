@@ -460,6 +460,13 @@ class WorldSimulation:
                 "id": key,
                 "name": self.catalog["goods"][key]["name"],
                 "quantity": quantity,
+                "sell_price": self.catalog["goods"][key]["sell"],
+                "sell_capacity": min(
+                    max(0, 30 - quantity),
+                    source["gold"] // self.catalog["goods"][key]["sell"],
+                )
+                if self.catalog["goods"][key]["sell"] > 0
+                else 0,
                 "unit_price": math.ceil(
                     self.catalog["goods"][key]["buy"] * town["price_percent"] / 100
                 ),
