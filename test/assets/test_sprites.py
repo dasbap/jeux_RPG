@@ -154,8 +154,6 @@ def test_tk_editor_paint_frames_png_association_rename_and_reopen(tmp_path):
 
 def test_controller_sprite_tab_and_global_undo_redo(tmp_path):
     tk = pytest.importorskip("tkinter")
-    from tkinter import ttk
-
     from jeuxRPG.multiplayer.controller import Controller
     from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
 
@@ -168,12 +166,16 @@ def test_controller_sprite_tab_and_global_undo_redo(tmp_path):
     try:
         project = Project(tmp_path / "controller-project")
         screen = Controller(root, project)
-        notebook = next(
-            child for child in root.winfo_children() if isinstance(child, ttk.Notebook)
-        )
-        assert "Sprites / Sprite Maker" in [
-            notebook.tab(tab, "text") for tab in notebook.tabs()
-        ]
+        notebook = screen.workspace.notebook
+        navigation = screen.workspace.navigation
+        page = screen.page_ids["sprites"]
+        assert page in notebook.tabs()
+        assert notebook.tab(page, "text") == "Sprites / Sprite Maker"
+        assert navigation.exists("sprites")
+        assert navigation.item("sprites", "text") == "Sprites / Sprite Maker"
+        navigation.selection_set("sprites")
+        screen.workspace.navigate()
+        assert notebook.select() == page
         maker = SpriteMaker(root, project, screen.finish_change, visible=False)
         maker.identifier.set("undo_test")
         assert maker.apply()

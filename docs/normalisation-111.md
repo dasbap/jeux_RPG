@@ -128,3 +128,10 @@ Le catalogue solo est un fichier JSON dédié, généré à partir du pack réel
 - [ ] A111-19 : Python 3.12 avec couverture : plusieurs workers xdist se terminent anormalement. Journal complet indisponible pendant le job ; saturation de ressources possible, non démontrée. Limiter la concurrence à deux workers, interdire les redémarrages automatiques pour conserver le premier échec, afficher les durées des tests et donner une marge au job. Conserver tous les tests, la couverture de branches et les seuils qualité. Vérifier le résultat avant clôture.
 
 [Workflow moteur](https://github.com/dasbap/jeux_RPG/actions/runs/46860489460). Les validations métier et visuelles non démontrées restent ouvertes.
+
+## A111-20 — Régression Tk du Sprite Maker sous Windows
+
+- [x] Identifier le test obsolète : le Notebook est désormais imbriqué dans Workspace, et non directement sous la fenêtre racine.
+- [x] Adapter le test à la navigation réelle du Controller : vérifier la page Sprites, son entrée latérale et sa sélection ; conserver les assertions globales d'annulation et de rétablissement.
+- [x] Ajouter test/assets/test_sprites.py au job Builder Windows afin de couvrir le parcours Tk ignoré sur Ubuntu sans affichage.
+- [ ] Confirmer le résultat du job Windows et du test local ; aucun changement de l'interface nécessaire pour cette erreur.
