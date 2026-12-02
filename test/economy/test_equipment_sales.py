@@ -93,3 +93,40 @@ def test_finite_merchant_equipment_buyback(owner, funded, stored):
     with pytest.raises(GameError):
         economy.execute(owner, "p", merchant, "sell", "veste", 1, GameError)
     assert owner == after
+
+
+def test_merchant_resells_the_exact_piece(owner):
+    piece = deepcopy(forge.owned_piece(owner, "p", "veste"))
+    price = forge.sale_price(piece)
+    owner["_merchant_ledger"] = {}
+    merchant = {
+        "id": "shop",
+        "merchant": True,
+        "merchant_economy": {"gold": price, "stock": {}},
+    }
+    balance = owner["gold"]["p"]
+    economy.execute(owner, "p", merchant, "sell", "veste", 1, GameError)
+    ledger = owner["_merchant_ledger"]
+    offer = economy.merchant_availability(merchant, ledger)["equipment"][0]
+    assert offer["price"] == price
+    before = deepcopy(owner)
+    with pytest.raises(GameError) as failure:
+        economy.execute(
+            owner, "p", merchant, "buy", offer["id"], 1, GameError, unit_price=price + 1
+        )
+    assert failure.value.code == "price_changed"
+    assert owner == before
+    economy.execute(
+        owner, "p", merchant, "buy", offer["id"], 1, GameError, unit_price=price
+    )
+    assert owner["stored_equipment"]["p"]["veste"] == piece
+    assert owner["gold"]["p"] == balance
+    assert ledger["shop"]["gold"] == price
+    assert ledger["shop"]["equipment"] == []
+    after = deepcopy(owner)
+    with pytest.raises(GameError) as failure:
+        economy.execute(
+            owner, "p", merchant, "buy", offer["id"], 1, GameError, unit_price=price
+        )
+    assert failure.value.code == "merchant_stock"
+    assert owner == after
