@@ -196,3 +196,8 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Achat et rachat de matériaux conservatifs, refus de stock/budget insuffisant ; paiement bancaire existant crédité au marchand.
 - [x] État partagé du royaume dans world_life, sauvegardé avec la commande, sans catalogue dupliqué. Tests unitaires de conservation et refus atomiques.
 - [ ] CI, test intersession et reprise ; interface d'édition et projection des stocks, activation des marchands publiés, solo sans monde vivant, équipements, réapprovisionnement, tiers payeurs et barèmes D08 restent ouverts. Aucun budget initial inventé.
+
+### Recontrôle des statuts CI
+
+- Les workflows publiés sur 8cc7c06 sont réussis, notamment les tests moteur et le lint (https://github.com/dasbap/jeux_RPG/actions/runs/46926630006).
+- Aucun workflow Actions enregistré sur 0bf5df89 au moment du contrôle ; seul Vercel Preview Comments a publié un check. Nouvelle tentative de déclenchement via ce commit de suivi, sans modification du moteur. La validation des marchands fixes reste ouverte.
