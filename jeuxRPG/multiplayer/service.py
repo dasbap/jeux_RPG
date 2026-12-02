@@ -571,6 +571,18 @@ class GameService(AccountMixin, LivingWorldMixin):
                         )
                         availability = economy.merchant_availability(site, ledger)
                         if availability is not None:
+                            account = ledger.get(
+                                site["id"], site["merchant_economy"]
+                            )
+                            customer = next(
+                                entry
+                                for entry in result["tutorial"]["players"]
+                                if entry["id"] == player["id"]
+                            )
+                            availability["equipment_buyback"] = {
+                                piece["recipe"]: piece["sell"] <= account["gold"]
+                                for piece in customer.get("gear_market", [])
+                            }
                             merchant["availability"] = availability
                     if party.get("field_map"):
                         explored = {

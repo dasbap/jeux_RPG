@@ -210,7 +210,7 @@ function renderMarket(adventure,me){
   if(!prices.length)root.append(menuNode("p","muted","Aucune ressource ne correspond à ces filtres."));
   for(const piece of (me.gear_market||[]).filter(piece=>piece.name.toLocaleLowerCase().includes(query))){
     const row=menuNode("article","codex-card market-card");row.dataset.gearSale=piece.recipe;row.append(menuNode("strong","",`${piece.name} +${piece.level}`),menuNode("p","",`Revente : ${moneyText(piece.sell)}${me.gear?.some(worn=>worn.recipe===piece.recipe)?" · pièce équipée":" · pièce en réserve"}`));
-    const button=menuNode("button","","Vendre l’équipement");button.type="button";button.disabled=busy||Boolean(merchant.locked_reason)||Boolean(merchant.availability);button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand("sell",{npc:merchant.id,item:piece.recipe,quantity:1,unit_price:piece.sell});};row.append(button);root.append(row);
+    const button=menuNode("button","","Vendre l’équipement");button.type="button";button.disabled=busy||Boolean(merchant.locked_reason)||Boolean(merchant.availability&&!merchant.availability.equipment_buyback?.[piece.recipe]);button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand("sell",{npc:merchant.id,item:piece.recipe,quantity:1,unit_price:piece.sell});};row.append(button);root.append(row);
   }
 }
 

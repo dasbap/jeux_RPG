@@ -95,11 +95,20 @@ def execute(
     if ledger is not None and configuration is not None:
         account = deepcopy(ledger.get(merchant["id"], configuration))
     if action == "sell" and item in forge.RECIPES:
-        if account is not None:
-            raise error(
-                "merchant_item", "Ce marchand ne rachète que des matériaux.", 409
-            )
-        return forge.sell(party, player, item, quantity, unit_price, error)
+        if account is None:
+            return forge.sell(party, player, item, quantity, unit_price, error)
+        piece = forge.owned_piece(party, player, item)
+        if piece is None:
+            return forge.sell(party, player, item, quantity, unit_price, error)
+        price = forge.sale_price(piece)
+        if account["gold"] < price:
+            raise error("merchant_funds", "Budget marchand insuffisant.", 409)
+        purchased = deepcopy(piece)
+        messages = forge.sell(party, player, item, quantity, unit_price, error)
+        account["gold"] -= price
+        account.setdefault("equipment", []).append(purchased)
+        ledger[merchant["id"]] = account
+        return messages
     definition = prices().get(item)
     if definition is None:
         raise error("unknown_item", "Ce matériau n’est pas coté.")

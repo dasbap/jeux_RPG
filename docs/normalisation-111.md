@@ -213,3 +213,10 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - Moteur Python 3.11–3.13, Builder, UI, D1, Windows, installation et performance réussis.
 - Ruff : appliquer les deux diffs exacts de formatage dans map_editor.py et service.py.
 - Vercel : timeout locator.waitFor avant la première confirmation d’aventure en ligne. Ajouter des diagnostics de phase et compteurs sans journaliser les identifiants ; conserver toutes les assertions et délais. Cause non établie, nouvelle exécution nécessaire.
+
+### A111-06 — Quatrième tranche : rachat des équipements
+
+- [x] Tous les checks de d3ea06c sont verts.
+- [x] Les marchands configurés rachètent les pièces portées ou stockées au prix canonique, débitent leur trésorerie et conservent la pièce complète dans leur inventaire persistant. La recette reste connue du vendeur.
+- [x] Projection locale de la possibilité de rachat, sans publier le solde brut ; tests de fonds suffisants/insuffisants, pièce portée/rangée et répétition.
+- [ ] CI, revente des pièces par le marchand, réapprovisionnement, activation des budgets réels, tiers payeurs et barèmes D08 restent ouverts.
