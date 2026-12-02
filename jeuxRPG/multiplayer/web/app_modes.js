@@ -207,9 +207,9 @@ function startWebAnalytics() {
   const publicHosts = new Set(["jeux-rpg.vercel.app", "mmo.dasbap.fr"]);
   if (
     gameMode !== "online" ||
-    location.protocol !== "https:" ||
-    !publicHosts.has(location.hostname) ||
-    navigator.onLine === false ||
+    globalThis.location?.protocol !== "https:" ||
+    !publicHosts.has(globalThis.location.hostname) ||
+    globalThis.navigator?.onLine === false ||
     document.getElementById("rpg-web-analytics")
   ) return;
   globalThis.va = globalThis.va || function () {

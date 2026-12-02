@@ -36,3 +36,9 @@ test("analytics does not load in solo, local, preview or offline contexts", () =
   assert.equal(run("preview.vercel.app", "online").length, 0);
   assert.equal(run("mmo.dasbap.fr", "online", "https:", false).length, 0);
 });
+
+
+test("analytics tolerates a non-browser script context", () => {
+  const context = vm.createContext({gameMode: "online"});
+  vm.runInContext(start + "\nstartWebAnalytics();", context);
+});

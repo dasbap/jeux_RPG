@@ -702,6 +702,29 @@ class MapEditor:
         ):
             self.click(event, record=False)
 
+    def _erase_model(self, data, point, record):
+        from .decoration_catalog import PREFIX, footprint, remove_asset
+
+        if getattr(self, "erased_model", False):
+            return True
+        model = next(
+            (
+                item
+                for item in data.get("decorations", [])
+                if item["kind"].startswith(PREFIX) and point in footprint(item)
+            ),
+            None,
+        )
+        if model is not None:
+            if record:
+                self.remember()
+            remove_asset(data, model)
+            self.erased_model = True
+            self.draw()
+            self.status.set("Modèle 3D entier effacé. Ctrl+Z pour annuler.")
+            return
+        return False
+
     def click(self, event, record=True):
         point = self.coordinates(event)
         data = self.maps[self.selected.get()]
@@ -710,27 +733,8 @@ class MapEditor:
         tool = self.tool.get()
         if record:
             self.erased_model = False
-        if tool == "Effacer":
-            from .decoration_catalog import PREFIX, footprint, remove_asset
-
-            if getattr(self, "erased_model", False):
-                return
-            model = next(
-                (
-                    item
-                    for item in data.get("decorations", [])
-                    if item["kind"].startswith(PREFIX) and point in footprint(item)
-                ),
-                None,
-            )
-            if model is not None:
-                if record:
-                    self.remember()
-                remove_asset(data, model)
-                self.erased_model = True
-                self.draw()
-                self.status.set("Modèle 3D entier effacé. Ctrl+Z pour annuler.")
-                return
+        if tool == "Effacer" and self._erase_model(data, point, record):
+            return
         if tool == "Rotation modèle 3D":
             from .decoration_catalog import rotate_asset
 
@@ -879,7 +883,7 @@ class MapEditor:
         self.draw()
         return
 
-    def _paint_cell(self, point, data, tool):
+    def _paint_asset(self, point, data, tool):
         from .decoration_catalog import PREFIX, add_asset, footprint, remove_asset
 
         if tool == "Modèle 3D":
@@ -904,6 +908,12 @@ class MapEditor:
                 return False
             remove_asset(data, custom)
             return True
+        return None
+
+    def _paint_cell(self, point, data, tool):
+        handled = self._paint_asset(point, data, tool)
+        if handled is not None:
+            return handled
         if tool in ("Téléportation", "PNJ"):
             if not self._edit_portal_or_site(point, data, tool):
                 return

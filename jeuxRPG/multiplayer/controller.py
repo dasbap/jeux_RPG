@@ -8,7 +8,6 @@ from .content import CONDITIONS, QUEST_CATEGORIES, QUEST_TYPES, quest_type
 from .controller_editors import ControllerEditorsMixin
 from .controller_fields import RANKS, display_field, form_choices
 from .controller_fields import parse_field as parse_field
-from .controller_gameplay import FIXED as GAMEPLAY_FIXED
 from .controller_gameplay import SECTIONS as GAMEPLAY_SECTIONS
 from .controller_gameplay import ControllerGameplayMixin
 from .controller_interface import ControllerInterfaceMixin
