@@ -142,4 +142,14 @@ Le catalogue solo est un fichier JSON dédié, généré à partir du pack réel
 - [x] A111-01 : vérifier la régression Python existante, exécutée dans la matrice verte.
 - [x] A111-02 : inventorier le scénario navigateur existant ; il n'était pas appelé par le workflow UI. Ajouter son exécution réelle sur SQLite temporaire et conserver les captures desktop/mobile dans les artefacts.
 - [x] Renforcer les assertions : panneau masqué après rechargement et bouton de sortie masqué après retour à idle.
-- [ ] A111-02 : valider le nouveau parcours CI, puis examiner A111-03 (présence entre sessions). Aucun tarif ni règle métier modifiés.
+- [x] A111-02 : parcours navigateur validé dans le job UI du commit da2c036 (étape 53). Aucun tarif ni règle métier modifiés.
+
+## A111-03 — Présence intersession en auberge
+
+- [x] CI complète verte sur da2c036 : [moteur et UI](https://github.com/dasbap/jeux_RPG/actions/runs/46869293411).
+- [x] Recontrôler les quatre remarques Copilot : checkpoint unique dans fatigue.interrupt, appelé par la sortie et l'expiration ; accounts.world_presence exclut les occupants, quelle que soit leur relation sociale. Les deux régressions existantes passent dans la matrice précédente.
+- [x] Étendre la régression de présence aux joueurs alliés et non alliés, et contrôler l'absence de voisins pour l'occupant.
+- [x] Ajouter un scénario à deux sessions avec interruption manuelle ou expiration par fatigue.tick, checkpoint unique, suppression du drapeau in_inn, réapparition et cache vidé.
+- [ ] Valider les nouveaux tests dans la CI ; ils utilisent une fixture d'occupation plutôt qu'un achat réel (le parcours achat/rechargement est couvert par A111-02). Vérification visuelle simultanée dans deux navigateurs encore à réaliser si nécessaire.
+
+A111-11 : sortie et expiration après restauration de snapshot déjà couvertes par test_inn_exit_survives_runtime_snapshot_restore ; autres contrôles temporels à conserver ouverts. Aucun changement de logique métier dans ce patch.

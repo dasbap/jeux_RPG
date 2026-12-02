@@ -585,10 +585,12 @@ def test_team_invitation_from_departed_owner_cannot_create_membership(game):
     assert game.social_view(bob["token"])["team"] is None
 
 
-def test_inn_occupancy_hides_other_session_without_disconnect(game):
+@pytest.mark.parametrize("allied", [False, True])
+def test_inn_occupancy_hides_other_session_without_disconnect(game, allied):
     alice, bob = [account(game, name) for name in ("InnAlice", "InnBob")]
     first, second = [start(game, p, field=True) for p in (alice, bob)]
-    team(game, [alice, bob])
+    if allied:
+        team(game, [alice, bob])
     game.state(alice["token"])
     game.state(bob["token"])
     identifier = bob["player_id"]
@@ -606,9 +608,60 @@ def test_inn_occupancy_hides_other_session_without_disconnect(game):
     assert identifier in game.runtime_presence
     assert game._character_location(identifier)["position"] is None
     assert game._character_location(identifier)["mode"] == "inn"
-    members = game.social_view(alice["token"])["team"]["members"]
-    assert any(m["player_id"] == identifier and m["online"] for m in members)
+    assert game.world_presence({"id": identifier})["nearby"] == []
+    if allied:
+        members = game.social_view(alice["token"])["team"]["members"]
+        assert any(m["player_id"] == identifier and m["online"] for m in members)
     game.location_cache.clear()
     assert identifier not in nearby()
     party(game, second, fatigue={identifier: {"mode": "idle"}})
     assert identifier in nearby()
+
+
+@pytest.mark.parametrize("automatic", [False, True])
+def test_inn_presence_returns_after_interruption(game, monkeypatch, automatic):
+    from jeuxRPG.multiplayer import fatigue, inns, progression
+
+    rules = dict(fatigue.DEFAULT_RULES, enabled=True)
+    monkeypatch.setattr(fatigue, "settings", lambda: rules)
+    alice, bob = [account(game, name) for name in ("RestObserver", "RestGuest")]
+    first, second = [start(game, p, field=True) for p in (alice, bob)]
+    assert first != second
+    game.state(alice["token"])
+    game.state(bob["token"])
+    identifier = bob["player_id"]
+
+    def nearby():
+        return {
+            entry["id"]
+            for entry in game.world_presence({"id": alice["player_id"]})["nearby"]
+        }
+
+    assert identifier in nearby()
+    saved = party(game, second)
+    record = fatigue.state(saved, identifier, 0, rules)
+    record.update(mode="inn", inn_id="test_inn", inn_until=180)
+    fatigue.sync_unit(saved, identifier)
+    party(game, second, fatigue=saved["fatigue"], battle=saved["battle"])
+    assert identifier not in nearby()
+    checkpoint = saved.get("autosave_checkpoint", 0)
+    if automatic:
+        fatigue.tick(
+            saved, 180, progression.RATIO, progression.RULES["time"], force=True
+        )
+    else:
+        inns.execute(saved, identifier, "test_inn", "leave", "auto", 0, 1, GameError)
+    assert saved["fatigue"][identifier]["mode"] == "idle"
+    assert saved["autosave_checkpoint"] == checkpoint + 1
+    assert not saved["battle"]["players"][identifier].get("in_inn")
+    party(
+        game,
+        second,
+        fatigue=saved["fatigue"],
+        battle=saved["battle"],
+        autosave_checkpoint=saved["autosave_checkpoint"],
+    )
+    assert identifier in nearby()
+    game.location_cache.clear()
+    assert identifier in nearby()
+    assert identifier in game.runtime_presence
