@@ -151,9 +151,7 @@ def test_solo_separates_characters_and_rejects_online_features():
 def test_solo_archive_contains_engine_without_runtime_secrets():
     with zipfile.ZipFile(io.BytesIO(engine_archive())) as archive:
         names = archive.namelist()
-        models = json.loads(
-            archive.read("jeuxRPG/multiplayer/solo_model_catalog.json")
-        )
+        models = json.loads(archive.read("jeuxRPG/multiplayer/solo_model_catalog.json"))
     assert models == catalog()
     assert "house_medieval" in models
     assert "jeuxRPG/multiplayer/browser_solo.py" in names

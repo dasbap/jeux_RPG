@@ -191,11 +191,13 @@ class Workspace:
             page, textvariable=selection, wraplength=650, justify="left"
         ).pack(anchor="w", fill="x", pady=6)
         buttons = []
+
         def button(label, callback, needs_selection=True):
             control = self.ttk.Button(row, text=label, command=callback)
             control.pack(side="left", padx=(0, 6))
             if needs_selection:
                 buttons.append(control)
+
         button("Modifier", lambda: c.edit(section))
         if section not in {"world", *FIXED}:
             button("Ajouter", lambda: c.edit(section, True), False)
