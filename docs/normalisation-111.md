@@ -187,3 +187,5 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Réutiliser proximité, révision, transaction, reçus idempotents et checkpoint partagé du monde vivant ; ajouter le bouton de vente et la capacité de rachat sans exposer la trésorerie brute.
 - [x] Ajouter une régression de conservation des biens et de la monnaie avec budget suffisant ou nul et répétition de commande.
 - [ ] Valider CI, parcours visuel, marchands fixes, provenance des lots, richesse des PNJ et tiers payeurs. A111-06 reste partiel.
+
+- Correction CI 3dc9f7b : préparation du budget de la caravane dans une transaction réelle ; formatage Ruff de living_world_service.py. Les 2576 autres tests Python 3.11 passent ; nouvelle validation requise.

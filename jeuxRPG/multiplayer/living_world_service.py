@@ -219,7 +219,9 @@ class LivingWorldMixin:
         if not offer:
             raise GameError("merchant_stock", "Article non proposé.", 409)
         if action == "world_sell":
-            return self._sell_caravan(merchant, party, player_id, offer, quantity, quoted)
+            return self._sell_caravan(
+                merchant, party, player_id, offer, quantity, quoted
+            )
         if offer["quantity"] < quantity:
             raise GameError(
                 "merchant_stock", "Le stock de la caravane est insuffisant.", 409
@@ -262,4 +264,6 @@ class LivingWorldMixin:
         party["gold"][player] += total
         merchant["gold"] -= total
         merchant["stock"][item] += quantity
-        return f"Caravane : vente de {quantity} {offer['name']} pour {money.label(total)}."
+        return (
+            f"Caravane : vente de {quantity} {offer['name']} pour {money.label(total)}."
+        )

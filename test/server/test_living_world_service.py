@@ -436,7 +436,8 @@ def test_caravan_repurchase_conserves_money_and_goods(game, funded):
     )
     price = game.world_life.simulation.catalog["goods"][item]["sell"]
     state["merchant"]["gold"] = price if funded else 0
-    game.world_life.save(1, state)
+    with game._transaction():
+        game.world_life.save(1, state)
     party = party_of(game, session)
     party["inventory"][player][item] = 2
     game.db.execute(
