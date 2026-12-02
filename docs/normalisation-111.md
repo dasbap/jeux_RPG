@@ -172,3 +172,10 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Choix de tarifs initiaux, modifiables : Rosée–Brume et retour 20 bronze, Rosée–Éveillés et Rosée–Prairies 5, Rosée–Lisière 6, Brume–Tour 8. La dépense est un coût de service sans crédit marchand tant que le budget du prestataire n’existe pas. Pas de paiement rétroactif.
 - [x] Tests de refus atomique, devis invalide, solde exact, paiement de groupe, répétition, sérialisation, modification Builder et confirmation UI ajoutés. Parcours navigateur réel raccordé à la CI.
 - [ ] Valider la CI du nouveau patch, la persistance réseau et les parcours navigateur réels. A111-06 reste ouvert pour les budgets et le paiement par tiers.
+
+### Recontrôle A111-05 sur 5f57af7
+
+- Ruff check vert ; formatage du chemin Playwright corrigé selon le diff CI.
+- UI : le test simulait tutorialCommand, écrasé par app_world.js ; simuler command, la couche de transport, pour conserver la vraie construction des paramètres.
+- Vercel : parcours en ligne et WebSocket verts, délai de rechargement solo dépassé (30 s). Attendre DOMContentLoaded puis conserver les assertions de reprise existantes ; cause du délai non démontrée.
+- Validation du nouveau commit requise ; aucun test supprimé.

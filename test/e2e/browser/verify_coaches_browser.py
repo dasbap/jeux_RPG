@@ -109,7 +109,9 @@ def main(passages=False, harvest=False):
                 env=(
                     {
                         **os.environ,
-                        "PLAYWRIGHT_BROWSERS_PATH": str(root / ".data/browser-binaries"),
+                        "PLAYWRIGHT_BROWSERS_PATH": str(
+                            root / ".data/browser-binaries"
+                        ),
                     }
                     if passages or harvest
                     else os.environ.copy()

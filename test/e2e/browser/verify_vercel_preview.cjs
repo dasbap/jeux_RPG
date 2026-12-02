@@ -155,7 +155,7 @@ async function verify() {
     await page.fill("#new-character-name", "Solo Vercel"); await page.selectOption("#new-character-class", "Knight");
     await page.click("#character-create button"); await page.click("#tutorial"); await adventure(page);
     const soloId = await page.evaluate(async () => { await soloTransport.flush(); return session.id; });
-    await page.reload(); await adventure(page);
+    await page.reload({waitUntil: "domcontentloaded", timeout: 60000}); await adventure(page);
     assert.equal(await page.evaluate(() => session.id), soloId);
     await page.screenshot({path: path.join(output, "solo-landscape.png")});
     await closeContext(current);

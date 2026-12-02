@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {JSDOM}=require('../../../.ui-test/node_modules/jsdom');
 function setup(){
  const dom=new JSDOM('<body><section id="battle"></section></body>',{runScripts:'outside-only'}),w=dom.window;
- w.eval('const $=id=>document.getElementById(id);let regionTravelState=null,currentView="map";const session={id:"s"};let closes=0,busy=false;window.coachCalls=[];function tutorialCommand(action,params){window.coachCalls.push({action,params});}function toggleGameMenu(){closes++;}'+fs.readFileSync('jeuxRPG/multiplayer/web/app_world.js','utf8')+';toggleGameMenu=()=>{};window.syncRegionTravel=syncRegionTravel;window.renderJourney=renderJourney;window.renderCoachStations=renderCoachStations;');
+ w.eval('const $=id=>document.getElementById(id);let regionTravelState=null,currentView="map";const session={id:"s"};let closes=0,busy=false;window.coachCalls=[];function command(action,params){window.coachCalls.push({action,params});}function toggleGameMenu(){closes++;}'+fs.readFileSync('jeuxRPG/multiplayer/web/app_world.js','utf8')+';toggleGameMenu=()=>{};window.syncRegionTravel=syncRegionTravel;window.renderJourney=renderJourney;window.renderCoachStations=renderCoachStations;');
  return {w,dom};
 }
 test('physical transitions and transient gaps never open the atlas in the seamless world',()=>{
