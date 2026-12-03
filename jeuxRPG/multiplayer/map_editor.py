@@ -3,7 +3,7 @@ import json
 from copy import deepcopy
 from pathlib import Path
 
-from . import fields, tactics
+from . import faction_relations, fields, locality_economy, tactics
 from .map_assets import load, save
 from .map_building import MOBS, linked_sector, map_level, sync_overlap, zone_of
 
@@ -1257,6 +1257,8 @@ class MapEditor:
                 "height": "Hauteur (cases)",
                 "biome": "Ambiance",
                 "map_kind": "Type de carte",
+                "faction_relations": "Relations dirigées : faction source → cible → relation (JSON)",
+                "local_economy": "Production par tick et marchandises locales (JSON)",
                 "destination": "Carte destination (vide = sortie complète)",
                 "entry": "Case d’arrivée x,y",
                 "fast_destination": "Provenance du chemin rapide",
@@ -1694,14 +1696,13 @@ class MapEditor:
         except (ValueError, KeyError) as exc:
             self.messages.showerror("Secteur relié", str(exc))
 
-    def properties(self):
-        data = self.maps[self.selected.get()]
+    def _map_property_values(self, map_id, data):
         values = {
             key: data.get(key, "forest") for key in ("name", "width", "height", "biome")
         }
         dungeon = data.get("dungeon") or {}
         values.update(
-            zone_id=data.get("zone_id", data.get("world_zone", self.selected.get())),
+            zone_id=data.get("zone_id", data.get("world_zone", map_id)),
             level=data.get("level", ""),
             map_kind=data.get("map_kind", "exploration"),
             dungeon_id=dungeon.get("id", ""),
@@ -1709,49 +1710,81 @@ class MapEditor:
             dungeon_final=dungeon.get("final", False),
             dungeon_lock=dungeon.get("lock_until_clear", True),
         )
+        if map_id == "clearing":
+            values["faction_relations"] = self._map_policy_text(
+                data, "faction_relations"
+            )
+        if data.get("biome") in locality_economy.LOCALITY_BIOMES:
+            values["local_economy"] = self._map_policy_text(data, "local_economy")
+        return values
+
+    @staticmethod
+    def _map_policy_text(data, key):
+        return json.dumps(data[key], ensure_ascii=False) if key in data else ""
+
+    @staticmethod
+    def _apply_map_policies(definition, policies):
+        for key, text in policies.items():
+            text = text.strip()
+            if text:
+                definition[key] = json.loads(text)
+                if definition[key] is None:
+                    raise ValueError(
+                        "Politique de carte invalide. Videz le champ pour la supprimer."
+                    )
+            else:
+                definition.pop(key, None)
+        faction_relations.validate(definition.get("faction_relations", {}))
+        locality_economy.validate(definition)
+
+    def properties(self):
+        map_id = self.selected.get()
+        data = self.maps[map_id]
+        values = self._map_property_values(map_id, data)
         result = self.form("Carte", values)
-        if result:
-            try:
-                result.update(width=int(result["width"]), height=int(result["height"]))
-                if not 4 <= result["width"] <= 128 or not 4 <= result["height"] <= 128:
-                    raise ValueError()
-                if not result["name"].strip():
-                    raise ValueError()
-                result["zone_id"] = result.get("zone_id") or self.selected.get()
-                result["level"] = int(result["level"]) if result.get("level") else None
-                dungeon_id = result.pop("dungeon_id", "").strip()
-                dungeon_room = int(result.pop("dungeon_room", 1))
-                dungeon_final = bool(result.pop("dungeon_final", False))
-                dungeon_lock = bool(result.pop("dungeon_lock", True))
-                result["dungeon"] = (
-                    {
-                        "id": dungeon_id,
-                        "room": dungeon_room,
-                        "final": dungeon_final,
-                        "lock_until_clear": dungeon_lock,
-                    }
-                    if dungeon_id
-                    else None
-                )
-                candidate = deepcopy(self.maps)
-                candidate[self.selected.get()].update(result)
-                if result["dungeon"] is None:
-                    candidate[self.selected.get()].pop("dungeon", None)
-                zone_of(candidate, self.selected.get())
-                if result["level"] is not None and not 1 <= result["level"] <= 100:
-                    raise ValueError()
-                self.remember()
-                result["name"] = result["name"].strip()
-                data.update(result)
-                if data.get("dungeon") is None:
-                    data.pop("dungeon", None)
-                self.refresh_choice()
-                self.draw()
-            except ValueError:
-                self.messages.showerror(
-                    "Carte",
-                    "Dimensions 4–128 ; niveaux 1–100 ; zone existante sans cycle ; nom non vide.",
-                )
+        if not result:
+            return
+
+        policies = {
+            key: result.pop(key)
+            for key in ("faction_relations", "local_economy")
+            if key in values and key in result
+        }
+        try:
+            self._update_map_properties(map_id, data, result, policies)
+        except ValueError as exc:
+            self.messages.showerror("Carte", str(exc))
+
+    def _update_map_properties(self, map_id, data, result, policies):
+        result.update(width=int(result["width"]), height=int(result["height"]))
+        if not all(4 <= result[key] <= 128 for key in ("width", "height")):
+            raise ValueError("Les dimensions doivent être comprises entre 4 et 128.")
+        result["name"] = result["name"].strip()
+        if not result["name"]:
+            raise ValueError("Le nom de la carte est obligatoire.")
+        result["zone_id"] = result.get("zone_id") or map_id
+        result["level"] = int(result["level"]) if result.get("level") else None
+        if result["level"] is not None and not 1 <= result["level"] <= 100:
+            raise ValueError("Le niveau doit être compris entre 1 et 100.")
+
+        dungeon_id = result.pop("dungeon_id", "").strip()
+        dungeon = {
+            "id": dungeon_id,
+            "room": int(result.pop("dungeon_room", 1)),
+            "final": bool(result.pop("dungeon_final", False)),
+            "lock_until_clear": bool(result.pop("dungeon_lock", True)),
+        }
+        candidate = {**data, **result}
+        if dungeon_id:
+            candidate["dungeon"] = dungeon
+        else:
+            candidate.pop("dungeon", None)
+        zone_of({**self.maps, map_id: candidate}, map_id)
+        self._apply_map_policies(candidate, policies)
+        self.remember()
+        self.maps[map_id] = candidate
+        self.refresh_choice()
+        self.draw()
 
     def open(self):
         path = filedialog.askopenfilename(filetypes=[("Cartes JSON", "*.json")])

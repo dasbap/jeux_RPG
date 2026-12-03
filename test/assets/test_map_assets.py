@@ -414,3 +414,51 @@ def test_installed_default_catalog_ignores_leftover_export_copies(
     assert map_assets.read_catalog("fields") == data
     with pytest.raises(ValueError, match="dupliquée"):
         map_assets.read_catalog("fields", directory)
+
+
+@pytest.mark.parametrize(
+    ("map_id", "field", "valid", "invalid"),
+    [
+        ("clearing", "faction_relations", {"guards": {"guild": "friendly"}}, []),
+        (
+            "rosee",
+            "local_economy",
+            {
+                "production": {"food": 1, "wood": 0, "stone": 0, "gold": 0},
+                "goods": [],
+            },
+            {"production": {}, "goods": []},
+        ),
+    ],
+)
+def test_editor_validates_and_removes_map_policies(map_id, field, valid, invalid):
+    import json
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_editor import MapEditor
+
+    editor = MapEditor.__new__(MapEditor)
+    editor.maps = maps()
+    editor.selected = SimpleNamespace(get=lambda: map_id)
+    editor.history = []
+    editor.refresh_choice = editor.draw = lambda: None
+    errors = []
+    editor._messages = SimpleNamespace(
+        showerror=lambda title, message: errors.append(message)
+    )
+
+    def submit(policy):
+        def form(title, values):
+            assert field in values
+            return {**values, field: policy}
+
+        editor.form = form
+        editor.properties()
+
+    submit(json.dumps(valid))
+    assert editor.maps[map_id][field] == valid
+    submit(json.dumps(invalid))
+    assert errors and len(editor.history) == 1
+    assert editor.maps[map_id][field] == valid
+    submit("")
+    assert field not in editor.maps[map_id]

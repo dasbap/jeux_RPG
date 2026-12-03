@@ -71,6 +71,24 @@ Valider applique les changements au document ouvert. Il faut encore enregistrer 
 
 Réduire les dimensions ne supprime pas automatiquement les objets hors limites. Déplacer ou effacer les objets concernés avant d’enregistrer. La validation signale les cases hors carte.
 
+### Factions et production locale
+
+Dans les propriétés de la carte `clearing`, renseignez les relations dirigées sous
+la forme d'un objet JSON qui associe chaque faction source à ses factions cibles
+et à leur relation. Les valeurs sont `allied`, `friendly`, `neutral`, `rival` et
+`hostile`. Chaque sens se règle séparément. Utilisez les identifiants
+d'affiliation des PNJ.
+
+Dans les propriétés d'une localité, `local_economy` contient
+`production` (les quatre quantités entières par tick `food`, `wood`, `stone`
+et `gold`) et `goods` (la liste des identifiants de marchandises produites sur
+place). Pour un changement d'ambiance vers une localité, rouvrez les propriétés
+après avoir enregistré l'ambiance.
+
+Videz un champ pour supprimer sa configuration. L'éditeur valide les données
+avant de modifier la carte. Les changements suivent l'enregistrement habituel
+du projet et restent annulables avant cet enregistrement.
+
 ## 4. Créer une nouvelle carte
 
 Cliquer sur **Nouvelle carte** puis donner un identifiant unique, composé de lettres minuscules, chiffres et underscores, par exemple `jardin_rosee`.

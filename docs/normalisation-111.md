@@ -378,3 +378,17 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Test du stockage et du protocole local, inclusion dans le paquet desktop. CI et migration réelle Windows à vérifier ; en cas d'interruption de migration, la copie précédente et l'ancienne IndexedDB restent disponibles.
 
 - CI 68f7b12 : Ruff format faction_relations.py, navigateur journal encore à dix onglets et build desktop sans save_store.cjs dans le COPY Docker. Corriger le format exact, vérifier les onze onglets dont Biographie, ajouter le module au build et résoudre son import dans le harnais VM de fermeture. Aucun test retiré ni contrainte modifiée. CI et migration Windows réelle à confirmer.
+
+## Reprise du 3 décembre — sauvegardes et carnet social
+
+| Périmètre | Statut | Modification et preuve | Contrôle restant |
+| --- | --- | --- | --- |
+| Migration IndexedDB vers AppData | Tests automatisés ciblés validés | `solo_worker.js` journalise la migration avant d’écrire la copie précédente et reprend la copie du fichier principal à la prochaine ouverture. `verify_solo_transport.cjs` reproduit le refus de la première écriture principale, puis vérifie la reprise et la non-réimportation après une migration achevée. | CI sur la révision de correction, migration d’un ancien profil Windows sur copie. |
+| A111-07, affiliations déjà découvertes | Tests automatisés ciblés validés | `npc_notes.py` conserve les affiliations observées quand plusieurs PNJ ordinaires partagent une entrée du carnet. `faction_relations.py` utilise ces observations personnelles. `test_npc_notebook.py` couvre la conservation et l’isolation entre joueurs. Les anciens carnets conservent la dernière affiliation sauvegardée. | CI sur la révision de correction, connaissance propre aux PNJ, témoins, transmission individuelle, évolution diplomatique et activation des données. |
+| A111-06 et A111-07, configuration Builder | Tests automatisés ciblés validés | Les propriétés de carte dans `map_editor.py` éditent les relations dirigées dans `clearing` et la production des localités. Les validateurs du moteur sont réutilisés. `test_map_assets.py` couvre la modification, le refus sans mutation et la suppression. | Vérification Tk du formulaire et activation à partir de valeurs métier confirmées. |
+
+Sur `ffa7613`, [lint](https://github.com/dasbap/jeux_RPG/actions/runs/47202951637), [installation](https://github.com/dasbap/jeux_RPG/actions/runs/47202951719), [performance](https://github.com/dasbap/jeux_RPG/actions/runs/47202951650), [Windows](https://github.com/dasbap/jeux_RPG/actions/runs/47202952049) et [preview Vercel](https://github.com/dasbap/jeux_RPG/actions/runs/47202951606) sont réussis. Dans le [workflow moteur](https://github.com/dasbap/jeux_RPG/actions/runs/47202951589), Builder, D1, Python 3.13 et l’étape du journal navigateur sont réussis au premier relevé. La conclusion du workflow est encore attendue à ce relevé.
+
+Reprises de code : `98a17b6` (migration desktop) et `9c664c8` (carnet social).
+
+Le référentiel métier consulté est celui de l’archive jointe, en particulier les règles sur les PNJ, le journal et l’économie. Les notes ci-dessus attestent des observations et validations de cette branche. Les règles historiques et les décisions différées sont conservées dans leurs références respectives.

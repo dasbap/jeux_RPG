@@ -1,8 +1,11 @@
+LOCALITY_BIOMES = ("village", "town", "city")
+
+
 def validate(definition):
     policy = definition.get("local_economy")
     if policy is None:
         return
-    if definition.get("biome") not in ("village", "town", "city"):
+    if definition.get("biome") not in LOCALITY_BIOMES:
         raise ValueError("Économie locale : localité requise.")
     if not isinstance(policy, dict) or set(policy) != {"production", "goods"}:
         raise ValueError("Économie locale invalide.")
