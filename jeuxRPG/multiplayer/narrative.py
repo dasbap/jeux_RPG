@@ -588,6 +588,9 @@ def interact(party, player, npc, choice, error):
         recognition = social_memory.recognize_person(party, player, npc)
         if recognition is not None:
             response["recognition"] = recognition
+            response["text"] = social_memory.greeting(
+                recognition, greeting(party, player, npc)
+            )
     personal["conversation"] = response
     personal["revision"] += 1
     return messages

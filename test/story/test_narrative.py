@@ -660,3 +660,16 @@ def test_npc_sponsorship_requires_exact_agreement(
             p, "mira", 10, GameError, player="p", quest="mira_hunt_1"
         )
     assert p == before
+
+
+def test_npc_greeting_recognizes_only_the_returning_character(story):
+    p = party(("p", "q"))
+    visit(p, "mira")
+    first = narrative.view(p, "p")["conversation"]
+    assert not first["recognition"]["recognized"]
+    visit(p, "mira")
+    second = narrative.view(p, "p")["conversation"]
+    assert second["recognition"]["recognized"]
+    assert second["text"].startswith("Nous nous sommes déjà rencontrés.")
+    visit(p, "mira", "q")
+    assert not narrative.view(p, "q")["conversation"]["recognition"]["recognized"]

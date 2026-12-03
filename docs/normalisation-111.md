@@ -289,3 +289,9 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [ ] CI, parcours de dialogue complet, réactions RP, mémoire intersession partagée des PNJ, factions et circulation des nouvelles (P27–P30). A111-07 reste partiel.
 
 - CI b9afae2 : C901 interact (22/20), isoler le traitement des quêtes dans _quest_reply ; aucune contrainte modifiée. UI diligence : échec de visibilité de la marche synthétique après arrivée, alors que le départ, le paiement et la reprise ont réussi. Capturer le rendu et les deux visibilités dans le même tour navigateur pour éviter qu’un rafraîchissement réseau réel écrase la scène synthétique ; assertions de visibilité conservées. Hypothèse de concurrence à confirmer par la CI, aucune modification du moteur de voyage.
+
+### A111-07 — Deuxième tranche : réactions individuelles
+
+- [x] CI 782560d entièrement verte. Architecture et limites décrites dans PLAN_SOCIAL.md avant modification.
+- [x] Salutations distinguant première rencontre, reconnaissance et service rendu, à partir de la mémoire individuelle ; pas de gain de confiance par répétition. Sauvegarde de la mémoire dans la signature de progression.
+- [x] Régression de conversation avec deux personnages. CI et réactions négatives/personnalité détaillée restent ouvertes.

@@ -36,3 +36,11 @@ def recognize_person(party, player, npc):
                 return previous
             break
     return None
+
+
+def greeting(previous, text):
+    if not previous or not previous["recognized"]:
+        return text
+    if previous["helped"]:
+        return "Je me souviens de votre aide. " + text
+    return "Nous nous sommes déjà rencontrés. " + text
