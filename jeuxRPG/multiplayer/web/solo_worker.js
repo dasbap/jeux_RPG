@@ -120,25 +120,31 @@ async function replaceSave(bytes) {
   selectCandidate(); lastSaved = normalized; dirty = false;
   return true;
 }
+async function clearLegacyStorage() {
+  await openIndexedStorage();
+  try {
+    await transaction("readwrite", store => store.clear());
+  } finally {
+    database.close();
+    database = null;
+  }
+}
 async function resetSave() {
   loadSaved(null);
   try {
     const bytes = snapshot("candidate.save()");
     if (nativeStorage) {
-      await openIndexedStorage();
+      const response = await fetch("/local-save/reset", {
+        method: "POST",
+        headers: {"Content-Type": "application/octet-stream", "X-RPG-Local-Reset": "1"},
+        body: bytes,
+      });
+      if (!response.ok) throw new Error("Effacement de la sauvegarde AppData impossible.");
       try {
-        await transaction("readwrite", store => store.clear());
-      } finally {
-        database.close();
-        database = null;
+        await clearLegacyStorage();
+      } catch {
+        postMessage({type: "error", error: "Sauvegarde AppData effacée. La suppression de l’ancienne copie navigateur a échoué."});
       }
-      for (const key of ["previous", "damaged"]) {
-        const response = await fetch("/local-save/" + key, {
-          method: "DELETE", headers: {"X-RPG-Local-Reset": "1"}
-        });
-        if (!response.ok) throw new Error("Effacement des copies de sauvegarde impossible.");
-      }
-      await writeNative("game", bytes);
     } else {
       await transaction("readwrite", store => {
         store.clear();

@@ -7,6 +7,13 @@ from . import faction_relations, fields, locality_economy, tactics
 from .map_assets import load, save
 from .map_building import MOBS, linked_sector, map_level, sync_overlap, zone_of
 
+SITE_JSON_FIELDS = (
+    "merchant_economy",
+    "npc_wealth",
+    "reward_sponsorships",
+    "rp_profile",
+)
+
 
 def respawn_preview(window, entries, profiles, row):
     preview = tk.StringVar()
@@ -1086,7 +1093,7 @@ class MapEditor:
             }
         )
         if field == "sites":
-            for key in ("merchant_economy", "npc_wealth", "reward_sponsorships"):
+            for key in SITE_JSON_FIELDS:
                 account = values.pop(key, None)
                 values[key] = (
                     json.dumps(account, ensure_ascii=False)
@@ -1098,9 +1105,9 @@ class MapEditor:
             return
         if field == "sites":
             try:
-                self._validate_site_economy(result, data, field, point)
+                self._validate_site_edit(result, data, field, point)
             except ValueError as exc:
-                self.messages.showerror("Économie du PNJ", str(exc))
+                self.messages.showerror("PNJ", str(exc))
                 return
         result["position"] = point
         if field == "exits" and result.get("pick_points"):
@@ -1119,10 +1126,10 @@ class MapEditor:
             ] + [result]
         return True
 
-    def _validate_site_economy(self, result, data, field, point):
+    def _validate_site_edit(self, result, data, field, point):
         from .map_assets import validate
 
-        for key in ("merchant_economy", "npc_wealth", "reward_sponsorships"):
+        for key in SITE_JSON_FIELDS:
             raw = result.pop(key, "").strip()
             if raw:
                 result[key] = json.loads(raw)
@@ -1269,6 +1276,7 @@ class MapEditor:
                 "merchant": "Marchand",
                 "merchant_economy": "Budget et stock JSON (vide = commerce historique)",
                 "npc_wealth": "Monnaie et possessions du PNJ (JSON)",
+                "rp_profile": "Profil RP, rôle et affiliation (JSON)",
                 "reward_sponsorships": "Quêtes financées : ID et montant en bronze (JSON)",
                 "bank": "Banque : dépôts et retraits",
                 "lore_seller": "Guilde : consultation des relevés de créatures",

@@ -399,5 +399,8 @@ Le référentiel métier consulté est celui de l’archive jointe, en particuli
 - [x] A111-06. Une marchandise hors du catalogue de la simulation pouvait être enregistrée dans une politique de production sans jamais être produite. Le Builder et le moteur utilisent maintenant la même sélection et refusent les références hors catalogue, ainsi que les politiques placées sur une carte annexe de localité. Le test couvre un bien accepté, un identifiant inconnu et un bien tarifé mais absent du marché simulé.
 - [x] A111-07. Le moteur envoyait les relations de factions dans la conversation, mais le client ne les affichait pas. Le dialogue rend maintenant la liste reçue pour l’interlocuteur courant. La régression contrôle aussi sa disparition quand l’interlocuteur suivant ne partage aucune relation.
 - [x] Les tests du protocole de sauvegarde desktop et de l’interface d’équipement et de dialogue sont maintenant lancés par la CI. Le harnais d’équipement a été réparé pour fournir le contexte navigateur attendu.
-- [ ] Le catalogue publié ne configure encore aucune relation entre factions. Vérifier un dialogue de bout en bout avec des relations authored reste une condition d’activation.
-- [ ] L’effacement natif reste une séquence de plusieurs écritures et suppressions. Les tests ne couvrent pas un arrêt du client ou un refus du disque entre ces opérations.
+- [x] Relations locales de départ disponibles dans les cartes du Builder et leur export. Une relation neutre relie chaque garde à sa guilde à Rosée et Brume. La découverte reste personnelle.
+- [x] L’effacement natif publie une base vide de référence par renommage atomique avant la purge. Le redémarrage reprend une purge interrompue sans rendre l’ancienne base accessible.
+- [ ] Vérifier la réinitialisation sur un ancien profil Windows réel et le dialogue de bout en bout avec deux sessions.
+
+Voir la [nouvelle checklist de contre-audit](normalisation-recheck-20261204.md).

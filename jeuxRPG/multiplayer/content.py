@@ -918,12 +918,14 @@ def claim_endgame(party, identifier, error):
 
 
 def validate_references(data, mobs, maps):
+    from .faction_relations import validate_references as validate_factions
     from .locality_economy import validate_references as validate_local_economy
     from .narrative_catalog import validate as validate_narrative
     from .npc_wealth import validate_sponsorship_references
     from .religion import validate_references as validate_religion
 
     validate_narrative(data, maps)
+    validate_factions(maps)
     validate_local_economy(data.get("economy", []), maps)
     validate_sponsorship_references(data, maps)
     validate_religion(data.get("gameplay", {}), maps)

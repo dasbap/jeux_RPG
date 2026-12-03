@@ -9832,7 +9832,21 @@
     ],
     "seamless_transitions": true,
     "brume_coast_revision": 1,
-    "world_expansion_revision": 1
+    "world_expansion_revision": 1,
+    "faction_relations": {
+      "Garde de Rosée": {
+        "Guilde des aventuriers de Rosée": "neutral"
+      },
+      "Guilde des aventuriers de Rosée": {
+        "Garde de Rosée": "neutral"
+      },
+      "Garde de Brume": {
+        "Guilde des aventuriers de Brume": "neutral"
+      },
+      "Guilde des aventuriers de Brume": {
+        "Garde de Brume": "neutral"
+      }
+    }
   },
   "rosee": {
     "id": "field_rosee",
@@ -25810,7 +25824,11 @@
           32,
           20
         ],
-        "dialogue": "Les voyageurs arrivent sans leurs outils, les gardes rentrent sans sommeil, et chacun me demande quand cela va finir. Tu cherches du travail ou simplement une route ?"
+        "dialogue": "Les voyageurs arrivent sans leurs outils, les gardes rentrent sans sommeil, et chacun me demande quand cela va finir. Tu cherches du travail ou simplement une route ?",
+        "rp_profile": {
+          "affiliation": "Garde de Rosée",
+          "role": "responsable des patrouilles"
+        }
       },
       {
         "id": "forge",
@@ -25896,7 +25914,11 @@
         ],
         "lore_seller": true,
         "interaction": "inspect",
-        "dialogue": "L’archiviste conserve les relevés des éclaireurs. Vous pouvez lui demander une copie de leurs observations sur les créatures de ces terres."
+        "dialogue": "L’archiviste conserve les relevés des éclaireurs. Vous pouvez lui demander une copie de leurs observations sur les créatures de ces terres.",
+        "rp_profile": {
+          "affiliation": "Guilde des aventuriers de Rosée",
+          "role": "archiviste de la guilde"
+        }
       }
     ],
     "spawns": [],
@@ -51419,7 +51441,11 @@
           10,
           16
         ],
-        "dialogue": "Les Veilleurs ont reçu l’ordre de ne laisser personne derrière. Ils obéissent toujours. Seulement, ils ne distinguent plus ceux qu’ils protègent de ceux qu’ils retiennent."
+        "dialogue": "Les Veilleurs ont reçu l’ordre de ne laisser personne derrière. Ils obéissent toujours. Seulement, ils ne distinguent plus ceux qu’ils protègent de ceux qu’ils retiennent.",
+        "rp_profile": {
+          "affiliation": "Garde de Brume",
+          "role": "gardienne de Brume"
+        }
       },
       {
         "id": "oriel",
@@ -51506,7 +51532,11 @@
         ],
         "lore_seller": true,
         "interaction": "inspect",
-        "dialogue": "L’archiviste conserve les relevés des éclaireurs. Vous pouvez lui demander une copie de leurs observations sur les créatures de ces terres."
+        "dialogue": "L’archiviste conserve les relevés des éclaireurs. Vous pouvez lui demander une copie de leurs observations sur les créatures de ces terres.",
+        "rp_profile": {
+          "affiliation": "Guilde des aventuriers de Brume",
+          "role": "archiviste de la guilde"
+        }
       }
     ],
     "spawns": [],
@@ -94021,7 +94051,11 @@
           24,
           12
         ],
-        "dialogue": "Les chevaliers tiennent les portes. Les archers couvrent la cour et les remparts. Au siège, personne ne quitte son poste."
+        "dialogue": "Les chevaliers tiennent les portes. Les archers couvrent la cour et les remparts. Au siège, personne ne quitte son poste.",
+        "rp_profile": {
+          "affiliation": "Garde de Rosée",
+          "role": "capitaine de la garde"
+        }
       }
     ],
     "spawns": [],

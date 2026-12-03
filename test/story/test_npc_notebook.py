@@ -1,5 +1,7 @@
 from copy import deepcopy
 
+import pytest
+
 from jeuxRPG.multiplayer import content, npc_notes
 
 
@@ -171,3 +173,35 @@ def test_grouped_encounters_retain_each_discovered_faction():
     assert len(npc_notes.view(party, "p")["people"]) == 1
     assert npc_notes.known_factions(party, "p") == {"guard", "guild"}
     assert npc_notes.known_factions(party, "q") == set()
+
+
+def test_authored_faction_relationship_requires_a_local_discovery():
+    import json
+    from pathlib import Path
+
+    from jeuxRPG.multiplayer import faction_relations
+
+    path = Path(__file__).resolve().parents[2] / "jeuxRPG/maps/world.json"
+    maps = json.loads(path.read_text(encoding="utf-8"))
+
+    sites = {site["id"]: site for site in maps["rosee"]["sites"]}
+    party = {}
+    assert faction_relations.local_relations(party, "p", sites["mira"], maps) == []
+    npc_notes.remember(party, "p", sites["guild_records_rosee"], "rosee", "Rosée")
+    assert faction_relations.local_relations(party, "p", sites["mira"], maps) == [
+        {"faction": "Guilde des aventuriers de Rosée", "relation": "neutral"}
+    ]
+    assert faction_relations.local_relations(party, "q", sites["mira"], maps) == []
+
+
+def test_faction_configuration_rejects_an_unknown_destination():
+    from jeuxRPG.multiplayer import faction_relations
+
+    maps = {
+        "clearing": {
+            "sites": [{"rp_profile": {"affiliation": "Garde"}}],
+            "faction_relations": {"Garde": {"Guilde": "neutral"}},
+        }
+    }
+    with pytest.raises(ValueError, match="Guilde"):
+        faction_relations.validate_references(maps)

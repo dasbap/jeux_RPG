@@ -26,6 +26,22 @@ def affiliation(site):
     return site.get("rp_profile", {}).get("affiliation", "")
 
 
+def validate_references(maps):
+    policy = maps.get("clearing", {}).get("faction_relations", {})
+    if not policy:
+        return
+    validate(policy)
+    known = {
+        affiliation(site)
+        for definition in maps.values()
+        for site in definition.get("sites", [])
+    }
+    for source, targets in policy.items():
+        missing = {source, *targets} - known
+        if missing:
+            raise ValueError(f"Affiliations inconnues : {', '.join(sorted(missing))}.")
+
+
 def local_relations(party, player, site, maps):
     from . import npc_notes
 

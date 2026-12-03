@@ -12,18 +12,14 @@ const {LIMIT}=require("./save_store.cjs");
 async function handleSave(request,url,store){
   const origin=request.headers.get("origin");
   if(origin&&origin!==APP_ORIGIN)return response(403,"{}");
-  if(!store||url.search||!/^\/local-save\/(game|previous|damaged)$/.test(url.pathname))return response(404,"{}");
+  if(!store||url.search||!/^\/local-save\/(game|previous|damaged|reset)$/.test(url.pathname))return response(404,"{}");
   const key=url.pathname.split("/").pop();
-  if(request.method==="GET"){
+  if(request.method==="GET" && key !== "reset"){
     const bytes=await store.read(key);
     return bytes===null?response(404,"{}"):response(200,bytes,{"Content-Type":"application/octet-stream"});
   }
-  if (request.method === "DELETE" && key !== "game") {
-    if (request.headers.get("x-rpg-local-reset") !== "1") return response(403,"{}");
-    await store.removeBackup(key);
-    return response(200,'{"ok":true}');
-  }
   if(request.method!=="POST")return response(405,"{}");
+  if (key === "reset" && request.headers.get("x-rpg-local-reset") !== "1") return response(403,"{}");
   if(request.headers.get("content-type")!=="application/octet-stream")return response(415,"{}");
   const declared=Number(request.headers.get("content-length"));
   if(declared>LIMIT)return response(413,"{}");
@@ -40,7 +36,9 @@ async function handleSave(request,url,store){
     }
   }finally{reader.releaseLock();}
   if(!size)return response(400,"{}");
-  await store.write(key,Buffer.concat(chunks,size));
+  const bytes = Buffer.concat(chunks, size);
+  if (key === "reset") await store.reset(bytes);
+  else await store.write(key, bytes);
   return response(200,'{"ok":true}');
 }
 function createHandler({root, manifest, fetchOnline, saveStore}) {

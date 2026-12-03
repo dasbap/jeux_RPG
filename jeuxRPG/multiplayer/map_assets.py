@@ -217,6 +217,11 @@ def _validate_npc_accounts(site):
         if site.get("owner") or site.get("interaction", "talk") != "talk":
             raise ValueError("Le compte économique exige un PNJ fixe.")
         validate_account(site["npc_wealth"])
+    profile = site.get("rp_profile", {})
+    if not isinstance(profile, dict) or not isinstance(
+        profile.get("affiliation", ""), str
+    ):
+        raise ValueError(f"{site['id']} : profil RP ou affiliation invalide.")
     validate_sponsorships(site)
 
 

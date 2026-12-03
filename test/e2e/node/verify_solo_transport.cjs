@@ -170,3 +170,24 @@ test("reset replaces the active solo database and clears its recovery copies", a
   assert.deepEqual([...local], [["game", empty]]);
   assert.equal(vm.runInContext('replaced && !dirty && !subscribed && activeToken === ""', context), true);
 });
+
+test("failed native reset leaves the legacy copy and active game untouched", async () => {
+  const calls = [];
+  const context = vm.createContext({
+    location: {protocol: "rpg:"}, calls, onmessage: null, setInterval: () => {},
+    fetch: async (url, options) => {
+      calls.push([url, options.method]);
+      return new Response(null, {status: 500});
+    },
+  });
+  vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/solo_worker.js", "utf8"), context);
+  await assert.rejects(vm.runInContext(`
+    loadSaved = () => {};
+    snapshot = () => "empty";
+    clearLegacyStorage = async () => { calls.push("clear"); };
+    selectCandidate = () => { calls.push("select"); };
+    python = {runPython: () => { calls.push("close candidate"); }};
+    resetSave();
+  `, context), /AppData/);
+  assert.deepEqual(calls, [["/local-save/reset", "POST"], "close candidate"]);
+});

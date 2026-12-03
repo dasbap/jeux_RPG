@@ -462,3 +462,35 @@ def test_editor_validates_and_removes_map_policies(map_id, field, valid, invalid
     assert editor.maps[map_id][field] == valid
     submit("")
     assert field not in editor.maps[map_id]
+
+
+def test_editor_preserves_npc_profile_and_rejects_an_invalid_affiliation():
+    import json
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_editor import MapEditor
+
+    editor = MapEditor.__new__(MapEditor)
+    editor.maps = maps()
+    editor.selected = SimpleNamespace(get=lambda: "rosee")
+    errors = []
+    editor._messages = SimpleNamespace(
+        showerror=lambda title, message: errors.append(message)
+    )
+    definition = editor.maps["rosee"]
+    site = next(site for site in definition["sites"] if site["id"] == "mira")
+    profile = {"role": "responsable des patrouilles", "affiliation": "Garde de Rosée"}
+    site["rp_profile"] = profile
+
+    def form(title, values):
+        assert json.loads(values["rp_profile"]) == profile
+        return {**values, "name": "Mira, responsable des patrouilles"}
+
+    editor.form = form
+    assert editor._edit_portal_or_site(site["position"], definition, "PNJ")
+    saved = next(item for item in definition["sites"] if item["id"] == "mira")
+    assert saved["rp_profile"] == profile
+    editor.form = lambda title, values: {**values, "rp_profile": '{"affiliation": 5}'}
+    assert not editor._edit_portal_or_site(saved["position"], definition, "PNJ")
+    assert errors and "affiliation" in errors[-1]
+    assert saved in definition["sites"]
