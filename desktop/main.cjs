@@ -2,6 +2,7 @@
 const {app, BrowserWindow, Menu, dialog, protocol, session} = require("electron");
 const path = require("node:path");
 const {APP_ORIGIN, createHandler} = require("./runtime.cjs");
+const {createSaveStore} = require("./save_store.cjs");
 app.setName("Jeux RPG");
 // Keep the profile independent of the executable's name, location and build number.
 app.setPath("userData", process.env.RPG_DESKTOP_DATA_DIR || path.join(app.getPath("appData"), "JeuxRPG"));
@@ -28,7 +29,7 @@ else {
       }
       item.setSaveDialogOptions({title: "Exporter la sauvegarde solo", defaultPath: path.join(app.getPath("documents"), name), filters:[{name:"Sauvegarde solo",extensions:["sqlite3"]}]});
     });
-    profile.protocol.handle("rpg", createHandler({root, manifest, fetchOnline: (url, options) => profile.fetch(url, options)}));
+    profile.protocol.handle("rpg", createHandler({root, manifest, saveStore:createSaveStore(path.join(app.getPath("userData"),"saves")), fetchOnline: (url, options) => profile.fetch(url, options)}));
     profile.webRequest.onBeforeRequest({urls: ["https://*/*", "http://*/*", "wss://*/*", "ws://*/*"]}, (details, callback) => {
       const url = new URL(details.url);
       const origin = url.protocol === "wss:" ? url.origin.replace("wss:", "https:") : url.origin;

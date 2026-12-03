@@ -2,6 +2,7 @@
 let python, database, activeToken = "", subscribed = false, dirty = false, stateQueued = false;
 let queue = Promise.resolve();
 let lastSaved = null;
+const nativeStorage = globalThis.location?.protocol === "rpg:";
 function transaction(mode, operation) {
   return new Promise((resolve, reject) => {
     const tx = database.transaction("saves", mode);
@@ -11,15 +12,59 @@ function transaction(mode, operation) {
     tx.onabort = () => reject(tx.error);
   });
 }
+async function readNative(key){
+  const response=await fetch("/local-save/"+key,{cache:"no-store"});
+  if(response.status===404)return undefined;
+  if(!response.ok)throw new Error("Lecture de la sauvegarde AppData impossible.");
+  return new Uint8Array(await response.arrayBuffer());
+}
+async function writeNative(key,bytes){
+  const response=await fetch("/local-save/"+key,{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:bytes});
+  if(!response.ok)throw new Error("Écriture de la sauvegarde AppData impossible.");
+}
+async function readSave(key){
+  return nativeStorage?readNative(key):transaction("readonly",store=>store.get(key));
+}
+async function writeSave(bytes){
+  if(nativeStorage){
+    if(lastSaved)await writeNative("previous",lastSaved);
+    await writeNative("game",bytes);
+  }else await transaction("readwrite",store=>{
+    if(lastSaved)store.put(lastSaved,"previous");
+    return store.put(bytes,"game");
+  });
+}
+async function preserveDamaged(bytes){
+  if(nativeStorage)await writeNative("damaged",bytes);
+  else await transaction("readwrite",store=>store.put(bytes,"damaged"));
+}
+async function openStorage(){
+  if(nativeStorage){
+    const saved=await readNative("game"),previous=await readNative("previous");
+    if(saved!==undefined||previous!==undefined)return;
+  }
+  database=await new Promise((resolve,reject)=>{
+    const request=indexedDB.open("jeux-rpg-solo",1);
+    request.onupgradeneeded=()=>request.result.createObjectStore("saves");
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+  if(nativeStorage){
+    const saved=await transaction("readonly",store=>store.get("game"));
+    const previous=await transaction("readonly",store=>store.get("previous"));
+    const damaged=await transaction("readonly",store=>store.get("damaged"));
+    if(damaged)await writeNative("damaged",damaged);
+    if(previous)await writeNative("previous",previous);
+    if(saved)await writeNative("game",saved);
+    database.close();database=null;
+  }
+}
 async function save() {
   if (!dirty) return;
   const bytes = snapshot("solo.save()");
   if (bytes.byteLength > 32 * 1024 * 1024) throw new Error("Sauvegarde trop volumineuse (maximum 32 Mo).");
   if (lastSaved && bytes.length === lastSaved.length && bytes.every((value, index) => value === lastSaved[index])) { dirty = false; return; }
-  await transaction("readwrite", store => {
-    if (lastSaved) store.put(lastSaved, "previous");
-    return store.put(bytes, "game");
-  });
+  await writeSave(bytes);
   lastSaved = bytes;
   dirty = false;
   postMessage({type: "saved", at: Date.now()});
@@ -50,24 +95,16 @@ async function replaceSave(bytes) {
     throw new Error("Sauvegarde trop volumineuse après migration (maximum 32 Mo).");
   }
   try {
-    await transaction("readwrite", store => {
-      if (lastSaved) store.put(lastSaved, "previous");
-      return store.put(normalized, "game");
-    });
+    await writeSave(normalized);
   } catch (error) { python.runPython("candidate.close()\ndel candidate"); throw error; }
   selectCandidate(); lastSaved = normalized; dirty = false;
   return true;
 }
 async function initialize(importBytes) {
   progress("Ouverture de la sauvegarde", "Lecture des personnages sur cet appareil.");
-  database = await new Promise((resolve, reject) => {
-    const request = indexedDB.open("jeux-rpg-solo", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("saves");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  const saved = await transaction("readonly", store => store.get("game"));
-  const previous = await transaction("readonly", store => store.get("previous"));
+  await openStorage();
+  const saved = await readSave("game");
+  const previous = await readSave("previous");
   progress("Chargement du moteur solo", "Initialisation du moteur Python et WebAssembly.");
   const {loadPyodide} = await import("https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.mjs");
   python = await loadPyodide({indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/"});
@@ -82,7 +119,7 @@ async function initialize(importBytes) {
       loadSaved(saved); python.runPython("candidate.close()\ndel candidate");
       lastSaved = saved || null;
     } catch {
-      if (saved) await transaction("readwrite", store => store.put(saved, "damaged"));
+      if (saved) await preserveDamaged(saved);
     }
     await replaceSave(importBytes); return;
   }
@@ -94,7 +131,7 @@ async function initialize(importBytes) {
     // Never replace a save created by a newer engine with an older backup.
     if (!previous || String(error).includes("Base plus récente")) throw error;
     loadSaved(previous);
-    if (saved != null) await transaction("readwrite", store => store.put(saved, "damaged"));
+    if (saved != null) await preserveDamaged(saved);
     lastSaved = previous; dirty = true;
     postMessage({type:"recovered", message:"Sauvegarde principale illisible : la version précédente a été récupérée. Exportez une copie de votre aventure."});
   }
@@ -118,7 +155,7 @@ onmessage = event => {
       }
       else if (type === "import") { await save(); result = await replaceSave(payload); }
       else if (type === "restore") {
-        const previous = await transaction("readonly", store => store.get("previous"));
+        const previous = await readSave("previous");
         if (!previous) throw new Error("Aucune sauvegarde précédente disponible.");
         await save();
         result = await replaceSave(previous);

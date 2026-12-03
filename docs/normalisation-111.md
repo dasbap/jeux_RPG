@@ -321,3 +321,9 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [ ] CI et contrôle visuel desktop/mobile ; enrichissement des résumés biographiques par des textes dédiés et classification explicite des futures quêtes de classe.
 
 - CI e40ea19 : Python 3.11/3.13, Vercel, Windows, Builder, performances et D1 verts ; Python 3.12 échoue au contrôle lint post-couverture, Ruff I001 dans world_news.py et UI attend encore dix marque-pages au lieu de onze. Correction de l’import et mise à jour de l’assertion exacte ; ajout d’un test de navigation, filtrage et progression biographique. Aucune contrainte relâchée.
+
+## Sauvegarde native du client desktop
+
+- [x] Stockage SQLite réel dans le dossier userData/saves (Windows : %APPDATA%/JeuxRPG/saves), accès par trois clés fixes via protocole local Electron, écritures temporaires synchronisées puis renommées, limite 32 Mio, aucune transmission au serveur.
+- [x] Migration IndexedDB du profil desktop si aucun fichier principal/précédent présent, ancienne copie conservée ; web inchangé. Import/export, restauration, autosave et confirmation de fermeture réutilisent le même stockage.
+- [x] Test du stockage et du protocole local, inclusion dans le paquet desktop. CI et migration réelle Windows à vérifier ; en cas d'interruption de migration, la copie précédente et l'ancienne IndexedDB restent disponibles.

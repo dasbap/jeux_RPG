@@ -8,7 +8,37 @@ const FORWARDED = ["authorization", "content-type", "accept", "x-rpg-chat-connec
 function response(status, body, headers = {}) {
   return new Response(body, {status, headers: {"Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...headers}});
 }
-function createHandler({root, manifest, fetchOnline}) {
+const {LIMIT}=require("./save_store.cjs");
+async function handleSave(request,url,store){
+  const origin=request.headers.get("origin");
+  if(origin&&origin!==APP_ORIGIN)return response(403,"{}");
+  if(!store||url.search||!/^\/local-save\/(game|previous|damaged)$/.test(url.pathname))return response(404,"{}");
+  const key=url.pathname.split("/").pop();
+  if(request.method==="GET"){
+    const bytes=await store.read(key);
+    return bytes===null?response(404,"{}"):response(200,bytes,{"Content-Type":"application/octet-stream"});
+  }
+  if(request.method!=="POST")return response(405,"{}");
+  if(request.headers.get("content-type")!=="application/octet-stream")return response(415,"{}");
+  const declared=Number(request.headers.get("content-length"));
+  if(declared>LIMIT)return response(413,"{}");
+  const reader=request.body?.getReader();
+  if(!reader)return response(400,"{}");
+  const chunks=[];let size=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>LIMIT){await reader.cancel();return response(413,"{}");}
+      chunks.push(Buffer.from(value));
+    }
+  }finally{reader.releaseLock();}
+  if(!size)return response(400,"{}");
+  await store.write(key,Buffer.concat(chunks,size));
+  return response(200,'{"ok":true}');
+}
+function createHandler({root, manifest, fetchOnline, saveStore}) {
   const assets = new Set([...Object.keys(manifest.web_assets), "solo-engine.zip", ...VENDOR.map(name => "vendor/pyodide/" + name)]);
   const server = new URL(manifest.server);
   if (server.protocol !== "https:" || server.origin !== manifest.server) throw new Error("Origine du serveur invalide.");
@@ -17,6 +47,7 @@ function createHandler({root, manifest, fetchOnline}) {
       const url = new URL(request.url);
       if (url.protocol !== "rpg:" || url.host !== "client" || url.username || url.password) return response(403, "{}");
       if (!["GET", "HEAD", "POST"].includes(request.method)) return response(405, "{}");
+      if(url.pathname.startsWith("/local-save/"))return await handleSave(request,url,saveStore);
       if (url.pathname === "/api/classes" && request.method === "GET") {
         return response(200, await readFile(path.join(root, "classes.json")));
       }
