@@ -480,6 +480,23 @@ class GameService(AccountMixin, LivingWorldMixin):
             raise GameError("not_found", "Session introuvable.", 404)
         return session
 
+    def _coach_sponsorship_view(self, adventure, player, now):
+        from . import npc_wealth
+
+        realm = self.runtime_presence.get(player, {}).get("realm", 1)
+        ledger = self.world_life.load(realm, now).get("fixed_merchants", {})
+        for stop in adventure.get("coaches", {}).get("nearby", []):
+            for route in stop["routes"]:
+                payer = npc_wealth.service_sponsor(
+                    ledger,
+                    stop["id"],
+                    "coach:" + route["id"],
+                    route["fare_bronze"],
+                    player,
+                )
+                if payer is not None:
+                    route["sponsored"] = True
+
     def _snapshot(self, player, session, now, prepared=False, compact=False):
         if compact:
             return {
@@ -550,6 +567,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                     traveller=life["merchant"] if life else None,
                 )
                 if life:
+                    self._coach_sponsorship_view(result["tutorial"], player["id"], now)
                     merchant = result["tutorial"].get("merchant")
                     if merchant:
                         from . import economy, fields
@@ -1365,7 +1383,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         if "encounter" in params and not same_encounter:
             raise GameError("stale_encounter", "Ce combat n’est plus actif.", 409)
         merchant_state = None
-        if action in ("buy", "sell", "story") and self.world_life is not None:
+        if action in ("buy", "sell", "story", "coach") and self.world_life is not None:
             realm = self.runtime_presence.get(player_id, {}).get("realm", 1)
             merchant_state = deepcopy(self.world_life.load(realm, now))
             party["_merchant_ledger"] = deepcopy(

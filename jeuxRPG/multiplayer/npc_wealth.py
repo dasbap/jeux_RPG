@@ -41,6 +41,40 @@ def validate_sponsorships(site):
         raise ValueError("Accords de financement PNJ invalides.")
 
 
+def service_sponsor(ledger, provider, key, amount, player):
+    candidates = sponsors(provider, key, amount)
+    if len(candidates) != 1:
+        return None
+    payer = candidates[0]
+    initial = configuration(payer)
+    if initial is None:
+        return None
+    account = ledger.get(payer, initial)
+    if account["gold"] < amount:
+        return None
+    if player in account.get("sponsorship_claims", {}).get(key, []):
+        return None
+    return payer
+
+
+def pay_coach(party, player, station, route, fare, expected_cost, error):
+    if type(expected_cost) is not int or expected_cost not in (0, fare):
+        raise error("price_changed", "Confirmez le tarif de la diligence.", 409)
+    if expected_cost == fare:
+        if party["gold"][player] < fare:
+            raise error(
+                "insufficient_funds", "Vous n’avez pas assez de monnaie sur vous.", 409
+            )
+        party["gold"][player] -= fare
+        return False
+    ledger = party.get("_merchant_ledger")
+    key = "coach:" + route
+    if ledger is None or service_sponsor(ledger, station, key, fare, player) is None:
+        raise error("price_changed", "Le financement n’est plus disponible.", 409)
+    _fund_sponsored_reward(ledger, station, player, key, fare, error)
+    return True
+
+
 def sponsors(npc, quest, amount):
     from . import fields
 

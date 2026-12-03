@@ -255,3 +255,10 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Accord de financement explicite dans le Builder : reward_sponsorships associe un identifiant de quête à son montant exact en bronze. Si le donneur configuré manque de fonds, seul un financeur unique ayant autorisé ce montant et disposant de fonds peut payer ; aucun débit du donneur, aucun prélèvement sur un joueur. Accord utilisable une fois par bénéficiaire et quête, mémorisé dans le compte partagé.
 - [x] Édition des comptes PNJ et des accords JSON dans le formulaire PNJ, validation isolée ; tests de financement, refus et répétition. Aucun changement de contraintes Ruff.
 - [ ] CI, validation des références de quêtes entre catalogues, parcours réel de financement, affichage des accords, paiement tiers des services et accord interactif des joueurs. Pas de financement ajouté aux catalogues publiés. Le financement ne couvre pas les donneurs non configurés.
+
+### A111-06 — Neuvième tranche : financement de diligence
+
+- [x] Tous les checks de cfda769 sauf Ruff format sont verts ; corriger exactement la signature du test indiquée.
+- [x] Accord de financement `coach:<id_ligne>` au montant intégral du tarif, distinct des récompenses ; vérification des fonds et consommation unique par bénéficiaire dans le royaume. Devis explicite à coût personnel nul, jamais de prélèvement personnel de secours en cas d’accord épuisé. Offre affichée uniquement lorsque le portefeuille personnel est insuffisant ; pas de nouveau tarif.
+- [x] Projection du financement dans les relais proches et régression de confirmation explicite, sans modification de contraintes Ruff.
+- [ ] CI, financement des auberges (remises historiques à préserver), crédit des prestataires, consentement interactif des joueurs, validation des références et activation des accords réels. Aucun nouveau financement publié dans les cartes.

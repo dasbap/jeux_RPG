@@ -626,7 +626,9 @@ def test_configured_npc_funds_quest_reward(story, monkeypatch, funded):
 
 
 @pytest.mark.parametrize("authorized,budget", [(True, 10), (False, 10), (True, 9)])
-def test_npc_sponsorship_requires_exact_agreement(story, monkeypatch, authorized, budget):
+def test_npc_sponsorship_requires_exact_agreement(
+    story, monkeypatch, authorized, budget
+):
     from jeuxRPG.multiplayer import npc_wealth
 
     p = party()

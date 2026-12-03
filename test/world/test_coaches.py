@@ -237,3 +237,25 @@ def test_builder_fare_changes_quote_and_legacy_routes_are_normalized(network):
         if entry["id"] == "rosee_lisiere"
     )
     assert quote["fare_bronze"] == 9
+
+
+def test_coach_sponsor_requires_explicit_quote(network, monkeypatch):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    party = at_stop(network)
+    fare = network.content["gameplay"]["coach_routes"]["rosee_lisiere"]["fare_bronze"]
+    party["gold"]["p"] = 0
+    party["_merchant_ledger"] = {}
+    monkeypatch.setattr(
+        npc_wealth, "configuration", lambda npc: {"gold": fare, "stock": {}}
+    )
+    monkeypatch.setattr(npc_wealth, "sponsors", lambda npc, key, amount: ["sponsor"])
+    before = deepcopy(party)
+    with pytest.raises(GameError) as failure:
+        depart_to_lisiere(party, fare)
+    assert failure.value.code == "insufficient_funds"
+    assert party == before
+    depart_to_lisiere(party, 0)
+    assert party["gold"]["p"] == 0
+    assert party["_merchant_ledger"]["sponsor"]["gold"] == 0
+    assert party["transit"]["fare_bronze"] == fare

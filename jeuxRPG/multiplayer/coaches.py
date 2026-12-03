@@ -182,20 +182,18 @@ def depart(party, player, station_id, route_id, now, error, expected_cost=None):
             raise error(
                 "party_not_ready", "Rassemblez vos compagnons près du relais.", 409
             )
+    from . import npc_wealth
+
     fare = route["fare_bronze"]
-    if type(expected_cost) is not int or expected_cost != fare:
-        raise error("price_changed", "Confirmez le tarif de la diligence.", 409)
-    if party["gold"][player] < fare:
-        raise error(
-            "insufficient_funds", "Vous n’avez pas assez de monnaie sur vous.", 409
-        )
+    sponsored = npc_wealth.pay_coach(
+        party, player, station_id, route_id, fare, expected_cost, error
+    )
     target = data["coach_stations"][route["to"]]
     duration = route["duration_seconds"] * progression.RATIO
     party.setdefault("fields", {})[station["map"]] = fields.snapshot(
         party, now, party["mobs"]
     )
     party["linked_companions"] = deepcopy(party["battle"].get("companions", {}))
-    party["gold"][player] -= fare
     party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
     party.update(battle=None, mobs=[], mob=None, journey=[], field_mode=True)
     party.pop("field_map", None)
@@ -216,7 +214,10 @@ def depart(party, player, station_id, route_id, now, error, expected_cost=None):
         "hazard": False,
     }
     destination = target["name"]
-    return [f"La diligence part vers {destination}. Prix : {money.label(fare)}."], False
+    payment = "Financement par un tiers" if sponsored else "Prix"
+    return [
+        f"La diligence part vers {destination}. {payment} : {money.label(fare)}."
+    ], False
 
 
 def restore_field(party, now):

@@ -1274,9 +1274,10 @@ function renderCoachStations(adventure) {
   panel.hidden=!stop || adventure.moving;
   if(panel.hidden){panel.coachQuote=null;panel.coachSignature=null;return;}
   const wallet=adventure.coaches.wallet_bronze;
-  const available=route=>Number.isSafeInteger(route.fare_bronze)&&route.fare_bronze>0&&wallet>=route.fare_bronze;
+  const available=route=>Number.isSafeInteger(route.fare_bronze)&&route.fare_bronze>0&&(wallet>=route.fare_bronze||route.sponsored);
+  const cost=route=>wallet>=route.fare_bronze?route.fare_bronze:route.sponsored?0:route.fare_bronze;
   const quote=panel.coachQuote;
-  if(quote&&(quote.session!==session.id||quote.station!==stop.id||!stop.routes.some(route=>route.id===quote.route&&route.fare_bronze===quote.cost)))panel.coachQuote=null;
+  if(quote&&(quote.session!==session.id||quote.station!==stop.id||!stop.routes.some(route=>route.id===quote.route&&cost(route)===quote.cost)))panel.coachQuote=null;
   const signature=JSON.stringify([session.id,stop,wallet,adventure.coaches.locked_reason,busy,panel.coachQuote]);
   if(panel.coachSignature===signature)return;
   panel.coachSignature=signature;panel.replaceChildren();
@@ -1284,16 +1285,16 @@ function renderCoachStations(adventure) {
   const info=document.createElement("p");info.textContent=stop.boarding?`Choisissez votre destination. Vous payez pour le groupe. Monnaie sur soi : ${moneyText(wallet)}.`:"Dépose uniquement — aucune diligence ne repart de cet arrêt.";panel.append(info);
   for(const route of stop.routes) {
     const button=document.createElement("button");button.type="button";button.dataset.coachRoute=route.id;
-    button.textContent=`${route.destination} · ${route.duration_seconds} s · ${moneyText(route.fare_bronze)}${route.arrival_only?" · dépose uniquement":""}${available(route)?"":" · fonds insuffisants"}`;
+    button.textContent=`${route.destination} · ${route.duration_seconds} s · ${moneyText(route.fare_bronze)}${route.arrival_only?" · dépose uniquement":""}${route.sponsored&&cost(route)===0?" · financé par un tiers":available(route)?"":" · fonds insuffisants"}`;
     button.disabled=busy||Boolean(adventure.coaches.locked_reason)||!available(route);
-    button.onclick=()=>{panel.coachQuote={session:session.id,station:stop.id,route:route.id,cost:route.fare_bronze};renderCoachStations(adventure);};panel.append(button);
+    button.onclick=()=>{panel.coachQuote={session:session.id,station:stop.id,route:route.id,cost:cost(route)};renderCoachStations(adventure);};panel.append(button);
   }
   const selected=stop.routes.find(route=>route.id===panel.coachQuote?.route);
   if(selected){
     const confirm=document.createElement("button");confirm.type="button";confirm.dataset.coachConfirm=selected.id;
-    confirm.textContent=`Payer ${moneyText(selected.fare_bronze)} et monter vers ${selected.destination}`;
+    confirm.textContent=cost(selected)===0?`Accepter le financement de ${moneyText(selected.fare_bronze)} et monter vers ${selected.destination}`:`Payer ${moneyText(selected.fare_bronze)} et monter vers ${selected.destination}`;
     confirm.disabled=busy||Boolean(adventure.coaches.locked_reason)||!available(selected);
-    confirm.onclick=()=>{panel.coachQuote=null;renderCoachStations(adventure);globalThis.RPGMotion?.set([0,0]);toggleGameMenu(false);tutorialCommand("coach",{station:stop.id,destination:selected.id,expected_cost:selected.fare_bronze});};panel.append(confirm);
+    confirm.onclick=()=>{panel.coachQuote=null;renderCoachStations(adventure);globalThis.RPGMotion?.set([0,0]);toggleGameMenu(false);tutorialCommand("coach",{station:stop.id,destination:selected.id,expected_cost:cost(selected)});};panel.append(confirm);
     const cancel=document.createElement("button");cancel.type="button";cancel.dataset.coachCancel="true";cancel.textContent="Annuler";cancel.onclick=()=>{panel.coachQuote=null;renderCoachStations(adventure);};panel.append(cancel);
   }
   if(adventure.coaches.locked_reason && stop.boarding) {const reason=document.createElement("p");reason.setAttribute("role","status");reason.textContent=adventure.coaches.locked_reason;panel.append(reason);}
