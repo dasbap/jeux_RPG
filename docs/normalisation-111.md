@@ -248,3 +248,10 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Les récompenses monétaires des quêtes narratives d’un PNJ configuré sont débitées de son compte partagé avant attribution ; si fonds insuffisants, la quête reste à rendre. Les possessions ne sont pas assimilées à des fonds. Les autres récompenses et PNJ non configurés restent inchangés.
 - [x] Régressions budget suffisant et nul ; aucune modification des contraintes Ruff.
 - [ ] CI, édition graphique du compte PNJ, financement alternatif et réservation des récompenses à l’acceptation, quêtes historiques hors narration, tiers payeurs, activation réelle des budgets et solo. Aucun nouveau barème ni récompense inventés dans le catalogue.
+
+### A111-06 — Huitième tranche : financement tiers des quêtes
+
+- [x] Tous les checks de 6c914ec sont verts.
+- [x] Accord de financement explicite dans le Builder : reward_sponsorships associe un identifiant de quête à son montant exact en bronze. Si le donneur configuré manque de fonds, seul un financeur unique ayant autorisé ce montant et disposant de fonds peut payer ; aucun débit du donneur, aucun prélèvement sur un joueur. Accord utilisable une fois par bénéficiaire et quête, mémorisé dans le compte partagé.
+- [x] Édition des comptes PNJ et des accords JSON dans le formulaire PNJ, validation isolée ; tests de financement, refus et répétition. Aucun changement de contraintes Ruff.
+- [ ] CI, validation des références de quêtes entre catalogues, parcours réel de financement, affichage des accords, paiement tiers des services et accord interactif des joueurs. Pas de financement ajouté aux catalogues publiés. Le financement ne couvre pas les donneurs non configurés.

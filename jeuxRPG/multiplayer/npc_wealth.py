@@ -24,7 +24,54 @@ def configuration(npc):
     return None
 
 
-def fund_reward(party, npc, amount, error):
+def validate_sponsorships(site):
+    if "reward_sponsorships" not in site:
+        return
+    agreements = site["reward_sponsorships"]
+    if (
+        site.get("owner")
+        or site.get("interaction", "talk") != "talk"
+        or not ("npc_wealth" in site or "merchant_economy" in site)
+        or not isinstance(agreements, dict)
+        or any(
+            not isinstance(key, str) or type(amount) is not int or amount <= 0
+            for key, amount in agreements.items()
+        )
+    ):
+        raise ValueError("Accords de financement PNJ invalides.")
+
+
+def sponsors(npc, quest, amount):
+    from . import fields
+
+    return [
+        site["id"]
+        for definition in fields.MAPS.values()
+        for site in definition.get("sites", [])
+        if site["id"] != npc
+        and site.get("reward_sponsorships", {}).get(quest) == amount
+    ]
+
+
+def _fund_sponsored_reward(ledger, npc, player, quest, amount, error):
+    candidates = sponsors(npc, quest, amount)
+    if len(candidates) != 1:
+        raise error("npc_funds", "Aucun financement unique disponible.", 409)
+    payer = candidates[0]
+    initial = configuration(payer)
+    if initial is None:
+        raise error("npc_funds", "Le financeur ne dispose pas de compte.", 409)
+    account = deepcopy(ledger.get(payer, initial))
+    claims = account.setdefault("sponsorship_claims", {})
+    beneficiaries = claims.setdefault(quest, [])
+    if player in beneficiaries or account["gold"] < amount:
+        raise error("npc_funds", "Le financement est épuisé ou déjà utilisé.", 409)
+    account["gold"] -= amount
+    beneficiaries.append(player)
+    ledger[payer] = account
+
+
+def fund_reward(party, npc, amount, error, player=None, quest=None):
     ledger = party.get("_merchant_ledger")
     if ledger is None or not amount:
         return
@@ -33,6 +80,9 @@ def fund_reward(party, npc, amount, error):
         return
     account = deepcopy(ledger.get(npc, initial))
     if account["gold"] < amount:
+        if player is not None and quest is not None:
+            _fund_sponsored_reward(ledger, npc, player, quest, amount, error)
+            return
         raise error(
             "npc_funds", "Ce PNJ ne dispose pas encore de la récompense promise.", 409
         )

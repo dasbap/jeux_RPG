@@ -204,7 +204,7 @@ def _validate_map_exits(key, definition, maps):
 
 
 def _validate_npc_accounts(site):
-    from .npc_wealth import validate_account
+    from .npc_wealth import validate_account, validate_sponsorships
 
     if "merchant_economy" in site:
         if not site.get("merchant") or "npc_wealth" in site:
@@ -214,6 +214,7 @@ def _validate_npc_accounts(site):
         if site.get("owner") or site.get("interaction", "talk") != "talk":
             raise ValueError("Le compte économique exige un PNJ fixe.")
         validate_account(site["npc_wealth"])
+    validate_sponsorships(site)
 
 
 def _validate_map_sites(key, definition, site_owners):

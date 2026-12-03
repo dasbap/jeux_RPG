@@ -623,3 +623,38 @@ def test_configured_npc_funds_quest_reward(story, monkeypatch, funded):
     assert p["gold"]["p"] == balance + 10
     assert p["_merchant_ledger"]["mira"] == {"gold": 0, "stock": {"peau": 5}}
     assert narrative.completed(p, "p", "mira_hunt_1")
+
+
+@pytest.mark.parametrize("authorized,budget", [(True, 10), (False, 10), (True, 9)])
+def test_npc_sponsorship_requires_exact_agreement(story, monkeypatch, authorized, budget):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    p = party()
+    p["_merchant_ledger"] = {}
+    accounts = {
+        "mira": {"gold": 0, "stock": {"peau": 5}},
+        "sponsor": {"gold": budget, "stock": {}},
+    }
+    monkeypatch.setattr(npc_wealth, "configuration", accounts.get)
+    monkeypatch.setattr(
+        npc_wealth,
+        "sponsors",
+        lambda npc, quest, amount: ["sponsor"] if authorized else [],
+    )
+    if not authorized or budget < 10:
+        with pytest.raises(GameError) as failure:
+            npc_wealth.fund_reward(
+                p, "mira", 10, GameError, player="p", quest="mira_hunt_1"
+            )
+        assert failure.value.code == "npc_funds"
+        assert p["_merchant_ledger"] == {}
+        return
+    npc_wealth.fund_reward(p, "mira", 10, GameError, player="p", quest="mira_hunt_1")
+    assert p["_merchant_ledger"]["sponsor"]["gold"] == 0
+    assert "mira" not in p["_merchant_ledger"]
+    before = deepcopy(p)
+    with pytest.raises(GameError):
+        npc_wealth.fund_reward(
+            p, "mira", 10, GameError, player="p", quest="mira_hunt_1"
+        )
+    assert p == before

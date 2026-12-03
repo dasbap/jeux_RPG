@@ -512,7 +512,14 @@ def interact(party, player, npc, choice, error):
             from . import npc_wealth
             from .tutorial import pack, unpack
 
-            npc_wealth.fund_reward(party, npc, quest.get("reward_bronze", 0), error)
+            npc_wealth.fund_reward(
+                party,
+                npc,
+                quest.get("reward_bronze", 0),
+                error,
+                player=player,
+                quest=quest["id"],
+            )
             actor = unpack(party["characters"][player])
             if quest["reward_xp"]:
                 actor.gain_exp(quest["reward_xp"])
