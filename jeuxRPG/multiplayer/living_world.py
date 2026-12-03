@@ -146,10 +146,7 @@ class WorldSimulation:
             self.validate(state)
         updated = deepcopy(state)
         fresh = self.create(state["time"], state["realm"])
-        if set(state["towns"]) != set(fresh["towns"]):
-            raise ValueError(
-                "La migration géographique ne peut pas remplacer les villes."
-            )
+        self._merge_catalog_towns(updated, fresh, allow_additions=allow_unlisted)
         updated["catalog"] = self.identity
         for town in updated["towns"].values():
             town["goods"] = {
@@ -175,6 +172,29 @@ class WorldSimulation:
         heapq.heapify(updated["queue"])
         self.validate(updated)
         return self._repair_patrols(updated)
+
+    def _merge_catalog_towns(self, state, fresh, *, allow_additions):
+        current = state["towns"].keys()
+        available = fresh["towns"].keys()
+        added = available - current
+        if current - available or (added and not allow_additions):
+            raise ValueError(
+                "La migration géographique ne peut pas remplacer les villes."
+            )
+        if not added:
+            return
+        state["towns"].update({key: fresh["towns"][key] for key in sorted(added)})
+        state["queue"].extend(
+            event
+            for event in fresh["queue"]
+            if event[3] in added and event[2] in {"economy", "raid_warning"}
+        )
+        if state.get("merchant") is None:
+            state["merchant"] = fresh["merchant"]
+            state["queue"].extend(
+                event for event in fresh["queue"] if event[2] == "merchant_depart"
+            )
+        heapq.heapify(state["queue"])
 
     def advance(self, state, target, budget=None):
         self.validate(state)

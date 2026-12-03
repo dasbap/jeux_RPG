@@ -129,6 +129,7 @@ def test_solo_resumes_world_saved_with_an_unlisted_catalogue(monkeypatch):
     def older_catalog(*args):
         data = build_catalog(*args)
         data["goods"]["old_trade_good"] = {"name": "Ancien bien", "buy": 5, "sell": 2}
+        data["towns"].pop("rosee")
         return data
 
     with monkeypatch.context() as legacy:
@@ -160,9 +161,23 @@ def test_solo_resumes_world_saved_with_an_unlisted_catalogue(monkeypatch):
 
     restored = SoloGame(saved)
     try:
+        second = restored.choose(
+            {"action": "create", "name": "Nouvel arrivant", "class_name": "Mage"}
+        )
+        result = restored.dispatch(
+            "/api/commands",
+            {
+                "request_id": "migration-second",
+                "action": "tutorial",
+                "params": {"field_mode": True},
+            },
+            second["token"],
+        )
+        assert result["session"]["id"] != started["session"]["id"]
+        restored.choose({"action": "select", "player_id": account["selected"]})
         state = restored.dispatch("/api/state", token=token)
         assert state["session"]["id"] == started["session"]["id"]
-        assert restored.characters() == account
+        assert restored.characters()["selected"] == account["selected"]
         migrated = json.loads(
             restored.db.execute(
                 "SELECT value FROM meta WHERE key=?", (key,)
@@ -171,7 +186,8 @@ def test_solo_resumes_world_saved_with_an_unlisted_catalogue(monkeypatch):
         assert migrated["catalog"] == restored.service.world_life.simulation.identity
         assert migrated["merchant"]["gold"] == 173
         assert "old_trade_good" not in migrated["merchant"]["stock"]
-        assert migrated["towns"].keys() == old_world["towns"].keys()
+        assert set(migrated["towns"]) == set(old_world["towns"]) | {"rosee"}
+        assert any(event[2:4] == ["economy", "rosee"] for event in migrated["queue"])
     finally:
         restored.close()
 
