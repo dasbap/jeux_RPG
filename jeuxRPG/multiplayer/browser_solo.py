@@ -52,6 +52,7 @@ class SoloGame:
             presence_registry=PresenceRegistry(),
             living_world=True,
             compact_receipts=True,
+            allow_unlisted_world_catalog=True,
         )
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS browser_characters(player_id TEXT PRIMARY KEY, token TEXT NOT NULL)"

@@ -138,13 +138,11 @@ class WorldSimulation:
         ):
             raise ValueError("Calendrier du monde invalide")
 
-    def migrate_catalog(self, state):
-        """Upgrade an explicitly supported geography without resetting the realm."""
+    def migrate_catalog(self, state, *, allow_unlisted=False):
         if state.get("catalog") == self.identity:
             return state
-        if state.get("version") != 1 or state.get("catalog") not in self.catalog.get(
-            "previous_catalogs", []
-        ):
+        listed = state.get("catalog") in self.catalog.get("previous_catalogs", [])
+        if state.get("version") != 1 or not (listed or allow_unlisted):
             self.validate(state)
         updated = deepcopy(state)
         fresh = self.create(state["time"], state["realm"])
@@ -646,8 +644,9 @@ def route_position(path, distance, loop=True):
 class LivingWorld:
     """SQLite transaction participant; meta rows also use existing fenced D1 batches."""
 
-    def __init__(self, connection, catalog):
+    def __init__(self, connection, catalog, *, allow_unlisted_catalog=False):
         self.db = connection
+        self.allow_unlisted_catalog = allow_unlisted_catalog
         self.simulation = WorldSimulation(catalog)
         self.speed = catalog["speed"]
         self.cache = {}
@@ -663,7 +662,9 @@ class LivingWorld:
         cached = self.cache.get(realm)
         if cached is None or cached[0] != raw:
             state = json.loads(raw)
-            migrated = self.simulation.migrate_catalog(state)
+            migrated = self.simulation.migrate_catalog(
+                state, allow_unlisted=self.allow_unlisted_catalog
+            )
             if migrated is not state:
                 self.save(realm, migrated)
                 raw = json.dumps(

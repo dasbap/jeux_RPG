@@ -321,9 +321,23 @@ def test_corrupted_or_changed_catalogue_is_not_silently_reset(catalog):
     different["seed"] = "changed"
     with pytest.raises(ValueError, match="migration"):
         WorldSimulation(different).advance(state, 100)
+    with pytest.raises(ValueError, match="migration"):
+        WorldSimulation(different).migrate_catalog(state)
     state["queue"].append(deepcopy(state["queue"][0]))
     with pytest.raises(ValueError, match="double"):
         simulation.advance(state, 100)
+
+
+def test_unlisted_catalogue_migration_still_requires_compatible_solo_state(catalog):
+    current = WorldSimulation(catalog)
+    state = current.create(0)
+    state["catalog"] = "older"
+    future = {**state, "version": 2}
+    with pytest.raises(ValueError, match="migration"):
+        current.migrate_catalog(future, allow_unlisted=True)
+    state["towns"]["obsolete"] = {}
+    with pytest.raises(ValueError, match="remplacer les villes"):
+        current.migrate_catalog(state, allow_unlisted=True)
 
 
 def test_supported_catalogue_migration_rotates_caravan_goods_without_resetting_world(

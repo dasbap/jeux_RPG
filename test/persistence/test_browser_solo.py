@@ -121,6 +121,61 @@ def test_solo_tutorial_survives_local_save():
     restored.close()
 
 
+def test_solo_resumes_world_saved_with_an_unlisted_catalogue(monkeypatch):
+    from jeuxRPG.multiplayer import living_world_catalog
+
+    build_catalog = living_world_catalog.build_catalog
+
+    def older_catalog(*args):
+        data = build_catalog(*args)
+        data["goods"]["old_trade_good"] = {"name": "Ancien bien", "buy": 5, "sell": 2}
+        return data
+
+    with monkeypatch.context() as legacy:
+        legacy.setattr(living_world_catalog, "build_catalog", older_catalog)
+        game = SoloGame()
+        account = game.choose(
+            {"action": "create", "name": "Migration", "class_name": "Knight"}
+        )
+        token = account["token"]
+        started = game.dispatch(
+            "/api/commands",
+            {
+                "request_id": "migration-start",
+                "action": "tutorial",
+                "params": {"field_mode": True},
+            },
+            token,
+        )
+        key, raw = game.db.execute(
+            "SELECT key,value FROM meta WHERE key LIKE 'world_life:%'"
+        ).fetchone()
+        old_world = json.loads(raw)
+        old_world["merchant"]["gold"] = 173
+        game.db.execute(
+            "UPDATE meta SET value=? WHERE key=?", (json.dumps(old_world), key)
+        )
+        saved = game.save()
+        game.close()
+
+    restored = SoloGame(saved)
+    try:
+        state = restored.dispatch("/api/state", token=token)
+        assert state["session"]["id"] == started["session"]["id"]
+        assert restored.characters() == account
+        migrated = json.loads(
+            restored.db.execute(
+                "SELECT value FROM meta WHERE key=?", (key,)
+            ).fetchone()[0]
+        )
+        assert migrated["catalog"] == restored.service.world_life.simulation.identity
+        assert migrated["merchant"]["gold"] == 173
+        assert "old_trade_good" not in migrated["merchant"]["stock"]
+        assert migrated["towns"].keys() == old_world["towns"].keys()
+    finally:
+        restored.close()
+
+
 def test_solo_separates_characters_and_rejects_online_features():
     game = SoloGame()
     first = game.choose({"action": "create", "name": "Local", "class_name": "Knight"})

@@ -82,6 +82,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         world_speed=1,
         world_seed="jeux-rpg-living-world-v1",
         compact_receipts=False,
+        allow_unlisted_world_catalog=False,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -144,7 +145,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             from .living_world_catalog import build_catalog
 
             self.world_life = LivingWorld(
-                self.db, build_catalog(world_seed, world_speed)
+                self.db,
+                build_catalog(world_seed, world_speed),
+                allow_unlisted_catalog=allow_unlisted_world_catalog,
             )
         if connection is None:
             with self._transaction():
