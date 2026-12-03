@@ -1332,7 +1332,7 @@ function renderInnServices(adventure){
   panel.hidden = !inn || staying;
   if (panel.hidden) return;
   const days=Math.ceil(inn.remaining_game_seconds/data.day_game_seconds),choices=inn.payments||[inn.quote],previous=panel.querySelector("select")?.value;
-  if(!sectionChanged("inn-services",[session.id,inn.id,days,choices,inn.active_respawn,inn.locked_reason,busy]))return;
+  if(!sectionChanged("inn-services",[session.id,inn.id,days,choices,inn.sponsored,inn.active_respawn,inn.locked_reason,busy]))return;
   panel.replaceChildren();const heading=menuNode("h4","",inn.name),wallet=menuNode("p","",`Chambre : ${data.price_bronze} bronze pour ${data.days} jours en jeu.`),status=menuNode("p","",days?`Votre chambre reste disponible ${days} jour(s).`:"Aucune chambre active ici.");panel.append(heading,wallet,status);
   const label=menuNode("label","","Paiement et monnaie rendue"),select=document.createElement("select");select.id="inn-payment";
   for(const quote of choices){const option=document.createElement("option");option.value=quote.payment;option.textContent=`Payer ${moneyText(quote.paid_bronze)} → rendu ${moneyText(quote.change_bronze)} · coût ${moneyText(quote.cost_bronze)}${quote.reduced?" · tarif réduit":""}`;select.append(option);}select.value=choices.some(q=>q.payment===previous)?previous:inn.quote.payment;label.append(select);panel.append(label);
@@ -1340,6 +1340,7 @@ function renderInnServices(adventure){
   const actions=menuNode("div","actions");
   const act=(operation,quote=null)=>{globalThis.RPGMotion?.set([0,0]);return tutorialCommand("inn",{inn:inn.id,operation,payment:quote?.payment||"auto",expected_cost:quote?.cost_bronze||0});};
   const rent=menuNode("button","",days?`Prolonger de ${data.days} jours`:`Louer pour ${data.days} jours`);rent.type="button";rent.dataset.innAction="rent";rent.disabled=busy||Boolean(inn.locked_reason);rent.onclick=()=>act("rent",choices.find(q=>q.payment===select.value));actions.append(rent);
+  if(inn.sponsored){const sponsored=menuNode("button","",`Accepter le financement de ${moneyText(data.price_bronze)} pour ${data.days} jours`);sponsored.type="button";sponsored.dataset.innAction="sponsored";sponsored.disabled=busy||Boolean(inn.locked_reason);sponsored.onclick=()=>act("rent",{payment:"sponsored",cost_bronze:0});actions.append(sponsored);}
   const rest=menuNode("button","","Se reposer dans sa chambre");rest.type="button";rest.dataset.innAction="rest";rest.disabled=busy||!days||Boolean(inn.locked_reason);rest.onclick=()=>act("rest");actions.append(rest);
   const bind=menuNode("button","",inn.active_respawn?"Point de réapparition actif":"Choisir ce point de réapparition");bind.type="button";bind.dataset.innAction="bind";bind.disabled=busy||inn.active_respawn||Boolean(inn.locked_reason);bind.onclick=()=>act("bind");actions.append(bind);panel.append(actions);
   panel.append(menuNode("p","muted","Un seul point de réapparition reste actif. Après la première auberge, le spawn de départ ne peut plus être sélectionné."));

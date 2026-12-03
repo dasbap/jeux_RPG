@@ -57,6 +57,13 @@ def service_sponsor(ledger, provider, key, amount, player):
     return payer
 
 
+def pay_sponsored_service(party, player, provider, key, amount, error):
+    ledger = party.get("_merchant_ledger")
+    if ledger is None or service_sponsor(ledger, provider, key, amount, player) is None:
+        raise error("price_changed", "Le financement n’est plus disponible.", 409)
+    _fund_sponsored_reward(ledger, provider, player, key, amount, error)
+
+
 def pay_coach(party, player, station, route, fare, expected_cost, error):
     if type(expected_cost) is not int or expected_cost not in (0, fare):
         raise error("price_changed", "Confirmez le tarif de la diligence.", 409)
@@ -67,11 +74,7 @@ def pay_coach(party, player, station, route, fare, expected_cost, error):
             )
         party["gold"][player] -= fare
         return False
-    ledger = party.get("_merchant_ledger")
-    key = "coach:" + route
-    if ledger is None or service_sponsor(ledger, station, key, fare, player) is None:
-        raise error("price_changed", "Le financement n’est plus disponible.", 409)
-    _fund_sponsored_reward(ledger, station, player, key, fare, error)
+    pay_sponsored_service(party, player, station, "coach:" + route, fare, error)
     return True
 
 

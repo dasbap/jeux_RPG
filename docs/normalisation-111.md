@@ -262,3 +262,10 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Accord de financement `coach:<id_ligne>` au montant intégral du tarif, distinct des récompenses ; vérification des fonds et consommation unique par bénéficiaire dans le royaume. Devis explicite à coût personnel nul, jamais de prélèvement personnel de secours en cas d’accord épuisé. Offre affichée uniquement lorsque le portefeuille personnel est insuffisant ; pas de nouveau tarif.
 - [x] Projection du financement dans les relais proches et régression de confirmation explicite, sans modification de contraintes Ruff.
 - [ ] CI, financement des auberges (remises historiques à préserver), crédit des prestataires, consentement interactif des joueurs, validation des références et activation des accords réels. Aucun nouveau financement publié dans les cartes.
+
+### A111-06 — Dixième tranche : financement des auberges
+
+- [x] Tous les checks de ba66ebe sont verts.
+- [x] Accord `inn:<id_auberge>` au tarif nominal existant, choix explicite distinct du paiement personnel, sans modifier les remises historiques ni les durées, récupération et respawn. Débit du financeur une seule fois par bénéficiaire et auberge ; offre périmée refusée sans débit de secours.
+- [x] Mutualiser le débit des financements de services, extraire le règlement de chambre, projeter uniquement la disponibilité dans l’interface et ajouter trois scénarios de tests. Contraintes Ruff inchangées.
+- [ ] CI, crédit des prestataires (coûts toujours consommés comme précédemment), activation réelle des accords, consentement joueur à joueur, références catalogue et économie des localités.

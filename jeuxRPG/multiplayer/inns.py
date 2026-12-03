@@ -144,13 +144,41 @@ def visit(party, player, inn_id, error):
     return inn
 
 
+def _room_payment(party, player, inn_id, coin, expected_cost, error):
+    if coin == "sponsored":
+        from . import npc_wealth
+
+        if expected_cost != 0:
+            raise error("price_changed", "Confirmez le financement de la chambre.", 409)
+        npc_wealth.pay_sponsored_service(
+            party, player, inn_id, "inn:" + inn_id, PRICE, error
+        )
+        return f"Financement par un tiers : {money.label(PRICE)}."
+    try:
+        quote = payment(party["gold"][player], coin)
+    except ValueError as failure:
+        raise error("invalid_payment", str(failure), 409) from None
+    if quote["cost_bronze"] != expected_cost:
+        raise error(
+            "price_changed",
+            "Le paiement a changé. Consultez le nouveau montant avant de confirmer.",
+            409,
+        )
+    party["gold"][player] -= quote["cost_bronze"]
+    paid = money.label(quote["paid_bronze"])
+    change = money.label(quote["change_bronze"])
+    return f"Paiement : {paid} ; monnaie rendue : {change}."
+
+
 def execute(party, player, inn_id, operation, coin, expected_cost, now, error):
     from . import fatigue
 
     if (
         not isinstance(inn_id, str)
         or not isinstance(coin, str)
-        or coin not in ("auto", "bronze", "silver", "gold")
+        or coin not in ("auto", "bronze", "silver", "gold", "sponsored")
+        or coin == "sponsored"
+        and operation != "rent"
         or operation not in ("rent", "rest", "bind", "leave")
         or type(expected_cost) is not int
         or expected_cost < 0
@@ -170,17 +198,7 @@ def execute(party, player, inn_id, operation, coin, expected_cost, now, error):
     inn = require_inn(party, player, inn_id, error)
     state = migrate(party)[player]
     if operation == "rent":
-        try:
-            quote = payment(party["gold"][player], coin)
-        except ValueError as failure:
-            raise error("invalid_payment", str(failure), 409) from None
-        if quote["cost_bronze"] != expected_cost:
-            raise error(
-                "price_changed",
-                "Le paiement a changé. Consultez le nouveau montant avant de confirmer.",
-                409,
-            )
-        party["gold"][player] -= quote["cost_bronze"]
+        receipt = _room_payment(party, player, inn_id, coin, expected_cost, error)
         duration = (
             DAYS
             * (content.WORLD.get("day_cycle_real_seconds") or 1200)
@@ -189,7 +207,7 @@ def execute(party, player, inn_id, operation, coin, expected_cost, now, error):
         previous = state["rooms"].get(inn_id, {}).get("until", now)
         state["rooms"][inn_id] = {"until": max(now, previous) + duration}
         _bind(party, player, inn)
-        message = f"Chambre louée pour {DAYS} jours. Paiement : {money.label(quote['paid_bronze'])} ; monnaie rendue : {money.label(quote['change_bronze'])}."
+        message = f"Chambre louée pour {DAYS} jours. {receipt}"
     elif operation == "rest":
         if state["rooms"].get(inn_id, {}).get("until", 0) <= now:
             raise error(

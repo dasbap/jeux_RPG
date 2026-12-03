@@ -147,3 +147,36 @@ def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(
 def test_inn_recovery_rates_are_five_times_normal():
     rules = fatigue.DEFAULT_RULES
     assert fatigue.rates("inn", rules) == (75, 50, 10)
+
+
+@pytest.mark.parametrize("authorized,budget", [(True, 15), (False, 15), (True, 14)])
+def test_sponsored_room_requires_authorized_funded_account(
+    stay, monkeypatch, authorized, budget
+):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    data, _ = stay
+    data["gold"]["p"] = 3
+    data["_merchant_ledger"] = {}
+    monkeypatch.setattr(
+        npc_wealth, "configuration", lambda npc: {"gold": budget, "stock": {}}
+    )
+    monkeypatch.setattr(
+        npc_wealth, "sponsors", lambda npc, key, amount: ["sponsor"] if authorized else []
+    )
+    if not authorized or budget < inns.PRICE:
+        with pytest.raises(GameError) as failure:
+            inns.execute(data, "p", "inn_test", "rent", "sponsored", 0, 0, GameError)
+        assert failure.value.code == "price_changed"
+        assert data["gold"]["p"] == 3
+        assert data["_merchant_ledger"] == {}
+        assert not inns.migrate(data)["p"]["rooms"]
+        return
+    inns.execute(data, "p", "inn_test", "rent", "sponsored", 0, 0, GameError)
+    assert data["gold"]["p"] == 3
+    assert data["_merchant_ledger"]["sponsor"]["gold"] == 0
+    assert data["inns"]["p"]["rooms"]["inn_test"]["until"] > 0
+    before = deepcopy(data)
+    with pytest.raises(GameError):
+        inns.execute(data, "p", "inn_test", "rent", "sponsored", 0, 1, GameError)
+    assert data == before
