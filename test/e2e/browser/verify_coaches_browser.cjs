@@ -27,8 +27,12 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
   assert((await page.locator('#coach-view').textContent()).includes('aucune diligence'));
   assert(!(await page.evaluate(()=>document.body.classList.contains('hud-menu-open'))));
   await page.screenshot({path:path.resolve('.data/coach-dropoff.png')});
-  await page.evaluate(()=>renderJourney({moving:true,battle:null,world:{routes:[]},transit:{mode:'walk'},travel_progress:.5,travel_remaining_real_seconds:3,location:'A',travel_destination_name:'B'}));
-  assert(await page.locator('#journey-player').isVisible());assert(!(await page.locator('#journey-coach').isVisible()));
+  const walking=await page.evaluate(()=>{
+    renderJourney({moving:true,battle:null,world:{routes:[]},transit:{mode:'walk'},travel_progress:.5,travel_remaining_real_seconds:3,location:'A',travel_destination_name:'B'});
+    const visible=id=>{const node=document.getElementById(id);return Boolean(node&&!node.hidden&&node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden');};
+    return {player:visible('journey-player'),coach:visible('journey-coach')};
+  });
+  assert.equal(walking.player,true);assert.equal(walking.coach,false);
   await page.reload();await page.waitForFunction(()=>session?.tutorial?.field_map==='lisiere');
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({passed:true,checks:['boarding menu','animated horse and carriage','no automatic atlas','reload mid-trip','physical dropoff','no return service','old walking animation preserved','arrival persistence']}));
