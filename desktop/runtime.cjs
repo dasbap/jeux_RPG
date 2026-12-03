@@ -18,6 +18,11 @@ async function handleSave(request,url,store){
     const bytes=await store.read(key);
     return bytes===null?response(404,"{}"):response(200,bytes,{"Content-Type":"application/octet-stream"});
   }
+  if (request.method === "DELETE" && key !== "game") {
+    if (request.headers.get("x-rpg-local-reset") !== "1") return response(403,"{}");
+    await store.removeBackup(key);
+    return response(200,'{"ok":true}');
+  }
   if(request.method!=="POST")return response(405,"{}");
   if(request.headers.get("content-type")!=="application/octet-stream")return response(415,"{}");
   const declared=Number(request.headers.get("content-length"));
@@ -46,8 +51,8 @@ function createHandler({root, manifest, fetchOnline, saveStore}) {
     try {
       const url = new URL(request.url);
       if (url.protocol !== "rpg:" || url.host !== "client" || url.username || url.password) return response(403, "{}");
-      if (!["GET", "HEAD", "POST"].includes(request.method)) return response(405, "{}");
       if(url.pathname.startsWith("/local-save/"))return await handleSave(request,url,saveStore);
+      if (!["GET", "HEAD", "POST"].includes(request.method)) return response(405, "{}");
       if (url.pathname === "/api/classes" && request.method === "GET") {
         return response(200, await readFile(path.join(root, "classes.json")));
       }

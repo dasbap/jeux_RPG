@@ -21,5 +21,16 @@ test("native saves remain separate, atomic and restricted to fixed keys",async()
     assert.equal((await put("game",Buffer.alloc(0))).status,400);
     assert.equal(await fs.readFile(path.join(directory,"game.sqlite3"),"utf8"),"two");
     assert.deepEqual((await fs.readdir(directory)).sort(),["game.sqlite3","previous.sqlite3"]);
+    const remove = (key, headers = {}) => handler(new Request(url + key, {method: "DELETE", headers}));
+    const resetHeaders = {"X-RPG-Local-Reset": "1"};
+    assert.equal((await put("damaged", Buffer.from("damaged"))).status, 200);
+    assert.equal((await remove("previous")).status, 403);
+    assert.equal((await remove("previous", {...resetHeaders, Origin: "https://other.example"})).status, 403);
+    assert.equal((await remove("game", resetHeaders)).status, 405);
+    assert.equal((await remove("previous", resetHeaders)).status, 200);
+    assert.equal((await remove("damaged", resetHeaders)).status, 200);
+    assert.equal((await remove("damaged", resetHeaders)).status, 200);
+    assert.deepEqual(await fs.readdir(directory), ["game.sqlite3"]);
+
   }finally{await fs.rm(directory,{recursive:true,force:true});}
 });

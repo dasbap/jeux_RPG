@@ -28,6 +28,10 @@ function createSaveStore(directory){
       await fs.rename(temporary,target);
     }finally{await fs.rm(temporary,{force:true});}
   }
-  return {read,write};
+  async function removeBackup(key) {
+    if (key !== "previous" && key !== "damaged") throw new Error("Clé de sauvegarde invalide.");
+    await fs.rm(filename(key), {force: true});
+  }
+  return {read,write,removeBackup};
 }
 module.exports={createSaveStore,LIMIT};

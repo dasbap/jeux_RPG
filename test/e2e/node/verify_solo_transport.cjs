@@ -145,3 +145,28 @@ test("desktop migration resumes after interruption between backup and primary wr
   await open();
   assert.equal(native.has("game"), false);
 });
+
+test("reset replaces the active solo database and clears its recovery copies", async () => {
+  const local = new Map([
+    ["game", new Uint8Array([9])],
+    ["previous", new Uint8Array([8])],
+    ["damaged", new Uint8Array([7])],
+  ]);
+  const empty = new Uint8Array([1]);
+  const context = vm.createContext({onmessage: null, setInterval: () => {}, local, empty});
+  vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/solo_worker.js", "utf8"), context);
+  await vm.runInContext(`
+    let replaced = false;
+    loadSaved = bytes => { if (bytes !== null) throw new Error("Old save loaded"); };
+    snapshot = () => empty;
+    selectCandidate = () => { replaced = true; activeToken = ""; subscribed = false; };
+    transaction = async (_mode, action) => action(local);
+    local.put = (bytes, key) => local.set(key, bytes);
+    dirty = true;
+    activeToken = "old";
+    subscribed = true;
+    resetSave().then(() => save());
+  `, context);
+  assert.deepEqual([...local], [["game", empty]]);
+  assert.equal(vm.runInContext('replaced && !dirty && !subscribed && activeToken === ""', context), true);
+});

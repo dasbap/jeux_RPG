@@ -1,5 +1,5 @@
 "use strict";
-globalThis.createRpgSoloTransport = async function ({onProgress, importBytes} = {}) {
+globalThis.createRpgSoloTransport = async function ({onProgress, importBytes, reset} = {}) {
   if (!navigator.locks) throw new Error("Ce navigateur ne permet pas la sauvegarde solo sécurisée. Utilisez un navigateur récent.");
   let release, readyResolve, readyReject;
   const locked = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; });
@@ -62,6 +62,7 @@ globalThis.createRpgSoloTransport = async function ({onProgress, importBytes} = 
   transport.flush = () => send("flush");
   transport.exportSave = () => send("export");
   transport.importSave = bytes => send("import", bytes);
+  transport.resetSave = () => send("reset");
   transport.restorePrevious = () => send("restore");
   transport.close = async ({discard = false} = {}) => {
     if (!closed) {
@@ -71,7 +72,7 @@ globalThis.createRpgSoloTransport = async function ({onProgress, importBytes} = 
     await lockTask;
   };
   const startupDeadline = setTimeout(() => terminate(new Error("Le chargement du moteur solo dépasse le délai prévu. Réessayez.")), 120000);
-  try { await send("init", {importBytes}); } catch (error) { terminate(error); await lockTask; throw error; }
+  try { await send("init", {importBytes, reset}); } catch (error) { terminate(error); await lockTask; throw error; }
   finally { clearTimeout(startupDeadline); }
   return transport;
 };

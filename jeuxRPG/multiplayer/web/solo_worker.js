@@ -50,6 +50,14 @@ async function migrateNative(previousExists) {
   if (saved) await writeNative("game", saved);
   if (saved && previous) await transaction("readwrite", store => store.delete(migrationKey));
 }
+async function openIndexedStorage() {
+  database = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("jeux-rpg-solo", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("saves");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
 async function openStorage() {
   let previousExists = false;
   if (nativeStorage) {
@@ -57,12 +65,7 @@ async function openStorage() {
     previousExists = await readNative("previous") !== undefined;
   }
   try {
-    database = await new Promise((resolve, reject) => {
-      const request = indexedDB.open("jeux-rpg-solo", 1);
-      request.onupgradeneeded = () => request.result.createObjectStore("saves");
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+    await openIndexedStorage();
   } catch (error) {
     if (previousExists) return;
     throw error;
@@ -117,11 +120,46 @@ async function replaceSave(bytes) {
   selectCandidate(); lastSaved = normalized; dirty = false;
   return true;
 }
-async function initialize(importBytes) {
+async function resetSave() {
+  loadSaved(null);
+  try {
+    const bytes = snapshot("candidate.save()");
+    if (nativeStorage) {
+      await openIndexedStorage();
+      try {
+        await transaction("readwrite", store => store.clear());
+      } finally {
+        database.close();
+        database = null;
+      }
+      for (const key of ["previous", "damaged"]) {
+        const response = await fetch("/local-save/" + key, {
+          method: "DELETE", headers: {"X-RPG-Local-Reset": "1"}
+        });
+        if (!response.ok) throw new Error("Effacement des copies de sauvegarde impossible.");
+      }
+      await writeNative("game", bytes);
+    } else {
+      await transaction("readwrite", store => {
+        store.clear();
+        return store.put(bytes, "game");
+      });
+    }
+    selectCandidate();
+    lastSaved = bytes;
+    dirty = false;
+    return true;
+  } catch (error) {
+    python.runPython("candidate.close()\ndel candidate");
+    throw error;
+  }
+}
+async function initialize({importBytes, reset} = {}) {
   progress("Ouverture de la sauvegarde", "Lecture des personnages sur cet appareil.");
-  await openStorage();
-  const saved = await readSave("game");
-  const previous = await readSave("previous");
+  if (!reset) await openStorage();
+  else if (!nativeStorage) await openIndexedStorage();
+  const saved = reset ? undefined : await readSave("game");
+  const previous = reset ? undefined : await readSave("previous");
   progress("Chargement du moteur solo", "Initialisation du moteur Python et WebAssembly.");
   const {loadPyodide} = await import("https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.mjs");
   python = await loadPyodide({indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/"});
@@ -131,6 +169,7 @@ async function initialize(importBytes) {
   python.unpackArchive(await response.arrayBuffer(), "zip", {extractDir: "/engine"});
   progress("Restauration des personnages", "Ouverture de votre aventure locale.");
   python.runPython("import sys, json\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.browser_solo import SoloGame");
+  if (reset) { await resetSave(); return; }
   if (importBytes) {
     try {
       loadSaved(saved); python.runPython("candidate.close()\ndel candidate");
@@ -163,7 +202,8 @@ onmessage = event => {
     const {id, type, payload} = event.data;
     try {
       let result;
-      if (type === "init") { await initialize(payload?.importBytes); result = true; }
+      if (type === "init") { await initialize(payload); result = true; }
+      else if (type === "reset") result = await resetSave();
       else if (type === "flush") { await save(); result = true; }
       else if (type === "export") {
         // Rescue the current in-memory adventure even when IndexedDB is full.
