@@ -1285,3 +1285,40 @@ def test_idle_invocation_follows_owner_but_manual_hold_wins():
     tactics.release_control(summon)
     tactics.advance_summons(data, characters, 21, lambda: 0.5, [])
     assert summon["position"] != position
+
+
+def test_kill_experience_cap_is_personal_and_persistent():
+    import json
+
+    from jeuxRPG.multiplayer import kill_experience
+
+    data = {"kill_experience": {"p": {"goblin": 49}}}
+    assert kill_experience.consume(data, "p", "goblin")
+    restored = json.loads(json.dumps(data))
+    assert not kill_experience.consume(restored, "p", "goblin")
+    assert restored["kill_experience"]["p"]["goblin"] == 50
+    assert kill_experience.consume(restored, "p", "slime")
+    assert kill_experience.consume(restored, "q", "goblin")
+
+
+def test_kill_experience_migrates_existing_personal_history():
+    from jeuxRPG.multiplayer import kill_experience
+
+    data = {
+        "narrative_state": {
+            "p": {"history": {"goblin": {"a": {"one": 30}, "b": {"two": 20}}}},
+            "q": {"history": {}},
+        }
+    }
+    assert not kill_experience.consume(data, "p", "goblin")
+    assert kill_experience.consume(data, "q", "goblin")
+
+
+def test_training_and_uncredited_kills_do_not_consume_experience_allowance():
+    from jeuxRPG.multiplayer import kill_experience
+
+    data = {"training": True}
+    assert kill_experience.award(data, {"mob_id": "goblin"}, 50, True) == {}
+    data["training"] = False
+    assert kill_experience.award(data, {"mob_id": "goblin"}, 50, False) == {}
+    assert "kill_experience" not in data

@@ -308,3 +308,8 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Projection restreinte à la localité et au comptoir administratif ou à la caravane accessible ; rendu textuel, aucune exposition des secrets ou des quêtes personnelles.
 - [x] Test de retard, reprise sérialisée, absence de fuite et non-répétition. Aucun nouveau calendrier ni contrainte modifiée.
 - [ ] CI, parcours navigateur, transmission des actes individuels avec accord et témoins, factions dynamiques et autres messagers, édition et activation du catalogue. Les trois axes sont amorcés, A111-07 reste partiel.
+
+## Limite d’expérience par espèce
+
+- [x] Au plus 50 éliminations créditées par personnage et identifiant d’espèce, tous niveaux et zones confondus ; migration depuis l’historique individuel ou les anciens compteurs collectifs à défaut. Entraînement et morts non créditées exclus. Les récompenses de quête, succès, butin et progression des objectifs restent intactes. Signature de sauvegarde et exclusion des compteurs privés des vues.
+- [x] Tests de frontière, sérialisation, indépendance et migration. CI à confirmer.

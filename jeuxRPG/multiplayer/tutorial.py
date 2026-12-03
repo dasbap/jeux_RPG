@@ -449,6 +449,7 @@ def view(party, me, now, traveller=None):
                     "mob",
                     "narrative_state",
                     "social_memory",
+                    "kill_experience",
                     "_merchant_ledger",
                     "bank_accounts",
                     "bank_permissions",

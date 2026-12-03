@@ -1480,12 +1480,22 @@ def damaged(party, mob, actor, now):
         mob["intent"] = "Étourdi : aucune action"
 
 
+def _defeat_message(party, mob, amounts):
+    if len(set(amounts.values())) > 1:
+        gains = ", ".join(
+            f"{party['characters'][key]['name']} : {amount} XP"
+            for key, amount in amounts.items()
+        )
+    else:
+        gains = f"{next(iter(amounts.values()), 0)} XP"
+    return f"{mob['name']} vaincu : {gains}. Approchez-vous pour le dépecer."
+
+
 def defeated(party, mob, now, random, messages, credited=True):
     from .spawn_cycles import on_death
 
     on_death(party, mob, now)
-    from . import world
-    from .tutorial import pack, unpack
+    from . import kill_experience, world
 
     killer = mob.get("last_hit_by")
     killer_data = party["characters"].get(killer) or next(
@@ -1496,11 +1506,7 @@ def defeated(party, mob, now, random, messages, credited=True):
         if party.get("training") or not credited
         else mob_rules.experience(mob, killer_data["level"], content.WORLD["mob_xp"])
     )
-    for key, data in party["characters"].items():
-        character = unpack(data)
-        if reward:
-            character.gain_exp(reward)
-        party["characters"][key] = pack(character)
+    amounts = kill_experience.award(party, mob, reward, credited)
     rules = mob_rules.drop_rules(
         mob if "loot" in mob or "drops" in mob else {"loot": world.GOBLIN["loot"]},
         forge.RARE_DROPS,
@@ -1542,9 +1548,7 @@ def defeated(party, mob, now, random, messages, credited=True):
         )
     if credited:
         achievements.victory(party, now)
-    messages.append(
-        f"{mob['name']} vaincu : {reward} XP. Approchez-vous pour le dépecer."
-    )
+    messages.append(_defeat_message(party, mob, amounts))
     if not party["mobs"] and party["combat_step"] == "first_fight":
         party["step"] = "road"
 
