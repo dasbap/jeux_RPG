@@ -127,3 +127,35 @@ def test_social_memory_distinguishes_recognition_and_services():
     assert social_memory.recognition(restored, "p", "mira")["helped"]
     assert not social_memory.recognition(restored, "q", "mira")["recognized"]
     assert not social_memory.recognition(restored, "p", "other")["recognized"]
+
+
+def test_faction_relations_are_directional_and_never_inferred():
+    from jeuxRPG.multiplayer import faction_relations
+
+    policy = {"guard": {"guild": "friendly"}, "guild": {"guard": "neutral"}}
+    faction_relations.validate(policy)
+    assert faction_relations.relation(policy, "guard", "guild") == "friendly"
+    assert faction_relations.relation(policy, "guild", "guard") == "neutral"
+    assert faction_relations.relation(policy, "guard", "unknown") is None
+    assert faction_relations.relation(policy, "guard", "guard") == "same"
+
+
+def test_faction_projection_only_mentions_previously_known_affiliations():
+    from jeuxRPG.multiplayer import faction_relations
+
+    party = {}
+    guard = person("g", "Garde", important=True)
+    guard["rp_profile"]["affiliation"] = "guard"
+    guild = person("m", "Marchand", important=True)
+    guild["rp_profile"]["affiliation"] = "guild"
+    maps = {
+        "clearing": {
+            "faction_relations": {"guard": {"guild": "friendly", "secret": "hostile"}}
+        }
+    }
+    assert faction_relations.local_relations(party, "p", guard, maps) == []
+    npc_notes.remember(party, "p", guild, "rosee", "Rosée")
+    assert faction_relations.local_relations(party, "p", guard, maps) == [
+        {"faction": "guild", "relation": "friendly"}
+    ]
+    assert faction_relations.local_relations(party, "q", guard, maps) == []

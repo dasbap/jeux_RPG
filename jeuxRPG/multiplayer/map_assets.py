@@ -378,6 +378,9 @@ def validate(maps):
     ):
         raise ValueError("Les cartes du tutoriel doivent être conservées.")
     maps = deepcopy(maps)
+    from .faction_relations import validate as validate_factions
+
+    validate_factions(maps.get("clearing", {}).get("faction_relations", {}))
     logical_zones = maps.get("clearing", {}).get("logical_zones", {})
     if not isinstance(logical_zones, dict) or len(logical_zones) > 100:
         raise ValueError("Zones logiques invalides (100 maximum).")

@@ -295,3 +295,9 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] CI 782560d entièrement verte. Architecture et limites décrites dans PLAN_SOCIAL.md avant modification.
 - [x] Salutations distinguant première rencontre, reconnaissance et service rendu, à partir de la mémoire individuelle ; pas de gain de confiance par répétition. Sauvegarde de la mémoire dans la signature de progression.
 - [x] Régression de conversation avec deux personnages. CI et réactions négatives/personnalité détaillée restent ouvertes.
+
+### A111-07 — Troisième tranche : diplomatie dirigée
+
+- [x] Relations explicites facultatives `clearing.faction_relations` entre affiliations existantes, validation des valeurs, absence de relation indéterminée. Pas de relation déduite des espèces, pas d’hostilité automatique.
+- [x] Projection locale limitée aux affiliations déjà rencontrées ; aucune liste globale révélée. Deux tests de direction et d’isolement.
+- [ ] CI, édition graphique, dialogue RP sur les relations, activation des relations authored et évolution diplomatique dynamique. Aucun accord réel inventé.

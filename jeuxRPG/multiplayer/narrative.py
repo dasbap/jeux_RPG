@@ -336,12 +336,17 @@ def view(party, player):
             if site["id"] == npc
         )
         definition = catalogue()["npcs"][npc]
+        from . import faction_relations
+
         conversation = {
             **deepcopy(current),
             "revision": personal["revision"],
             "name": site["name"],
             "text": current.get("text") or greeting(party, player, npc),
             "service": definition.get("service", ""),
+            "faction_relations": faction_relations.local_relations(
+                party, player, site, fields.MAPS
+            ),
             "topics": [
                 {"id": topic["id"], "label": topic["label"]}
                 for topic in topics(party, player, npc)
