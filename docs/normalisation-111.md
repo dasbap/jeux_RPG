@@ -275,3 +275,9 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Tous les checks de c1ae10a sauf Ruff format sont verts ; appliquer exactement le diff de test_inns.py.
 - [x] Créditer le compte configuré de l’aubergiste ou du relais de départ du montant effectivement payé, y compris le financement tiers. Les remises, tarifs et comptes non configurés restent inchangés ; aucune création de fonds supplémentaire. Régressions sur remise et paiement normal ; le financement conserve également les fonds lorsque le prestataire est configuré.
 - [ ] CI et activation des comptes des prestataires publiés ; tarifs et choix du prestataire réel à confirmer dans D08.
+
+### A111-06 — Douzième tranche : production des localités
+
+- [x] Politique facultative local_economy dans les cartes de localité : production par tick et liste des marchandises fabriquées. Les importations ne sont pas automatiquement produites. Les plafonds historiques limitent la génération sans détruire les surplus acquis. Les anciennes cartes gardent leurs coefficients.
+- [x] Validation et fonctions de production isolées, deux régressions. Aucun barème D08 inventé, aucun catalogue publié modifié.
+- [ ] CI, édition graphique des politiques, classification capitale, provenance des lots, barèmes D08 et activation effective. Les règles restent dépendantes de la configuration de carte lors du rattrapage. A111-06 reste partiel.

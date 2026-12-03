@@ -17,6 +17,9 @@ def _validate_map_metadata(key, definition, maps):
     from .map_layout_editor import validate_layout
 
     validate_layout(definition.get("world_view", {}))
+    from .locality_economy import validate as validate_economy
+
+    validate_economy(definition)
     dungeon = definition.get("dungeon")
     if dungeon is not None and (
         not isinstance(dungeon, dict)

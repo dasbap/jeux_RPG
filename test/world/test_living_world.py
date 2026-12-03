@@ -434,3 +434,35 @@ def test_fixed_merchant_supply_replays_through_existing_calendar(catalog, monkey
     assert resumed["towns"]["a"]["gold"] == 88
     again, count = simulation.advance(resumed, 10)
     assert count == 0 and again == resumed
+
+
+def test_locality_production_is_configurable_without_erasing_existing_stock(catalog):
+    simulation = WorldSimulation(catalog)
+    town = simulation.create(0)["towns"]["a"]
+    town["wood"] = 510
+    town["goods"]["imported"] = 4
+    policy = {
+        "production": {"food": 0, "wood": 4, "stone": 0, "gold": 0},
+        "goods": ["wood"],
+    }
+    simulation._economy(town, policy)
+    assert town["wood"] == 510
+    assert town["stone"] == 30
+    assert town["gold"] == 80
+    assert town["goods"] == {"wood": 13, "imported": 4}
+    assert town["food"] == 59
+
+
+def test_locality_policy_is_validated():
+    from jeuxRPG.multiplayer.locality_economy import validate
+
+    policy = {
+        "production": {"food": 0, "wood": 4, "stone": 0, "gold": 0},
+        "goods": ["wood"],
+    }
+    validate({"biome": "village", "local_economy": policy})
+    with pytest.raises(ValueError):
+        validate({"biome": "forest", "local_economy": policy})
+    policy["production"]["gold"] = -1
+    with pytest.raises(ValueError):
+        validate({"biome": "village", "local_economy": policy})

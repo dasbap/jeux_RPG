@@ -247,7 +247,9 @@ class WorldSimulation:
 
     def _event(self, state, at, identity, kind, entity, cycle):
         if kind == "economy":
-            self._economy(state["towns"][entity])
+            from .locality_economy import policy_for
+
+            self._economy(state["towns"][entity], policy_for(entity))
             self._restock_fixed_merchants(state, entity)
             schedule(state, at + self.rules["economy_period"], kind, entity, cycle + 1)
         elif kind == "patrol":
@@ -277,10 +279,15 @@ class WorldSimulation:
 
         restock_local_merchants(state, entity, self.catalog["goods"])
 
-    def _economy(self, town):
-        for key, quantity in (("food", 6), ("wood", 4), ("stone", 2)):
-            town[key] = min(500, town[key] + quantity)
-        town["gold"] += min(3, max(0, 500 - town["gold"]))
+    def _economy(self, town, policy=None):
+        from .locality_economy import produce, produce_goods
+
+        if policy is None:
+            policy = {
+                "production": {"food": 6, "wood": 4, "stone": 2, "gold": 3},
+                "goods": town["goods"],
+            }
+        produce(town, policy)
         if not town["raid"]:
             if town["integrity"] < 100 and town["wood"] >= 3 and town["stone"] >= 2:
                 town["wood"] -= 3
@@ -290,10 +297,7 @@ class WorldSimulation:
                 town["food"] -= 2
                 town["gold"] -= 2
                 town["guards"] += 1
-            for key in town["goods"]:
-                if town["food"] and town["goods"][key] < 50:
-                    town["food"] -= 1
-                    town["goods"][key] += 1
+            produce_goods(town, policy["goods"])
 
     def _raid(self, state, at, identity, kind, entity, cycle):
         town = state["towns"][entity]
