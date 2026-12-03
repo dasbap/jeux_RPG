@@ -1,12 +1,61 @@
 # Nouvelle passe de normalisation RPG — PR 111
 
-Statut : audit partiel, corrections et validation en cours. Aucun bilan global de conformité.
+Statut : audit partiel ; dernière CI de code entièrement verte sur 079f9ea. Contrôles métier, activation et vérifications manuelles encore ouverts. Aucun bilan global de conformité.
 
 Base contrôlée : `f20136b6839c16fef7b8ed3394c8394144e2ae2a`.
 
 Référentiel annoncé : `agents-skills/rpg-normalisation/SKILL.md`, non accessible dans cet arbre Git (404). Les documents d'architecture et les rapports des lots du 1er décembre ainsi que les skills UI et dialogues présents ont été consultés. Ne pas assimiler les rapports historiques à des résultats de la présente CI.
 
-## Checklist de travail
+## Synthèse opérationnelle — 3 décembre 2026
+
+Dernier commit de code contrôlé : `079f9ea1ea8041b461a73394ffe5d28fe885a308`.
+Les six workflows sont réussis : [moteur et UI](https://github.com/dasbap/jeux_RPG/actions/runs/47194101256), [lint](https://github.com/dasbap/jeux_RPG/actions/runs/47194101517), [installation](https://github.com/dasbap/jeux_RPG/actions/runs/47194101279), [performance](https://github.com/dasbap/jeux_RPG/actions/runs/47194101354), [Windows](https://github.com/dasbap/jeux_RPG/actions/runs/47194101266), [Vercel](https://github.com/dasbap/jeux_RPG/actions/runs/47194101312).
+Jobs Python 3.11, 3.12 (couverture et budget qualité), 3.13, Builder, UI et D1 réussis. Le portable Windows hors réseau et sa sauvegarde ainsi que la preview Vercel (inscription, reprise, WebSocket, solo, paysage) sont vérifiés automatiquement.
+
+Cette synthèse remplace les attentes de CI des notes historiques ci-dessous pour les tests effectivement exécutés. Elle ne constitue pas un audit exhaustif ni une activation des configurations facultatives.
+
+| ID | Validation acquise | Reste à faire |
+| --- | --- | --- |
+| A111-01 | Récupération et paiement, tests verts | — |
+| A111-02 | Parcours auberge et reload navigateur | — |
+| A111-03 | Présence intersession, tests verts | Contrôle visuel simultané de deux navigateurs |
+| A111-04 | Régressions de déplacement, fatigue, charge et consommation ; suite verte | Mesure réelle de latence et ressenti |
+| A111-05 | Paiement de diligence, parcours navigateur vert | — |
+| A111-06 | Douze tranches implémentées, suite verte | Voir backlog économique |
+| A111-07 | Reconnaissance, salutations, diplomatie dirigée, nouvelles de raids ; suite verte | Voir backlog social |
+| A111-08 | Catalogue religieux, prière et affiliation existants | Résurrection et fonctions spécifiques ; décisions différées |
+| A111-09 | Corrections ciblées de dialogues | Relecture RP exhaustive et attribution des répliques |
+| A111-10 | Correction HUD, suite UI verte | Contrôle manuel clavier et géométrie |
+| A111-11 | Sortie, expiration, snapshot et parcours navigateur verts | Reprise temporelle exhaustive solo/en ligne |
+| A111-12 | Palette et régressions UI, suite verte | Revue visuelle et contrastes de tous les états |
+| A111-13 | Correction des bornes atlas, suite UI verte | Contrôle visuel des cas limites |
+| A111-14 | Vente de casque et conservation de recette, suite journal verte | — sur le scénario automatisé |
+| A111-15 | Correction vision et suite verte | Mesure de latence réelle |
+| A111-16 | Zoom et allure, suite verte | Ressenti et contrôle en réseau réel |
+| A111-17 | Ruff vert | — |
+| A111-18 | Catalogue 3D solo, UI/Vercel/Windows verts | — |
+| A111-19 | Python 3.12 avec couverture et budget qualité vert | — |
+| A111-20 | Sprite Maker, Builder et validation antérieure Windows | — |
+
+### Ajouts récents
+
+- [x] Limite de 50 éliminations créditées par espèce et personnage : implémentation et suite Python verte.
+- [x] Biographie et bestiaire : implémentation et suite journal navigateur verte.
+- [ ] Relecture visuelle des onze rubriques, textes biographiques dédiés et classification de classe explicite.
+- [x] Sauvegarde native : build et contrôle automatisé du portable hors réseau et de sa sauvegarde verts.
+- [ ] Migration d'une véritable ancienne sauvegarde Windows, sur copie de test uniquement.
+
+### Backlog restant (ne pas confondre avec les anciens échecs CI)
+
+- [ ] Social : confiance sans barème inventé, réactions négatives et personnalité, partage consenti et témoins, transmission des actes individuels, autres messagers, édition et activation des relations de factions, évolution diplomatique selon règles confirmées.
+- [ ] Économie : activation des budgets et politiques locales, provenance et producteurs, édition des politiques de production, financement interactif entre joueurs, financement bancaire des pièces, vérification des références de financement, réserve/financement des récompenses et quêtes historiques, couverture solo sans monde vivant ; conserver les décisions D08 différées.
+- [ ] Religions : résurrection et fonctions spécifiques selon RL06–RL08 et décisions D16/D19/D20 ; ne pas inventer les coûts.
+- [ ] Reprise du référentiel fourni le 1er décembre : N10/N06 (carnet social et dernière localisation), N17 (découverte et renseignements), N11 (options et suppression confirmée), N15 (faits/exceptions Builder et documentation dérivée), N16/N09 (économie et religions), R02/R03/SEC01 et recheck des 93 règles historiques. Aucun état de conformité globale déduit de la CI.
+- [ ] Contrôles visuels, réseau réel et sauvegarde native sur copie ; audit final avant fusion.
+
+Le référentiel `agents-skills/rpg-normalisation/SKILL.md` a été consulté depuis l'archive utilisateur du 1er décembre ; il distingue conventions métier, preuves et état documentaire historique. Sa disponibilité dans la branche n'est pas établie par cette consultation. Aucun budget mondial, seuil de confiance ou règle d'amitié ajouté par ce recheck.
+
+## Checklist de travail (historique de la passe)
 
 - [ ] Lire l’architecture et tous les skills techniques concernés : partiel, référentiel principal absent.
 - [ ] Inventorier menus, dialogues et inventaire : premier relevé effectué, parcours exhaustifs et captures à compléter.
