@@ -327,3 +327,5 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Stockage SQLite réel dans le dossier userData/saves (Windows : %APPDATA%/JeuxRPG/saves), accès par trois clés fixes via protocole local Electron, écritures temporaires synchronisées puis renommées, limite 32 Mio, aucune transmission au serveur.
 - [x] Migration IndexedDB du profil desktop si aucun fichier principal/précédent présent, ancienne copie conservée ; web inchangé. Import/export, restauration, autosave et confirmation de fermeture réutilisent le même stockage.
 - [x] Test du stockage et du protocole local, inclusion dans le paquet desktop. CI et migration réelle Windows à vérifier ; en cas d'interruption de migration, la copie précédente et l'ancienne IndexedDB restent disponibles.
+
+- CI 68f7b12 : Ruff format faction_relations.py, navigateur journal encore à dix onglets et build desktop sans save_store.cjs dans le COPY Docker. Corriger le format exact, vérifier les onze onglets dont Biographie, ajouter le module au build et résoudre son import dans le harnais VM de fermeture. Aucun test retiré ni contrainte modifiée. CI et migration Windows réelle à confirmer.

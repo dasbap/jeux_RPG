@@ -40,7 +40,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
    const geometry=await page.locator('#region-map > svg[data-map="general"]').evaluate(svg=>{const view=svg.viewBox.baseVal;return {view:[view.x,view.y,view.width,view.height],outside:[...svg.querySelectorAll("text,circle,path.known-route")].filter(node=>{const b=node.getBBox();return b.x<view.x-1||b.y<view.y-1||b.x+b.width>view.x+view.width+1||b.y+b.height>view.y+view.height+1;}).map(node=>node.textContent||node.tagName)};});
    assert.deepEqual(geometry.outside,[],`Global map must initially fit the page: ${JSON.stringify(geometry)}`);
   }
-  for(const view of ["inventory","equipment","stats","quest","map","bestiary","achievements","social","guide","options"]){
+  for(const view of ["inventory","equipment","stats","quest","biography","map","bestiary","achievements","social","guide","options"]){
    await page.locator(`[data-journal-view="${view}"]`).click();await page.waitForTimeout(120);
    const result=await page.evaluate(view=>{
     const root=document.getElementById(view==="map"?"region-view":`${view}-view`),context=document.getElementById("journal-context").getBoundingClientRect(),body=document.getElementById("journal-content").getBoundingClientRect();
@@ -74,7 +74,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
      });
    });
    assert(colors.every(item => item.warm && item.contrast >= 4.5 && item.backgroundImage === "none"), JSON.stringify(colors));
-   assert(result.visible,JSON.stringify(result));assert.equal(result.bookmarkCount,10);assert.equal(result.active,1);assert(result.contextAbovePages,JSON.stringify(result));assert(!result.horizontalOverflow,view);assert.deepEqual(result.duplicateIds,[],view);results.push(result);
+   assert(result.visible,JSON.stringify(result));assert.equal(result.bookmarkCount,11);assert.equal(result.active,1);assert(result.contextAbovePages,JSON.stringify(result));assert(!result.horizontalOverflow,view);assert.deepEqual(result.duplicateIds,[],view);results.push(result);
    await assertBookAttachments();
    await page.screenshot({path:path.join(out,`${view}-1440.png`),animations:"disabled"});
    if(view==="map"){

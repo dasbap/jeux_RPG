@@ -44,6 +44,5 @@ def local_relations(party, player, site, maps):
     return [
         {"faction": target, "relation": status}
         for target in sorted(known_factions(party, player))
-        if target != source
-        and (status := relation(policy, source, target)) is not None
+        if target != source and (status := relation(policy, source, target)) is not None
     ]
