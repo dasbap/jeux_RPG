@@ -103,3 +103,27 @@ def test_objects_do_not_become_people_in_the_notebook():
         "Forêt",
     )
     assert npc_notes.view(party, "p")["people"] == []
+
+
+def test_social_memory_distinguishes_recognition_and_services():
+    import json
+
+    from jeuxRPG.multiplayer import social_memory
+
+    party = {}
+    assert social_memory.recognition(party, "p", "mira") == {
+        "recognized": False,
+        "helped": False,
+    }
+    social_memory.meet(party, "p", "mira")
+    assert social_memory.recognition(party, "p", "mira") == {
+        "recognized": True,
+        "helped": False,
+    }
+    social_memory.service(party, "p", "mira", "help")
+    social_memory.service(party, "p", "mira", "help")
+    restored = json.loads(json.dumps(party))
+    assert restored["social_memory"]["p"]["mira"]["services"] == ["help"]
+    assert social_memory.recognition(restored, "p", "mira")["helped"]
+    assert not social_memory.recognition(restored, "q", "mira")["recognized"]
+    assert not social_memory.recognition(restored, "p", "other")["recognized"]

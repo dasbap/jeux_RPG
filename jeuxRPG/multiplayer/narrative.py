@@ -539,6 +539,9 @@ def interact(party, player, npc, choice, error):
             from . import achievements
 
             achievements.event(party, "quests", identifier)
+            from . import social_memory
+
+            social_memory.service(party, player, npc, identifier)
             response["text"] = quest.get("dialogue", {}).get(
                 "complete", "Merci pour votre aide."
             )
@@ -581,6 +584,12 @@ def interact(party, player, npc, choice, error):
             }
     elif choice != "open":
         raise error("invalid_dialogue", "Choix de dialogue inconnu.")
+    if choice == "open":
+        from . import social_memory
+
+        recognition = social_memory.recognize_person(party, player, npc)
+        if recognition is not None:
+            response["recognition"] = recognition
     personal["conversation"] = response
     personal["revision"] += 1
     return messages

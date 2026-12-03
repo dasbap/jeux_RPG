@@ -281,3 +281,9 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Politique facultative local_economy dans les cartes de localité : production par tick et liste des marchandises fabriquées. Les importations ne sont pas automatiquement produites. Les plafonds historiques limitent la génération sans détruire les surplus acquis. Les anciennes cartes gardent leurs coefficients.
 - [x] Validation et fonctions de production isolées, deux régressions. Aucun barème D08 inventé, aucun catalogue publié modifié.
 - [ ] CI, édition graphique des politiques, classification capitale, provenance des lots, barèmes D08 et activation effective. Les règles restent dépendantes de la configuration de carte lors du rattrapage. A111-06 reste partiel.
+
+## A111-07 — Première tranche : reconnaissance individuelle
+
+- [x] Mémoire persistante des rencontres volontaires et des services de quête terminés, par joueur et interlocuteur. Ne pas confondre observation, rencontre et confiance ; aucun seuil de confiance supplémentaire.
+- [x] Projection du fait d’être reconnu lors d’une conversation locale, sans exposer la mémoire brute des autres joueurs ni les comptes PNJ ; aucun partage automatique de connaissances. Test de sérialisation, isolement et déduplication.
+- [ ] CI, parcours de dialogue complet, réactions RP, mémoire intersession partagée des PNJ, factions et circulation des nouvelles (P27–P30). A111-07 reste partiel.
