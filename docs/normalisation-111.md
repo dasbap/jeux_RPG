@@ -393,3 +393,11 @@ Sur `ffa7613`, [lint](https://github.com/dasbap/jeux_RPG/actions/runs/4720295163
 Reprises de code : `98a17b6` (migration desktop) et `9c664c8` (carnet social).
 
 Le référentiel métier consulté est celui de l’archive jointe, en particulier les règles sur les PNJ, le journal et l’économie. Les notes ci-dessus attestent des observations et validations de cette branche. Les règles historiques et les décisions différées sont conservées dans leurs références respectives.
+
+## Contre-vérification du code après 5d280f4
+
+- [x] A111-06. Une marchandise hors du catalogue de la simulation pouvait être enregistrée dans une politique de production sans jamais être produite. Le Builder et le moteur utilisent maintenant la même sélection et refusent les références hors catalogue, ainsi que les politiques placées sur une carte annexe de localité. Le test couvre un bien accepté, un identifiant inconnu et un bien tarifé mais absent du marché simulé.
+- [x] A111-07. Le moteur envoyait les relations de factions dans la conversation, mais le client ne les affichait pas. Le dialogue rend maintenant la liste reçue pour l’interlocuteur courant. La régression contrôle aussi sa disparition quand l’interlocuteur suivant ne partage aucune relation.
+- [x] Les tests du protocole de sauvegarde desktop et de l’interface d’équipement et de dialogue sont maintenant lancés par la CI. Le harnais d’équipement a été réparé pour fournir le contexte navigateur attendu.
+- [ ] Le catalogue publié ne configure encore aucune relation entre factions. Vérifier un dialogue de bout en bout avec des relations authored reste une condition d’activation.
+- [ ] L’effacement natif reste une séquence de plusieurs écritures et suppressions. Les tests ne couvrent pas un arrêt du client ou un refus du disque entre ces opérations.

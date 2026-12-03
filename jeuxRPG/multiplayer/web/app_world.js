@@ -485,13 +485,27 @@ function worldPaths(adventure, destination) {
     return [source, null];
   }));
 }
+function renderFactionRelations(relations) {
+  const labels = new Map([
+    ["allied", "alliée"], ["friendly", "amicale"], ["neutral", "neutre"],
+    ["rival", "rivale"], ["hostile", "hostile"],
+  ]);
+  const list = $("story-faction-list");
+  list.replaceChildren(...(relations || []).flatMap(({faction, relation}) => {
+    if (!labels.has(relation)) return [];
+    const item = document.createElement("li");
+    item.textContent = `${faction} · ${labels.get(relation)}`;
+    return [item];
+  }));
+  $("story-factions").hidden = !list.childElementCount;
+}
 function renderNarrative(adventure) {
   const story=adventure.narrative, conversation=story?.conversation;
   let dialog=$("story-dialog");
   if(!dialog && story) {
     dialog=document.createElement("dialog");dialog.id="story-dialog";
     dialog.setAttribute("aria-labelledby","story-speaker");
-    dialog.innerHTML='<div class="story-heading"><h2 id="story-speaker"></h2><button type="button" id="story-close" class="secondary">Fermer</button></div><p id="story-response" aria-live="polite"></p><div id="story-choices" class="story-choices"></div><h3>Parler de…</h3><div id="story-topics" class="actions"></div><div id="story-service" class="actions"></div><h3 id="story-quest-heading">Quêtes facultatives</h3><div id="story-quests"></div>';
+    dialog.innerHTML='<div class="story-heading"><h2 id="story-speaker"></h2><button type="button" id="story-close" class="secondary">Fermer</button></div><p id="story-response" aria-live="polite"></p><section id="story-factions" hidden><h3>Relations entre factions</h3><ul id="story-faction-list"></ul></section><div id="story-choices" class="story-choices"></div><h3>Parler de…</h3><div id="story-topics" class="actions"></div><div id="story-service" class="actions"></div><h3 id="story-quest-heading">Quêtes facultatives</h3><div id="story-quests"></div>';
     $("battle").append(dialog);
     const dismiss=()=>{dialog.dataset.dismissed="true";dialog.close();if(!busy)tutorialCommand("story",{npc:dialog.dataset.npc,choice:"close"});};
     $("story-close").onclick=dismiss;
@@ -502,6 +516,7 @@ function renderNarrative(adventure) {
     dialog.dataset.npc=conversation.npc;
     if($("story-speaker").textContent!==conversation.name)$("story-speaker").textContent=conversation.name;
     if($("story-response").textContent!==conversation.text)$("story-response").textContent=conversation.text;
+    renderFactionRelations(conversation.faction_relations);
     const send=choice=>tutorialCommand("story",{npc:conversation.npc,choice});
     function buttons(root,entries) {
       const kept=new Set();

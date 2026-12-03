@@ -74,3 +74,26 @@ def test_sponsorship_references_match_the_payee_and_price():
     sponsor.update(id="giver", reward_sponsorships={"quest": 12})
     with pytest.raises(ValueError, match="giver"):
         validate_sponsorship_references(data, maps)
+
+
+def test_local_production_rejects_goods_outside_the_live_market():
+    from jeuxRPG.multiplayer.content import validate_references
+    from jeuxRPG.multiplayer.controller_project import Project
+
+    project = Project(ROOT / "projects/authored")
+    from jeuxRPG.multiplayer.living_world_catalog import trade_goods
+
+    accepted = trade_goods(project.content["economy"])
+    untracked = next(
+        item["id"] for item in project.content["economy"] if item["id"] not in accepted
+    )
+    policy = {
+        "production": {"food": 1, "wood": 0, "stone": 0, "gold": 0},
+        "goods": [next(iter(accepted))],
+    }
+    project.maps["rosee"]["local_economy"] = policy
+    validate_references(project.content, project.mobs, project.maps)
+    for identifier in ("marchandise_inconnue", untracked):
+        policy["goods"] = [identifier]
+        with pytest.raises(ValueError, match=identifier):
+            validate_references(project.content, project.mobs, project.maps)

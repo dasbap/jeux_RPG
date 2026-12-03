@@ -28,6 +28,30 @@ def validate(definition):
         raise ValueError("Marchandises locales dupliquées.")
 
 
+def validate_references(prices, maps):
+    from .living_world_catalog import trade_goods
+
+    policies = {
+        key: definition
+        for key, definition in maps.items()
+        if definition.get("local_economy") is not None
+    }
+    if not policies:
+        return
+    available = trade_goods(prices).keys()
+    for key, definition in policies.items():
+        validate(definition)
+        if definition.get("settlement", key) != key:
+            raise ValueError(
+                f"{key} : configurez la production sur la carte de la localité."
+            )
+        unknown = set(definition["local_economy"]["goods"]) - available
+        if unknown:
+            raise ValueError(
+                f"{key} : marchandises hors du marché local : {', '.join(sorted(unknown))}."
+            )
+
+
 def policy_for(town_id):
     from . import fields
 
