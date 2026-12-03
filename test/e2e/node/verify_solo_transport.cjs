@@ -95,3 +95,53 @@ test("a silent initialization timeout releases the solo lock instead of hanging 
   assert.equal(s.locked(), false);
   assert.equal(s.timers.size, 0);
 });
+
+test("desktop migration resumes after interruption between backup and primary writes", async () => {
+  const legacy = new Map([
+    ["game", new Uint8Array([2])],
+    ["previous", new Uint8Array([1])],
+  ]);
+  const native = new Map();
+  let interrupted = true;
+  const indexedDB = {open() {
+    const request = {result: {
+      transaction() {
+        const tx = {objectStore: () => ({
+          get: key => ({result: legacy.get(key)}),
+          put: (value, key) => legacy.set(key, value),
+          delete: key => legacy.delete(key),
+        })};
+        queueMicrotask(() => tx.oncomplete());
+        return tx;
+      },
+      close() {},
+    }};
+    queueMicrotask(() => request.onsuccess());
+    return request;
+  }};
+  const fetch = async (url, options) => {
+    const key = url.split("/").at(-1);
+    if (options.method !== "POST") {
+      return native.has(key) ? new Response(native.get(key)) : new Response(null, {status: 404});
+    }
+    if (key === "game" && interrupted) return new Response(null, {status: 500});
+    native.set(key, options.body);
+    return new Response();
+  };
+  const open = () => {
+    const context = vm.createContext({location: {protocol: "rpg:"}, fetch, indexedDB, onmessage: null, Uint8Array, setInterval: () => {}});
+    vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/solo_worker.js", "utf8"), context);
+    return context.openStorage();
+  };
+
+  await assert.rejects(open(), /Écriture/);
+  assert.deepEqual(native.get("previous"), legacy.get("previous"));
+  assert.equal(native.has("game"), false);
+  interrupted = false;
+  await open();
+  assert.deepEqual(native.get("game"), legacy.get("game"));
+
+  native.delete("game");
+  await open();
+  assert.equal(native.has("game"), false);
+});

@@ -38,25 +38,42 @@ async function preserveDamaged(bytes){
   if(nativeStorage)await writeNative("damaged",bytes);
   else await transaction("readwrite",store=>store.put(bytes,"damaged"));
 }
-async function openStorage(){
-  if(nativeStorage){
-    const saved=await readNative("game"),previous=await readNative("previous");
-    if(saved!==undefined||previous!==undefined)return;
+const migrationKey = "native-migration-pending";
+async function migrateNative(previousExists) {
+  if (previousExists && !await transaction("readonly", store => store.get(migrationKey))) return;
+  const saved = await transaction("readonly", store => store.get("game"));
+  const previous = await transaction("readonly", store => store.get("previous"));
+  const damaged = await transaction("readonly", store => store.get("damaged"));
+  if (damaged) await writeNative("damaged", damaged);
+  if (saved && previous) await transaction("readwrite", store => store.put(true, migrationKey));
+  if (previous) await writeNative("previous", previous);
+  if (saved) await writeNative("game", saved);
+  if (saved && previous) await transaction("readwrite", store => store.delete(migrationKey));
+}
+async function openStorage() {
+  let previousExists = false;
+  if (nativeStorage) {
+    if (await readNative("game") !== undefined) return;
+    previousExists = await readNative("previous") !== undefined;
   }
-  database=await new Promise((resolve,reject)=>{
-    const request=indexedDB.open("jeux-rpg-solo",1);
-    request.onupgradeneeded=()=>request.result.createObjectStore("saves");
-    request.onsuccess=()=>resolve(request.result);
-    request.onerror=()=>reject(request.error);
-  });
-  if(nativeStorage){
-    const saved=await transaction("readonly",store=>store.get("game"));
-    const previous=await transaction("readonly",store=>store.get("previous"));
-    const damaged=await transaction("readonly",store=>store.get("damaged"));
-    if(damaged)await writeNative("damaged",damaged);
-    if(previous)await writeNative("previous",previous);
-    if(saved)await writeNative("game",saved);
-    database.close();database=null;
+  try {
+    database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("jeux-rpg-solo", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("saves");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } catch (error) {
+    if (previousExists) return;
+    throw error;
+  }
+  if (nativeStorage) {
+    try {
+      await migrateNative(previousExists);
+    } finally {
+      database.close();
+      database = null;
+    }
   }
 }
 async function save() {
