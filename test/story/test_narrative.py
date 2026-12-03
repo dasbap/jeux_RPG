@@ -588,3 +588,38 @@ def test_builder_can_edit_dialogue_and_preserve_quest_references(story, tmp_path
         locate(reopened.content["narrative"], "topic|oriel|veille")[0][0]["text"]
         == "Texte de vérification du Builder."
     )
+
+
+@pytest.mark.parametrize("funded", [True, False])
+def test_configured_npc_funds_quest_reward(story, monkeypatch, funded):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    p = party()
+    quest = next(
+        entry for entry in content.DATA["quests"] if entry["id"] == "mira_hunt_1"
+    )
+    quest["reward_bronze"] = 10
+    monkeypatch.setattr(
+        npc_wealth,
+        "configuration",
+        lambda npc: {"gold": 10 if funded else 0, "stock": {"peau": 5}},
+    )
+    p["_merchant_ledger"] = {}
+    accept(p, "mira", "mira_hunt_1")
+    fields.enter(p, "hunt", [2, 20], 0)
+    for _ in range(4):
+        content.quest_event(p, "kill", "goblin", "zone_lisiere")
+    visit(p, "mira")
+    balance = p["gold"]["p"]
+    if not funded:
+        with pytest.raises(GameError) as failure:
+            choose(p, "mira", "claim:mira_hunt_1")
+        assert failure.value.code == "npc_funds"
+        assert p["gold"]["p"] == balance
+        assert p["_merchant_ledger"] == {}
+        assert not narrative.completed(p, "p", "mira_hunt_1")
+        return
+    choose(p, "mira", "claim:mira_hunt_1")
+    assert p["gold"]["p"] == balance + 10
+    assert p["_merchant_ledger"]["mira"] == {"gold": 0, "stock": {"peau": 5}}
+    assert narrative.completed(p, "p", "mira_hunt_1")

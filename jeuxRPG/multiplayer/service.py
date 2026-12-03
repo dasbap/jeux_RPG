@@ -1365,7 +1365,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         if "encounter" in params and not same_encounter:
             raise GameError("stale_encounter", "Ce combat n’est plus actif.", 409)
         merchant_state = None
-        if action in ("buy", "sell") and self.world_life is not None:
+        if action in ("buy", "sell", "story") and self.world_life is not None:
             realm = self.runtime_presence.get(player_id, {}).get("realm", 1)
             merchant_state = deepcopy(self.world_life.load(realm, now))
             party["_merchant_ledger"] = deepcopy(

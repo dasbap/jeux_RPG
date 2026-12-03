@@ -240,3 +240,11 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Quantités limitées par fonds, besoin et réserve ; transfert intégral de monnaie et de biens ; aucun approvisionnement durant un raid, aucune destruction du surplus, aucun compte créé à la consultation.
 - [x] Tests paramétrés de conservation, pénurie, surplus, raid et rattrapage après sérialisation.
 - [ ] CI et activation des budgets réels, producteurs individuels et provenance, migration des règles de production, tiers payeurs et solo restent ouverts. La configuration des sites reste une dépendance du calendrier ; changement de configuration en cours de rattrapage non couvert.
+
+### A111-06 — Septième tranche : richesse individuelle et récompenses
+
+- [x] Tous les checks de b458cb0 sont verts.
+- [x] Compte facultatif npc_wealth pour PNJ fixe, distinct des possessions ; validation dédiée, réutilisation du compte merchant_economy lorsqu’il existe (pas de deuxième portefeuille).
+- [x] Les récompenses monétaires des quêtes narratives d’un PNJ configuré sont débitées de son compte partagé avant attribution ; si fonds insuffisants, la quête reste à rendre. Les possessions ne sont pas assimilées à des fonds. Les autres récompenses et PNJ non configurés restent inchangés.
+- [x] Régressions budget suffisant et nul ; aucune modification des contraintes Ruff.
+- [ ] CI, édition graphique du compte PNJ, financement alternatif et réservation des récompenses à l’acceptation, quêtes historiques hors narration, tiers payeurs, activation réelle des budgets et solo. Aucun nouveau barème ni récompense inventés dans le catalogue.

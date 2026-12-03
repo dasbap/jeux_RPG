@@ -509,8 +509,10 @@ def interact(party, player, npc, choice, error):
                     "Cette quête n’est pas prête à être rendue.",
                     409,
                 )
+            from . import npc_wealth
             from .tutorial import pack, unpack
 
+            npc_wealth.fund_reward(party, npc, quest.get("reward_bronze", 0), error)
             actor = unpack(party["characters"][player])
             if quest["reward_xp"]:
                 actor.gain_exp(quest["reward_xp"])
