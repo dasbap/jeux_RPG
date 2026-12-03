@@ -354,6 +354,9 @@ class WorldSimulation:
                 return
             target = choices[cycle % len(choices)]
             route = self.catalog["journeys"][merchant["town"]][target]
+            from . import world_news
+
+            world_news.depart(state, self.rules["history_limit"])
             merchant.update(
                 phase="travelling",
                 destination=target,
@@ -370,6 +373,9 @@ class WorldSimulation:
                 state, max(at + 1, town["raid"]["ends_at"] + 1), kind, "caravan", cycle
             )
             return
+        from . import world_news
+
+        world_news.arrive(state, town_id, at, self.rules["history_limit"])
         merchant.update(
             town=town_id, phase="stationed", since=at, visits=merchant["visits"] + 1
         )
@@ -445,6 +451,9 @@ class WorldSimulation:
             for key, group in sorted(state["patrols"].items())
         ]
         nearby = self._nearby(state, instant, map_id, patrols, merchant)
+        from . import world_news
+
+        town_id = self.catalog["maps"].get(map_id, {}).get("settlement", map_id)
         return {
             "time": instant,
             "catching_up": pending,
@@ -453,6 +462,9 @@ class WorldSimulation:
             "patrols": patrols,
             "nearby": nearby,
             "events": deepcopy(state["events"][-12:]),
+            "local_news": world_news.local_reports(state, town_id, 12)
+            if town_id in state["towns"]
+            else [],
         }
 
     def _merchant_view(self, state, towns):

@@ -301,3 +301,10 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Relations explicites facultatives `clearing.faction_relations` entre affiliations existantes, validation des valeurs, absence de relation indéterminée. Pas de relation déduite des espèces, pas d’hostilité automatique.
 - [x] Projection locale limitée aux affiliations déjà rencontrées ; aucune liste globale révélée. Deux tests de direction et d’isolement.
 - [ ] CI, édition graphique, dialogue RP sur les relations, activation des relations authored et évolution diplomatique dynamique. Aucun accord réel inventé.
+
+### A111-07 — Quatrième tranche : circulation physique des nouvelles
+
+- [x] Rapports publics de raid transportés par la caravane au départ et livrés seulement à l’arrivée réelle, y compris attente de fin de siège. Identité, source, date et réception conservées ; déduplication et historique borné par la limite existante.
+- [x] Projection restreinte à la localité et au comptoir administratif ou à la caravane accessible ; rendu textuel, aucune exposition des secrets ou des quêtes personnelles.
+- [x] Test de retard, reprise sérialisée, absence de fuite et non-répétition. Aucun nouveau calendrier ni contrainte modifiée.
+- [ ] CI, parcours navigateur, transmission des actes individuels avec accord et témoins, factions dynamiques et autres messagers, édition et activation du catalogue. Les trois axes sont amorcés, A111-07 reste partiel.

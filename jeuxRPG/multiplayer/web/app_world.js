@@ -323,6 +323,11 @@ function openCaravan(){
   globalThis.RPGMotion?.set([0,0]);globalThis.RPGJournal?.close();
   const dialog=$("caravan-view");if(dialog&&!dialog.open)dialog.showModal();
 }
+function appendLocalNews(parent,reports){
+  if(!reports?.length)return;
+  const heading=document.createElement("h3");heading.textContent="Nouvelles reçues";parent.append(heading);
+  for(const report of reports){const line=document.createElement("p");line.textContent=report.message;parent.append(line);}
+}
 function renderLivingWorld(adventure){
   const life=adventure.living_world;
   if(!life){for(const id of ["municipal-view","caravan-view"]){const dialog=$(id);if(dialog?.open)dialog.close();}return;}
@@ -336,20 +341,22 @@ function renderLivingWorld(adventure){
   const municipal=serviceDialog("municipal-view","Registres de la localité"),kind=municipal.dataset.kind,record=life[kind];
   const body=municipal.querySelector(".local-service-content");
   if(!record){if(municipal.open)municipal.close();body.replaceChildren();}
-  else if(sectionChanged("municipal-records",[kind,record,busy,life.catching_up])||!body.firstChild){
+  else if(sectionChanged("municipal-records",[kind,record,busy,life.catching_up,life.local_news])||!body.firstChild){
     body.replaceChildren();$("municipal-view-title").textContent=(kind==="administration"?"Mairie · ":"Entrepôt · ")+record.name;
     const text=document.createElement("p");
     const statuses={peaceful:"Paisible",warning:"Menace annoncée",siege:"Siège",rebuilding:"Reconstruction"};
     text.textContent=kind==="administration"?`${statuses[record.status]||record.status} · État des bâtiments : ${record.integrity}/100 · Gardes : ${record.guards}`:`Vivres : ${record.food} · Bois : ${record.wood} · Pierre : ${record.stone}`;
     body.append(text);
+    if(kind==="administration")appendLocalNews(body,life.local_news);
     const actions=kind==="administration"?[["defend","Contribuer à la garde"],["rebuild","Contribuer aux réparations"]]:[["supply","Contribuer au ravitaillement"]];
     for(const [action,label] of actions){const button=document.createElement("button");button.type="button";button.textContent=`${label} · ${moneyText(10)}`;button.disabled=busy||life.catching_up||(action==="defend"&&!record.raid)||(action==="rebuild"&&(record.raid||record.integrity>=100));button.onclick=()=>tutorialCommand("world_help",{town:record.id,kind:action});body.append(button);}
   }
   const caravan=serviceDialog("caravan-view","Caravane"),market=caravan.querySelector(".local-service-content");
   const me=adventure.players?.find(player=>player.id===session.me);
   if(!life.can_trade){if(caravan.open)caravan.close();market.replaceChildren();}
-  else if(sectionChanged("local-caravan-market",[life.merchant,me?.inventory,me?.gold,busy,life.catching_up])||!market.firstChild){
+  else if(sectionChanged("local-caravan-market",[life.merchant,me?.inventory,me?.gold,busy,life.catching_up,life.local_news])||!market.firstChild){
     market.replaceChildren();$("caravan-view-title").textContent=life.merchant.name;
+    appendLocalNews(market,life.local_news);
     for(const offer of life.merchant.stock){const button=document.createElement("button");button.type="button";button.textContent=`${offer.name} · ${moneyText(offer.unit_price)} · Stock : ${offer.quantity}`;button.disabled=busy||life.catching_up||offer.quantity<1||(me&&me.gold<offer.unit_price);button.onclick=()=>tutorialCommand("world_buy",{item:offer.id,quantity:1,unit_price:offer.unit_price});market.append(button);if(offer.sell_price>0){const sell=document.createElement("button");sell.type="button";sell.textContent=`Vendre ${offer.name} · ${moneyText(offer.sell_price)}`;sell.disabled=busy||life.catching_up||!offer.sell_capacity||!(me?.inventory?.[offer.id]>0);sell.onclick=()=>tutorialCommand("world_sell",{item:offer.id,quantity:1,unit_price:offer.sell_price});market.append(sell);}}
   }
 }

@@ -466,3 +466,42 @@ def test_locality_policy_is_validated():
     policy["production"]["gold"] = -1
     with pytest.raises(ValueError):
         validate({"biome": "village", "local_economy": policy})
+
+
+def test_public_news_travels_only_on_caravan_arrival(catalog):
+    from jeuxRPG.multiplayer import world_news
+
+    catalog["rules"]["merchant_stay"] = 50
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    state["events"].extend(
+        [
+            {
+                "id": "public",
+                "at": 1,
+                "kind": "raid_end",
+                "town": "a",
+                "message": "Fin du raid",
+            },
+            {
+                "id": "private",
+                "at": 2,
+                "kind": "quest",
+                "town": "a",
+                "message": "Secret",
+            },
+        ]
+    )
+    waiting = finish(simulation, state, 55)
+    assert waiting["merchant"]["phase"] == "waiting"
+    assert not any(
+        report["id"] == "public"
+        for report in world_news.local_reports(waiting, "b", 40)
+    )
+    arrived = finish(simulation, json.loads(json.dumps(waiting)), 66)
+    reports = world_news.local_reports(arrived, "b", 40)
+    public = next(report for report in reports if report["id"] == "public")
+    assert public["at"] == 1 and public["received_at"] == 66
+    assert not any(report["id"] == "private" for report in reports)
+    again, count = simulation.advance(arrived, 66)
+    assert count == 0 and again == arrived
