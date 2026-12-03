@@ -41,6 +41,32 @@ def validate_sponsorships(site):
         raise ValueError("Accords de financement PNJ invalides.")
 
 
+def validate_sponsorship_references(data, maps):
+    from .inns import PRICE
+
+    sites = [
+        site for definition in maps.values() for site in definition.get("sites", [])
+    ]
+    targets = {
+        quest["id"]: (quest["npc"], quest.get("reward_bronze", 0))
+        for quest in data["quests"]
+    }
+    targets.update(
+        ("coach:" + key, (route["from"], route["fare_bronze"]))
+        for key, route in data.get("gameplay", {}).get("coach_routes", {}).items()
+    )
+    targets.update(
+        ("inn:" + site["id"], (site["id"], PRICE)) for site in sites if site.get("inn")
+    )
+    for site in sites:
+        for reference, amount in site.get("reward_sponsorships", {}).items():
+            provider, price = targets.get(reference, (None, None))
+            if provider is None or provider == site["id"] or amount != price:
+                raise ValueError(
+                    f"{site['id']} : financement invalide pour {reference}."
+                )
+
+
 def service_sponsor(ledger, provider, key, amount, player):
     candidates = sponsors(provider, key, amount)
     if len(candidates) != 1:

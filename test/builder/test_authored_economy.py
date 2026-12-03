@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT = json.loads(
     (ROOT / "projects/authored/content.json").read_text(encoding="utf-8")
@@ -44,3 +46,31 @@ def test_both_city_markets_are_accessible_and_buy_resources():
             tactics.path(data, data["exits"][0]["position"], site["position"])
             is not None
         )
+
+
+def test_sponsorship_references_match_the_payee_and_price():
+    from jeuxRPG.multiplayer.inns import PRICE
+    from jeuxRPG.multiplayer.npc_wealth import validate_sponsorship_references
+
+    data = {
+        "quests": [{"id": "quest", "npc": "giver", "reward_bronze": 12}],
+        "gameplay": {"coach_routes": {"route": {"from": "stop", "fare_bronze": 7}}},
+    }
+    sponsor = {
+        "id": "payer",
+        "reward_sponsorships": {"quest": 12, "inn:room": PRICE, "coach:route": 7},
+    }
+    maps = {"town": {"sites": [sponsor, {"id": "room", "inn": True}]}}
+    validate_sponsorship_references(data, maps)
+    for identifier, amount in [
+        ("missing", 12),
+        ("quest", 13),
+        ("inn:missing", PRICE),
+        ("coach:missing", 7),
+    ]:
+        sponsor["reward_sponsorships"] = {identifier: amount}
+        with pytest.raises(ValueError, match=identifier):
+            validate_sponsorship_references(data, maps)
+    sponsor.update(id="giver", reward_sponsorships={"quest": 12})
+    with pytest.raises(ValueError, match="giver"):
+        validate_sponsorship_references(data, maps)

@@ -1,43 +1,44 @@
 # Nouvelle passe de normalisation RPG — PR 111
 
-Statut : audit partiel ; dernière CI de code entièrement verte sur 079f9ea. Contrôles métier, activation et vérifications manuelles encore ouverts. Aucun bilan global de conformité.
+Audit A111 point par point sur `9ea6027`. Les contrôles métier, l’activation de certaines configurations et les vérifications manuelles encore ouvertes figurent dans la synthèse. La base du premier audit était `f20136b`.
 
-Base contrôlée : `f20136b6839c16fef7b8ed3394c8394144e2ae2a`.
-
-Référentiel annoncé : `agents-skills/rpg-normalisation/SKILL.md`, non accessible dans cet arbre Git (404). Les documents d'architecture et les rapports des lots du 1er décembre ainsi que les skills UI et dialogues présents ont été consultés. Ne pas assimiler les rapports historiques à des résultats de la présente CI.
+Le référentiel métier de l’archive du 1er décembre, les documents d’architecture et les rapports d’audit servent à interpréter les critères. Les constats ci-dessous s’appuient sur le code et les tests de la branche actuelle.
 
 ## Synthèse opérationnelle — 3 décembre 2026
 
-Dernier commit de code contrôlé : `079f9ea1ea8041b461a73394ffe5d28fe885a308`.
-Les six workflows sont réussis : [moteur et UI](https://github.com/dasbap/jeux_RPG/actions/runs/47194101256), [lint](https://github.com/dasbap/jeux_RPG/actions/runs/47194101517), [installation](https://github.com/dasbap/jeux_RPG/actions/runs/47194101279), [performance](https://github.com/dasbap/jeux_RPG/actions/runs/47194101354), [Windows](https://github.com/dasbap/jeux_RPG/actions/runs/47194101266), [Vercel](https://github.com/dasbap/jeux_RPG/actions/runs/47194101312).
-Jobs Python 3.11, 3.12 (couverture et budget qualité), 3.13, Builder, UI et D1 réussis. Le portable Windows hors réseau et sa sauvegarde ainsi que la preview Vercel (inscription, reprise, WebSocket, solo, paysage) sont vérifiés automatiquement.
+Les six workflows du commit `9ea6027` ont réussi, y compris les jobs Python 3.11 à 3.13, le navigateur, D1 et le Builder. Les contrôles ci-dessous distinguent la présence de la modification de la portée de son test. [Vérifications de la PR](https://github.com/dasbap/jeux_RPG/pull/111/checks) · [Moteur et navigateur](https://github.com/dasbap/jeux_RPG/actions/runs/47209979312).
 
-Cette synthèse remplace les attentes de CI des notes historiques ci-dessous pour les tests effectivement exécutés. Elle ne constitue pas un audit exhaustif ni une activation des configurations facultatives.
-
-| ID | Validation acquise | Reste à faire |
+| ID | Modification et preuve | Conclusion du contrôle |
 | --- | --- | --- |
-| A111-01 | Récupération et paiement, tests verts | — |
-| A111-02 | Parcours auberge et reload navigateur | — |
-| A111-03 | Présence intersession, tests verts | Contrôle visuel simultané de deux navigateurs |
-| A111-04 | Régressions de déplacement, fatigue, charge et consommation ; suite verte | Mesure réelle de latence et ressenti |
-| A111-05 | Paiement de diligence, parcours navigateur vert | — |
-| A111-06 | Douze tranches implémentées, suite verte | Voir backlog économique |
-| A111-07 | Reconnaissance, salutations, diplomatie dirigée, nouvelles de raids ; suite verte | Voir backlog social |
-| A111-08 | Catalogue religieux, prière et affiliation existants | Résurrection et fonctions spécifiques ; décisions différées |
-| A111-09 | Corrections ciblées de dialogues | Relecture RP exhaustive et attribution des répliques |
-| A111-10 | Correction HUD, suite UI verte | Contrôle manuel clavier et géométrie |
-| A111-11 | Sortie, expiration, snapshot et parcours navigateur verts | Reprise temporelle exhaustive solo/en ligne |
-| A111-12 | Palette et régressions UI, suite verte | Revue visuelle et contrastes de tous les états |
-| A111-13 | Correction des bornes atlas, suite UI verte | Contrôle visuel des cas limites |
-| A111-14 | Vente de casque et conservation de recette, suite journal verte | — sur le scénario automatisé |
-| A111-15 | Correction vision et suite verte | Mesure de latence réelle |
-| A111-16 | Zoom et allure, suite verte | Ressenti et contrôle en réseau réel |
-| A111-17 | Ruff vert | — |
-| A111-18 | Catalogue 3D solo, UI/Vercel/Windows verts | — |
-| A111-19 | Python 3.12 avec couverture et budget qualité vert | — |
-| A111-20 | Sprite Maker, Builder et validation antérieure Windows | — |
+| A111-01 | `inns.py` et les tests auberge vérifient le paiement, les conditions d’accès et la récupération gratuite durant le séjour. | Validé sur les conditions et le taux de récupération de la recette. |
+| A111-02 | `verify_inns.py` lance le parcours navigateur avec l’entrée, les commandes visibles pendant le séjour et la reprise après rechargement. | Validé sur le parcours automatisé de l’auberge. |
+| A111-03 | `test_accounts_social.py` vérifie le masquage de l’occupant pour un autre joueur et sa réapparition après sortie ou expiration. | Présence serveur validée. Rendu simultané dans deux navigateurs à vérifier. |
+| A111-04 | `free_movement.py`, `test_carrying_movement.py` et `verify_motion_client.cjs` couvrent allure, fatigue, charge et effort réel simulé. | Prédiction et consommation couvertes. Ressenti et latence réseau à mesurer. |
+| A111-05 | `coaches.py`, `test_coaches.py` et le parcours navigateur couvrent tarif, confirmation, départ et reprise. | Validé sur le tarif et la prise de la diligence. |
+| A111-06 | `npc_wealth.py`, `merchant_supply.py`, `locality_economy.py` et `map_editor.py` portent les mécanismes. Le contrôle de publication rejette les références et montants de financement incohérents. | Édition et validation disponibles. Activation, provenance et contrats entre joueurs restent ouverts. |
+| A111-07 | `npc_notes.py` conserve le savoir personnel. `faction_relations.py`, `world_news.py`, `test_npc_notebook.py` et les tests du monde couvrent relations dirigées et délai de propagation. | Activation, savoir propre des PNJ, réactions à la confiance et nouveaux canaux restent ouverts. |
+| A111-08 | `religion.py` et les suites `test_religion*_lot05b.py` couvrent prière, appartenance et service. | Résurrection et fonctions spécifiques restent conditionnées aux décisions D16/D19/D20. |
+| A111-09 | `test_dialogue_normalisation_lot02.py` couvre les corrections ciblées des dialogues et la préservation des données de quête. | Relecture RP exhaustive et attribution au cas par cas restent ouvertes. |
+| A111-10 | La recette `verify_http_ui.py` avec `RPG_VERIFY_HUD_LAYOUT=1` vérifie la géométrie du HUD dans le navigateur. | Alignement automatisé validé. Focus clavier et cas manuels restent à vérifier. |
+| A111-11 | Les tests de présence et d’auberge vérifient expiration et interruption. Le parcours de reprise navigateur contrôle le rechargement. | Scénarios couverts. Comparaison exhaustive des horloges solo et en ligne ouverte. |
+| A111-12 | `journal.css`, `verify_journal.cjs` et le parcours navigateur vérifient la palette, le journal et ses onze onglets. | Contraste des états interactifs et revue visuelle complète ouverts. |
+| A111-13 | `verify_atlas.cjs` et les parcours Atlas et Journal vérifient les limites du dessin, les libellés et la navigation. | Débordement connu couvert. Contrôle visuel des cas extrêmes ouvert. |
+| A111-14 | Le parcours Journal vend le casque puis contrôle que sa recette découverte reste accessible. | Validé sur le scénario de la dernière pièce vendue. |
+| A111-15 | `verify_motion_client.cjs` vérifie que les acquittements compacts appliquent la vision et que les réponses anciennes ne font pas reculer le joueur. | Ordre des mises à jour couvert. Latence réelle du brouillard ouverte. |
+| A111-16 | Les recettes caméra et les tests de fatigue couvrent la conservation du zoom et le délai serveur lors du basculement d’allure. | Comportement couvert. Ressenti en réseau à vérifier. |
+| A111-17 | Le workflow lint exécute Ruff check et format sur l’arbre. | Validé. |
+| A111-18 | Le catalogue 3D dérivé est distribué au moteur solo. Tests d’archive, vérifications Pyodide et portable Windows réussis. | Validé sur les paquets testés. |
+| A111-19 | Le job Python 3.12 exécute couverture de branches et budget qualité avec deux workers. | Validé sur `9ea6027`. |
+| A111-20 | `test_sprites.py` vérifie le parcours du Sprite Maker, l’enregistrement et l’annulation globale. Le job Builder Windows l’exécute. | Validé sur le parcours Builder automatisé. |
+
+**Avancement A111.** Huit critères sont validés dans leur périmètre et douze gardent un contrôle ou une décision ouverte. Les preuves automatisées des douze critères partiels restent acquises.
 
 ### Ajouts récents
+
+- [x] Édition Builder des relations dirigées et des politiques de production, vérifiée par `test_map_assets.py`.
+- [x] Validation des accords de financement à la publication, avec refus des références inconnues, des montants incohérents et de l’autofinancement. Régression dans `test_authored_economy.py`.
+- [x] Migration du monde partagé solo avec ajout de localités, testée en démarrant un nouveau personnage depuis une base ancienne, puis en reprenant le personnage précédent.
+- [x] Effacement du solo saisi par confirmation explicite, avec purge des copies de restauration et remplacement de la base active. Tests de transport et de stockage natif verts sur `9ea6027`. Le parcours de menu vérifie aussi le refus d’une confirmation incorrecte et la conservation de la session en ligne.
 
 - [x] Limite de 50 éliminations créditées par espèce et personnage : implémentation et suite Python verte.
 - [x] Biographie et bestiaire : implémentation et suite journal navigateur verte.
@@ -47,8 +48,8 @@ Cette synthèse remplace les attentes de CI des notes historiques ci-dessous pou
 
 ### Backlog restant (ne pas confondre avec les anciens échecs CI)
 
-- [ ] Social : confiance sans barème inventé, réactions négatives et personnalité, partage consenti et témoins, transmission des actes individuels, autres messagers, édition et activation des relations de factions, évolution diplomatique selon règles confirmées.
-- [ ] Économie : activation des budgets et politiques locales, provenance et producteurs, édition des politiques de production, financement interactif entre joueurs, financement bancaire des pièces, vérification des références de financement, réserve/financement des récompenses et quêtes historiques, couverture solo sans monde vivant ; conserver les décisions D08 différées.
+- [ ] Social : confiance sans barème inventé, réactions négatives et personnalité, partage consenti et témoins, transmission des actes individuels, autres messagers, activation des relations de factions, évolution diplomatique selon règles confirmées.
+- [ ] Économie : activation des budgets et politiques locales, provenance et producteurs, financement interactif entre joueurs, financement bancaire des pièces, réserve/financement des récompenses et quêtes historiques, couverture solo sans monde vivant ; conserver les décisions D08 différées.
 - [ ] Religions : résurrection et fonctions spécifiques selon RL06–RL08 et décisions D16/D19/D20 ; ne pas inventer les coûts.
 - [ ] Reprise du référentiel fourni le 1er décembre : N10/N06 (carnet social et dernière localisation), N17 (découverte et renseignements), N11 (options et suppression confirmée), N15 (faits/exceptions Builder et documentation dérivée), N16/N09 (économie et religions), R02/R03/SEC01 et recheck des 93 règles historiques. Aucun état de conformité globale déduit de la CI.
 - [ ] Contrôles visuels, réseau réel et sauvegarde native sur copie ; audit final avant fusion.
