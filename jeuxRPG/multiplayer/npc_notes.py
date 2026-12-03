@@ -33,6 +33,15 @@ def _book(party, player, create=False):
     return party.get("npc_notes", {}).get(player, {"people": {}, "adventurers": {}})
 
 
+def known_factions(party, player):
+    return {
+        affiliation
+        for entry in _book(party, player)["people"].values()
+        for affiliation in entry.get("known_affiliations", [entry.get("affiliation")])
+        if affiliation
+    }
+
+
 def hear(party, player, report):
     _book(party, player, True)["adventurers"][report["id"]] = {
         key: deepcopy(report.get(key, ""))
@@ -52,6 +61,10 @@ def remember(party, player, site, place_id, place_name):
     for name, value in identity["stats"].items():
         low, high = stats.get(name, [value, value])
         stats[name] = [min(low, value), max(high, value)]
+    affiliations = set(
+        previous.get("known_affiliations", [previous.get("affiliation")])
+    )
+    affiliations.add(identity["affiliation"])
     people[key] = {
         "id": key,
         "name": site["name"]
@@ -66,6 +79,7 @@ def remember(party, player, site, place_id, place_name):
         "count": len(seen),
         "stats": stats,
         "affiliation": identity["affiliation"],
+        "known_affiliations": sorted(filter(None, affiliations)),
     }
     if identity["adventurer"]:
         hear(
@@ -115,7 +129,9 @@ def view(party, player):
     people = []
     for recorded in saved["people"].values():
         entry = {
-            key: deepcopy(value) for key, value in recorded.items() if key != "seen"
+            key: deepcopy(value)
+            for key, value in recorded.items()
+            if key not in {"seen", "known_affiliations"}
         }
         services = _services(party, player, entry["id"]) if entry["important"] else []
         entry["completed_quests"] = services

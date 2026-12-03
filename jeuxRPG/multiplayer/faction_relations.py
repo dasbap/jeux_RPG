@@ -26,23 +26,15 @@ def affiliation(site):
     return site.get("rp_profile", {}).get("affiliation", "")
 
 
-def known_factions(party, player):
+def local_relations(party, player, site, maps):
     from . import npc_notes
 
-    return {
-        entry["affiliation"]
-        for entry in npc_notes.view(party, player)["people"]
-        if entry.get("affiliation")
-    }
-
-
-def local_relations(party, player, site, maps):
     source = affiliation(site)
     if not source:
         return []
     policy = maps.get("clearing", {}).get("faction_relations", {})
     return [
         {"faction": target, "relation": status}
-        for target in sorted(known_factions(party, player))
+        for target in sorted(npc_notes.known_factions(party, player))
         if target != source and (status := relation(policy, source, target)) is not None
     ]

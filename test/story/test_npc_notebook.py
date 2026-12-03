@@ -159,3 +159,15 @@ def test_faction_projection_only_mentions_previously_known_affiliations():
         {"faction": "guild", "relation": "friendly"}
     ]
     assert faction_relations.local_relations(party, "q", guard, maps) == []
+
+
+def test_grouped_encounters_retain_each_discovered_faction():
+    party = {}
+    for identifier, affiliation in [("g1", "guard"), ("g2", "guild"), ("g3", "")]:
+        site = person(identifier, identifier)
+        site["rp_profile"]["affiliation"] = affiliation
+        npc_notes.remember(party, "p", site, "rosee", "Rosée")
+
+    assert len(npc_notes.view(party, "p")["people"]) == 1
+    assert npc_notes.known_factions(party, "p") == {"guard", "guild"}
+    assert npc_notes.known_factions(party, "q") == set()
