@@ -259,3 +259,18 @@ def test_coach_sponsor_requires_explicit_quote(network, monkeypatch):
     assert party["gold"]["p"] == 0
     assert party["_merchant_ledger"]["sponsor"]["gold"] == 0
     assert party["transit"]["fare_bronze"] == fare
+
+
+def test_coach_revenue_credits_configured_provider(network, monkeypatch):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    party = at_stop(network)
+    fare = network.content["gameplay"]["coach_routes"]["rosee_lisiere"]["fare_bronze"]
+    party["gold"]["p"] = fare
+    party["_merchant_ledger"] = {}
+    monkeypatch.setattr(
+        npc_wealth, "configuration", lambda npc: {"gold": 7, "stock": {}}
+    )
+    depart_to_lisiere(party, fare)
+    assert party["gold"]["p"] == 0
+    assert party["_merchant_ledger"]["coach_rosee"]["gold"] == 7 + fare

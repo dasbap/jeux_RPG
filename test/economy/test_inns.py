@@ -162,7 +162,9 @@ def test_sponsored_room_requires_authorized_funded_account(
         npc_wealth, "configuration", lambda npc: {"gold": budget, "stock": {}}
     )
     monkeypatch.setattr(
-        npc_wealth, "sponsors", lambda npc, key, amount: ["sponsor"] if authorized else []
+        npc_wealth,
+        "sponsors",
+        lambda npc, key, amount: ["sponsor"] if authorized else [],
     )
     if not authorized or budget < inns.PRICE:
         with pytest.raises(GameError) as failure:
@@ -180,3 +182,18 @@ def test_sponsored_room_requires_authorized_funded_account(
     with pytest.raises(GameError):
         inns.execute(data, "p", "inn_test", "rent", "sponsored", 0, 1, GameError)
     assert data == before
+
+
+def test_inn_revenue_credits_only_actual_payment(stay):
+    data, preset = stay
+    preset["sites"][0]["npc_wealth"] = {"gold": 7, "stock": {"peau": 2}}
+    data["_merchant_ledger"] = {}
+    data["gold"]["p"] = 3
+    inns.execute(data, "p", "inn_test", "rent", "bronze", 3, 0, GameError)
+    assert data["gold"]["p"] == 0
+    assert data["_merchant_ledger"]["inn_test"] == {
+        "gold": 10,
+        "stock": {"peau": 2},
+    }
+    inns.execute(data, "p", "inn_test", "rent", "bronze", 0, 1, GameError)
+    assert data["_merchant_ledger"]["inn_test"]["gold"] == 10

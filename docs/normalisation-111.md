@@ -269,3 +269,9 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Accord `inn:<id_auberge>` au tarif nominal existant, choix explicite distinct du paiement personnel, sans modifier les remises historiques ni les durées, récupération et respawn. Débit du financeur une seule fois par bénéficiaire et auberge ; offre périmée refusée sans débit de secours.
 - [x] Mutualiser le débit des financements de services, extraire le règlement de chambre, projeter uniquement la disponibilité dans l’interface et ajouter trois scénarios de tests. Contraintes Ruff inchangées.
 - [ ] CI, crédit des prestataires (coûts toujours consommés comme précédemment), activation réelle des accords, consentement joueur à joueur, références catalogue et économie des localités.
+
+### A111-06 — Onzième tranche : revenus des prestataires
+
+- [x] Tous les checks de c1ae10a sauf Ruff format sont verts ; appliquer exactement le diff de test_inns.py.
+- [x] Créditer le compte configuré de l’aubergiste ou du relais de départ du montant effectivement payé, y compris le financement tiers. Les remises, tarifs et comptes non configurés restent inchangés ; aucune création de fonds supplémentaire. Régressions sur remise et paiement normal ; le financement conserve également les fonds lorsque le prestataire est configuré.
+- [ ] CI et activation des comptes des prestataires publiés ; tarifs et choix du prestataire réel à confirmer dans D08.

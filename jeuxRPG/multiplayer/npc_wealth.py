@@ -57,11 +57,24 @@ def service_sponsor(ledger, provider, key, amount, player):
     return payer
 
 
+def credit_service(party, provider, amount):
+    ledger = party.get("_merchant_ledger")
+    if ledger is None or not amount:
+        return
+    initial = configuration(provider)
+    if initial is None:
+        return
+    account = deepcopy(ledger.get(provider, initial))
+    account["gold"] += amount
+    ledger[provider] = account
+
+
 def pay_sponsored_service(party, player, provider, key, amount, error):
     ledger = party.get("_merchant_ledger")
     if ledger is None or service_sponsor(ledger, provider, key, amount, player) is None:
         raise error("price_changed", "Le financement n’est plus disponible.", 409)
     _fund_sponsored_reward(ledger, provider, player, key, amount, error)
+    credit_service(party, provider, amount)
 
 
 def pay_coach(party, player, station, route, fare, expected_cost, error):
@@ -73,6 +86,7 @@ def pay_coach(party, player, station, route, fare, expected_cost, error):
                 "insufficient_funds", "Vous n’avez pas assez de monnaie sur vous.", 409
             )
         party["gold"][player] -= fare
+        credit_service(party, station, fare)
         return False
     pay_sponsored_service(party, player, station, "coach:" + route, fare, error)
     return True

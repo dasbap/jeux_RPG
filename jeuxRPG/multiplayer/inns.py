@@ -145,9 +145,9 @@ def visit(party, player, inn_id, error):
 
 
 def _room_payment(party, player, inn_id, coin, expected_cost, error):
-    if coin == "sponsored":
-        from . import npc_wealth
+    from . import npc_wealth
 
+    if coin == "sponsored":
         if expected_cost != 0:
             raise error("price_changed", "Confirmez le financement de la chambre.", 409)
         npc_wealth.pay_sponsored_service(
@@ -165,6 +165,7 @@ def _room_payment(party, player, inn_id, coin, expected_cost, error):
             409,
         )
     party["gold"][player] -= quote["cost_bronze"]
+    npc_wealth.credit_service(party, inn_id, quote["cost_bronze"])
     paid = money.label(quote["paid_bronze"])
     change = money.label(quote["change_bronze"])
     return f"Paiement : {paid} ; monnaie rendue : {change}."
