@@ -319,3 +319,5 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 - [x] Marque-page Biographie, parcours accompli et situation actuelle, uniquement engagements principaux/de classe/d’histoire non secondaires ; aucun objectif non découvert ajouté. Le catalogue actuel ne définit pas de type de quête de classe distinct.
 - [x] Suppression de la section d’expérience du bestiaire affiché ; conserver les informations sur les matériaux et les données de calcul internes.
 - [ ] CI et contrôle visuel desktop/mobile ; enrichissement des résumés biographiques par des textes dédiés et classification explicite des futures quêtes de classe.
+
+- CI e40ea19 : Python 3.11/3.13, Vercel, Windows, Builder, performances et D1 verts ; Python 3.12 échoue au contrôle lint post-couverture, Ruff I001 dans world_news.py et UI attend encore dix marque-pages au lieu de onze. Correction de l’import et mise à jour de l’assertion exacte ; ajout d’un test de navigation, filtrage et progression biographique. Aucune contrainte relâchée.

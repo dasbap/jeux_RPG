@@ -19,7 +19,8 @@ test("the real view and its native filters are mounted into the journal, without
  assert(!document.getElementById("rpg-journal").hidden);
  assert.equal(original.closest("#rpg-journal")?.id,"rpg-journal");
  assert.equal(search.closest("#journal-context")?.id,"journal-context");
- assert.equal(document.querySelectorAll(".journal-bookmark").length,10);
+ assert.equal(document.querySelectorAll(".journal-bookmark").length,11);
+ assert(document.querySelector('[data-journal-view="biography"]'));
  assert.equal(document.querySelectorAll('.journal-bookmark[aria-current="page"]').length,1);
  const ids=[...document.querySelectorAll("[id]")].map(node=>node.id);assert.equal(ids.length,new Set(ids).size);
 });
@@ -100,4 +101,23 @@ test("journal palette defines scoped warm surfaces and readable contrast", () =>
   assert.match(css, /#rpg-journal #character-details > p/);
   assert.match(css, /#rpg-journal #social-content \.social-row/);
   assert.match(css, /#rpg-journal #options-view > button/);
+});
+
+
+test("biography shows only major personal chapters and refreshes their continuity",()=>{
+ const {document,view,sync}=setup();
+ view.adventure={location:"Rosée",quest_journal:[
+  {id:"main",name:"Chapitre principal",quest_type:"main",status:"completed",dialogue:{complete:"Rosée est protégée."}},
+  {id:"class",name:"Voie de classe",quest_type:"class",status:"active",description:"Apprendre la maîtrise.",progress:1,count:3},
+  {id:"story",name:"Histoire ancienne",quest_type:"story",status:"ready",description:"Retourner aux archives."},
+  {id:"side",name:"Mission secondaire",quest_type:"side",kind:"story",status:"active"},
+  {id:"tutorial",name:"Entraînement initial",quest_type:"tutorial",kind:"kill",status:"active"}
+ ]};
+ view.open=true;sync();document.querySelector('[data-journal-view="biography"]').click();
+ const past=document.getElementById("biography-past"),present=document.getElementById("biography-present");
+ assert.match(past.textContent,/Rosée est protégée/);
+ assert.match(present.textContent,/Rosée.*Voie de classe.*1 \/ 3.*Histoire ancienne/);
+ assert.doesNotMatch(past.textContent+present.textContent,/Mission secondaire|Entraînement initial/);
+ view.adventure.quest_journal[1].status="completed";sync();
+ assert.match(past.textContent,/Voie de classe/);assert.doesNotMatch(present.textContent,/Voie de classe/);
 });
