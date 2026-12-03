@@ -198,7 +198,7 @@ function renderGame(adventure, preserveBattle = false) {
   $("lobby").hidden = fighting;
   const context = `${session.id}:${adventure.step}:${fighting}:${adventure.encounter_number || 0}`;
   if (context !== viewContext) {
-    if (!["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements", "guide"].includes(currentView)) currentView = "map";
+    if (!["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements", "guide", "biography"].includes(currentView)) currentView = "map";
     combatTarget = "";
     focusedMob = "";
     focusedEnemy = "";
@@ -224,11 +224,12 @@ function renderGame(adventure, preserveBattle = false) {
   const forgeUnlocked = adventure.forge_unlocked ?? adventure.quest === "completed";
   const canCraft = atForge && adventure.step === "craft" && !me.equipment;
   const activeQuest = activeHudQuest(adventure);
-  const menuNames = {stats:"Personnage",equipment:"Équipement",inventory:"Inventaire",map:"Carte de la région",bestiary:"Bestiaire",achievements:"Succès",social:"Social",options:"Options"};
+  const menuNames = {biography:"Biographie",stats:"Personnage",equipment:"Équipement",inventory:"Inventaire",map:"Carte de la région",bestiary:"Bestiaire",achievements:"Succès",social:"Social",options:"Options"};
   document.querySelector(".consultation > h2").textContent = menuNames[currentView] || "Menu";
   $("map-view").hidden = false;
   for (const view of ["social", "options", "stats", "equipment", "inventory", "bestiary", "achievements"]) $(`${view}-view`).hidden = currentView !== view;
   if ($("guide-view")) $("guide-view").hidden = currentView !== "guide";
+  if ($("biography-view")) $("biography-view").hidden = currentView !== "biography";
   $("quest-view").hidden = currentView !== "quest";
   $("combat-view").hidden = !fighting;
   $("npc-view").hidden = !canTalk;

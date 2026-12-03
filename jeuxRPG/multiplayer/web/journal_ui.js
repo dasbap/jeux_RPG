@@ -2,7 +2,7 @@
 (function(global){
  const MENUS=[
   ["stats","Personnage","head"],["equipment","Équipement","torso"],["inventory","Inventaire","waist"],
-  ["quest","Quêtes","quest"],["map","Cartes","map"],["bestiary","Bestiaire","beast"],
+  ["quest","Quêtes","quest"],["biography","Biographie","quest"],["map","Cartes","map"],["bestiary","Bestiaire","beast"],
   ["achievements","Succès","star"],["social","Social","social"],["guide","Guide","quest"],["options","Options","settings"],
  ];
  global.createRpgJournal=function({document:doc,onNavigate,onClose,icon,describeEquipment,onInspectEquipment,onDiscard}={}){
@@ -19,6 +19,12 @@
   const content=make("div","journal-content");content.id="journal-content";windowNode.append(context,left,content,right);root.append(controls,windowNode);doc.body.append(root);
   const bookmarks=MENUS.map(([id,label,kind])=>{const button=make("button","journal-bookmark");button.type="button";button.dataset.journalView=id;button.setAttribute("aria-label",label);if(icon)button.append(icon(kind));button.append(make("span","",label));button.onclick=()=>onNavigate?.(id);return button;});
 
+  if(!$("biography-view")){
+   const biography=make("section","atlas-menu");biography.id="biography-view";biography.hidden=true;
+   const past=make("section","journal-quest-detail");past.id="biography-past";
+   const present=make("section","journal-quest-detail");present.id="biography-present";
+   biography.append(past,present);doc.querySelector(".consultation")?.append(biography);
+  }
   if(!$("guide-view")){
    const guide=make("section","atlas-menu");guide.id="guide-view";guide.hidden=true;
    guide.append(make("h3","","Guide"));
@@ -56,7 +62,7 @@
   function distribute(view,viewNode){
    if(["equipment","map","bestiary"].includes(view))return;
    const [l,r]=leafs(viewNode);
-   const rightIds=new Set({stats:["character-details"],inventory:["journal-inventory-detail"],quest:["quest-actions","endgame-contracts","journal-quest-detail"],social:["social-content","social-travel","social-status"],options:["audio-settings"],achievements:["achievement-titles"],guide:["journal-guide-live"]}[view]||[]);
+   const rightIds=new Set({stats:["character-details"],inventory:["journal-inventory-detail"],quest:["quest-actions","endgame-contracts","journal-quest-detail"],social:["social-content","social-travel","social-status"],options:["audio-settings"],achievements:["achievement-titles"],guide:["journal-guide-live"],biography:["biography-present"]}[view]||[]);
    for(const node of [...viewNode.children]){
     if(node===l||node===r)continue;
     const toRight=rightIds.has(node.id)||(view==="achievements"&&node.classList.contains("table-scroll"))||(view==="options"&&node.tagName==="FIELDSET");(toRight?r:l).append(node);
@@ -144,6 +150,18 @@
    for(const card of cards){if(card.dataset.journalBound)continue;card.dataset.journalBound="true";card.tabIndex=0;const choose=()=>show(card);card.addEventListener("click",event=>{if(!event.target.closest("button"))choose();});card.addEventListener("keydown",event=>{if(event.key==="Enter"&&event.target===card){event.preventDefault();choose();}});}
    const selected=cards.find(card=>card.dataset.quest===detail.dataset.quest);if(selected)show(selected);else{delete detail.dataset.quest;delete detail.dataset.signature;detail.replaceChildren(make("h3","","Notes et objectifs"),make("p","","Sélectionnez un engagement pour relire vos notes, les indices et les promesses reçues."));}
   }
+  function biography(){
+   const past=$("biography-past"),present=$("biography-present"),me=state.actor,adventure=state.adventure;if(!past||!present||!me||!adventure)return;
+   const entries=(adventure.quest_journal||[]).filter(q=>["main","class","story"].includes(q.quest_type||q.category)||q.kind==="story"&&q.quest_type!=="side"||q.category==="class");
+   const signature=JSON.stringify([me.name,me.class_name,adventure.location,entries]);if(past.dataset.signature===signature)return;past.dataset.signature=signature;
+   past.replaceChildren(make("h3","","Mon parcours"),make("p","",me.name),make("p","",`Classe : ${me.class_name}`),make("h4","","Chapitres accomplis"));
+   present.replaceChildren(make("h3","","Ma situation actuelle"),make("p","",adventure.location||"En aventure"),make("h4","","La suite de mon histoire"));
+   const done=entries.filter(q=>q.status==="completed"),active=entries.filter(q=>["active","ready","locked"].includes(q.status));
+   for(const quest of done){const chapter=make("article","quest-card");chapter.append(make("h4","",quest.name),make("p","",quest.dialogue?.complete||quest.journal_note||quest.description||"Engagement accompli."));past.append(chapter);}
+   if(!done.length)past.append(make("p","","Mon histoire commence. Aucun chapitre majeur n’est encore accompli."));
+   for(const quest of active){const chapter=make("article","quest-card");chapter.append(make("h4","",quest.name),make("p","",quest.journal_note||quest.description||""),make("p","",quest.status==="ready"?"Je dois retourner auprès de la personne qui m’a confié cette mission.":quest.status==="locked"?"Certains engagements doivent encore être remplis.":`Objectif : ${quest.progress||0} / ${quest.count||1}`));for(const step of quest.steps||[]){if(step.done)chapter.append(make("p","",step.text||step.name||step.label||"Indice découvert."));}present.append(chapter);}
+   if(!active.length)present.append(make("p","","Aucun engagement majeur en cours. Je peux poursuivre mon exploration et rencontrer de nouveaux interlocuteurs."));
+  }
   function refresh(){
    if(!state.open||!activeRoot)return;
    for(const [node,anchor]of ports)if(!anchor.isConnected){node.remove();ports.delete(node);}
@@ -155,6 +173,7 @@
    if(state.view==="bestiary")bestiaryLayout(activeRoot);
    if(state.view==="map")mapControls(activeRoot);
    if(state.view==="inventory")inventoryDetail();
+   if(state.view==="biography")biography();
    if(state.view==="guide"){
     const live=$("journal-guide-live");port($("adaptive-guide"),live);const reopen=$("reopen-tutorial-guide");if(reopen&&reopen.parentNode!==live)live.append(reopen);
    }

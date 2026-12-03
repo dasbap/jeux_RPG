@@ -313,3 +313,9 @@ Prochain écart : A111-05, diligences. Ne pas inventer les tarifs ni débiter sa
 
 - [x] Au plus 50 éliminations créditées par personnage et identifiant d’espèce, tous niveaux et zones confondus ; migration depuis l’historique individuel ou les anciens compteurs collectifs à défaut. Entraînement et morts non créditées exclus. Les récompenses de quête, succès, butin et progression des objectifs restent intactes. Signature de sauvegarde et exclusion des compteurs privés des vues.
 - [x] Tests de frontière, sérialisation, indépendance et migration. CI à confirmer.
+
+## Biographie et bestiaire
+
+- [x] Marque-page Biographie, parcours accompli et situation actuelle, uniquement engagements principaux/de classe/d’histoire non secondaires ; aucun objectif non découvert ajouté. Le catalogue actuel ne définit pas de type de quête de classe distinct.
+- [x] Suppression de la section d’expérience du bestiaire affiché ; conserver les informations sur les matériaux et les données de calcul internes.
+- [ ] CI et contrôle visuel desktop/mobile ; enrichissement des résumés biographiques par des textes dédiés et classification explicite des futures quêtes de classe.
