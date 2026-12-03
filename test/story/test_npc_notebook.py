@@ -205,3 +205,33 @@ def test_faction_configuration_rejects_an_unknown_destination():
     }
     with pytest.raises(ValueError, match="Guilde"):
         faction_relations.validate_references(maps)
+
+
+def test_repeated_services_do_not_imply_npc_trust(monkeypatch):
+    quests = [
+        {"id": f"help_{index}", "name": "Service", "npc": "mira"} for index in range(3)
+    ]
+    monkeypatch.setattr(content, "DATA", {**content.DATA, "quests": quests})
+    party = {
+        "narrative_state": {
+            "p": {"quests": {quest["id"]: {"status": "completed"} for quest in quests}}
+        }
+    }
+    npc_notes.remember(
+        party, "p", person("mira", "Mira", important=True), "rosee", "Rosée"
+    )
+    trust = npc_notes.view(party, "p")["people"][0]["trust"]
+    assert trust["services"] == 3
+    assert trust["label"] == "Nos échanges me semblent plus familiers."
+
+
+def test_ordinary_npc_does_not_reuse_or_record_personal_memory(monkeypatch):
+    from jeuxRPG.multiplayer import fields, social_memory
+
+    site = person("g1", "Garde")
+    monkeypatch.setattr(fields, "MAPS", {"rosee": {"sites": [site]}})
+    party = {"field_map": "rosee"}
+    assert social_memory.recognize_person(party, "p", "g1") is None
+    assert "social_memory" not in party
+    social_memory.meet(party, "p", "g1")
+    assert social_memory.recognize_person(party, "p", "g1") is None

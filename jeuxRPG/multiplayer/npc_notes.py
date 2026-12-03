@@ -139,9 +139,7 @@ def view(party, player):
             {
                 "estimated": True,
                 "services": len(services),
-                "label": "J’estime avoir gagné sa confiance."
-                if len(services) >= 3
-                else "Nos échanges me semblent plus familiers."
+                "label": "Nos échanges me semblent plus familiers."
                 if services
                 else "Je connais encore peu cette personne.",
             }

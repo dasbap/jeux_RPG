@@ -30,7 +30,8 @@ def recognize_person(party, player, npc):
 
     for site in fields.MAPS.get(party.get("field_map"), {}).get("sites", []):
         if site["id"] == npc:
-            if npc_notes.profile(site)["kind"] == "person":
+            profile = npc_notes.profile(site)
+            if profile["kind"] == "person" and profile["important"]:
                 previous = recognition(party, player, npc)
                 meet(party, player, npc)
                 return previous
