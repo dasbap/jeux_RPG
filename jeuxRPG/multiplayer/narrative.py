@@ -459,22 +459,16 @@ def _quest_reply(party, player, npc, choice, personal, response, messages, error
         None,
     )
     if quest is None:
-        raise error(
-            "unknown_quest", "Ce personnage ne propose pas cette quête.", 404
-        )
+        raise error("unknown_quest", "Ce personnage ne propose pas cette quête.", 404)
     missing = requirements(party, player, quest)
     if missing:
         raise error("quest_locked", " ; ".join(missing), 409)
     saved = personal["quests"].get(identifier)
     if action == "accept":
-        if saved and not (
-            saved["status"] == "completed" and quest.get("repeatable")
-        ):
+        if saved and not (saved["status"] == "completed" and quest.get("repeatable")):
             raise error("quest_accepted", "Cette quête a déjà été acceptée.", 409)
         saved = begin_quest(party, player, quest, saved)
-        response["text"] = quest.get("dialogue", {}).get(
-            "accept", quest["description"]
-        )
+        response["text"] = quest.get("dialogue", {}).get("accept", quest["description"])
         messages.append("Quête acceptée : " + quest["name"])
     else:
         if (
