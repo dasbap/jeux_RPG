@@ -1,6 +1,7 @@
 # État documentaire et qualité du dépôt
 
-**Révision auditée :** `a7bb5d9b275df8642d0c072b6b1a4c578b0a3334`  
+**Révision de code auditée :** `a7bb5d9b275df8642d0c072b6b1a4c578b0a3334`  
+**HEAD documentaire après corrections :** `0fc90402cdf23745d67056040f34a402c8406b7b`  
 **Branche :** `rpg/normalisation-111`  
 **Date du relevé :** 4 décembre 2026  
 **Portée :** inventaire Git, structure documentaire, références des audits, branches et exécutions CI visibles. Ce document ne certifie pas chaque affirmation des 159 fichiers Markdown ni toutes les fonctionnalités du jeu.
@@ -43,9 +44,9 @@ Ces nombres sont un instantané du 4 décembre 2026 ; ils doivent être recalcul
 
 ## 3. CI : ce qui est démontré
 
-Six exécutions de workflows associées au commit `a7bb5d9` ont été relevées avec une conclusion réussie.
+Six exécutions de workflows associées au commit de base `a7bb5d9` ont été relevées avec une conclusion réussie. Après les corrections documentaires, le HEAD est `0fc9040` : cinq exécutions CI étaient visibles lors du relevé final, dont deux en cours et trois en attente. Aucun résultat final n'est revendiqué pour ce nouveau HEAD.
 
-Cela démontre le succès de ces exécutions sur ce SHA. Cela ne démontre pas :
+Cela démontre le succès des six exécutions historiques sur le SHA de base uniquement. Cela ne démontre pas :
 - que tous les workflows du dépôt ont été exécutés sur ce commit ;
 - que tous les parcours manuels, visuels, tactiles ou multi-session ont été réalisés ;
 - que la capacité de production à 40 joueurs est garantie ;
