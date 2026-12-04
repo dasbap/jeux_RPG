@@ -1,6 +1,8 @@
-# Contre-audit de normalisation du 4 décembre
+# Contre-audit de normalisation du 4 décembre — instantané historique
 
-Base du contrôle `4f6f4f1`, branche `rpg/normalisation-111`. Les critères de l’[audit historique](audit-20261128/NORMALISATION.md) et les décisions consignées dans [le suivi A111](normalisation-111.md) servent de référence. Les scénarios ci-dessous ont été relus dans les catalogues livrés, le moteur et le client.
+> **Périmètre figé :** base du contrôle `4f6f4f1`, branche `rpg/normalisation-111`. Ce rapport n'est pas une preuve sur le HEAD ultérieur `a7bb5d9`. Ses cases cochées décrivent les vérifications réalisées à cette base uniquement. Pour l'état documentaire consolidé au 4 décembre, consulter [ETAT_DOCUMENTATION.md](ETAT_DOCUMENTATION.md).
+
+Les critères de l’[audit historique](audit-20261128/NORMALISATION.md) et les décisions consignées dans [le suivi A111](normalisation-111.md) servent de référence. Les scénarios ci-dessous ont été relus dans les catalogues livrés, le moteur et le client.
 
 | Priorité | Domaine | Contrôle et résultat |
 | --- | --- | --- |
