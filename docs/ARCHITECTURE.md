@@ -106,6 +106,8 @@ ne garantissent pas à eux seuls cette capacité.
 
 ## Branches et documentation
 
+Le [relevé de l'état documentaire](ETAT_DOCUMENTATION.md) distingue les rapports historiques, les preuves attachées à un SHA et l'état courant des branches. Il est daté et doit être recalculé après chaque fusion ou publication ; il ne remplace pas les vérifications du code.
+
 `master` contient les changements intégrés ; `prod` désigne la version publiée.
 Une modification de `master` ne publie pas automatiquement le site. Le workflow
 de publication cible `prod`. Les anciens travaux ont des tags d’archive ; les
