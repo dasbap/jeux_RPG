@@ -7,7 +7,7 @@ Le tutoriel utilise les cinq classes du moteur RPG et leurs compétences : attaq
 
 Vercel est l’unique hébergeur du jeu en ligne ; les anciennes recettes Render sont archivées et ne sont plus exécutées.
 
-L’[architecture actuelle](docs/ARCHITECTURE.md) est la référence pour les modes d’exécution, le stockage et la capacité. La [migration D1](docs/D1_PRODUCTION.md) est terminée depuis le 6 novembre 2026. Le réglage de 40 joueurs n’est pas une garantie de capacité : les anciens essais HTTP locaux ne mesurent pas 40 WebSockets sur Vercel/D1.
+L’[architecture actuelle](docs/ARCHITECTURE.md) est la référence pour les modes d’exécution, le stockage et la capacité. L’[état documentaire et qualité du dépôt](docs/ETAT_DOCUMENTATION.md) indique la révision auditée, les limites des rapports historiques et les règles de traçabilité. La [migration D1](docs/D1_PRODUCTION.md) est terminée depuis le 6 novembre 2026. Le réglage de 40 joueurs n’est pas une garantie de capacité : les anciens essais HTTP locaux ne mesurent pas 40 WebSockets sur Vercel/D1.
 
 ## Application Windows
 
