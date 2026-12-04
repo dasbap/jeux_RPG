@@ -1,7 +1,7 @@
 # État documentaire et qualité du dépôt
 
 **Révision de code auditée :** `a7bb5d9b275df8642d0c072b6b1a4c578b0a3334`  
-**HEAD documentaire après corrections :** `0fc90402cdf23745d67056040f34a402c8406b7b`  
+**HEAD de branche utilisé pour le relevé CI final :** `0fc90402cdf23745d67056040f34a402c8406b7b`  
 **Branche :** `rpg/normalisation-111`  
 **Date du relevé :** 4 décembre 2026  
 **Portée :** inventaire Git, structure documentaire, références des audits, branches et exécutions CI visibles. Ce document ne certifie pas chaque affirmation des 159 fichiers Markdown ni toutes les fonctionnalités du jeu.
