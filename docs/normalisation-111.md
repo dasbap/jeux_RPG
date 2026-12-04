@@ -1,8 +1,10 @@
 # Nouvelle passe de normalisation RPG — PR 111
 
+> **Document de suivi historique.** Les synthèses et preuves de ce fichier sont datées et rattachées aux commits indiqués dans chaque section. Elles ne décrivent pas automatiquement le HEAD actuel. Pour le statut documentaire et les branches au 4 décembre 2026, consulter [l'état documentaire](ETAT_DOCUMENTATION.md). Avant de cocher un critère, rejouer sa preuve sur le SHA courant.
+
 Audit A111 point par point sur `9ea6027`. Les contrôles métier, l’activation de certaines configurations et les vérifications manuelles encore ouvertes figurent dans la synthèse. La base du premier audit était `f20136b`.
 
-Le référentiel métier de l’archive du 1er décembre, les documents d’architecture et les rapports d’audit servent à interpréter les critères. Les constats ci-dessous s’appuient sur le code et les tests de la branche actuelle.
+Le référentiel métier de l’archive du 1er décembre, les documents d’architecture et les rapports d’audit servent à interpréter les critères. Les constats ci-dessous sont des instantanés historiques, chacun limité à son commit et à son périmètre de test.
 
 ## Synthèse opérationnelle — 3 décembre 2026
 
