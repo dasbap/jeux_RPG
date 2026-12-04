@@ -1403,9 +1403,10 @@ class GameService(AccountMixin, LivingWorldMixin):
             party["_merchant_ledger"] = deepcopy(
                 merchant_state.get("fixed_merchants", {})
             )
+        battle_before = party.get("battle") or {}
         positions_before = {
             key: tuple(unit.get("position", ()))
-            for key, unit in party.get("battle", {}).get("players", {}).items()
+            for key, unit in battle_before.get("players", {}).items()
         }
         messages, finished = tutorial.execute(
             party, player_id, action, params, now, GameError, self.random
@@ -1421,9 +1422,10 @@ class GameService(AccountMixin, LivingWorldMixin):
         messages.extend(achievements.settle(party))
         carrying.sync(party, now)
         vision = None
+        battle_after = party.get("battle") or {}
         positions_after = {
             key: tuple(unit.get("position", ()))
-            for key, unit in party.get("battle", {}).get("players", {}).items()
+            for key, unit in battle_after.get("players", {}).items()
         }
         movement_actions = ("walk", "battle_move", "move_axis", "stop_move")
         position_changed = positions_before != positions_after
