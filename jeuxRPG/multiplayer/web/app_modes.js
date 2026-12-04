@@ -185,7 +185,7 @@ async function importSoloBytes(bytes) {
   if (gameMode === "solo" && soloTransport?.connected) await replaceSoloSave(() => soloTransport.importSave(bytes));
   else await switchGameMode("solo", {importBytes: bytes});
 }
-for (const id of ["solo-import", "solo-import-start"]) $(id)?.addEventListener("click", async () => {
+for (const id of ["solo-import"]) $(id)?.addEventListener("click", async () => {
   if (busy) return;
   try {
     if (globalThis.rpgSaveFiles) await importSoloBytes(await rpgSaveFiles.importSave());
