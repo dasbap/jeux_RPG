@@ -7,6 +7,12 @@ function setup(){
  return {context,document,calls,downloads,messages};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
+test("local save import is only available in solo save tools",()=>{
+ const {document}=setup();
+ assert.equal(document.querySelector("#registration #solo-import-start"),null);
+ assert(document.querySelector("#solo-save-tools #solo-import"));
+ assert.match(document.querySelector("#solo-save-tools p").textContent,/ne peuvent pas être transférées vers un compte en ligne/i);
+});
 test("online export downloads the selected character using a read-only request",async()=>{
  const {context,document,calls,downloads,messages}=setup();context.updateSaveTools();
  const button=document.getElementById("online-export");assert(button&&!button.disabled);assert.equal(document.getElementById("online-save-tools").hidden,false);
