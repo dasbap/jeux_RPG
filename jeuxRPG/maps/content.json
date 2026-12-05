@@ -41,7 +41,8 @@
         "quest_type": "main",
         "reward_bronze": 45,
         "journal_note": "Je me suis engagé à repousser 4 adversaires de l’espèce « Gobelin des bois » dans les environs convenus. Mira pourra alors autoriser mes commandes à la forge de Rosée. Je ferai ensuite le point avec Mira.",
-        "reward_renown": 5
+        "reward_renown": 5,
+        "trust": true
       },
       {
         "id": "mira_hunt_2",
