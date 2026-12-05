@@ -470,15 +470,12 @@ def test_caravan_repurchase_conserves_money_and_goods(game, funded):
     assert merchant["stock"][item] == state["merchant"]["stock"][item] + 1
 
 
-
 def test_public_news_is_visible_without_municipal_or_market_access(game):
     from jeuxRPG.multiplayer import world_news
 
     player, session, home = prepare(game)
-    destination = next(
-        town for town in sorted(game.world_life.simulation.catalog["towns"])
-        if town != home
-    )
+    towns = sorted(game.world_life.simulation.catalog["towns"])
+    destination = next(town for town in towns if town != home)
     state = game.world_life.load(1, 0)
     world_news.publish(
         state,
