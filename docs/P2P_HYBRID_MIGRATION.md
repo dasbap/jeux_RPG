@@ -364,6 +364,6 @@ L'état principal de l'aventure est stocké sous forme d'agrégat JSON dans `tut
 
 L'audit structurel est réalisé : routes, runtimes, entrée de commandes, familles d'actions, orchestration du tick, principaux agrégats de persistance, prédiction existante et fichiers de tests de référence sont localisés.
 
-La phase 0 n'est pas déclarée entièrement terminée : l'analyse champ par champ de chaque module métier, l'inventaire exhaustif des appels DB et sources d'aléatoire, la vérification des assertions de chaque test et l'exécution des tests de caractérisation restent à faire. La checklist conserve ces éléments ouverts au lieu de les marquer artificiellement comme terminés.
+La première passe champ par champ et la lecture ciblée des assertions de plusieurs tests ont été ajoutées à la checklist. La phase 0 n'est pas déclarée entièrement terminée : les sous-champs indirects, l'inventaire exhaustif des chemins DB et sources d'aléatoire, la matrice complète action → mutations → assertions et l'exécution de tests de caractérisation restent à faire. La checklist conserve ces éléments ouverts.
 
 Aucun code applicatif n'a été modifié dans cette phase.
