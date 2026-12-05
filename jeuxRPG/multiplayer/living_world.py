@@ -468,7 +468,7 @@ class WorldSimulation:
             town["raid"] = None
         record(state, at, identity, kind, entity, message, self.rules["history_limit"])
 
-    def _merchant(self, state, at, identity, kind, cycle):
+    def _merchant(self, state, at, identity, kind, entity, cycle):
         merchant = state["merchant"]
         if kind == "merchant_depart":
             choices = sorted(self.catalog["journeys"].get(merchant["town"], {}))
