@@ -315,7 +315,9 @@ def test_configured_merchant_refuses_empty_stock_and_wallet():
 def test_trade_rolls_back_both_saves_when_target_persistence_fails(tmp_path):
     import sqlite3
 
-    game = GameService(tmp_path / "trade-rollback.sqlite3", Clock(), random_source=lambda: 0.5)
+    game = GameService(
+        tmp_path / "trade-rollback.sqlite3", Clock(), random_source=lambda: 0.5
+    )
     try:
         alice, bob = account(game, "RollbackAlice"), account(game, "RollbackBob")
         aroom, broom = start(game, alice), start(game, bob)
