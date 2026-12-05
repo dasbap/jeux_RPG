@@ -318,3 +318,52 @@ Elle ne modifie ni les routes, ni le protocole actuel, ni la simulation, ni la p
 - `jeuxRPG/multiplayer/browser_solo.py`, `browser_solo_assets.py`, `web/solo_worker.js` — moteur Python/Pyodide du mode solo.
 - `jeuxRPG/multiplayer/host.py` — entrée du serveur persistant hors Vercel.
 - `docs/ARCHITECTURE.md` et `docs/realtime.md` — documentation d'exploitation actuelle.
+
+
+## 10. Résultats de l'audit structurel (phase 0)
+
+L'inventaire détaillé et la checklist vérifiable sont maintenus séparément dans [P2P_HYBRID_AUDIT_CHECKLIST.md](P2P_HYBRID_AUDIT_CHECKLIST.md).
+
+### Chaîne d'autorité constatée
+
+`/api/ws` ou HTTP → `Coordinator.rpc()` / `D1Coordinator.rpc()` → `RuntimeStore.request()` → application WSGI/FastAPI → `GameService.command()` → `GameService._execute()` → handler métier.
+
+Pour le runtime persistant, `Coordinator.ticker()` appelle `RuntimeStore.tick()` toutes les 200 ms. Pour D1, le tick est appelé dans chaque transaction avant le traitement de la requête ; il n'existe pas de ticker permanent propre à l'instance serverless.
+
+### Catalogue des mutations
+
+Le catalogue réel de `GameService.command()` comporte les familles suivantes :
+
+- sessions/duel : `create`, `join`, `start`, `attack`, `leave` ;
+- aventure : `tutorial`, `enter_zone`, `explore`, `travel`, `move`, `talk`, `story` ;
+- combat : `strike`, `skill`, `walk`, `battle_move`, `move_axis`, `stop_move`, `hide`, `harvest`, `leave_battle` ;
+- unités tactiques : `control_units`, `unit_order`, `unit_skill` ;
+- repos/progression : `rest`, `recovery`, `pace`, `religion`, `endgame_claim` ;
+- artisanat/inventaire : `craft`, `upgrade`, `equip`, `unequip`, `discard` ;
+- économie : `buy`, `sell`, `bag_upgrade`, `bank`, `trade` ;
+- services et monde vivant : `inn`, `lore`, `coach`, `world_help`, `world_buy`, `world_sell`.
+
+Les validations de paramètres et les variantes facultatives sont détaillées dans la checklist. Toute évolution du protocole devra rester alignée sur cette liste source.
+
+### Tick et état
+
+Le tick métier appelle `GameService._advance_world()`, `_expire()`, puis pour chaque aventure active `guard_patrols.attach()`, `tutorial.advance()` et `guard_patrols.commit()`. Le sous-tick aventure avance notamment les ressources, terrains, casts, saignements, tactiques, effets, trajets et rendez-vous. La préparation des vues par joueur peut également être faite par le tick ; elle doit être isolée de la simulation autoritaire lors de l'extraction.
+
+L'état principal de l'aventure est stocké sous forme d'agrégat JSON dans `tutorials.data`. Les sessions, membres, événements et reçus sont des tables distinctes. Les comptes, authentifications, données sociales et audit ont des chemins persistants propres. Les bundles de `state_bundles.py` sont des vues différentielles pour l'interface et ne constituent pas un snapshot complet du moteur.
+
+### Risques qui bloquent une extraction naïve
+
+1. `GameService` dépend directement de SQLite, de l'horloge, d'une source aléatoire, de la présence et des paramètres runtime.
+2. La source aléatoire par défaut est `secrets.SystemRandom().random`, dont l'état ne peut pas être sérialisé pour rejouer exactement une simulation.
+3. `guard_patrols.attach/commit` et le monde vivant couplent le tick à la persistance.
+4. `trade` peut modifier deux agrégats d'aventure et deux révisions : son atomicité doit être préservée.
+5. Les comptes, transactions persistantes et données sociales privées ne doivent pas être confiés à l'hôte joueur.
+6. La prédiction cliente vérifiée concerne principalement le déplacement continu en combat ; elle ne rend pas les clients autoritaires.
+
+### Statut de la phase 0
+
+L'audit structurel est réalisé : routes, runtimes, entrée de commandes, familles d'actions, orchestration du tick, principaux agrégats de persistance, prédiction existante et fichiers de tests de référence sont localisés.
+
+La phase 0 n'est pas déclarée entièrement terminée : l'analyse champ par champ de chaque module métier, l'inventaire exhaustif des appels DB et sources d'aléatoire, la vérification des assertions de chaque test et l'exécution des tests de caractérisation restent à faire. La checklist conserve ces éléments ouverts au lieu de les marquer artificiellement comme terminés.
+
+Aucun code applicatif n'a été modifié dans cette phase.
