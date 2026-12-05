@@ -12,7 +12,7 @@ def _recent(reports, limit):
 
 def local_reports(state, town, limit):
     direct = [
-        {**event, "received_at": event["at"], "confidence": "observed", "source": "world"}
+        {**event, "received_at": event["at"], "confidence": "observed", "source": "world", "audience": "public"}
         for event in state["events"]
         if event["town"] == town and event["kind"] in PUBLIC_EVENTS
     ]
