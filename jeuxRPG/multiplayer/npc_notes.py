@@ -31,7 +31,9 @@ def _book(party, player, create=False):
         return party.setdefault("npc_notes", {}).setdefault(
             player, {"people": {}, "adventurers": {}, "bards": {}, "news": {}}
         )
-    return party.get("npc_notes", {}).get(player, {"people": {}, "adventurers": {}, "bards": {}, "news": {}})
+    return party.get("npc_notes", {}).get(
+        player, {"people": {}, "adventurers": {}, "bards": {}, "news": {}}
+    )
 
 
 def known_factions(party, player):
@@ -192,6 +194,9 @@ def view(party, player):
         ),
         "news": sorted(
             deepcopy(list(saved.get("news", {}).values())),
-            key=lambda entry: (entry.get("received_at") or entry.get("at") or 0, entry["id"]),
+            key=lambda entry: (
+                entry.get("received_at") or entry.get("at") or 0,
+                entry["id"],
+            ),
         ),
     }
