@@ -42,7 +42,7 @@ def test_notebook_contains_only_met_people_and_groups_ordinary_roles_by_place():
     assert npc_notes.view(party, "q")["people"] == []
 
 
-def test_quest_services_are_personal_and_trust_is_an_estimate(monkeypatch):
+def test_quest_services_are_personal_and_trust_requires_an_explicit_grant(monkeypatch):
     data = deepcopy(content.DATA)
     data["quests"] = [{"id": "help", "name": "La patrouille", "npc": "mira"}]
     monkeypatch.setattr(content, "DATA", data)
