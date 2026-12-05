@@ -196,7 +196,9 @@ Chaque phase doit avoir sa propre revue, des tests ciblés et une preuve sur le 
 - [~] Identifier les tests de référence et lire les assertions de plusieurs domaines ; chaque mutation ne dispose pas encore d'une preuve associée.
 - [ ] Mesurer taille des snapshots et coût CPU/mémoire sur des sessions représentatives (1, 4, 16 et 40 joueurs).
 - [x] Documenter les limites actuelles D1/Vercel et le maintien du runtime backend comme solution de compatibilité.
-- [x] Ajouter des tests ciblés de rejeu avec RNG restaurable, de rollback du trade et d'isolation/persistance du carnet PNJ ; attendre les résultats CI.
+- [x] Ajouter des tests ciblés de rejeu avec RNG restaurable, de rollback du trade et d'isolation/persistance du carnet PNJ.
+- [~] Ajouter des tests de normalisation sur carnet, confiance, factions et relais de nouvelles ; les résultats CI doivent être confirmés sur le SHA courant.
+- [ ] Ajouter les tests de bout en bout API/WebSocket sur l'isolation des connaissances et la confidentialité des nouvelles.
 
 **Sortie attendue :** matrice action → fonction métier → champs/tables modifiés → assertions de tests → fréquence → criticité de reprise, inventaire des dépendances, mesure des snapshots et contrat de déterminisme préparé. Aucun transport P2P n'est requis à cette phase. Les tests d'élection et de failover appartiennent aux phases 4/5.
 
