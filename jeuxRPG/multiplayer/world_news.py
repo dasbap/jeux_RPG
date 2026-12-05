@@ -106,7 +106,9 @@ def bard_tell(state, town, at, limit):
                     "kind": "song",
                     "message": report["message"],
                     "source": "bard",
-                    "confidence": "reported",
+                    "confidence": "rumour"
+                    if report.get("confidence") == "rumour"
+                    else "reported",
                 },
             )
         )
