@@ -144,17 +144,29 @@ def view(party, player):
             else []
         )
         entry["completed_quests"] = services
-        entry["trust"] = (
-            {
-                "estimated": True,
+        if entry["important"]:
+            from . import social_memory
+
+            relationship = social_memory.recognition(party, player, entry["id"])
+            entry["trust"] = {
+                "state": "trusted"
+                if relationship.get("trusted")
+                else "helped"
+                if relationship.get("helped")
+                else "known"
+                if relationship.get("recognized")
+                else "unknown",
                 "services": len(services),
-                "label": "Cette personne se souvient de l'aide apportée."
-                if services
+                "label": "Cette personne sait qu’elle peut compter sur moi."
+                if relationship.get("trusted")
+                else "Cette personne se souvient de l’aide apportée."
+                if relationship.get("helped")
+                else "Nous nous sommes déjà rencontrés."
+                if relationship.get("recognized")
                 else "La confiance de cette personne reste à établir.",
             }
-            if entry["important"]
-            else None
-        )
+        else:
+            entry["trust"] = None
         people.append(entry)
     return {
         "people": sorted(people, key=lambda entry: (entry["place"], entry["name"])),
