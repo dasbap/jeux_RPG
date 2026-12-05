@@ -219,7 +219,7 @@ def _validate_quests(data, facts, text, identifier):
                 or quest["target"] not in objectives
             ):
                 raise ValueError(quest["name"] + " : objectifs narratifs invalides.")
-        for field in ("remember", "repeatable"):
+        for field in ("remember", "repeatable", "trust"):
             if type(quest.get(field, False)) is not bool:
                 raise ValueError(quest["name"] + " : option narrative invalide.")
         if quest["kind"] == "story" and quest.get("repeatable"):
