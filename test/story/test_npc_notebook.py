@@ -309,6 +309,7 @@ def test_adventurer_and_bard_reports_are_kept_in_the_personal_notebook():
             "id": "bard",
             "name": "Barde",
             "location": "Rosée",
+            "kind": "bard",
             "news": [
                 {
                     "id": "song-1",
