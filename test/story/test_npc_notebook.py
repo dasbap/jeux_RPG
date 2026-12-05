@@ -55,7 +55,7 @@ def test_quest_services_are_personal_and_trust_is_an_estimate(monkeypatch):
     )
     entry = npc_notes.view(party, "p")["people"][0]
     assert entry["completed_quests"] == [{"id": "help", "name": "La patrouille"}]
-    assert entry["trust"]["estimated"] is True and entry["trust"]["services"] == 1
+    assert entry["trust"]["state"] == "helped" and entry["trust"]["services"] == 1
     assert "persona" not in entry, (
         "A notebook is not a view into an NPC's private motives"
     )
@@ -122,6 +122,7 @@ def test_social_memory_distinguishes_recognition_and_services():
     assert social_memory.recognition(party, "p", "mira") == {
         "recognized": True,
         "helped": False,
+        "trusted": False,
     }
     social_memory.service(party, "p", "mira", "help")
     social_memory.service(party, "p", "mira", "help")
@@ -267,14 +268,14 @@ def test_runtime_tick_activates_personal_npc_observation(monkeypatch):
 
     site = person("guild_contact", "Contact de guilde", important=True)
     site["rp_profile"]["affiliation"] = "guild"
-    definition = {"name": "Rosée", "settlement": "rosee", "sites": [site]}
-    monkeypatch.setitem(fields.MAPS, "notebook_test", definition)
+    definition = deepcopy(fields.MAPS["clearing"])
+    definition["sites"] = [site]
+    monkeypatch.setitem(fields.MAPS, "clearing", definition)
     monkeypatch.setattr(lighting, "can_see", lambda *args: True)
     party = tutorial.new_party(
         [{"id": "p", "name": "Alice", "class_name": "Knight"}]
     )
     fields.start(party, 0)
-    party["field_map"] = "notebook_test"
     tutorial.advance(party, 1, lambda: 0.5)
     assert npc_notes.known_factions(party, "p") == {"guild"}
     assert npc_notes.view(party, "p")["people"][0]["name"] == "Contact de guilde"
