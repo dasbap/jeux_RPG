@@ -116,6 +116,7 @@ def test_social_memory_distinguishes_recognition_and_services():
     assert social_memory.recognition(party, "p", "mira") == {
         "recognized": False,
         "helped": False,
+        "trusted": False,
     }
     social_memory.meet(party, "p", "mira")
     assert social_memory.recognition(party, "p", "mira") == {
@@ -124,9 +125,15 @@ def test_social_memory_distinguishes_recognition_and_services():
     }
     social_memory.service(party, "p", "mira", "help")
     social_memory.service(party, "p", "mira", "help")
+    assert not social_memory.recognition(party, "p", "mira")["trusted"]
+    social_memory.service(party, "p", "mira", "trusted_service", trusted=True)
     restored = json.loads(json.dumps(party))
-    assert restored["social_memory"]["p"]["mira"]["services"] == ["help"]
+    assert restored["social_memory"]["p"]["mira"]["services"] == ["help", "trusted_service"]
     assert social_memory.recognition(restored, "p", "mira")["helped"]
+    assert social_memory.recognition(restored, "p", "mira")["trusted"]
+    assert "compter sur vous" in social_memory.greeting(
+        social_memory.recognition(restored, "p", "mira"), "Bonjour."
+    )
     assert not social_memory.recognition(restored, "q", "mira")["recognized"]
     assert not social_memory.recognition(restored, "p", "other")["recognized"]
 
@@ -222,7 +229,8 @@ def test_repeated_services_do_not_imply_npc_trust(monkeypatch):
     )
     trust = npc_notes.view(party, "p")["people"][0]["trust"]
     assert trust["services"] == 3
-    assert trust["label"] == "Nos échanges me semblent plus familiers."
+    assert trust["state"] == "helped"
+    assert trust["label"] == "Cette personne se souvient de l'aide apportée."
 
 
 def test_ordinary_npc_does_not_reuse_or_record_personal_memory(monkeypatch):
