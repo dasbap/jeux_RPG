@@ -157,6 +157,24 @@ Les fichiers suivants existent dans le dépôt au SHA audité. Cette liste indiq
 | Runtime Python/Pyodide navigateur | `test/e2e/node/verify_browser_solo.cjs`, `verify_solo_transport.cjs`, `verify_carrying_pyodide.cjs`, `test/persistence/test_browser_solo.py` |
 | Économie / équipement / progression | `test/e2e/browser/verify_economy_browser.cjs`, `verify_equipment_browser.cjs`, `verify_banks_browser.cjs`, tests serveur correspondants |
 
+### F1. Assertions réellement lues — couverture partielle confirmée
+
+Les assertions suivantes ont été lues dans les corps de tests au SHA de base audité. Elles prouvent uniquement les comportements indiqués.
+
+| Domaine | Tests et assertions observées | Ce que cela prouve / ne prouve pas |
+| --- | --- | --- |
+| Combat / cooldowns / mouvement | `test/combat/test_tactics.py` : coûts d'énergie et cooldown, refus de téléportation et de trajectoire invalide sans mutation, poursuite autonome, casts interrompus, saignement périodique, mort/récompense, plafond XP personnel et persistant | Prouve plusieurs règles de simulation et refus atomiques en mémoire. Ne prouve pas le rejeu complet du combat après snapshot. |
+| Patrouilles PNJ | `test/combat/test_guard_patrols.py` : état partagé sauvegardé sans contexte privé, pas de double tick entre sessions, récupération idempotente, attaques non dupliquées au même timestamp, batch D1 contenant `meta.world_life` et `tutorials` | Prouve les invariants de patrouille ciblés et une frontière de checkpoint commune. Ne prouve pas tous les scénarios de bascule d'autorité P2P. |
+| Monde vivant | `test/world/test_living_world.py` : catch-up égal à une simulation continue après sérialisations/reprises, échéance répétée sans effet, simulation bornée, rollback SQLite puis reprise depuis disque | Prouve la reproductibilité du calendrier du monde vivant et sa récupération transactionnelle dans les scénarios testés. Ne prouve pas le rejeu déterministe du combat principal. |
+| Actions du monde vivant | `test/server/test_living_world_service.py` : échec d'insertion du reçu provoquant rollback de l'or et du stock ; mutation monde + aventure dans le même batch ; achats idempotents | Prouve le rollback du chemin d'achat testé et la présence des deux agrégats dans le batch. Ne couvre pas toutes les branches d'aide/commerce ni la réplication pair-à-pair. |
+| Commerce entre joueurs | `test/economy/test_economy.py` : transfert entre deux sauvegardes, répétition du même request id sans double transfert, refus allié/distance sans mutation, échange dans une sauvegarde partagée avec conservation de l'or et des objets | Prouve les cas nominaux et refus listés. Aucun test lu ne force une panne entre l'écriture du premier et du second agrégat ; l'atomicité en cas de panne doit rester à caractériser. |
+| Inventaire | `test/economy/test_carrying.py` : sac plein refuse achat/déséquipement sans changement, poids affecte vitesse, changement de charge annule route, butin partagé refusé si un sac ne peut pas recevoir | Prouve plusieurs invariants inventaire/déplacement. Ne couvre pas toutes les opérations de stockage et banque. |
+| Auberge | `test/economy/test_inns.py` : coût, respawn, migration de sauvegarde, refus de paiement/localisation, expiration de chambre, récupération accélérée, financement sponsorisé | Prouve les assertions présentes dans ce fichier ; ne couvre pas toute l'interaction avec une reprise d'hôte. |
+| Narration / mémoire | `test/story/test_narrative.py` : faits et journal personnels, apprentissage d'informations après écoute, choix et quêtes par joueur, progression/reprise d'arc narratif, financement PNJ | Prouve les scénarios narratifs listés. Les relations de factions et la circulation générale des nouvelles ne sont pas couvertes par ces seuls tests. |
+| Progression générale | `test/story/test_progression.py` vérifie les calculs de niveau/XP du modèle Character ; `test/combat/test_tactics.py` vérifie le plafond XP de kill côté aventure | Les tests de progression du modèle Character ne remplacent pas une caractérisation du tick autoritaire complet. |
+
+**Correction de portée :** la matrice F initiale localise des fichiers candidats ; F1 distingue désormais les assertions effectivement lues. Les tests de commerce joueur-joueur ne doivent pas être décrits comme une preuve de rollback en cas de panne au milieu de deux sauvegardes tant que ce cas n'est pas ajouté.
+
 ### Tests de caractérisation à ajouter avant extraction
 
 - [ ] Même état initial + même commande + même RNG → même nouvel état et mêmes événements.
