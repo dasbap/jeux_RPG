@@ -265,7 +265,6 @@ def test_private_npc_notebook_is_not_in_shared_tutorial_view():
     assert npc_notes.view(party, "q")["people"][0]["name"] == "Rusk"
 
 
-
 def test_runtime_tick_activates_personal_npc_observation(monkeypatch):
     from jeuxRPG.multiplayer import fields, lighting, tutorial
 
