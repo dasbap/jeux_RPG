@@ -297,14 +297,16 @@ Chaque phase doit avoir sa propre revue, des tests ciblés et une preuve sur le 
 
 ## 8. Périmètre de cette PR
 
-Cette PR apporte uniquement :
+Cette PR apporte :
 
-- un audit initial de l'architecture réelle au SHA indiqué ;
+- un audit de l'architecture réelle au SHA indiqué ;
 - la distinction entre WebSocket actuel, WebRTC P2P, TURN et migration d'autorité ;
-- une cible technique et des phases de migration ;
-- une liste de contrats, risques et tests à traiter.
+- une cible technique, des phases de migration et deux checklists d'audit ;
+- un filtrage du carnet PNJ personnel dans la vue partagée ;
+- l'inclusion du carnet PNJ dans la signature de checkpoint ;
+- des tests de caractérisation du rejeu, du rollback du trade et de la confidentialité.
 
-Elle ne modifie ni les routes, ni le protocole actuel, ni la simulation, ni la persistance, ni la configuration de déploiement. Elle ne prétend pas que le P2P, l'élection, TURN ou le failover sont implémentés.
+Elle ne modifie pas les routes, le protocole réseau, le transport, l'autorité de simulation ni la configuration de déploiement. Aucun WebRTC, TURN, mécanisme d'élection, réplication P2P ou failover n'est implémenté.
 
 ## 9. Sources du dépôt examinées
 
