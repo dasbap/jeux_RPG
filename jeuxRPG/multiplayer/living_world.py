@@ -60,6 +60,7 @@ class WorldSimulation:
             "towns": {},
             "patrols": {},
             "merchant": None,
+            "reporters": {},
             "events": [],
         }
         for key in sorted(self.catalog["towns"]):
@@ -124,6 +125,30 @@ class WorldSimulation:
                 "caravan",
                 0,
             )
+            routes = self.catalog.get("journeys", {})
+            adventurer_towns = [
+                key for key in sorted(state["towns"]) if routes.get(key)
+            ]
+            if adventurer_towns:
+                state["reporters"]["adventurer"] = {
+                    "town": adventurer_towns[0],
+                    "destination": None,
+                }
+                schedule(
+                    state,
+                    origin + self.rules["merchant_stay"],
+                    "adventurer_depart",
+                    "adventurer",
+                    0,
+                )
+            for town_id in sorted(state["towns"]):
+                schedule(
+                    state,
+                    origin + self.rules["merchant_stay"],
+                    "bard_tell",
+                    town_id,
+                    0,
+                )
         return state
 
     def validate(self, state):
@@ -288,7 +313,62 @@ class WorldSimulation:
         elif kind.startswith("raid_"):
             self._raid(state, at, identity, kind, entity, cycle)
         elif kind.startswith("merchant_"):
-            self._merchant(state, at, identity, kind, cycle)
+            self._merchant(state, at, identity, kind, entity, cycle)
+        elif kind == "adventurer_depart":
+            from . import world_news
+
+            reporter = state.get("reporters", {}).get("adventurer")
+            if reporter:
+                source = reporter["town"]
+                choices = sorted(self.catalog.get("journeys", {}).get(source, {}))
+                if choices:
+                    destination = choices[cycle % len(choices)]
+                    route = self.catalog["journeys"][source][destination]
+                    world_news.relay_depart(
+                        state, "adventurer", source, self.rules["history_limit"]
+                    )
+                    reporter["destination"] = destination
+                    schedule(
+                        state,
+                        at + route["duration"],
+                        "adventurer_arrive",
+                        "adventurer",
+                        cycle,
+                    )
+        elif kind == "adventurer_arrive":
+            from . import world_news
+
+            reporter = state.get("reporters", {}).get("adventurer")
+            if reporter and reporter.get("destination"):
+                destination = reporter["destination"]
+                world_news.relay_arrive(
+                    state,
+                    "adventurer",
+                    destination,
+                    at,
+                    self.rules["history_limit"],
+                )
+                reporter.update(town=destination, destination=None)
+                schedule(
+                    state,
+                    at + self.rules["merchant_stay"],
+                    "adventurer_depart",
+                    "adventurer",
+                    cycle + 1,
+                )
+        elif kind == "bard_tell":
+            from . import world_news
+
+            world_news.bard_tell(
+                state, entity, at, self.rules["history_limit"]
+            )
+            schedule(
+                state,
+                at + self.rules["merchant_stay"],
+                "bard_tell",
+                entity,
+                cycle + 1,
+            )
         else:
             raise ValueError("Type d'événement inconnu")
 
