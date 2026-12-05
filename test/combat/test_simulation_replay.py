@@ -5,9 +5,7 @@ from jeuxRPG.multiplayer import tutorial
 
 
 def battle_party():
-    party = tutorial.new_party(
-        [{"id": "p", "name": "Test", "class_name": "Knight"}]
-    )
+    party = tutorial.new_party([{"id": "p", "name": "Test", "class_name": "Knight"}])
     tutorial.migrate(party, 0)
     tutorial.spawn(party, 0, lambda: 0.0, [], origin="explore")
     return party
