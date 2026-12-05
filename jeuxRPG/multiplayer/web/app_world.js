@@ -326,7 +326,14 @@ function openCaravan(){
 function appendLocalNews(parent,reports){
   if(!reports?.length)return;
   const heading=document.createElement("h3");heading.textContent="Nouvelles reçues";parent.append(heading);
-  for(const report of reports){const line=document.createElement("p");line.textContent=report.message;parent.append(line);}
+  const sources={world:"Monde",adventurer:"Aventurier",bard:"Barde",caravan:"Caravane"};
+  const confidence={observed:"Observé",reported:"Rapporté",rumour:"Rumeur"};
+  for(const report of reports){
+    const line=document.createElement("p");
+    const origin=report.carrier?("via "+(sources[report.carrier]||report.carrier)):(sources[report.source]||"Source inconnue");
+    line.textContent=[report.message,origin,confidence[report.confidence]||""].filter(Boolean).join(" · ");
+    parent.append(line);
+  }
 }
 function renderLivingWorld(adventure){
   const life=adventure.living_world;
