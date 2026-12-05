@@ -130,6 +130,8 @@ test("biography shows only major personal chapters and refreshes their continuit
  assert.match(present.textContent,/Aventurier/);
  assert.match(present.textContent,/Rumeur/);
  assert.match(present.textContent,/Un raid a été repoussé/);
+ view.adventure.living_world.local_news[0].message="La route du sud est dégagée.";
+ sync();assert.match(present.textContent,/La route du sud est dégagée/);assert.doesNotMatch(present.textContent,/Un raid a été repoussé/);
  view.adventure.quest_journal[1].status="completed";sync();
  assert.match(past.textContent,/Voie de classe/);assert.doesNotMatch(present.textContent,/Voie de classe/);
 });
