@@ -183,6 +183,58 @@ Les fichiers suivants existent dans le dépôt au SHA audité. Cette liste indiq
 - [ ] Définir le modèle d'événements versionné et les règles de compatibilité de snapshots.
 - [ ] Décider du runtime hôte après prototype comparatif Pyodide Worker / Python local.
 
+
+## I. Audit métier approfondi — première passe statique
+
+**Base de lecture :** `7da66370ae9d0211c014efb072a8bd1f8c81bf3d`.  
+**Méthode :** lecture des points d'entrée et des écritures explicites dans les modules listés. Les champs ci-dessous sont les clés de premier niveau repérées ; ils ne constituent pas encore un inventaire exhaustif des sous-clés mutées indirectement par les objets `Character`, les handlers importés ou les helpers.
+
+| Module | Mutations / données repérées | Dépendances et remarques |
+| --- | --- | --- |
+| `tutorial.py` | `characters`, `mobs`, `battle`, `ready`, `skill_ready`, `effect_at`, `position`, `journey`, `transit`, `step`, `kills`, `visited`, `spawn_timers`, `autosave_checkpoint` | Orchestrateur métier principal. Appelle progression, fatigue, narration, tactiques, économie, forge, banques, auberges, diligence et terrain. Reçoit le callable RNG du service. |
+| `tactics.py` | `characters`, `mobs`, `battle`, `ready`, `skill_ready`, `effect_at` et sous-états des unités | Combat, déplacements, vision, invocations, casts, IA des mobs et récompenses. Reçoit le RNG pour casts/IA/drops ; plusieurs mutations transitent par les objets décompressés puis réécrits dans `party`. |
+| `fields.py` | `field_map`, `mobs`, `fields`, `visited`, `spawn_timers`, état de combat et positions de terrain | Entrées/sorties de zones, récolte, révélations, expiration et repop. `repop()` crée des identifiants `combat_id` avec `uuid.uuid4()`, donc ces identifiants ne sont pas reproductibles par le RNG de simulation. |
+| `fatigue.py` | `fatigue`, `characters`, `ready`, `autosave_checkpoint` | Dépenses et récupération liées au temps, à l'activité, au trajet et au combat. Le tick reçoit `now`, le ratio de jeu et les règles temporelles. |
+| `progression.py` | ressources et statistiques des personnages sérialisés dans `characters` | Calculs de ressources/points de vie et progression. Les mutations finales sont réécrites via `tutorial.pack()`. |
+| `bleeding.py` | altérations des mobs/personnages, dégâts périodiques et état de combat | Sous-système de tick appelé par les tactiques ; reçoit le RNG lorsqu'une défaite déclenche la résolution des récompenses. |
+| `narrative.py` | progression de quêtes, journal, états narratifs et mémoire sociale des PNJ | Peut déclencher cartographie, économie, récompenses, succès et mémoire sociale ; ce n'est pas un simple système de lecture. |
+| `cartography.py` | `cartography` et découvertes cartographiques | Écrit dans l'agrégat d'aventure ; visibilité et projection dépendent des cartes et du monde. |
+| `social_memory.py` | `social_memory` | Mémoire relationnelle par joueur/PNJ, utilisée par les dialogues et reconnaissances. |
+| `carrying.py` | inventaires, stockage, capacité et équipements associés aux personnages | Les opérations d'ajout/retrait sont partagées par forge, banques, économie, récompenses et butin. |
+| `economy.py` | soldes, comptes marchands, inventaires et stocks/échanges | Les handlers de commerce utilisent les prix/catalogues et peuvent appeler banques et forge. L'échange inter-joueurs reste un autre chemin transactionnel dans le service. |
+| `forge.py` | équipement, recettes/craft, découvertes et bonus d'ensemble | Dépend de carrying, economy, progression, fatigue, succès et contenu. |
+| `banks.py` | comptes et stocks bancaires, permissions d'achat, transferts/dépôts/retraits | L'autorisation bancaire est stockée dans `party["bank_permissions"]` et son jeton est produit par `uuid.uuid4()`. Les paiements doivent rester soumis à validation atomique. |
+| `inns.py` | mode de fatigue/hébergement, paiement et état de séjour | Dépend de la fatigue, des ressources, du mouvement et des positions ; les actions d'entrée/sortie sont exécutées dans l'agrégat d'aventure. |
+| `coaches.py` | trajet/transit, position, paiement et état de restauration de zone | La diligence combine tarif, déplacement et changement de zone ; le trajet doit être réconcilié comme une seule mutation logique. |
+| `achievements.py` | `achievements`, événements de combat et progression des personnages | Les récompenses sont réglées sur l'état de combat et les personnages ; les tests doivent vérifier l'absence de double attribution au rejeu. |
+| `spawn_cycles.py` | `spawn_timers`, apparitions et échéances de repop | Dépend des définitions de spawners et du temps de jeu ; la création d'entités est liée à `fields.repop()`. |
+| `guard_patrols.py` | escouades de patrouille dans l'état du monde vivant, rattachement temporaire à `battle`, checkpoints d'aventure | `attach()` avance et copie l'état du monde, pose un bail d'escouade et l'injecte dans le combat ; `commit()` retire la référence temporaire et sauvegarde le monde si son état a changé. Couplage simulation/persistance confirmé. |
+| `living_world.py` | état partagé par royaume : file d'événements, villes, raids, caravanes, marchands, patrouilles | `WorldSimulation` travaille sur un état transmis ; `LivingWorld` charge/sauvegarde le JSON dans `meta` et exige une transaction SQLite ouverte pour écrire. Le tirage `roll(seed, identity, upper)` est déterministe par SHA-256, à distinguer du RNG de `GameService`. |
+| `living_world_service.py` | état du monde vivant + `tutorials.data` + révision de session + événement | `_execute_living_world()` sauvegarde le monde et l'aventure dans la même transaction, après contrôle de révision et de l'état occupé. C'est une frontière d'atomicité à préserver. |
+
+### I.1 Dépendances transversales confirmées
+
+- **SQLite direct :** le service principal lit/écrit directement la base ; `LivingWorld` utilise `meta` pour l'état du monde ; `LivingWorldMixin` met à jour `tutorials.data`, `sessions.revision` et les événements. Les comptes et la présence ont leurs propres mixins/registries. L'extraction du moteur ne peut donc pas consister à déplacer simplement `tutorial.advance()` sur un client.
+- **Transactions :** `GameService._transaction()` ouvre `BEGIN IMMEDIATE` ou un savepoint imbriqué. Le tick sauvegarde l'agrégat d'aventure après comparaison JSON ; `_execute_living_world()` écrit monde + aventure dans le même contexte transactionnel. Le commerce joueur-joueur doit être vérifié séparément sur son chemin dédié.
+- **Temps :** `GameClock` calcule le temps de jeu à partir d'une ancre murale puis d'une horloge monotone, avec un ratio configurable. `GameService._now()` applique aussi un plancher persistant `meta.last_game`. À distinguer des horloges murales utilisées pour présence, expiration de sessions et observabilité, ainsi que de `time.monotonic()` utilisé pour limiter les logs.
+- **Hasard de simulation :** le service injecte `random_source`, mais utilise par défaut `secrets.SystemRandom().random`. Le callable n'expose aucun état à sérialiser. Il est transmis aux chemins de spawn, combat, IA et drops. Un RNG à état explicite doit remplacer ce défaut avant de promettre un rejeu déterministe.
+- **Identifiants non déterministes dans l'état :** `fields.repop()` génère les `combat_id` via `uuid.uuid4()` ; `banks.authorize()` génère un jeton de permission via `uuid.uuid4()`. Ces valeurs ne sont pas des tirages de gameplay, mais elles rendent les snapshots/replays byte-à-byte différents si elles sont régénérées. Les identifiants de requête, de compte et de chat sont hors simulation et doivent rester générés par des sources cryptographiques côté backend.
+- **Aléatoire hors simulation :** le jitter de reconnexion JavaScript et le backoff D1 utilisent du hasard pour répartir les tentatives réseau ; ils ne doivent pas entrer dans le journal de simulation.
+- **Monde vivant :** son tirage déterministe par hash est reproductible à partir de `seed` et `identity`, mais le JSON de monde est actuellement stocké via SQLite/D1. Une réplication pair-à-pair nécessite de versionner cet état et son catalogue, pas seulement `tutorials.data`.
+
+### I.2 Portée de cette passe et éléments encore ouverts
+
+- [x] Principaux modules métier parcourus et familles de champs de premier niveau recensées (lecture statique, SHA de base indiqué ci-dessus).
+- [x] Sources aléatoires de la simulation principale et générateurs d'identifiants non déterministes repérés dans les modules parcourus.
+- [x] Frontières SQLite explicites du service, du monde vivant et des interactions de monde vivant confirmées.
+- [ ] Sous-clés exhaustives de chaque objet `Character`, mob, unité tactique, inventaire et état de quête inventoriées.
+- [ ] Tous les appels DB des mixins `accounts`, `admin`, `serverless`, `realtime_store`, `browser_solo` et runtimes D1 rapprochés des chemins de jeu.
+- [ ] Audit ligne par ligne des tests existants : les noms de tests de la matrice F ne sont toujours pas une preuve de couverture.
+- [ ] Matrice action → champs précis mutés → assertions de tests réellement couvrantes établie.
+- [ ] Tests de caractérisation déterministes ajoutés, puis exécutés avec preuve CI.
+
+**Conclusion de cette passe :** les modules métier ont désormais une première cartographie utile, mais la phase 0 reste incomplète. Les sous-structures mutées indirectement et les assertions de test doivent encore être vérifiées avant de figer les interfaces de simulation.
+
 ## H. Critères de sortie de la phase 0
 
 - [x] Point d'entrée réseau et modes runtime cartographiés.
