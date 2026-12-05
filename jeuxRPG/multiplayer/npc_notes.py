@@ -59,11 +59,16 @@ def hear(party, player, report):
         for key in ("id", "name", "location", "affiliation")
     }
     for item in report.get("news", []):
-        if not isinstance(item, dict) or not item.get("id") or not item.get("message"):
+        if (
+            not isinstance(item, dict)
+            or not item.get("id")
+            or not item.get("message")
+            or item.get("audience") != "public"
+        ):
             continue
         book.setdefault("news", {})[item["id"]] = {
             key: deepcopy(item.get(key))
-            for key in ("id", "message", "source", "confidence", "at", "received_at")
+            for key in ("id", "message", "source", "confidence", "at", "received_at", "audience")
         }
 
 
