@@ -154,7 +154,8 @@
    const past=$("biography-past"),present=$("biography-present"),me=state.actor,adventure=state.adventure;if(!past||!present||!me||!adventure)return;
    const entries=(adventure.quest_journal||[]).filter(q=>{const type=q.quest_type||q.category;return ["main","class","story"].includes(type)||(type!=="side"&&(q.category==="class"||q.kind==="story"));});
    const notebook=adventure.npc_notebook||{people:[],adventurers:[],bards:[],news:[]};
-   const signature=JSON.stringify([me.name,me.class_name,adventure.location,entries,notebook]);if(past.dataset.signature===signature)return;past.dataset.signature=signature;
+   const localNews=adventure.living_world?.local_news||[];
+   const signature=JSON.stringify([me.name,me.class_name,adventure.location,entries,notebook,localNews]);if(past.dataset.signature===signature)return;past.dataset.signature=signature;
    past.replaceChildren(make("h3","","Mon parcours"),make("p","",me.name),make("p","",`Classe : ${me.class_name}`),make("h4","","Chapitres accomplis"));
    present.replaceChildren(make("h3","","Ma situation actuelle"),make("p","",adventure.location||"En aventure"),make("h4","","La suite de mon histoire"));
    const done=entries.filter(q=>q.status==="completed"),active=entries.filter(q=>["active","ready","locked"].includes(q.status));
