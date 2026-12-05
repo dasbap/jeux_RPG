@@ -224,9 +224,7 @@ class WorldSimulation:
     def _ensure_news_relays(self, state):
         queued = {(event[2], event[3]) for event in state["queue"]}
         missing_bards = [
-            town
-            for town in state["towns"]
-            if ("bard_tell", town) not in queued
+            town for town in state["towns"] if ("bard_tell", town) not in queued
         ]
         reporter = state.get("reporters", {}).get("adventurer")
         has_adventurer_event = any(
