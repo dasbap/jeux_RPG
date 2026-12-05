@@ -482,7 +482,7 @@ def test_locality_policy_is_validated():
         validate({"biome": "village", "local_economy": policy})
 
 
-def test_public_news_travels_only_on_caravan_arrival(catalog):
+def test_public_news_travels_by_adventurer_and_caravan(catalog):
     from jeuxRPG.multiplayer import world_news
 
     catalog["rules"]["merchant_stay"] = 50
@@ -508,14 +508,14 @@ def test_public_news_travels_only_on_caravan_arrival(catalog):
     )
     waiting = finish(simulation, state, 55)
     assert waiting["merchant"]["phase"] == "waiting"
-    assert not any(
-        report["id"] == "public"
-        for report in world_news.local_reports(waiting, "b", 40)
-    )
+    early_reports = world_news.local_reports(waiting, "b", 40)
+    public = next(report for report in early_reports if report["id"] == "public")
+    assert public["at"] == 1
+    assert public["received_at"] == 55 and public["carrier"] == "adventurer"
+    assert not any(report["id"] == "private" for report in early_reports)
     arrived = finish(simulation, json.loads(json.dumps(waiting)), 66)
     reports = world_news.local_reports(arrived, "b", 40)
-    public = next(report for report in reports if report["id"] == "public")
-    assert public["at"] == 1 and public["received_at"] == 66
+    assert len([report for report in reports if report["id"] == "public"]) == 1
     assert not any(report["id"] == "private" for report in reports)
     again, count = simulation.advance(arrived, 66)
     assert count == 0 and again == arrived
