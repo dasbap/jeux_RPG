@@ -20,6 +20,7 @@ def profile(site):
         "persona": "",
         "stats": {},
         "adventurer": False,
+        "bard": False,
         "affiliation": "",
         **deepcopy(source),
     }
@@ -28,7 +29,7 @@ def profile(site):
 def _book(party, player, create=False):
     if create:
         return party.setdefault("npc_notes", {}).setdefault(
-            player, {"people": {}, "adventurers": {}}
+            player, {"people": {}, "adventurers": {}, "news": {}}
         )
     return party.get("npc_notes", {}).get(player, {"people": {}, "adventurers": {}})
 
@@ -43,10 +44,18 @@ def known_factions(party, player):
 
 
 def hear(party, player, report):
-    _book(party, player, True)["adventurers"][report["id"]] = {
+    book = _book(party, player, True)
+    book["adventurers"][report["id"]] = {
         key: deepcopy(report.get(key, ""))
         for key in ("id", "name", "location", "affiliation")
     }
+    for item in report.get("news", []):
+        if not isinstance(item, dict) or not item.get("id") or not item.get("message"):
+            continue
+        book.setdefault("news", {})[item["id"]] = {
+            key: deepcopy(item.get(key))
+            for key in ("id", "message", "source", "confidence", "at", "received_at")
+        }
 
 
 def remember(party, player, site, place_id, place_name):
@@ -81,7 +90,7 @@ def remember(party, player, site, place_id, place_name):
         "affiliation": identity["affiliation"],
         "known_affiliations": sorted(filter(None, affiliations)),
     }
-    if identity["adventurer"]:
+    if identity["adventurer"] or identity["bard"]:
         hear(
             party,
             player,
@@ -90,6 +99,7 @@ def remember(party, player, site, place_id, place_name):
                 "name": site["name"],
                 "location": place_name,
                 "affiliation": identity["affiliation"],
+                "news": site.get("news", []),
             },
         )
 
@@ -173,5 +183,9 @@ def view(party, player):
         "adventurers": sorted(
             deepcopy(list(saved["adventurers"].values())),
             key=lambda entry: entry["name"],
+        ),
+        "news": sorted(
+            deepcopy(list(saved.get("news", {}).values())),
+            key=lambda entry: (entry.get("received_at") or entry.get("at") or 0, entry["id"]),
         ),
     }
