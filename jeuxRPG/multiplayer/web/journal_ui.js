@@ -178,7 +178,7 @@
     present.append(make("h4","","Aventuriers rencontrés"));
     for(const traveller of travellers)present.append(make("p","",(traveller.name||"Voyageur")+" · dernière nouvelle : "+(traveller.location||"lieu inconnu")+(traveller.affiliation?" · "+traveller.affiliation:"")));
    }
-   const reports=notebook.news||[];
+   const reports=[...(notebook.news||[]),...(adventure.living_world?.local_news||[])];
    if(reports.length){
     present.append(make("h4","","Nouvelles entendues"));
     for(const report of reports)present.append(make("article","quest-card",(report.message||report.text||"Une nouvelle a été rapportée.")+(report.source?" · "+report.source:"")));
