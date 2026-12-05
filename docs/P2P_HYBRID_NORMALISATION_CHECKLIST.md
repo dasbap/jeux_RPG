@@ -3,7 +3,8 @@
 **Branche :** `rpg/p2p-hybrid-audit`  
 **Révision de contrôle :** `66b96de78045f82b10f6acc7df703c4e38be882a`  
 **Base historique :** `7da66370ae9d0211c014efb072a8bd1f8c81bf3d`  
-**Périmètre :** connaissances individuelles, mémoire PNJ, confiance explicite, relations de factions, circulation des nouvelles et contraintes de confidentialité pour la future réplication P2P.
+**Référentiel métier :** skill `rpg-normalisation-v2`, notamment `references/univers-et-pnj.md` et `references/etat-normalisation.md`.  
+**Périmètre :** connaissances individuelles, mémoire PNJ, confiance explicite, relations de factions, réputation, circulation des nouvelles et contraintes de confidentialité pour la future réplication P2P.
 
 Cette checklist remplace les conclusions historiques contradictoires de ses versions précédentes. Elle ne remplace pas le recheck complet des règles générales de normalisation du projet.
 
@@ -49,19 +50,21 @@ Une case [x] ne signifie pas que le parcours complet est validé en production. 
 
 **Décision à ne pas inventer :** aucun score, seuil, jauge d'amitié ou barème numérique n'est défini. La confiance reste un état qualitatif déclenché par le contenu authored.
 
-## 3. Relations entre factions
+## 3. Relations entre factions et réputation
 
-- [x] Les relations sont définies dans les données de carte et validées à l'initialisation du contenu.
-- [x] Les relations sont directionnelles : A → B n'implique pas B → A.
+- [x] Les relations entre factions sont définies dans les données de carte et validées à l'initialisation du contenu.
+- [x] Les relations authored sont directionnelles : A → B n'implique pas B → A.
 - [x] Les états autorisés sont `allied`, `friendly`, `neutral`, `rival` et `hostile`.
 - [x] La projection ne montre que les affiliations déjà découvertes par le joueur.
 - [x] L'observation des sites visibles alimente les affiliations connues du carnet personnel.
 - [x] Les tests couvrent la direction des relations, les affiliations inconnues et l'isolation des découvertes entre joueurs.
+- [~] La politique de relations entre factions est statique ; aucun changement dynamique déclenché par un événement n'est implémenté.
 - [ ] Ajouter un test de dialogue complet qui vérifie la projection des relations après découverte, puis après reconnexion.
-- [D] Décider si les relations restent statiques ou peuvent évoluer après des événements du monde.
-- [D] Définir séparément réputation individuelle, réputation de faction et connaissance locale avant toute propagation entre régions.
+- [ ] Implémenter séparément la réputation individuelle et collective conformément au référentiel : les actes connus d'un aventurier influencent la réputation de sa faction ; la réputation d'une faction peut améliorer celle de l'aventurier dans une mesure limitée.
+- [ ] Garantir que la reconnaissance des actes reste locale aux régions où ils sont connus. Le référentiel exclut le partage automatique de la réputation entre régions.
+- [D] Aucun coefficient numérique de transfert de réputation n'est défini. Ne pas en inventer ; conserver une représentation qualitative tant qu'une règle de calcul n'est pas arrêtée.
 
-**État réel :** la politique est authored, statique et directionnelle. Aucun système de diplomatie dynamique n'est implémenté.
+**Distinction importante :** les relations diplomatiques entre deux factions et la réputation d'un aventurier/faction sont deux systèmes différents. Le code actuel couvre le premier sous forme de politique authored directionnelle ; il ne constitue pas un système complet de réputation.
 
 ## 4. Circulation des nouvelles
 
@@ -89,7 +92,7 @@ Une case [x] ne signifie pas que le parcours complet est validé en production. 
 - [ ] Prouver qu'un pair ne peut pas demander le snapshot complet d'un autre joueur.
 - [ ] Exclure les permissions bancaires temporaires, jetons, secrets d'authentification, comptes et données sociales sensibles du snapshot P2P.
 - [ ] Tester snapshot → restauration → projection pour deux joueurs aux connaissances différentes.
-- [ ] Versionner le catalogue narratif, les règles de factions et le format des événements de nouvelles.
+- [ ] Versionner le catalogue narratif, les règles de factions, la politique de réputation locale et le format des événements de nouvelles.
 
 ## 6. État de validation sur la révision contrôlée
 
