@@ -363,3 +363,29 @@ Le test de rejeu utilise un `random.Random` à état restaurable dans le test. L
 - [ ] Contrat `RandomSource`, version de snapshot et stratégie d'identifiants déterministes documentés pour préparer la phase 1.
 
 **État de phase 0 : audit statique approfondi et tests de caractérisation ajoutés ; CI, matrice exhaustive, mesure de coût et contrats déterministes encore ouverts.** Les tests d'élection et de failover relèvent des phases 4/5 et ne bloquent pas la sortie de phase 0.
+
+
+## O. Recontrôle après corrections — 6 décembre 2026
+
+**Révision contrôlée :** `66b96de78045f82b10f6acc7df703c4e38be882a`  
+**Méthode :** lecture des fichiers concernés et des journaux CI de la révision précédente `0cc2b1c45d501dfb4ff6adb7e36e79f13893b81a`.
+
+### O.1 Erreurs détectées et corrections poussées
+
+- [x] `WorldSimulation._event()` transmettait six arguments métier à `_merchant()`, alors que la méthode ne recevait pas le paramètre `entity`. La signature a été alignée sur l'appel.
+- [x] Les six jalons de confiance attendus par le test n'étaient pas déclarés dans le contenu authored. Les quêtes `mira_hunt_1`, `trois_silences`, `prix_outil`, `rusk_temoin`, `ceux_qu_on_garde` et `accord_vivants` portent désormais explicitement `trust: true`.
+- [x] La fixture de visibilité du test runtime accepte maintenant les arguments nommés utilisés par `lighting.can_see()`.
+- [x] L'assertion du carnet emploie la ponctuation réellement rendue par le code.
+- [x] `jeuxRPG/maps/content.json` a été synchronisé avec `projects/authored/content.json`. Le test de cohérence du catalogue livré vérifie désormais la même source de contenu que le projet authored.
+
+### O.2 État des preuves
+
+- [x] Le journal CI du SHA précédent identifiait 21 échecs : appels `_merchant()` incompatibles, jalons de confiance absents, fixture `can_see` incompatible, assertion de libellé et divergence du contenu livré.
+- [~] Les corrections sont poussées sur la révision indiquée ; leurs workflows sont en cours. Ne pas cocher la validation CI avant la fin des jobs Python, UI et client.
+- [ ] Lire les journaux de tous les jobs terminés et confirmer l'absence de régression sur le SHA courant.
+- [ ] Refaire les mesures de snapshots et CPU/mémoire pour 1, 4, 16 et 40 joueurs.
+- [ ] Terminer la matrice exhaustive commande → sous-clés mutées → assertions réellement exécutées.
+- [ ] Définir le contrat de RNG restaurable, le format/version de snapshot et la stratégie d'identifiants déterministes.
+- [ ] Caractériser le tick complet avec horloge contrôlée et restauration de checkpoint, incluant `guard_patrols.attach/commit`.
+
+**Statut phase 0 :** toujours ouverte. Les corrections de tests et l'approfondissement documentaire ne remplacent ni les mesures, ni les contrats déterministes, ni la matrice exhaustive.
