@@ -178,7 +178,7 @@ def view(party, player):
                 "label": "Cette personne sait qu’elle peut compter sur moi."
                 if relationship.get("trusted")
                 else "Cette personne se souvient de l’aide apportée."
-                if relationship.get("helped")
+                if relationship.get("helped") or services
                 else "Nous nous sommes déjà rencontrés."
                 if relationship.get("recognized")
                 else "La confiance de cette personne reste à établir.",
