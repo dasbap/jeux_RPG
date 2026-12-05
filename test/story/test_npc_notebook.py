@@ -282,6 +282,12 @@ def test_runtime_tick_activates_personal_npc_observation(monkeypatch):
 
 
 def test_adventurer_and_bard_reports_are_kept_in_the_personal_notebook():
+    assert npc_notes.profile(
+        {"id": "bard", "name": "Barde", "rp_profile": {"role": "barde"}}
+    )["bard"]
+    assert npc_notes.profile(
+        {"id": "traveller", "name": "Voyageur", "rp_profile": {"role": "aventurier"}}
+    )["adventurer"]
     party = {"characters": {"p": {}}}
     npc_notes.hear(
         party,
