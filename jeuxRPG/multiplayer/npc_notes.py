@@ -68,7 +68,15 @@ def hear(party, player, report):
             continue
         book.setdefault("news", {})[item["id"]] = {
             key: deepcopy(item.get(key))
-            for key in ("id", "message", "source", "confidence", "at", "received_at", "audience")
+            for key in (
+                "id",
+                "message",
+                "source",
+                "confidence",
+                "at",
+                "received_at",
+                "audience",
+            )
         }
 
 
