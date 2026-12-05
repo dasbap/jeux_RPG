@@ -324,6 +324,7 @@ def test_trade_rolls_back_both_saves_when_target_persistence_fails(tmp_path):
         set_party(game, broom, bob["player_id"], item=0, gold=10)
         game.state(alice["token"])
         game.state(bob["token"])
+        revision = game.state(alice["token"])["session"]["revision"]
         before = {
             room: game.db.execute(
                 "SELECT data FROM tutorials WHERE session_id=?", (room,)
@@ -343,7 +344,7 @@ def test_trade_rolls_back_both_saves_when_target_persistence_fails(tmp_path):
         )
         params = {
             "session_id": aroom,
-            "revision": game.state(alice["token"])["session"]["revision"],
+            "revision": revision,
             "target_player": bob["player_id"],
             "item": "peau",
             "quantity": 2,
