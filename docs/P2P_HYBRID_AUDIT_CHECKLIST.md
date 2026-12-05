@@ -247,7 +247,7 @@ Les assertions suivantes ont été lues dans les corps de tests au SHA de base a
 - [x] Frontières de persistance du service, comptes, monde vivant, runtimes D1, solo et capture de checkpoints cartographiées.
 - [x] Sources aléatoires de simulation, identifiants non déterministes et horloges métier/infrastructure classés.
 - [x] Assertions ciblées lues dans les tests de combat, patrouilles, monde vivant, commerce, inventaire, auberge, narration, mémoire PNJ et runtime.
-- [x] Tests de caractérisation ajoutés pour le rejeu, le rollback d'un échange entre deux sauvegardes, l'isolation du carnet PNJ et sa signature de persistance.
+- [x] Tests de caractérisation ajoutés pour le rejeu, le rollback d'un échange entre deux sauvegardes, l'isolation du carnet PNJ, l'activation par vision, les réactions de confiance explicites, la découverte de factions et les relais de nouvelles.
 - [ ] Résultats CI verts sur le SHA courant pour tous les tests ajoutés.
 - [ ] Contrat de `RandomSource`, format/version de snapshot et stratégie d'identifiants déterministes documentés avant la phase 1 ; l'adaptateur de production sera implémenté en phase 1.
 - [ ] Identifiants de simulation dérivés d'événements/compteurs déterministes ; UUID d'autorisation bancaire maintenu hors snapshot.
@@ -285,9 +285,9 @@ La liste décrit les champs repérés dans les modules et l'initialisation de l'
 | Personnage (`tutorial.pack`) | `religion` optionnelle, `class_name`, `id`, `name`, `level`, `exp`, `stats` (max/current), `energies` (type/max/current/regen), `cooldowns`, `effects` (group/type/name/value/duration/stat), `invocations` récursives | Les invocations sont des personnages sérialisés imbriqués ; préserver les types d'énergie, effets et cooldowns. |
 | Mob | `combat_id`, `mob_id`, `name`, `stats`, `position`, `home`, `rank`, `next_attack`, `next_move`, `next_call`, `calling_until`, `windup_until`, `stunned_until`, `search_until`, `effects`, `bleeding`, `ability_cast`, `energies`, `energy_at`, `target`, `state`, `intent`, `patrol_route`, `patrol_index`, `allies`, `known_dead`, `provoked`, `alerted` | L'identité et l'origine du spawn doivent survivre au snapshot ; un identifiant UUID régénéré casse l'égalité d'état. |
 | Unité tactique / invocation | `position`, `route`, `order`, `owner`, `hidden`, `casting`, `next_move`, `next_attack`, `control_at`, `motion_at`, `motion_until`, `motion_axis`, `position_budget`, `position_budget_at`, `position_sequence`, `attack_slow_until`, `agent_waypoint`, `energies`, `hp` | Les commandes et la prédiction de mouvement dépendent des échéances et de la séquence de position. |
-| Carnet PNJ personnel | `npc_notes[player].people` et `npc_notes[player].adventurers` ; rencontres, lieux observés, affiliations connues, dernière localisation rapportée | Donnée privée par joueur ; ne pas la fusionner dans une connaissance commune du groupe. |
-| Mémoire sociale | `social_memory[player][npc]` avec `met` et `services` | Reconnaissance et services personnels ; ce n'est pas un score de confiance. |
-| Monde vivant | `version`, `catalog`, `realm`, `seed`, `origin`, `time`, `processed`, `queue`, `towns`, `patrols`, `merchant`, `events` | Agrégat partagé distinct de l'aventure ; son catalogue et sa version doivent accompagner les snapshots. |
+| Carnet PNJ personnel | `npc_notes[player].people`, `adventurers`, `bards` et `news` ; rencontres, lieux observés, affiliations connues et nouvelles publiques reçues | Donnée privée par joueur ; ne pas la fusionner dans une connaissance commune du groupe. |
+| Mémoire sociale | `social_memory[player][npc]` avec `met`, `services` et `trusted` | Reconnaissance, services et confiance explicitement accordée par une quête ; aucun score numérique implicite. |
+| Monde vivant | `version`, `catalog`, `realm`, `seed`, `origin`, `time`, `processed`, `queue`, `towns`, `patrols`, `merchant`, `reporters`, `news`, `news_cargo`, `events` | Agrégat partagé distinct de l'aventure ; ses relais publics, son catalogue et sa version doivent accompagner les snapshots. |
 
 **Limite restante :** les structures imbriquées sont relevées à partir des sérialisations explicites et des clés littérales. Les sous-champs écrits par mutation dynamique, helpers d'inventaire, objets de classes ou contenu généré ne sont pas déclarés exhaustifs.
 
@@ -340,6 +340,10 @@ Le test de rejeu utilise un `random.Random` à état restaurable dans le test. L
 
 - `tutorial.view()` exclut désormais `npc_notes`, qui était une partition par joueur non exclue de la projection partagée. Un test empêche sa réapparition dans cette vue.
 - `realtime_store.progress_signature()` inclut désormais `npc_notes`, afin qu'une évolution de ce champ soit détectée par la capture et la persistance des checkpoints.
+- `tutorial.advance()` alimente le carnet après la révélation de vision ; `tutorial.view()` expose une projection personnelle et la biographie l'affiche.
+- Les quêtes avec `trust: true` enregistrent une confiance qualitative par PNJ et joueur ; les salutations suivantes en tiennent compte.
+- Les affiliations découvertes alimentent les relations de factions dirigées sans révéler les affiliations inconnues.
+- Le monde vivant transporte les nouvelles publiques par caravane et aventurier ; les bardes les racontent périodiquement. Les audiences privées restent exclues.
 - Aucun protocole P2P, transport WebRTC, TURN, élection d'hôte ou failover n'a été ajouté.
 
 
