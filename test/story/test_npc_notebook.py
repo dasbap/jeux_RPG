@@ -302,9 +302,19 @@ def test_adventurer_and_bard_reports_are_kept_in_the_personal_notebook():
                     "message": "La route est de nouveau praticable.",
                     "source": "adventurer",
                     "confidence": "reported",
+                    "audience": "public",
                     "at": 10,
                     "received_at": 20,
-                }
+                },
+                {
+                    "id": "private-1",
+                    "message": "Une quête secrète est en cours.",
+                    "source": "adventurer",
+                    "confidence": "reported",
+                    "audience": "private",
+                    "at": 11,
+                    "received_at": 21,
+                },
             ],
         },
     )
@@ -322,6 +332,7 @@ def test_adventurer_and_bard_reports_are_kept_in_the_personal_notebook():
                     "message": "Un exploit est chanté sur la place.",
                     "source": "bard",
                     "confidence": "reported",
+                    "audience": "public",
                     "at": 30,
                     "received_at": 31,
                 }
