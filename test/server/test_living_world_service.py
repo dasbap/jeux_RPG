@@ -468,3 +468,41 @@ def test_caravan_repurchase_conserves_money_and_goods(game, funded):
     assert after["gold"][player] == 1000 + price
     assert merchant["gold"] == 0
     assert merchant["stock"][item] == state["merchant"]["stock"][item] + 1
+
+
+
+def test_public_news_is_visible_without_municipal_or_market_access(game):
+    from jeuxRPG.multiplayer import world_news
+
+    player, session, home = prepare(game)
+    destination = next(
+        town for town in sorted(game.world_life.simulation.catalog["towns"])
+        if town != home
+    )
+    state = game.world_life.load(1, 0)
+    world_news.publish(
+        state,
+        destination,
+        {
+            "id": "public-town-report",
+            "at": 1,
+            "town": destination,
+            "message": "La route est de nouveau ouverte.",
+            "source": "adventurer",
+            "confidence": "reported",
+        },
+    )
+    with game._transaction():
+        game.world_life.save(1, state)
+    party = party_of(game, session)
+    party["position"] = destination
+    game.db.execute(
+        "UPDATE tutorials SET data=? WHERE session_id=?",
+        (json.dumps(party), session["id"]),
+    )
+    life = game.state(player["token"])["session"]["tutorial"]["living_world"]
+    assert life["can_trade"] is False
+    assert life["administration"] is None
+    assert any(
+        report["id"] == "public-town-report" for report in life["local_news"]
+    )
