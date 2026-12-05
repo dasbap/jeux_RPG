@@ -636,6 +636,7 @@ def test_inn_exit_survives_runtime_snapshot_restore(monkeypatch, automatic):
             restored.close()
         store.close()
 
+
 def test_progress_signature_tracks_personal_npc_notebook_changes():
     before = {
         "npc_notes": {

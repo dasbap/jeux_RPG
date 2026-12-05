@@ -312,6 +312,7 @@ def test_configured_merchant_refuses_empty_stock_and_wallet():
         assert failure.value.code == code
         assert json.dumps(party, sort_keys=True) == before
 
+
 def test_trade_rolls_back_both_saves_when_target_persistence_fails(tmp_path):
     import sqlite3
 

@@ -236,6 +236,7 @@ def test_ordinary_npc_does_not_reuse_or_record_personal_memory(monkeypatch):
     social_memory.meet(party, "p", "g1")
     assert social_memory.recognize_person(party, "p", "g1") is None
 
+
 def test_private_npc_notebook_is_not_in_shared_tutorial_view():
     from jeuxRPG.multiplayer import tutorial
 
