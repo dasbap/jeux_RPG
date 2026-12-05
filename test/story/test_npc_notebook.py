@@ -248,7 +248,7 @@ def test_repeated_services_do_not_imply_npc_trust(monkeypatch):
     trust = npc_notes.view(party, "p")["people"][0]["trust"]
     assert trust["services"] == 3
     assert trust["state"] == "helped"
-    assert trust["label"] == "Cette personne se souvient de l'aide apportée."
+    assert trust["label"] == "Cette personne se souvient de l’aide apportée."
 
 
 def test_ordinary_npc_does_not_reuse_or_record_personal_memory(monkeypatch):
@@ -287,7 +287,7 @@ def test_runtime_tick_activates_personal_npc_observation(monkeypatch):
     definition = deepcopy(fields.MAPS["clearing"])
     definition["sites"] = [site]
     monkeypatch.setitem(fields.MAPS, "clearing", definition)
-    monkeypatch.setattr(lighting, "can_see", lambda *args: True)
+    monkeypatch.setattr(lighting, "can_see", lambda *args, **kwargs: True)
     party = tutorial.new_party([{"id": "p", "name": "Alice", "class_name": "Knight"}])
     fields.start(party, 0)
     tutorial.advance(party, 1, lambda: 0.5)
