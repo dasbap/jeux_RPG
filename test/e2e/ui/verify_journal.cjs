@@ -116,7 +116,7 @@ test("biography shows only major personal chapters and refreshes their continuit
   people:[{name:"Mira",role:"Capitaine",place:"Rosée",trust:{label:"Cette personne se souvient de mon aide."},completed_quests:[]}],
   adventurers:[{name:"Rusk",location:"Brume"}],
   bards:[{name:"Luth",location:"Rosée"}],
-  news:[{id:"report",message:"La route du nord est rouverte.",source:"adventurer"}]
+  news:[{id:"report",message:"La route du nord est rouverte.",source:"adventurer",confidence:"rumour"}]
  },living_world:{local_news:[{id:"raid",message:"Un raid a été repoussé."}]}};
  view.open=true;sync();document.querySelector('[data-journal-view="biography"]').click();
  const past=document.getElementById("biography-past"),present=document.getElementById("biography-present");
@@ -127,6 +127,8 @@ test("biography shows only major personal chapters and refreshes their continuit
  assert.match(present.textContent,/Rusk.*Brume/);
  assert.match(present.textContent,/Luth.*Rosée/);
  assert.match(present.textContent,/La route du nord est rouverte/);
+ assert.match(present.textContent,/Aventurier/);
+ assert.match(present.textContent,/Rumeur/);
  assert.match(present.textContent,/Un raid a été repoussé/);
  view.adventure.quest_journal[1].status="completed";sync();
  assert.match(past.textContent,/Voie de classe/);assert.doesNotMatch(present.textContent,/Voie de classe/);
