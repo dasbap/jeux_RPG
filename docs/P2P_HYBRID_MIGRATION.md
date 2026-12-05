@@ -188,21 +188,24 @@ Chaque phase doit avoir sa propre revue, des tests ciblés et une preuve sur le 
 
 ### Phase 0 — Cartographie exhaustive (précondition)
 
-- [ ] Cartographier toutes les routes HTTP et WebSocket et leurs consommateurs.
-- [ ] Inventorier toutes les mutations de `GameService.command()` et les effets de `GameService.tick()`.
-- [ ] Suivre les appels de simulation vers combat, mouvement, monde, PNJ, économie, inventaire, quêtes et brouillard de guerre.
-- [ ] Distinguer état transitoire, état durable, présence et caches de rendu.
-- [ ] Relever les dépendances Python, SQLite et systèmes de fichiers nécessaires à `GameService`.
-- [ ] Identifier les tests de référence pour chaque mutation et chaque tick.
-- [ ] Mesurer la taille des snapshots et le coût CPU/mémoire d'une session représentative.
-- [ ] Documenter les limites actuelles D1/Vercel et la stratégie de secours.
+- [x] Localiser les routes HTTP/WebSocket principales, l'entrée de commandes et les consommateurs de l'état.
+- [~] Inventorier les familles de mutations de `GameService.command()` et les effets de `GameService.tick()` ; la matrice exhaustive action → champs indirectement mutés → assertions reste ouverte.
+- [x] Parcourir une première fois les appels vers combat, mouvement, monde vivant, PNJ, économie, inventaire, quêtes et visibilité.
+- [x] Distinguer l'agrégat d'aventure, l'état partagé du monde, les données privées, la présence et les projections de rendu.
+- [~] Cartographier les accès SQLite, D1 et checkpoints ; l'inventaire de toutes les dépendances Python et systèmes de fichiers n'est pas encore exhaustif.
+- [~] Identifier les tests de référence et lire les assertions de plusieurs domaines ; chaque mutation ne dispose pas encore d'une preuve associée.
+- [ ] Mesurer taille des snapshots et coût CPU/mémoire sur des sessions représentatives (1, 4, 16 et 40 joueurs).
+- [x] Documenter les limites actuelles D1/Vercel et le maintien du runtime backend comme solution de compatibilité.
+- [x] Ajouter des tests ciblés de rejeu avec RNG restaurable, de rollback du trade et d'isolation/persistance du carnet PNJ ; attendre les résultats CI.
 
-**Sortie attendue :** matrice action → fonction métier → tables/état modifiés → tests → fréquence → criticité de reprise. Aucun code de transport P2P n'est requis à cette phase.
+**Sortie attendue :** matrice action → fonction métier → champs/tables modifiés → assertions de tests → fréquence → criticité de reprise, inventaire des dépendances, mesure des snapshots et contrat de déterminisme préparé. Aucun transport P2P n'est requis à cette phase. Les tests d'élection et de failover appartiennent aux phases 4/5.
 
 ### Phase 1 — Extraction de la simulation
 
 - [ ] Séparer les règles de simulation des entrées HTTP/WebSocket et de la persistance.
-- [ ] Définir une interface de moteur recevant un état, un tick et des commandes validées.
+- [ ] Définir les contrats `SimulationState`, `Command`, `Event`, `TickContext`, `RandomSource` et `PersistencePort`.
+- [ ] Remplacer le RNG de production non restaurable par une source à état explicite et versionner son format avec le snapshot.
+- [ ] Dériver les identifiants qui font partie de l'état de simulation d'événements/compteurs déterministes ; garder les jetons d'autorisation hors snapshot.
 - [ ] Garder le runtime D1 existant comme adaptateur de compatibilité.
 - [ ] Créer des tests de caractérisation comparant les résultats avant/après extraction.
 - [ ] Garantir la reproductibilité des calculs qui doivent être rejoués.
@@ -367,6 +370,6 @@ L'état principal de l'aventure est stocké sous forme d'agrégat JSON dans `tut
 
 L'audit structurel est réalisé : routes, runtimes, entrée de commandes, familles d'actions, orchestration du tick, principaux agrégats de persistance, prédiction existante et fichiers de tests de référence sont localisés.
 
-La cartographie statique des champs sérialisés, des structures imbriquées, des accès DB, des horloges et des sources aléatoires est détaillée dans la checklist. Quatre tests de caractérisation ont été ajoutés, dont un rollback de trade provoqué sur la seconde sauvegarde. La phase 0 reste ouverte jusqu'à la CI verte, la définition d'un RNG de production à état explicite, la matrice exhaustive des mutations et la caractérisation du failover.
+La cartographie statique des champs sérialisés, des structures imbriquées, des accès DB, des horloges et des sources aléatoires est détaillée dans la checklist. Cinq cas de test ont été ajoutés sur quatre fichiers, dont un rollback de trade provoqué sur la seconde sauvegarde. La phase 0 reste ouverte jusqu'à la CI verte, la matrice exhaustive des mutations, la mesure des snapshots et la documentation des contrats déterministes. Les tests d'élection et de failover sont planifiés aux phases 4/5, pas en phase 0.
 
 Des correctifs ciblés de confidentialité et de persistance ont été ajoutés pendant la caractérisation : la vue partagée exclut maintenant le carnet PNJ personnel et la signature de checkpoint suit ses modifications. Des tests ciblés couvrent aussi le rejeu avec RNG restaurable et le rollback d'un échange entre deux sauvegardes. Ces changements ne constituent pas l'implémentation du P2P.

@@ -252,7 +252,10 @@ Les assertions suivantes ont été lues dans les corps de tests au SHA de base a
 - [ ] Adaptateur RNG de production à état explicite et format de snapshot/version de simulation définis.
 - [ ] Identifiants de simulation dérivés d'événements/compteurs déterministes ; UUID d'autorisation bancaire maintenu hors snapshot.
 - [ ] Matrice exhaustive de chaque commande vers toutes les sous-clés mutées indirectement, y compris les mutations dans les objets de classes et helpers, finalisée.
-- [ ] Tests de caractérisation du tick complet avec pause, reprise, changement d'hôte et réconciliation d'actions non confirmées ajoutés.
+- [ ] Caractérisation du tick de service complet avec horloge contrôlée et restauration de checkpoint ajoutée ; le rejeu de `tutorial.advance()` seul ne couvre pas `guard_patrols.attach/commit` ni les écritures du runtime.
+- [ ] Mesure de taille des snapshots et coût CPU/mémoire sur des sessions représentatives (1, 4, 16 et 40 joueurs) réalisée.
+- [ ] Contrat de `RandomSource`, format/version de snapshot et stratégie d'identifiants déterministes documentés avant la phase 1.
+- [ ] Tests d'élection, changement d'hôte et réconciliation des actions non confirmées : **phase 4/5**, hors critères de sortie de la phase 0.
 
 **Conclusion :** la cartographie statique de la première passe est substantiellement complétée et les lacunes connues sont explicitement nommées. La phase 0 ne peut pas être déclarée entièrement terminée tant que la CI des nouveaux tests, le contrat RNG de production, la matrice exhaustive et les tests de reprise/failover ne sont pas validés.
 
@@ -354,6 +357,7 @@ Le test de rejeu utilise un \`random.Random\` à état restaurable dans le test.
 - [ ] CI des tests de caractérisation verte sur le SHA final.
 - [ ] Contrat RNG de production et snapshots versionnés définis.
 - [ ] Matrice exhaustive des mutations et des assertions terminée.
-- [ ] Reprise d'hôte et réconciliation des commandes caractérisées.
+- [ ] Mesure de taille des snapshots et coût CPU/mémoire sur des sessions représentatives réalisée.
+- [ ] Contrat `RandomSource`, version de snapshot et stratégie d'identifiants déterministes documentés pour préparer la phase 1.
 
-**État de phase 0 : audit statique approfondi et tests de caractérisation ajoutés ; validation CI et contrats de reprise encore ouverts.** Ne pas déclarer la phase 0 terminée avant les quatre dernières cases.
+**État de phase 0 : audit statique approfondi et tests de caractérisation ajoutés ; CI, matrice exhaustive, mesure de coût et contrats déterministes encore ouverts.** Les tests d'élection et de failover relèvent des phases 4/5 et ne bloquent pas la sortie de phase 0.
