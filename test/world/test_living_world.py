@@ -521,7 +521,6 @@ def test_public_news_travels_by_adventurer_and_caravan(catalog):
     assert count == 0 and again == arrived
 
 
-
 def test_adventurer_relay_preserves_provenance_and_deduplicates_reports():
     from jeuxRPG.multiplayer import world_news
 
