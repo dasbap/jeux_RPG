@@ -2357,35 +2357,35 @@
       "materials": {
         "peau": {
           "name": "Peau",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "croc": {
           "name": "Croc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "peau_gobelin": {
           "name": "Peau de gobelin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "material",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "croc_gobelin": {
           "name": "Croc de gobelin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "material",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "oreille_gobelin": {
           "name": "Oreille de gobelin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "material",
           "stack_limit": 15,
           "weight_grams": 20
@@ -2462,1134 +2462,1134 @@
         },
         "essence_spectre_des_brumes": {
           "name": "essence spectre des brumes",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "noyau_golem_d_argile": {
           "name": "noyau golem d argile",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "soie_matriarche_araignee": {
           "name": "soie matriarche araignee",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "croc_gobelin_berserker": {
           "name": "croc gobelin berserker",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_gobelin_berserker": {
           "name": "relique gobelin berserker",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "carapace_reine_scorpion": {
           "name": "carapace reine scorpion",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_dragon_whelp": {
           "name": "relique dragon whelp",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "os_squelette_errant": {
           "name": "os squelette errant",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "griffe_kobold_mineur": {
           "name": "griffe kobold mineur",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_golem_runique": {
           "name": "relique golem runique",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_rat_des_champs": {
           "name": "relique rat des champs",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "incisive_rat_des_champs": {
           "name": "incisive rat des champs",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "mandibule_scarabee_des_pres": {
           "name": "mandibule scarabee des pres",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_slime_bleu": {
           "name": "relique slime bleu",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "ecaille_dragon_whelp": {
           "name": "ecaille dragon whelp",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "ectoplasme_spectre_des_brumes": {
           "name": "ectoplasme spectre des brumes",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_champignon_anime": {
           "name": "relique champignon anime",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_gobelin_apprenti": {
           "name": "relique gobelin apprenti",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "os_liche_apprentie": {
           "name": "os liche apprentie",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "defense_orc": {
           "name": "defense orc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "peau_ogre_des_collines": {
           "name": "peau ogre des collines",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "pierre_golem_de_pierre": {
           "name": "pierre golem de pierre",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 2,
           "weight_grams": 945
         },
         "essence_feu_follet": {
           "name": "essence feu follet",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "peau_troll_des_marais": {
           "name": "peau troll des marais",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "cendre_elementaire_de_braise": {
           "name": "cendre elementaire de braise",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "peau_garde_orc": {
           "name": "peau garde orc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "peau_orc_eclaireur": {
           "name": "peau orc eclaireur",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "relique_loup_gris": {
           "name": "relique loup gris",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "noyau_roi_des_slimes": {
           "name": "noyau roi des slimes",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_roi_des_slimes": {
           "name": "relique roi des slimes",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_scorpion_des_roches": {
           "name": "relique scorpion des roches",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_gobelin_chamane": {
           "name": "relique gobelin chamane",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_orc_chamane": {
           "name": "relique orc chamane",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_loup_alpha": {
           "name": "relique loup alpha",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "etoffe_gobelin_apprenti": {
           "name": "etoffe gobelin apprenti",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "fourrure_loup_alpha": {
           "name": "fourrure loup alpha",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "relique_orc": {
           "name": "relique orc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_chauve_souris": {
           "name": "relique chauve souris",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "etoffe_gobelin_chamane": {
           "name": "etoffe gobelin chamane",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "fourrure_loup_gris": {
           "name": "fourrure loup gris",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "peau_sanglier_des_bois": {
           "name": "peau sanglier des bois",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "seve_gardien_du_bosquet": {
           "name": "seve gardien du bosquet",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "ecaille_salamandre_de_braise": {
           "name": "ecaille salamandre de braise",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "fourrure_chef_des_rats": {
           "name": "fourrure chef des rats",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "carapace_scorpion_des_roches": {
           "name": "carapace scorpion des roches",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_harpie_des_collines": {
           "name": "relique harpie des collines",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_gardien_du_bosquet": {
           "name": "relique gardien du bosquet",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "gel_slime_bleu": {
           "name": "gel slime bleu",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "venin_araignee_des_bois": {
           "name": "venin araignee des bois",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "gel_slime_vert": {
           "name": "gel slime vert",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "peau_orc_guerrier": {
           "name": "peau orc guerrier",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "relique_chef_orc": {
           "name": "relique chef orc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "os_squelette_archer": {
           "name": "os squelette archer",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "croc_garde_gobelin": {
           "name": "croc garde gobelin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_dragonnet_rouge": {
           "name": "relique dragonnet rouge",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "essence_liche_apprentie": {
           "name": "essence liche apprentie",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_golem_d_argile": {
           "name": "relique golem d argile",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "carapace_scarabee_des_pres": {
           "name": "carapace scarabee des pres",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "essence_necromancien_errant": {
           "name": "essence necromancien errant",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "croc_ogre_des_collines": {
           "name": "croc ogre des collines",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_squelette_archer": {
           "name": "relique squelette archer",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "venin_reine_scorpion": {
           "name": "venin reine scorpion",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "noyau_golem_de_pierre": {
           "name": "noyau golem de pierre",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "cristal_gobelin_chamane": {
           "name": "cristal gobelin chamane",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "fibre_ronce_vivante": {
           "name": "fibre ronce vivante",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "fourrure_rat_des_champs": {
           "name": "fourrure rat des champs",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "peau_gobelin_eclaireur": {
           "name": "peau gobelin eclaireur",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "pierre_golem_runique": {
           "name": "pierre golem runique",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 2,
           "weight_grams": 945
         },
         "relique_gobelin_eclaireur": {
           "name": "relique gobelin eclaireur",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "cristal_orc_chamane": {
           "name": "cristal orc chamane",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_gobelin_archer": {
           "name": "relique gobelin archer",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_chef_kobold": {
           "name": "relique chef kobold",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "ecaille_kobold_mineur": {
           "name": "ecaille kobold mineur",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "croc_loup_gris": {
           "name": "croc loup gris",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "peau_garde_gobelin": {
           "name": "peau garde gobelin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "bec_corbeau_des_bois": {
           "name": "bec corbeau des bois",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "peau_seigneur_gobelin": {
           "name": "peau seigneur gobelin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "etoffe_necromancien_errant": {
           "name": "etoffe necromancien errant",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "relique_ronce_vivante": {
           "name": "relique ronce vivante",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "griffe_chef_kobold": {
           "name": "griffe chef kobold",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "phalange_squelette_archer": {
           "name": "phalange squelette archer",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_kobold_mineur": {
           "name": "relique kobold mineur",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_troll_des_marais": {
           "name": "relique troll des marais",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "defense_garde_orc": {
           "name": "defense garde orc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "gel_roi_des_slimes": {
           "name": "gel roi des slimes",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_goblin": {
           "name": "relique goblin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "croc_loup_alpha": {
           "name": "croc loup alpha",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_chevalier_squelette": {
           "name": "relique chevalier squelette",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "phalange_squelette_errant": {
           "name": "phalange squelette errant",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "venin_basilic_juvenile": {
           "name": "venin basilic juvenile",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_elementaire_de_braise": {
           "name": "relique elementaire de braise",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_gobelin_boss": {
           "name": "relique gobelin boss",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_sanglier_des_bois": {
           "name": "relique sanglier des bois",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "plume_harpie_des_collines": {
           "name": "plume harpie des collines",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 20
         },
         "griffe_dragonnet_rouge": {
           "name": "griffe dragonnet rouge",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_chef_des_rats": {
           "name": "relique chef des rats",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_slime_vert": {
           "name": "relique slime vert",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "epine_ronce_vivante": {
           "name": "epine ronce vivante",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_squelette_errant": {
           "name": "relique squelette errant",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "oreille_gobelin_eclaireur": {
           "name": "oreille gobelin eclaireur",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 20
         },
         "os_chevalier_squelette": {
           "name": "os chevalier squelette",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "ecorce_gardien_du_bosquet": {
           "name": "ecorce gardien du bosquet",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 2,
           "weight_grams": 1685
         },
         "relique_griffon_juvenile": {
           "name": "relique griffon juvenile",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_golem_de_pierre": {
           "name": "relique golem de pierre",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "phalange_chevalier_squelette": {
           "name": "phalange chevalier squelette",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "peau_orc": {
           "name": "peau orc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "relique_spectre_des_brumes": {
           "name": "relique spectre des brumes",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_garde_orc": {
           "name": "relique garde orc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_seigneur_gobelin": {
           "name": "relique seigneur gobelin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_matriarche_araignee": {
           "name": "relique matriarche araignee",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "essence_elementaire_de_braise": {
           "name": "essence elementaire de braise",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "plume_corbeau_des_bois": {
           "name": "plume corbeau des bois",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 20
         },
         "croc_troll_des_marais": {
           "name": "croc troll des marais",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "defense_orc_guerrier": {
           "name": "defense orc guerrier",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "ecaille_basilic_juvenile": {
           "name": "ecaille basilic juvenile",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "peau_gobelin_berserker": {
           "name": "peau gobelin berserker",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "noyau_slime_vert": {
           "name": "noyau slime vert",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_salamandre_de_braise": {
           "name": "relique salamandre de braise",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_liche_apprentie": {
           "name": "relique liche apprentie",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "griffe_dragon_whelp": {
           "name": "griffe dragon whelp",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_feu_follet": {
           "name": "relique feu follet",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "croc_seigneur_gobelin": {
           "name": "croc seigneur gobelin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "noyau_slime_bleu": {
           "name": "noyau slime bleu",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "peau_gobelin_archer": {
           "name": "peau gobelin archer",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "ecaille_chef_kobold": {
           "name": "ecaille chef kobold",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "defense_chef_orc": {
           "name": "defense chef orc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "soie_araignee_des_bois": {
           "name": "soie araignee des bois",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "relique_araignee_des_bois": {
           "name": "relique araignee des bois",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "poussiere_feu_follet": {
           "name": "poussiere feu follet",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "croc_salamandre_de_braise": {
           "name": "croc salamandre de braise",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_ogre_des_collines": {
           "name": "relique ogre des collines",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "venin_matriarche_araignee": {
           "name": "venin matriarche araignee",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "incisive_chef_des_rats": {
           "name": "incisive chef des rats",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_garde_gobelin": {
           "name": "relique garde gobelin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "tendon_gobelin_archer": {
           "name": "tendon gobelin archer",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 20
         },
         "ecaille_dragonnet_rouge": {
           "name": "ecaille dragonnet rouge",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "argile_golem_d_argile": {
           "name": "argile golem d argile",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 2,
           "weight_grams": 945
         },
         "spore_champignon_anime": {
           "name": "spore champignon anime",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 30
         },
         "relique_basilic_juvenile": {
           "name": "relique basilic juvenile",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_scarabee_des_pres": {
           "name": "relique scarabee des pres",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_corbeau_des_bois": {
           "name": "relique corbeau des bois",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "plume_griffon_juvenile": {
           "name": "plume griffon juvenile",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 20
         },
         "defense_orc_eclaireur": {
           "name": "defense orc eclaireur",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "croc_gobelin_boss": {
           "name": "croc gobelin boss",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_reine_scorpion": {
           "name": "relique reine scorpion",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "cristal_gobelin_apprenti": {
           "name": "cristal gobelin apprenti",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "griffe_griffon_juvenile": {
           "name": "griffe griffon juvenile",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "relique_orc_eclaireur": {
           "name": "relique orc eclaireur",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "venin_scorpion_des_roches": {
           "name": "venin scorpion des roches",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "membrane_chauve_souris": {
           "name": "membrane chauve souris",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "croc_goblin": {
           "name": "croc goblin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "etoffe_orc_chamane": {
           "name": "etoffe orc chamane",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "relique_orc_guerrier": {
           "name": "relique orc guerrier",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "relique_necromancien_errant": {
           "name": "relique necromancien errant",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "peau_goblin": {
           "name": "peau goblin",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "peau_gobelin_boss": {
           "name": "peau gobelin boss",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "croc_chauve_souris": {
           "name": "croc chauve souris",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
         },
         "defense_sanglier_des_bois": {
           "name": "defense sanglier des bois",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "mycelium_champignon_anime": {
           "name": "mycelium champignon anime",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 30
         },
         "noyau_golem_runique": {
           "name": "noyau golem runique",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 200
         },
         "peau_chef_orc": {
           "name": "peau chef orc",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 15,
           "weight_grams": 500
         },
         "griffe_harpie_des_collines": {
           "name": "griffe harpie des collines",
-          "rare_chance": 0.0,
+          "rare_chance": 0,
           "category": "loot",
           "stack_limit": 5,
           "weight_grams": 50
@@ -3893,56 +3893,56 @@
           "stamina_base": 50,
           "stamina_per_endurance": 5,
           "stamina_walk_cost": 0.05,
-          "stamina_run_multiplier": 3.0,
+          "stamina_run_multiplier": 3,
           "run_speed_multiplier": 1.5,
-          "run_min_percent": 10.0,
+          "run_min_percent": 10,
           "stamina_travel_cost_per_game_minute": 2.5,
-          "stamina_craft_cost": 2.0,
-          "stamina_harvest_cost": 2.0,
-          "stamina_strike_cost": 3.0,
-          "stamina_skill_cost": 5.0,
-          "fatigue_duration_max": 3.0,
-          "health_idle_percent": 1.0,
-          "health_rest_percent": 15.0,
-          "stamina_idle_percent": 1.0,
-          "stamina_rest_percent": 10.0,
-          "stamina_meditation_percent": 4.0,
-          "stamina_prayer_percent": 2.0,
-          "energy_active_percent": 1.0,
-          "energy_idle_percent": 2.0,
-          "energy_meditation_percent": 10.0
+          "stamina_craft_cost": 2,
+          "stamina_harvest_cost": 2,
+          "stamina_strike_cost": 3,
+          "stamina_skill_cost": 5,
+          "fatigue_duration_max": 3,
+          "health_idle_percent": 1,
+          "health_rest_percent": 15,
+          "stamina_idle_percent": 1,
+          "stamina_rest_percent": 10,
+          "stamina_meditation_percent": 4,
+          "stamina_prayer_percent": 2,
+          "energy_active_percent": 1,
+          "energy_idle_percent": 2,
+          "energy_meditation_percent": 10
         },
         "time": {
-          "game_ratio": 3.0,
+          "game_ratio": 3,
           "action_seconds": 1.2,
           "hp_regen_fraction": 0.01,
-          "hp_regen_interval": 60.0,
-          "resource_interval_real": 1.0,
+          "hp_regen_interval": 60,
+          "resource_interval_real": 1,
           "energy_regen_min": 0.2,
           "energy_regen_max": 1.5,
           "energy_regen_fraction": 0.1,
-          "energy_regen_divisor": 10.0
+          "energy_regen_divisor": 10
         },
         "movement": {
-          "walking_kmh": 6.0,
+          "walking_kmh": 6,
           "move_seconds": 1.2,
           "stealth_move_seconds": 2.4,
           "mob_move_seconds": 2.4,
-          "call_seconds": 6.0,
-          "search_real_seconds": 10.0
+          "call_seconds": 6,
+          "search_real_seconds": 10
         },
         "combat": {
           "summon_vision": 6,
-          "support_range": 6.0,
+          "support_range": 6,
           "effect_factor": 0.55,
           "stat_factor": 0.25,
-          "level_xp_base": 4.0,
-          "level_xp_limit": 10.0,
-          "level_xp_divisor": 10.0,
+          "level_xp_base": 4,
+          "level_xp_limit": 10,
+          "level_xp_divisor": 10,
           "cost_min": 5,
           "cost_factor": 1.5,
           "physical_cast": 0.4,
-          "summon_cast": 2.0,
+          "summon_cast": 2,
           "magic_cast": 1.5
         },
         "forge": {
@@ -3960,9 +3960,9 @@
         "encounters": {
           "factor_min": 0.25,
           "factor_max": 1.5,
-          "difficulty_base": 2.0,
-          "level_divisor": 5.0,
-          "delta_limit": 10.0
+          "difficulty_base": 2,
+          "level_divisor": 5,
+          "delta_limit": 10
         },
         "tutorial": {
           "hp_first": 18,
@@ -3972,28 +3972,28 @@
         },
         "travel": {
           "encounter_chance": 0.25,
-          "segment_max_seconds": 150.0,
+          "segment_max_seconds": 150,
           "segment_min_fraction": 0.15,
           "segment_random_fraction": 0.7
         },
         "ai": {
           "melee_range": 1.5,
-          "detection_range": 6.0,
+          "detection_range": 6,
           "hidden_detection_range": 1.5,
           "cover_range": 1.5,
           "corpse_interact_range": 1.5,
-          "corpse_detection_range": 5.0,
-          "ally_call_range": 10.0,
-          "summon_follow_range": 2.0,
-          "summon_attack_seconds": 3.0,
+          "corpse_detection_range": 5,
+          "ally_call_range": 10,
+          "summon_follow_range": 2,
+          "summon_attack_seconds": 3,
           "mob_windup_seconds": 1.8,
-          "mob_attack_min_seconds": 9.0,
-          "mob_attack_random_seconds": 6.0
+          "mob_attack_min_seconds": 9,
+          "mob_attack_random_seconds": 6
         },
         "bleeding": {
           "damage_min": 2,
           "force_factor": 0.05,
-          "tick_real_seconds": 2.0,
+          "tick_real_seconds": 2,
           "ticks": 3
         },
         "start": {
@@ -4058,11 +4058,11 @@
         }
       },
       "xp_classes": {
-        "normal": 1.0,
+        "normal": 1,
         "warrior": 1.5,
         "caster": 1.8,
         "elite": 2.5,
-        "boss": 4.0
+        "boss": 4
       },
       "story": {
         "clearing": {
