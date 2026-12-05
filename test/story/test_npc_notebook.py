@@ -254,6 +254,72 @@ def test_private_npc_notebook_is_not_in_shared_tutorial_view():
         "q": {"people": {"rusk": {"name": "Rusk"}}, "adventurers": {}},
     }
 
-    assert "npc_notes" not in tutorial.view(party, "p", 0)
-    assert npc_notes.view(party, "p")["people"][0]["name"] == "Mira"
+    view = tutorial.view(party, "p", 0)
+    assert "npc_notes" not in view
+    assert view["npc_notebook"]["people"][0]["name"] == "Mira"
+    assert view["npc_notebook"]["adventurers"] == []
     assert npc_notes.view(party, "q")["people"][0]["name"] == "Rusk"
+
+
+
+def test_runtime_tick_activates_personal_npc_observation(monkeypatch):
+    from jeuxRPG.multiplayer import fields, lighting, tutorial
+
+    site = person("guild_contact", "Contact de guilde", important=True)
+    site["rp_profile"]["affiliation"] = "guild"
+    definition = {"name": "Rosée", "settlement": "rosee", "sites": [site]}
+    monkeypatch.setitem(fields.MAPS, "notebook_test", definition)
+    monkeypatch.setattr(lighting, "can_see", lambda *args: True)
+    party = tutorial.new_party(
+        [{"id": "p", "name": "Alice", "class_name": "Knight"}]
+    )
+    fields.start(party, 0)
+    party["field_map"] = "notebook_test"
+    tutorial.advance(party, 1, lambda: 0.5)
+    assert npc_notes.known_factions(party, "p") == {"guild"}
+    assert npc_notes.view(party, "p")["people"][0]["name"] == "Contact de guilde"
+
+
+def test_adventurer_and_bard_reports_are_kept_in_the_personal_notebook():
+    party = {"characters": {"p": {}}}
+    npc_notes.hear(
+        party,
+        "p",
+        {
+            "id": "traveller",
+            "name": "Voyageur",
+            "location": "Brume",
+            "news": [
+                {
+                    "id": "report-1",
+                    "message": "La route est de nouveau praticable.",
+                    "source": "adventurer",
+                    "confidence": "reported",
+                    "at": 10,
+                    "received_at": 20,
+                }
+            ],
+        },
+    )
+    npc_notes.hear(
+        party,
+        "p",
+        {
+            "id": "bard",
+            "name": "Barde",
+            "location": "Rosée",
+            "news": [
+                {
+                    "id": "song-1",
+                    "message": "Un exploit est chanté sur la place.",
+                    "source": "bard",
+                    "confidence": "reported",
+                    "at": 30,
+                    "received_at": 31,
+                }
+            ],
+        },
+    )
+    reports = npc_notes.view(party, "p")["news"]
+    assert {report["id"] for report in reports} == {"report-1", "song-1"}
+    assert npc_notes.view(party, "q")["news"] == []
