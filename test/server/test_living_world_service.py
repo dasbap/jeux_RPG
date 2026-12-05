@@ -485,7 +485,7 @@ def test_public_news_is_visible_without_municipal_or_market_access(game):
         destination,
         {
             "id": "public-town-report",
-            "at": 1,
+            "at": 0,
             "town": destination,
             "message": "La route est de nouveau ouverte.",
             "source": "adventurer",
