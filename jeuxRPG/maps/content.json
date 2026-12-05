@@ -454,7 +454,8 @@
         "quest_type": "main",
         "reward_bronze": 50,
         "journal_note": "Je veux éclaircir cette affaire : Lire l’inscription de la Carrière; Interroger Garrik sur l’inscription. Je ferai ensuite le point avec Néran.",
-        "reward_renown": 4
+        "reward_renown": 4,
+        "trust": true
       },
       {
         "id": "prix_outil",
@@ -484,7 +485,8 @@
         "quest_type": "main",
         "reward_bronze": 40,
         "journal_note": "Je veux éclaircir cette affaire : Écouter l’aveu de Garrik. Je ferai ensuite le point avec Garrik.",
-        "reward_renown": 3
+        "reward_renown": 3,
+        "trust": true
       },
       {
         "id": "rusk_rencontre",
@@ -541,7 +543,8 @@
         "quest_type": "main",
         "reward_bronze": 45,
         "journal_note": "Je veux éclaircir cette affaire : Examiner le chargement abandonné; Transmettre le témoignage de Rusk. Je ferai ensuite le point avec Rusk.",
-        "reward_renown": 4
+        "reward_renown": 4,
+        "trust": true
       },
       {
         "id": "noms_mousse",
@@ -630,7 +633,8 @@
         "quest_type": "main",
         "reward_bronze": 65,
         "journal_note": "Je veux éclaircir cette affaire : Confier les noms des Veilleurs à Oriel. Je ferai ensuite le point avec Élyne.",
-        "reward_renown": 4
+        "reward_renown": 4,
+        "trust": true
       },
       {
         "id": "voix_commande",
@@ -693,7 +697,8 @@
         "quest_type": "main",
         "reward_bronze": 100,
         "journal_note": "Je veux éclaircir cette affaire : Recueillir l’avis de Mira; Recueillir l’avis de Garrik; Recueillir l’avis de Élyne; Choisir l’avenir de la Veille. Je ferai ensuite le point avec Oriel.",
-        "reward_renown": 5
+        "reward_renown": 5,
+        "trust": true
       },
       {
         "id": "patrouille_veteran",
