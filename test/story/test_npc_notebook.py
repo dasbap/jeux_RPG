@@ -107,6 +107,20 @@ def test_objects_do_not_become_people_in_the_notebook():
     assert npc_notes.view(party, "p")["people"] == []
 
 
+def test_trust_is_granted_only_by_authored_story_milestones():
+    trust_quests = {
+        quest["id"] for quest in content.DATA["quests"] if quest.get("trust") is True
+    }
+    assert trust_quests == {
+        "mira_hunt_1",
+        "trois_silences",
+        "prix_outil",
+        "rusk_temoin",
+        "ceux_qu_on_garde",
+        "accord_vivants",
+    }
+
+
 def test_social_memory_distinguishes_recognition_and_services():
     import json
 
