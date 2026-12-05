@@ -635,3 +635,15 @@ def test_inn_exit_survives_runtime_snapshot_restore(monkeypatch, automatic):
         if restored:
             restored.close()
         store.close()
+
+def test_progress_signature_tracks_personal_npc_notebook_changes():
+    before = {
+        "npc_notes": {
+            "p": {"people": {}, "adventurers": {}},
+            "q": {"people": {}, "adventurers": {}},
+        }
+    }
+    after = deepcopy(before)
+    after["npc_notes"]["p"]["people"]["mira"] = {"name": "Mira", "seen": ["rosee"]}
+
+    assert progress_signature(before) != progress_signature(after)

@@ -94,6 +94,7 @@ def progress_signature(party):
         "endgame": party.get("endgame", {}),
         "narrative": party.get("narrative_state", {}),
         "social_memory": party.get("social_memory", {}),
+        "npc_notes": party.get("npc_notes", {}),
         "kill_experience": party.get("kill_experience", {}),
         "zone": zone_of(party.get("position")) or zone_of(party.get("field_map")),
         "checkpoint": party.get("autosave_checkpoint"),
