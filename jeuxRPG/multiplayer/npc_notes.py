@@ -7,8 +7,12 @@ from . import content
 
 def profile(site):
     source = site.get("rp_profile", {})
-    person = site.get("interaction") != "inspect" or any(
-        site.get(key) for key in ("bank", "lore_seller", "municipal_service", "inn")
+    person = (
+        site.get("interaction") != "inspect"
+        or any(site.get(key) for key in ("bank", "lore_seller", "municipal_service", "inn"))
+        or source.get("adventurer", False)
+        or source.get("bard", False)
+        or source.get("role") in ("aventurier", "adventurer", "barde", "bard")
     )
     return {
         "kind": "person" if person else "object",
@@ -166,7 +170,7 @@ def view(party, player):
                 "state": "trusted"
                 if relationship.get("trusted")
                 else "helped"
-                if relationship.get("helped")
+                if relationship.get("helped") or services
                 else "known"
                 if relationship.get("recognized")
                 else "unknown",
