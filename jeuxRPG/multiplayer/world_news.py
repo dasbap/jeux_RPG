@@ -45,6 +45,8 @@ def publish(state, town, report):
         "at": report["at"],
         "kind": report.get("kind", "story"),
         "town": town,
+        "origin": town,
+        "received_at": report.get("received_at", report["at"]),
         "message": report["message"].strip(),
         "source": report["source"],
         "confidence": report.get("confidence", "reported"),
@@ -128,7 +130,12 @@ def arrive(state, town, at, limit):
     previous = news.get(town, [])
     existing = {report["id"] for report in local_reports(state, town, limit)}
     delivered = [
-        {**report, "received_at": at}
+        {
+            **report,
+            "received_at": at,
+            "carrier": "caravan",
+            "origin": report.get("town", state["merchant"]["town"]),
+        }
         for report in cargo
         if report["town"] != town and report["id"] not in existing
     ]
