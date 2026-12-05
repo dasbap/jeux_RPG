@@ -359,6 +359,9 @@ L'état principal de l'aventure est stocké sous forme d'agrégat JSON dans `tut
 4. `trade` peut modifier deux agrégats d'aventure et deux révisions : son atomicité doit être préservée.
 5. Les comptes, transactions persistantes et données sociales privées ne doivent pas être confiés à l'hôte joueur.
 6. La prédiction cliente vérifiée concerne principalement le déplacement continu en combat ; elle ne rend pas les clients autoritaires.
+7. `banks.authorize()` place un jeton `uuid.uuid4()` dans `party["bank_permissions"]` : un snapshot pair-à-pair ne doit pas exposer cette autorisation réutilisable ; la validation doit rester backend ou utiliser un mécanisme opaque non répliqué.
+8. `fields.repop()` utilise également `uuid.uuid4()` pour les identifiants de mobs : un RNG déterministe ne suffit donc pas à garantir un état identique entre hôtes tant que ces identifiants ne sont pas dérivés d'un événement ou compteur déterministe.
+9. Le monde vivant utilise un tirage déterministe dérivé de SHA-256 (`seed`, `identity`), mais son état reste sauvegardé dans SQLite/D1 via `meta` ; il constitue un second agrégat à versionner et répliquer.
 
 ### Statut de la phase 0
 
