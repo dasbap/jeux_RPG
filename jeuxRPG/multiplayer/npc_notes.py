@@ -133,15 +133,24 @@ def view(party, player):
             for key, value in recorded.items()
             if key not in {"seen", "known_affiliations"}
         }
-        services = _services(party, player, entry["id"]) if entry["important"] else []
+        entry.setdefault("id", "unknown")
+        entry.setdefault("name", entry["id"])
+        entry.setdefault("place", "Lieu inconnu")
+        entry.setdefault("role", "habitant")
+        entry.setdefault("important", False)
+        services = (
+            _services(party, player, entry["id"])
+            if entry["important"] and entry["id"] != "unknown"
+            else []
+        )
         entry["completed_quests"] = services
         entry["trust"] = (
             {
                 "estimated": True,
                 "services": len(services),
-                "label": "Nos échanges me semblent plus familiers."
+                "label": "Cette personne se souvient de l'aide apportée."
                 if services
-                else "Je connais encore peu cette personne.",
+                else "La confiance de cette personne reste à établir.",
             }
             if entry["important"]
             else None
