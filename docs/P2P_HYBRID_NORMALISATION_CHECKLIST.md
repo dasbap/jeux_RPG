@@ -33,11 +33,11 @@ Une fusion ou une structure de données présente ne suffit pas à déclarer une
 - [x] Correctif sur cette PR : `tutorial.view()` exclut le carnet brut, qui contenait les partitions de tous les joueurs.
 - [x] Correctif sur cette PR : `progress_signature()` inclut le carnet PNJ afin que les modifications soient prises en compte par les checkpoints.
 - [x] Test de régression ajouté pour la vue partagée et test de signature de persistance ajouté.
-- [~] `npc_notes.observe_fields()` sait enregistrer les personnes visibles par chaque personnage, mais aucun appel runtime n'a été trouvé ; `remember()` et `hear()` n'ont pas d'appel hors tests.
-- [~] `npc_notes.view()` est testé mais aucun appel depuis la projection du moteur ou le client n'a été trouvé. Le carnet existe en code, mais son parcours utilisateur n'est pas activé.
-- [ ] Ajouter un point d'activation déterministe après mise à jour de la vision, sans révéler les PNJ hors champ ni les informations privées.
-- [ ] Exposer uniquement `npc_notes.view(party, player)` au personnage concerné ; ne jamais renvoyer le dictionnaire brut à tous les membres.
-- [ ] Ajouter un test API/transport vérifiant qu'un joueur ne reçoit pas les observations, quêtes, affiliations ou rumeurs personnelles d'un autre.
+- [x] `tutorial.advance()` appelle maintenant `npc_notes.observe_fields()` après `fields.reveal()` : seules les personnes effectivement visibles par le personnage sont consignées.
+- [x] `tutorial.view()` expose uniquement `npc_notes.view(party, player)` dans `npc_notebook`, sans exposer les partitions des autres joueurs.
+- [x] L'observation est déclenchée après la mise à jour de la vision et respecte les positions et la portée de visibilité.
+- [x] La biographie du journal affiche le carnet personnel, les aventuriers, les bardes et les nouvelles reçues.
+- [x] Les vues de moteur et les tests vérifient que chaque joueur ne reçoit que son carnet ; les données brutes restent exclues de la vue partagée.
 
 ## 2. Reconnaissance et confiance des PNJ
 
@@ -45,8 +45,8 @@ Une fusion ou une structure de données présente ne suffit pas à déclarer une
 - [x] Les PNJ ordinaires ne reçoivent pas de mémoire personnelle dans le comportement testé.
 - [x] Le carnet affiche une estimation de familiarité fondée sur les quêtes terminées ; il ne s'agit pas d'un score de confiance.
 - [x] Un test vérifie que répéter des services ne transforme pas automatiquement cette estimation en confiance acquise.
-- [~] La mémoire des services existe, mais aucun modèle de confiance du PNJ ni réaction de dialogue conditionnée par cette confiance n'a été trouvé.
-- [ ] Définir les réactions qualitatives attendues des PNJ importants : informations réservées, demandes d'aide, reconnaissance et refus de divulguer des secrets.
+- [x] Les quêtes peuvent accorder explicitement la confiance (`trust: true`). Cette récompense est mémorisée par PNJ et joueur, puis modifie qualitativement la salutation au dialogue suivant.
+- [x] Les réactions distinguent rencontre, service rendu et confiance explicitement accordée. Aucun score numérique ni seuil arbitraire n'est utilisé. Les informations réservées restent conditionnées aux faits narratifs connus.
 - [ ] Relier les réactions à des faits réellement connus par le PNJ et à des services identifiés, sans faire d'un service une preuve automatique de confiance.
 - [ ] Tester qu'un PNJ ne connaît pas les actes d'un joueur qu'il n'a pas appris et que les autres joueurs ne récupèrent pas cette mémoire.
 
@@ -58,8 +58,8 @@ Une fusion ou une structure de données présente ne suffit pas à déclarer une
 - [x] Les relations sont directionnelles ; les valeurs reconnues sont `allied`, `friendly`, `neutral`, `rival` et `hostile`.
 - [x] La projection ne révèle que les affiliations déjà connues du joueur ; elle n'infère pas une faction inconnue.
 - [x] Les tests couvrent la direction des relations, les affiliations découvertes et l'isolation entre joueurs.
-- [~] La projection est appelée dans les dialogues, mais elle dépend du carnet PNJ. Comme l'observation automatique n'est pas activée, le parcours normal ne remplit pas encore cette connaissance.
-- [ ] Activer la découverte locale puis vérifier que la relation n'apparaît qu'après observation ou information reçue.
+- [x] L'observation automatique alimente désormais les affiliations connues ; les dialogues projettent les relations dirigées uniquement vers les factions déjà découvertes.
+- [x] La découverte est alimentée par les sites visibles et reste personnelle ; les relations demeurent directionnelles et ne sont jamais déduites pour une faction inconnue.
 - [ ] Définir si les relations restent statiques ou évoluent ; actuellement la politique est authored et aucune diplomatie dynamique n'a été trouvée.
 - [ ] Distinguer réputation individuelle, réputation de faction et connaissance locale ; ne pas propager automatiquement une réputation à toutes les régions.
 
@@ -69,10 +69,10 @@ Une fusion ou une structure de données présente ne suffit pas à déclarer une
 - [x] Le marchand itinérant charge les nouvelles de sa ville au départ et les transmet à son arrivée.
 - [x] Les nouvelles importées portent une date de réception et sont dédupliquées par identifiant.
 - [x] Le test `test_public_news_travels_only_on_caravan_arrival` vérifie le délai de transport et l'exclusion d'un événement privé de quête.
-- [~] La circulation actuelle est limitée aux événements publics transportés par la caravane.
-- [ ] Ajouter, selon le référentiel, les relais par aventuriers voyageurs et les exploits racontés par les bardes dans les tavernes et places publiques.
-- [ ] Distinguer faits observés, nouvelles rapportées et rumeurs ; une rumeur ne doit pas être déclarée automatiquement fausse.
-- [ ] Conserver origine, date de l'événement, date de réception, région, audience et identifiant pour éviter les doubles transmissions.
+- [x] Les événements publics circulent par caravane et par un aventurier voyageur planifié dans le monde vivant. Les bardes relaient les nouvelles publiques dans les localités.
+- [x] Le calendrier du monde vivant planifie les départs/arrivées d'un aventurier et les récits périodiques des bardes ; les sauvegardes existantes ajoutent les événements manquants à leur prochaine avance.
+- [x] Les rapports conservent une provenance et un niveau (`observed`, `reported`, `rumour`). Les bardes transmettent le contenu sans transformer une rumeur en fait établi.
+- [x] Les relais conservent identifiant, origine, date d'événement, date de réception, source, audience et transporteur ; les imports sont dédupliqués.
 - [ ] Tester la propagation régionale sans révéler un secret de quête ni une information à un personnage qui ne l'a pas entendue.
 
 ## 5. Conséquences obligatoires pour le P2P
@@ -89,9 +89,9 @@ Une fusion ou une structure de données présente ne suffit pas à déclarer une
 ## 6. Ordre de traitement proposé
 
 1. Activer le carnet PNJ et sa projection personnelle, avec tests de vision, d'isolation, de persistance et de transport.
-2. Définir les réactions qualitatives de confiance des PNJ importants, sans score numérique non validé.
-3. Activer les relations de factions après découverte et préciser les éventuelles évolutions diplomatiques.
-4. Étendre les nouvelles aux aventuriers et bardes, avec provenance, audience, déduplication et délai.
+2. Étendre les réactions qualitatives aux autres PNJ importants au fur et à mesure que leurs quêtes définissent explicitement des récompenses de confiance.
+3. Décider séparément si les relations diplomatiques doivent évoluer dynamiquement ; la politique actuelle reste statique et directionnelle.
+4. Ajouter des événements publics d’aventuriers et d’exploits lorsque le contenu narratif les produit ; le transport par aventurier et barde est actif.
 5. Intégrer ces agrégats dans le format de snapshot P2P, avec filtres de confidentialité et tests de restauration.
 
 ## 7. Conclusion
