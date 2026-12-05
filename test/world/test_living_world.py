@@ -574,6 +574,6 @@ def test_bard_repeats_public_news_without_turning_rumours_into_facts():
     }
     songs = world_news.bard_tell(state, "a", 20, 20)
     assert songs[0]["source"] == "bard"
-    assert songs[0]["confidence"] == "reported"
+    assert songs[0]["confidence"] == "rumour"
     assert "aurait été aperçu" in songs[0]["message"]
     assert world_news.bard_tell(state, "a", 21, 20) == []
