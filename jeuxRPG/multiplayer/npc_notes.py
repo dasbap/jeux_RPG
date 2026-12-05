@@ -25,8 +25,8 @@ def profile(site):
         ),
         "persona": "",
         "stats": {},
-        "adventurer": False,
-        "bard": False,
+        "adventurer": source.get("role") in ("aventurier", "adventurer"),
+        "bard": source.get("role") in ("barde", "bard"),
         "affiliation": "",
         **deepcopy(source),
     }
