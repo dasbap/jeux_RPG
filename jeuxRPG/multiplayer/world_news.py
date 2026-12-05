@@ -80,9 +80,14 @@ def relay_arrive(state, carrier, destination, at, limit):
 
 def bard_tell(state, town, at, limit):
     reports = local_reports(state, town, limit)
+    existing = {report["id"] for report in reports}
     told = []
     for report in reports:
-        if report.get("source") == "bard" or report.get("audience") != "public":
+        if (
+            report.get("source") == "bard"
+            or report.get("audience") != "public"
+            or f"bard:{report['id']}" in existing
+        ):
             continue
         told.append(
             publish(
