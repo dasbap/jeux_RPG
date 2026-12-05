@@ -37,7 +37,8 @@ Une fusion ou une structure de données présente ne suffit pas à déclarer une
 - [x] `tutorial.view()` expose uniquement `npc_notes.view(party, player)` dans `npc_notebook`, sans exposer les partitions des autres joueurs.
 - [x] L'observation est déclenchée après la mise à jour de la vision et respecte les positions et la portée de visibilité.
 - [x] La biographie du journal affiche le carnet personnel, les aventuriers, les bardes et les nouvelles reçues.
-- [x] Les vues de moteur et les tests vérifient que chaque joueur ne reçoit que son carnet ; les données brutes restent exclues de la vue partagée.
+- [x] La vue du moteur expose le carnet du joueur courant et exclut les données brutes partagées.
+- [~] L’isolation est testée au niveau de la projection moteur ; un test de bout en bout dédié à l’API/au transport reste à ajouter.
 
 ## 2. Reconnaissance et confiance des PNJ
 
