@@ -29,9 +29,9 @@ def profile(site):
 def _book(party, player, create=False):
     if create:
         return party.setdefault("npc_notes", {}).setdefault(
-            player, {"people": {}, "adventurers": {}, "news": {}}
+            player, {"people": {}, "adventurers": {}, "bards": {}, "news": {}}
         )
-    return party.get("npc_notes", {}).get(player, {"people": {}, "adventurers": {}})
+    return party.get("npc_notes", {}).get(player, {"people": {}, "adventurers": {}, "bards": {}, "news": {}})
 
 
 def known_factions(party, player):
@@ -45,7 +45,8 @@ def known_factions(party, player):
 
 def hear(party, player, report):
     book = _book(party, player, True)
-    book["adventurers"][report["id"]] = {
+    group = "bards" if report.get("kind") == "bard" else "adventurers"
+    book.setdefault(group, {})[report["id"]] = {
         key: deepcopy(report.get(key, ""))
         for key in ("id", "name", "location", "affiliation")
     }
@@ -99,6 +100,7 @@ def remember(party, player, site, place_id, place_name):
                 "name": site["name"],
                 "location": place_name,
                 "affiliation": identity["affiliation"],
+                "kind": "bard" if identity["bard"] else "adventurer",
                 "news": site.get("news", []),
             },
         )
@@ -182,6 +184,10 @@ def view(party, player):
         "people": sorted(people, key=lambda entry: (entry["place"], entry["name"])),
         "adventurers": sorted(
             deepcopy(list(saved["adventurers"].values())),
+            key=lambda entry: entry["name"],
+        ),
+        "bards": sorted(
+            deepcopy(list(saved.get("bards", {}).values())),
             key=lambda entry: entry["name"],
         ),
         "news": sorted(
