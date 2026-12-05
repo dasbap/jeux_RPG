@@ -9,7 +9,9 @@ def profile(site):
     source = site.get("rp_profile", {})
     person = (
         site.get("interaction") != "inspect"
-        or any(site.get(key) for key in ("bank", "lore_seller", "municipal_service", "inn"))
+        or any(
+            site.get(key) for key in ("bank", "lore_seller", "municipal_service", "inn")
+        )
         or source.get("adventurer", False)
         or source.get("bard", False)
         or source.get("role") in ("aventurier", "adventurer", "barde", "bard")
