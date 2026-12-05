@@ -129,7 +129,10 @@ def test_social_memory_distinguishes_recognition_and_services():
     assert not social_memory.recognition(party, "p", "mira")["trusted"]
     social_memory.service(party, "p", "mira", "trusted_service", trusted=True)
     restored = json.loads(json.dumps(party))
-    assert restored["social_memory"]["p"]["mira"]["services"] == ["help", "trusted_service"]
+    assert restored["social_memory"]["p"]["mira"]["services"] == [
+        "help",
+        "trusted_service",
+    ]
     assert social_memory.recognition(restored, "p", "mira")["helped"]
     assert social_memory.recognition(restored, "p", "mira")["trusted"]
     assert "compter sur vous" in social_memory.greeting(
@@ -272,9 +275,7 @@ def test_runtime_tick_activates_personal_npc_observation(monkeypatch):
     definition["sites"] = [site]
     monkeypatch.setitem(fields.MAPS, "clearing", definition)
     monkeypatch.setattr(lighting, "can_see", lambda *args: True)
-    party = tutorial.new_party(
-        [{"id": "p", "name": "Alice", "class_name": "Knight"}]
-    )
+    party = tutorial.new_party([{"id": "p", "name": "Alice", "class_name": "Knight"}])
     fields.start(party, 0)
     tutorial.advance(party, 1, lambda: 0.5)
     assert npc_notes.known_factions(party, "p") == {"guild"}
