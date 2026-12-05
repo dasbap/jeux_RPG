@@ -1,5 +1,7 @@
 from copy import deepcopy
 
+import pytest
+
 from jeuxRPG.multiplayer import content, npc_notes
 
 
@@ -103,3 +105,133 @@ def test_objects_do_not_become_people_in_the_notebook():
         "Forêt",
     )
     assert npc_notes.view(party, "p")["people"] == []
+
+
+def test_social_memory_distinguishes_recognition_and_services():
+    import json
+
+    from jeuxRPG.multiplayer import social_memory
+
+    party = {}
+    assert social_memory.recognition(party, "p", "mira") == {
+        "recognized": False,
+        "helped": False,
+    }
+    social_memory.meet(party, "p", "mira")
+    assert social_memory.recognition(party, "p", "mira") == {
+        "recognized": True,
+        "helped": False,
+    }
+    social_memory.service(party, "p", "mira", "help")
+    social_memory.service(party, "p", "mira", "help")
+    restored = json.loads(json.dumps(party))
+    assert restored["social_memory"]["p"]["mira"]["services"] == ["help"]
+    assert social_memory.recognition(restored, "p", "mira")["helped"]
+    assert not social_memory.recognition(restored, "q", "mira")["recognized"]
+    assert not social_memory.recognition(restored, "p", "other")["recognized"]
+
+
+def test_faction_relations_are_directional_and_never_inferred():
+    from jeuxRPG.multiplayer import faction_relations
+
+    policy = {"guard": {"guild": "friendly"}, "guild": {"guard": "neutral"}}
+    faction_relations.validate(policy)
+    assert faction_relations.relation(policy, "guard", "guild") == "friendly"
+    assert faction_relations.relation(policy, "guild", "guard") == "neutral"
+    assert faction_relations.relation(policy, "guard", "unknown") is None
+    assert faction_relations.relation(policy, "guard", "guard") == "same"
+
+
+def test_faction_projection_only_mentions_previously_known_affiliations():
+    from jeuxRPG.multiplayer import faction_relations
+
+    party = {}
+    guard = person("g", "Garde", important=True)
+    guard["rp_profile"]["affiliation"] = "guard"
+    guild = person("m", "Marchand", important=True)
+    guild["rp_profile"]["affiliation"] = "guild"
+    maps = {
+        "clearing": {
+            "faction_relations": {"guard": {"guild": "friendly", "secret": "hostile"}}
+        }
+    }
+    assert faction_relations.local_relations(party, "p", guard, maps) == []
+    npc_notes.remember(party, "p", guild, "rosee", "Rosée")
+    assert faction_relations.local_relations(party, "p", guard, maps) == [
+        {"faction": "guild", "relation": "friendly"}
+    ]
+    assert faction_relations.local_relations(party, "q", guard, maps) == []
+
+
+def test_grouped_encounters_retain_each_discovered_faction():
+    party = {}
+    for identifier, affiliation in [("g1", "guard"), ("g2", "guild"), ("g3", "")]:
+        site = person(identifier, identifier)
+        site["rp_profile"]["affiliation"] = affiliation
+        npc_notes.remember(party, "p", site, "rosee", "Rosée")
+
+    assert len(npc_notes.view(party, "p")["people"]) == 1
+    assert npc_notes.known_factions(party, "p") == {"guard", "guild"}
+    assert npc_notes.known_factions(party, "q") == set()
+
+
+def test_authored_faction_relationship_requires_a_local_discovery():
+    import json
+    from pathlib import Path
+
+    from jeuxRPG.multiplayer import faction_relations
+
+    path = Path(__file__).resolve().parents[2] / "jeuxRPG/maps/world.json"
+    maps = json.loads(path.read_text(encoding="utf-8"))
+
+    sites = {site["id"]: site for site in maps["rosee"]["sites"]}
+    party = {}
+    assert faction_relations.local_relations(party, "p", sites["mira"], maps) == []
+    npc_notes.remember(party, "p", sites["guild_records_rosee"], "rosee", "Rosée")
+    assert faction_relations.local_relations(party, "p", sites["mira"], maps) == [
+        {"faction": "Guilde des aventuriers de Rosée", "relation": "neutral"}
+    ]
+    assert faction_relations.local_relations(party, "q", sites["mira"], maps) == []
+
+
+def test_faction_configuration_rejects_an_unknown_destination():
+    from jeuxRPG.multiplayer import faction_relations
+
+    maps = {
+        "clearing": {
+            "sites": [{"rp_profile": {"affiliation": "Garde"}}],
+            "faction_relations": {"Garde": {"Guilde": "neutral"}},
+        }
+    }
+    with pytest.raises(ValueError, match="Guilde"):
+        faction_relations.validate_references(maps)
+
+
+def test_repeated_services_do_not_imply_npc_trust(monkeypatch):
+    quests = [
+        {"id": f"help_{index}", "name": "Service", "npc": "mira"} for index in range(3)
+    ]
+    monkeypatch.setattr(content, "DATA", {**content.DATA, "quests": quests})
+    party = {
+        "narrative_state": {
+            "p": {"quests": {quest["id"]: {"status": "completed"} for quest in quests}}
+        }
+    }
+    npc_notes.remember(
+        party, "p", person("mira", "Mira", important=True), "rosee", "Rosée"
+    )
+    trust = npc_notes.view(party, "p")["people"][0]["trust"]
+    assert trust["services"] == 3
+    assert trust["label"] == "Nos échanges me semblent plus familiers."
+
+
+def test_ordinary_npc_does_not_reuse_or_record_personal_memory(monkeypatch):
+    from jeuxRPG.multiplayer import fields, social_memory
+
+    site = person("g1", "Garde")
+    monkeypatch.setattr(fields, "MAPS", {"rosee": {"sites": [site]}})
+    party = {"field_map": "rosee"}
+    assert social_memory.recognize_person(party, "p", "g1") is None
+    assert "social_memory" not in party
+    social_memory.meet(party, "p", "g1")
+    assert social_memory.recognize_person(party, "p", "g1") is None

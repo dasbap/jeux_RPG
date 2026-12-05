@@ -193,12 +193,31 @@ def inventory(project):
             "equipment_sets": len(sets),
         },
         "quests": quests,
+        "narrative_sources": narrative_inventory(maps, content),
         "entities": entities,
         "npcs": dict(npcs),
         "materials": materials,
         "equipment": recipes,
         "equipment_sets": sets,
         "issues": issues,
+    }
+
+
+def narrative_inventory(maps, content):
+    return {
+        "facts": content.get("narrative", {}).get("facts", {}),
+        "npc_profiles": [
+            {"map": key, "site": site["id"], "profile": site["rp_profile"]}
+            for key, definition in maps.items()
+            for site in definition.get("sites", [])
+            if "rp_profile" in site
+        ],
+        "faction_relations": maps.get("clearing", {}).get("faction_relations", {}),
+        "local_production": {
+            key: definition["local_economy"]
+            for key, definition in maps.items()
+            if "local_economy" in definition
+        },
     }
 
 

@@ -27,10 +27,12 @@ Les touches de déplacement et Échap/Entrée restent réservées.
 | T | Discussion (en ligne) |
 | R | Recentrer la caméra |
 | 1 / 2 / 3 | Compétence offensive / renforcement / affaiblissement favoris |
+| 4 / 5 / 6 / 7 | Repos / méditation / prière / reprise |
+| 8 | Courir / Marcher |
 | H | Aide et configuration des touches |
 | Échap | Menus / retour au jeu ; fermeture d'un dialogue |
 
-Les chiffres utilisent la rangée physique `Digit1` à `Digit3` pour fonctionner
+Les chiffres utilisent la rangée physique `Digit1` à `Digit8` pour fonctionner
 sans Maj sur AZERTY. Les lettres utilisent le caractère du clavier. Les actions
 ne se répètent pas en maintenant une touche. Les menus peuvent être refermés
 avec leur propre raccourci.

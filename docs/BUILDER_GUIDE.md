@@ -71,6 +71,24 @@ Valider applique les changements au document ouvert. Il faut encore enregistrer 
 
 Réduire les dimensions ne supprime pas automatiquement les objets hors limites. Déplacer ou effacer les objets concernés avant d’enregistrer. La validation signale les cases hors carte.
 
+### Factions et production locale
+
+Dans les propriétés de la carte `clearing`, renseignez les relations dirigées sous
+la forme d'un objet JSON qui associe chaque faction source à ses factions cibles
+et à leur relation. Les valeurs sont `allied`, `friendly`, `neutral`, `rival` et
+`hostile`. Chaque sens se règle séparément. Utilisez les identifiants
+d'affiliation des PNJ.
+
+Dans les propriétés d'une localité, `local_economy` contient
+`production` (les quatre quantités entières par tick `food`, `wood`, `stone`
+et `gold`) et `goods` (la liste des identifiants de marchandises produites sur
+place). Pour un changement d'ambiance vers une localité, rouvrez les propriétés
+après avoir enregistré l'ambiance.
+
+Videz un champ pour supprimer sa configuration. L'éditeur valide les données
+avant de modifier la carte. Les changements suivent l'enregistrement habituel
+du projet et restent annulables avant cet enregistrement.
+
 ## 4. Créer une nouvelle carte
 
 Cliquer sur **Nouvelle carte** puis donner un identifiant unique, composé de lettres minuscules, chiffres et underscores, par exemple `jardin_rosee`.
@@ -415,3 +433,19 @@ Les scénarios particuliers (quête, boss, labyrinthe) conservent leurs règles.
 
 Après ajout et export du projet vers `jeuxRPG/maps/`, vérifier ces invariants avec
 `python -m pytest test/world/test_world_connectivity.py test/builder/test_builder_zone_views.py test/world/test_logical_zones.py test/world/test_region_extensions.py -q`.
+
+### Atelier de création — navigation
+
+Les catalogues sont regroupés par domaine dans la navigation latérale. Sélectionnez une ligne pour voir son nom, son identifiant et son résumé ; double-cliquez pour modifier. Les opérations avancées et destructives sont dans les menus secondaires. Enregistrer et Vérifier le projet restent disponibles en haut. Le Builder de cartes reste accessible depuis la navigation.
+
+### Modèles 3D importés
+
+Copier les GLB dans `dist/blender-rpg/environment/`, puis lancer `python -m scripts.compile_blender_models`. Dans le Builder, ouvrir Modèles 3D importés, actualiser le catalogue, choisir le modèle et l’outil de placement. Régler l’échelle, la rotation en degrés et la hauteur en cases. La collision facultative bloque uniquement la case centrale ; pour un grand bâtiment, peindre les autres cases de collision séparément. Les anciens décors restent inchangés. Le pack compilé doit accompagner les cartes exportées.
+
+### Aperçu navigateur 3D
+
+L’aperçu autonome embarque le pack de modèles compilé et réutilise la géométrie du moteur de jeu. La vue 3D s’ouvre par défaut si WebGL est disponible ; le bouton permet de revenir à la vue 2D. La molette règle le zoom, le glissement déplace la caméra et les repères PNJ/spawns/TP peuvent être masqués. Les modifications non enregistrées sont incluses dans l’instantané. Recompiler les nouveaux GLB avant d’ouvrir l’aperçu.
+
+Les modèles importés occupent désormais une emprise calculée depuis les sommets du pack, l’échelle et la rotation. Le Builder affiche ses cases, bloque les chevauchements, déplace et efface l’ensemble du modèle. La collision facultative concerne toute l’emprise. Les anciens placements sans emprise restent compatibles (une case) ; les replacer pour calculer leur emprise. Déplacer est l’outil initial ; glisser le fond déplace la vue, glisser un objet le déplace, Échap quitte l’outil de peinture.
+
+Pour modifier l’orientation après placement, sélectionner « Tourner un modèle de 90° » puis cliquer sur une case de son emprise. Le Builder recalcule les collisions et refuse une rotation qui chevauche un obstacle ou dépasse de la carte. Ctrl+Z annule la rotation. Les collisions des modèles importés ne produisent plus de rochers de substitution dans le rendu 3D.

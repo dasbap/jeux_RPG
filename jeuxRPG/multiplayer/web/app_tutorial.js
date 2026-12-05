@@ -198,7 +198,7 @@ function renderGame(adventure, preserveBattle = false) {
   $("lobby").hidden = fighting;
   const context = `${session.id}:${adventure.step}:${fighting}:${adventure.encounter_number || 0}`;
   if (context !== viewContext) {
-    if (!["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements", "guide"].includes(currentView)) currentView = "map";
+    if (!["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements", "guide", "biography"].includes(currentView)) currentView = "map";
     combatTarget = "";
     focusedMob = "";
     focusedEnemy = "";
@@ -224,11 +224,12 @@ function renderGame(adventure, preserveBattle = false) {
   const forgeUnlocked = adventure.forge_unlocked ?? adventure.quest === "completed";
   const canCraft = atForge && adventure.step === "craft" && !me.equipment;
   const activeQuest = activeHudQuest(adventure);
-  const menuNames = {stats:"Personnage",equipment:"Équipement",inventory:"Inventaire",map:"Carte de la région",bestiary:"Bestiaire",achievements:"Succès",social:"Social",options:"Options"};
+  const menuNames = {biography:"Biographie",stats:"Personnage",equipment:"Équipement",inventory:"Inventaire",map:"Carte de la région",bestiary:"Bestiaire",achievements:"Succès",social:"Social",options:"Options"};
   document.querySelector(".consultation > h2").textContent = menuNames[currentView] || "Menu";
   $("map-view").hidden = false;
   for (const view of ["social", "options", "stats", "equipment", "inventory", "bestiary", "achievements"]) $(`${view}-view`).hidden = currentView !== view;
   if ($("guide-view")) $("guide-view").hidden = currentView !== "guide";
+  if ($("biography-view")) $("biography-view").hidden = currentView !== "biography";
   $("quest-view").hidden = currentView !== "quest";
   $("combat-view").hidden = !fighting;
   $("npc-view").hidden = !canTalk;
@@ -329,18 +330,21 @@ function renderGame(adventure, preserveBattle = false) {
         const control = document.createElement("button");
         control.type = "button";
         control.dataset.recovery = mode;
+        control.id = `show-recovery_${mode}`;
         control.textContent = label;
         recoveryPanel.append(control);
       }
       const pace = document.createElement("button");
       pace.type = "button";
       pace.dataset.pace = "true";
+      pace.id = "show-pace";
       recoveryPanel.append(pace);
     }
-    const parent = fighting ? $("combat-action-panel") : document.querySelector(".zone-actions");
+    const parent = $("recovery-menu");
+    parent.hidden = false;
     if (recoveryPanel.parentElement !== parent) parent.append(recoveryPanel);
     recoveryPanel.hidden = false;
-    const labels = {idle: "Inactif", rest: "Repos", meditation: "Méditation", prayer: "Prière"};
+    const labels = {idle: "Inactif", rest: "Repos", meditation: "Méditation", prayer: "Prière", inn: "Repos en auberge"};
     recoveryPanel.firstElementChild.textContent = `${labels[me.fatigue.activity] || "Inactif"} · Endurance ${me.fatigue.current.toFixed(1)}/${me.fatigue.max} · Durée des actions ×${me.fatigue.duration_factor.toFixed(2)}`;
     const unit = adventure.battle?.players?.[me.id];
     const moving = Boolean(adventure.moving || unit?.route?.length || (unit?.motion_axis?.some(Boolean) && unit.motion_until > adventure.battle.visual_now) || globalThis.RPGMotion?.axis?.some(Boolean) || globalThis.RPGMotion?.pending);
@@ -349,16 +353,30 @@ function renderGame(adventure, preserveBattle = false) {
     pace.hidden = !fighting;
     pace.textContent = running ? "Marcher" : "Courir";
     pace.setAttribute("aria-pressed", String(running));
-    pace.disabled = busy || moving || !unit || me.hp <= 0 || me.stunned || Boolean(me.casting) || (!running && (!me.fatigue.can_run || unit.hidden));
+    const paceCooling = (me.fatigue.pace_ready_at || 0) > (adventure.battle?.visual_now || 0);
+    pace.disabled = busy || me.fatigue.activity === "inn" || paceCooling ||
+      !unit || me.hp <= 0 || me.stunned || Boolean(me.casting) ||
+      (!running && (!me.fatigue.can_run || unit.hidden));
     pace.onclick = () => tutorialCommand("pace", {pace: running ? "walk" : "run"});
     for (const control of recoveryPanel.querySelectorAll("[data-recovery]")) {
       const mode = control.dataset.recovery;
       control.setAttribute("aria-pressed", String(mode === me.fatigue.activity));
-      control.disabled = busy || mode === me.fatigue.activity || (mode !== "idle" && (me.hp <= 0 || me.stunned || me.casting || me.cooldown_real_seconds > 0 || moving));
+      control.disabled = busy || me.fatigue.activity==="inn" || mode === me.fatigue.activity || (mode !== "idle" && (me.hp <= 0 || me.stunned || me.casting || me.cooldown_real_seconds > 0 || moving));
       control.onclick = () => tutorialCommand("recovery", {mode});
     }
+    for (const control of recoveryPanel.querySelectorAll("button[id^=show-]")) {
+      const shortcut = globalThis.RPGKeybindings?.label(control.id.slice(5));
+      if (shortcut) {
+        control.title = `${control.textContent} (${shortcut})`;
+        control.setAttribute("aria-keyshortcuts", shortcut === "Espace" ? "Space" : shortcut);
+      }
+    }
     renderReligionActions(me, recoveryPanel, moving);
-  } else if (recoveryPanel) recoveryPanel.hidden = true;
+  } else if (recoveryPanel) {
+    recoveryPanel.hidden = true;
+    $("recovery-menu").hidden = true;
+    $("recovery-menu").open = false;
+  }
   $("standby-title").textContent = adventure.moving ? "En chemin" : "Exploration";
   $("standby-description").textContent = adventure.moving ? "Vous marchez vers votre destination. Une rencontre peut interrompre le trajet." : ["clearing", "clearing_fight", "lisiere", "hunt", "training"].includes(adventure.position) ? "Explorez les alentours pour rencontrer des créatures." : adventure.position === "rosee" ? "Cliquez sur Mira pour parler de sa quête, ou sur la forge pour consulter son accès." : "Choisissez un point sur la carte pour poursuivre votre aventure.";
   if (!fighting && !adventure.moving) {

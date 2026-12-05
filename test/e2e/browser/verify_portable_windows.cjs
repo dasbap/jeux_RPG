@@ -64,7 +64,16 @@ async function state(page) {
   try {
     current=await launch();
     await current.page.click("#solo-entry");
-    await current.page.locator("#characters:not([hidden])").waitFor({timeout:90000});
+    await current.page.locator("#characters:not([hidden])").waitFor({timeout:90000}).catch(async error => {
+      console.error("Offline initialization failed", JSON.stringify({
+        errors,
+        state: await current.page.evaluate(() => ({
+          mode: typeof gameMode === "undefined" ? null : gameMode,
+          body: document.body.innerText.slice(0, 3000)
+        }))
+      }));
+      throw error;
+    });
     await current.page.fill("#new-character-name", "Docker hors ligne");
     await current.page.selectOption("#new-character-class", "Knight");
     await current.page.click("#character-create button");

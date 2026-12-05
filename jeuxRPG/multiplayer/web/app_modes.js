@@ -16,6 +16,17 @@ function updateSaveTools() {
     tools.append(title, character, help, button);
     options.insertBefore(tools, options.firstElementChild?.nextSibling || null);
   }
+  let resetButton = $("solo-reset-options");
+  if (!resetButton) {
+    resetButton = document.createElement("button");
+    resetButton.id = "solo-reset-options";
+    resetButton.type = "button";
+    resetButton.textContent = "Effacer la sauvegarde solo";
+    resetButton.addEventListener("click", resetSolo);
+    tools.after(resetButton);
+  }
+  resetButton.hidden = gameMode !== "solo";
+  resetButton.disabled = busy || !soloTransport?.connected;
   const selected = accountState?.characters?.find(character => character.id === accountState.selected);
   tools.hidden = gameMode !== "online";
   $("online-export").disabled = gameMode !== "online" || busy || !token || !selected;
@@ -44,7 +55,7 @@ async function exportOnlineSave() {
   finally { busy = false; updateSaveTools(); }
 }
 
-async function switchGameMode(mode, {resume = false, importBytes} = {}) {
+async function switchGameMode(mode, {resume = false, importBytes, reset} = {}) {
   if (busy || mode === gameMode && !(mode === "solo" && soloTransport?.connected === false)) return;
   let resumeSelected = false;
   const loading=globalThis.RPGLoading?.begin(mode === "solo" ? "Ouverture du mode solo" : "Connexion au monde en ligne");
@@ -53,7 +64,7 @@ async function switchGameMode(mode, {resume = false, importBytes} = {}) {
   message(mode === "solo" ? "Chargement du moteur solo… La première ouverture nécessite Internet." : "Ouverture du mode en ligne…");
   try {
     if (mode === "solo") {
-      const local = await createRpgSoloTransport({importBytes,onProgress:progress=>loading?.update(progress.title,progress.detail)});
+      const local = await createRpgSoloTransport({importBytes,reset,onProgress:progress=>loading?.update(progress.title,progress.detail)});
       let preparedAccount, available;
       try {
         const read = async path => {
@@ -100,6 +111,7 @@ async function switchGameMode(mode, {resume = false, importBytes} = {}) {
       bindTransport();
     }
     rpgLocalStorage.setItem("rpg-mode", gameMode);
+    if (gameMode === "online") startWebAnalytics();
     resumeSelected = gameMode === "solo" && resume && Boolean(accountState.selected) && accountState.characters.length <= 1;
     stateEpoch++;
     session = null; sessionId = ""; lastPlayer = null; socialState = null; presenceState = null;
@@ -136,7 +148,7 @@ function soloSaveError(error) {
 $("solo-entry").addEventListener("click", () => switchGameMode("solo"));
 $("mode-solo").addEventListener("click", () => switchGameMode("solo"));
 
-async function replaceSoloSave(operation) {
+async function replaceSoloSave(operation, success = "Sauvegarde restaurée. Choisissez votre personnage.") {
   if (busy || !soloTransport?.connected) return;
   busy = true;
   const loading = globalThis.RPGLoading?.begin("Restauration de la sauvegarde solo");
@@ -152,7 +164,7 @@ async function replaceSoloSave(operation) {
     for (const id of ["lobby", "battle", "chat-panel"]) $(id).hidden = true;
     document.body.classList.remove("combat-active", "hud-menu-open", "chat-open");
     renderCharacters();
-    message("Sauvegarde restaurée. Choisissez votre personnage.");
+    message(success);
   } catch (error) {
     if (wasPlaying) await soloTransport.subscribe(true).catch(() => {});
     message(soloSaveError(error), true);
@@ -173,7 +185,7 @@ async function importSoloBytes(bytes) {
   if (gameMode === "solo" && soloTransport?.connected) await replaceSoloSave(() => soloTransport.importSave(bytes));
   else await switchGameMode("solo", {importBytes: bytes});
 }
-for (const id of ["solo-import", "solo-import-start"]) $(id)?.addEventListener("click", async () => {
+for (const id of ["solo-import"]) $(id)?.addEventListener("click", async () => {
   if (busy) return;
   try {
     if (globalThis.rpgSaveFiles) await importSoloBytes(await rpgSaveFiles.importSave());
@@ -188,6 +200,16 @@ $("solo-save-file")?.addEventListener("change", async event => {
     await importSoloBytes(new Uint8Array(await file.arrayBuffer()));
   } catch (error) { message(soloSaveError(error), true); }
 });
+async function resetSolo() {
+  if (busy) return;
+  if (prompt("Cette action efface tous les personnages, le monde et les copies locales de restauration. Tapez EFFACER pour confirmer.") !== "EFFACER") return;
+  if (gameMode === "solo" && soloTransport?.connected) {
+    await replaceSoloSave(() => soloTransport.resetSave(), "Sauvegarde solo effacée. Créez un personnage.");
+  } else {
+    await switchGameMode("solo", {reset: true});
+  }
+}
+for (const id of ["solo-reset", "solo-reset-start"]) $(id)?.addEventListener("click", resetSolo);
 $("solo-restore")?.addEventListener("click", () => {
   if (!busy && confirm("Revenir à la sauvegarde précédente ? La progression actuelle sera conservée comme copie précédente.")) replaceSoloSave(() => soloTransport.restorePrevious());
 });
@@ -202,4 +224,24 @@ async function restoreGameMode() {
     if (databases.some(database => database.name === "jeux-rpg-solo")) await switchGameMode("solo", {resume: true});
   } catch (error) { message("Reprise solo : " + error.message, true); }
 }
-restoreGameMode();
+function startWebAnalytics() {
+  const publicHosts = new Set(["jeux-rpg.vercel.app", "mmo.dasbap.fr"]);
+  if (
+    gameMode !== "online" ||
+    globalThis.location?.protocol !== "https:" ||
+    !publicHosts.has(globalThis.location.hostname) ||
+    globalThis.navigator?.onLine === false ||
+    document.getElementById("rpg-web-analytics")
+  ) return;
+  globalThis.va = globalThis.va || function () {
+    (globalThis.vaq = globalThis.vaq || []).push(arguments);
+  };
+  const script = document.createElement("script");
+  script.id = "rpg-web-analytics";
+  script.src = "/_vercel/insights/script.js";
+  script.defer = true;
+  document.head.append(script);
+}
+
+restoreGameMode().then(startWebAnalytics);
+

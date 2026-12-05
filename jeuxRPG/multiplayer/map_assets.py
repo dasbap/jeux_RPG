@@ -17,6 +17,9 @@ def _validate_map_metadata(key, definition, maps):
     from .map_layout_editor import validate_layout
 
     validate_layout(definition.get("world_view", {}))
+    from .locality_economy import validate as validate_economy
+
+    validate_economy(definition)
     dungeon = definition.get("dungeon")
     if dungeon is not None and (
         not isinstance(dungeon, dict)
@@ -112,24 +115,37 @@ def _validate_map_objects(key, definition, width, height, point):
             point(item.get("position"))
             if field == "sites" and type(item.get("inn", False)) is not bool:
                 raise ValueError(f"{key} : service d’auberge invalide.")
-            if field == "decorations" and item.get("kind") not in {
-                "tree",
-                "rock",
-                "house",
-                "roof",
-                "bed",
-                "rack",
-                "flowers",
-                "grass",
-                "crystal",
-                "camp",
-                "barricade",
-                "wall",
-                "boat",
-                "lighthouse",
-                "torch",
-            }:
+            from .decoration_catalog import footprint, validate_asset
+
+            custom = field == "decorations" and validate_asset(item)
+            if (
+                field == "decorations"
+                and not custom
+                and item.get("kind")
+                not in {
+                    "tree",
+                    "rock",
+                    "house",
+                    "roof",
+                    "bed",
+                    "rack",
+                    "flowers",
+                    "grass",
+                    "crystal",
+                    "camp",
+                    "barricade",
+                    "wall",
+                    "boat",
+                    "lighthouse",
+                    "torch",
+                }
+            ):
                 raise ValueError(f"{key} : décor inconnu.")
+            if custom:
+                for cell in footprint(item):
+                    point(cell)
+                    if item.get("solid", False) != (cell in definition["cover"]):
+                        raise ValueError(f"{key} : collision du modèle incohérente.")
             if (
                 field == "decorations"
                 and item.get("kind") in {"wall", "barricade"}
@@ -190,6 +206,25 @@ def _validate_map_exits(key, definition, maps):
                 raise ValueError(f"{key} : arrivée impraticable dans {destination}.")
 
 
+def _validate_npc_accounts(site):
+    from .npc_wealth import validate_account, validate_sponsorships
+
+    if "merchant_economy" in site:
+        if not site.get("merchant") or "npc_wealth" in site:
+            raise ValueError("Le marchand doit disposer d’un seul compte économique.")
+        validate_account(site["merchant_economy"])
+    if "npc_wealth" in site:
+        if site.get("owner") or site.get("interaction", "talk") != "talk":
+            raise ValueError("Le compte économique exige un PNJ fixe.")
+        validate_account(site["npc_wealth"])
+    profile = site.get("rp_profile", {})
+    if not isinstance(profile, dict) or not isinstance(
+        profile.get("affiliation", ""), str
+    ):
+        raise ValueError(f"{site['id']} : profil RP ou affiliation invalide.")
+    validate_sponsorships(site)
+
+
 def _validate_map_sites(key, definition, site_owners):
     ids = [site.get("id") for site in definition.get("sites", [])]
     if any(
@@ -221,6 +256,7 @@ def _validate_map_sites(key, definition, site_owners):
             raise ValueError(f"{key} : dialogue invalide.")
         if type(site.get("merchant", False)) is not bool:
             raise ValueError(f"{key} : statut marchand invalide.")
+        _validate_npc_accounts(site)
         if type(site.get("bank", False)) is not bool:
             raise ValueError(f"{key} : service bancaire invalide.")
         if type(site.get("lore_seller", False)) is not bool:
@@ -347,6 +383,9 @@ def validate(maps):
     ):
         raise ValueError("Les cartes du tutoriel doivent être conservées.")
     maps = deepcopy(maps)
+    from .faction_relations import validate as validate_factions
+
+    validate_factions(maps.get("clearing", {}).get("faction_relations", {}))
     logical_zones = maps.get("clearing", {}).get("logical_zones", {})
     if not isinstance(logical_zones, dict) or len(logical_zones) > 100:
         raise ValueError("Zones logiques invalides (100 maximum).")

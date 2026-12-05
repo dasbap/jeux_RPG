@@ -196,19 +196,27 @@ function renderMarket(adventure,me){
   for(const price of prices){
     const row=menuNode("article","codex-card market-card");row.dataset.marketItem=price.id;
     row.append(menuNode("strong","",price.name),menuNode("p","muted",`Unité : achat ${moneyText(price.buy)} · revente ${moneyText(price.sell)} · possédés : ${me.inventory[price.id]||0}`));
+    const availability=merchant.availability,stock=availability?.stock?.[price.id]||0,capacity=availability?.sell_capacity?.[price.id];
+    if(availability)row.append(menuNode("p","muted",`Stock marchand : ${stock} · Rachat possible : ${capacity??"sans limite"}`));
     row.append(menuNode("p","market-total",valid?`Lot ×${quantity} : achat ${moneyText(price.buy*quantity)} · revente ${moneyText(price.sell*quantity)}`:"Quantité invalide"));
     const actions=menuNode("div","actions");
     for(const [operation,label] of [["buy","Acheter"],["sell","Vendre"]]){
       const button=menuNode("button","",`${label}${valid?` ×${quantity}`:""}`);button.type="button";button.dataset.marketAction=operation;
-      button.disabled=busy||!valid||Boolean(merchant.locked_reason)||(operation==="buy"?(me.gold||0)<price.buy*quantity:(me.inventory[price.id]||0)<quantity);
+      button.disabled=busy||!valid||Boolean(merchant.locked_reason)||(operation==="buy"?(me.gold||0)<price.buy*quantity||Boolean(availability&&stock<quantity):(me.inventory[price.id]||0)<quantity||Boolean(availability&&capacity!=null&&capacity<quantity));
       button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand(operation,{npc:merchant.id,item:price.id,quantity,unit_price:price[operation]});};actions.append(button);
     }
-    if(valid){const bankButton=bankPurchaseButton(adventure,me,merchant,"buy",price.id,quantity,price.buy);if(bankButton)actions.append(bankButton);}row.append(actions);root.append(row);
+    if(valid&&(!availability||stock>=quantity)){const bankButton=bankPurchaseButton(adventure,me,merchant,"buy",price.id,quantity,price.buy);if(bankButton)actions.append(bankButton);}row.append(actions);root.append(row);
   }
   if(!prices.length)root.append(menuNode("p","muted","Aucune ressource ne correspond à ces filtres."));
+  for(const offer of (merchant.availability?.equipment||[]).filter(piece=>piece.name.toLocaleLowerCase().includes(query))){
+    const row=menuNode("article","codex-card market-card");row.dataset.usedEquipment=offer.id;
+    row.append(menuNode("strong","",`${offer.name} +${offer.level}`),menuNode("p","",`Occasion · ${moneyText(offer.price)} · Stock : ${offer.quantity}`));
+    const button=menuNode("button","","Acheter l’équipement");button.type="button";button.disabled=busy||Boolean(merchant.locked_reason)||me.gold<offer.price||[...(me.gear||[]),...(me.stored_gear||[])].some(piece=>piece.recipe===offer.recipe);
+    button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand("buy",{npc:merchant.id,item:offer.id,quantity:1,unit_price:offer.price});};row.append(button);root.append(row);
+  }
   for(const piece of (me.gear_market||[]).filter(piece=>piece.name.toLocaleLowerCase().includes(query))){
     const row=menuNode("article","codex-card market-card");row.dataset.gearSale=piece.recipe;row.append(menuNode("strong","",`${piece.name} +${piece.level}`),menuNode("p","",`Revente : ${moneyText(piece.sell)}${me.gear?.some(worn=>worn.recipe===piece.recipe)?" · pièce équipée":" · pièce en réserve"}`));
-    const button=menuNode("button","","Vendre l’équipement");button.type="button";button.disabled=busy||Boolean(merchant.locked_reason);button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand("sell",{npc:merchant.id,item:piece.recipe,quantity:1,unit_price:piece.sell});};row.append(button);root.append(row);
+    const button=menuNode("button","","Vendre l’équipement");button.type="button";button.disabled=busy||Boolean(merchant.locked_reason)||Boolean(merchant.availability&&!merchant.availability.equipment_buyback?.[piece.recipe]);button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);tutorialCommand("sell",{npc:merchant.id,item:piece.recipe,quantity:1,unit_price:piece.sell});};row.append(button);root.append(row);
   }
 }
 
@@ -315,6 +323,11 @@ function openCaravan(){
   globalThis.RPGMotion?.set([0,0]);globalThis.RPGJournal?.close();
   const dialog=$("caravan-view");if(dialog&&!dialog.open)dialog.showModal();
 }
+function appendLocalNews(parent,reports){
+  if(!reports?.length)return;
+  const heading=document.createElement("h3");heading.textContent="Nouvelles reçues";parent.append(heading);
+  for(const report of reports){const line=document.createElement("p");line.textContent=report.message;parent.append(line);}
+}
 function renderLivingWorld(adventure){
   const life=adventure.living_world;
   if(!life){for(const id of ["municipal-view","caravan-view"]){const dialog=$(id);if(dialog?.open)dialog.close();}return;}
@@ -328,20 +341,23 @@ function renderLivingWorld(adventure){
   const municipal=serviceDialog("municipal-view","Registres de la localité"),kind=municipal.dataset.kind,record=life[kind];
   const body=municipal.querySelector(".local-service-content");
   if(!record){if(municipal.open)municipal.close();body.replaceChildren();}
-  else if(sectionChanged("municipal-records",[kind,record,busy,life.catching_up])||!body.firstChild){
+  else if(sectionChanged("municipal-records",[kind,record,busy,life.catching_up,life.local_news])||!body.firstChild){
     body.replaceChildren();$("municipal-view-title").textContent=(kind==="administration"?"Mairie · ":"Entrepôt · ")+record.name;
     const text=document.createElement("p");
     const statuses={peaceful:"Paisible",warning:"Menace annoncée",siege:"Siège",rebuilding:"Reconstruction"};
     text.textContent=kind==="administration"?`${statuses[record.status]||record.status} · État des bâtiments : ${record.integrity}/100 · Gardes : ${record.guards}`:`Vivres : ${record.food} · Bois : ${record.wood} · Pierre : ${record.stone}`;
     body.append(text);
+    if(kind==="administration")appendLocalNews(body,life.local_news);
     const actions=kind==="administration"?[["defend","Contribuer à la garde"],["rebuild","Contribuer aux réparations"]]:[["supply","Contribuer au ravitaillement"]];
     for(const [action,label] of actions){const button=document.createElement("button");button.type="button";button.textContent=`${label} · ${moneyText(10)}`;button.disabled=busy||life.catching_up||(action==="defend"&&!record.raid)||(action==="rebuild"&&(record.raid||record.integrity>=100));button.onclick=()=>tutorialCommand("world_help",{town:record.id,kind:action});body.append(button);}
   }
   const caravan=serviceDialog("caravan-view","Caravane"),market=caravan.querySelector(".local-service-content");
+  const me=adventure.players?.find(player=>player.id===session.me);
   if(!life.can_trade){if(caravan.open)caravan.close();market.replaceChildren();}
-  else if(sectionChanged("local-caravan-market",[life.merchant,busy,life.catching_up])||!market.firstChild){
+  else if(sectionChanged("local-caravan-market",[life.merchant,me?.inventory,me?.gold,busy,life.catching_up,life.local_news])||!market.firstChild){
     market.replaceChildren();$("caravan-view-title").textContent=life.merchant.name;
-    for(const offer of life.merchant.stock){const button=document.createElement("button");button.type="button";button.textContent=`${offer.name} · ${moneyText(offer.unit_price)} · Stock : ${offer.quantity}`;button.disabled=busy||life.catching_up||offer.quantity<1;button.onclick=()=>tutorialCommand("world_buy",{item:offer.id,quantity:1,unit_price:offer.unit_price});market.append(button);}
+    appendLocalNews(market,life.local_news);
+    for(const offer of life.merchant.stock){const button=document.createElement("button");button.type="button";button.textContent=`${offer.name} · ${moneyText(offer.unit_price)} · Stock : ${offer.quantity}`;button.disabled=busy||life.catching_up||offer.quantity<1||(me&&me.gold<offer.unit_price);button.onclick=()=>tutorialCommand("world_buy",{item:offer.id,quantity:1,unit_price:offer.unit_price});market.append(button);if(offer.sell_price>0){const sell=document.createElement("button");sell.type="button";sell.textContent=`Vendre ${offer.name} · ${moneyText(offer.sell_price)}`;sell.disabled=busy||life.catching_up||!offer.sell_capacity||!(me?.inventory?.[offer.id]>0);sell.onclick=()=>tutorialCommand("world_sell",{item:offer.id,quantity:1,unit_price:offer.sell_price});market.append(sell);}}
   }
 }
 
@@ -469,13 +485,27 @@ function worldPaths(adventure, destination) {
     return [source, null];
   }));
 }
+function renderFactionRelations(relations) {
+  const labels = new Map([
+    ["allied", "alliée"], ["friendly", "amicale"], ["neutral", "neutre"],
+    ["rival", "rivale"], ["hostile", "hostile"],
+  ]);
+  const list = $("story-faction-list");
+  list.replaceChildren(...(relations || []).flatMap(({faction, relation}) => {
+    if (!labels.has(relation)) return [];
+    const item = document.createElement("li");
+    item.textContent = `${faction} · ${labels.get(relation)}`;
+    return [item];
+  }));
+  $("story-factions").hidden = !list.childElementCount;
+}
 function renderNarrative(adventure) {
   const story=adventure.narrative, conversation=story?.conversation;
   let dialog=$("story-dialog");
   if(!dialog && story) {
     dialog=document.createElement("dialog");dialog.id="story-dialog";
     dialog.setAttribute("aria-labelledby","story-speaker");
-    dialog.innerHTML='<div class="story-heading"><h2 id="story-speaker"></h2><button type="button" id="story-close" class="secondary">Fermer</button></div><p id="story-response" aria-live="polite"></p><div id="story-choices" class="story-choices"></div><h3>Parler de…</h3><div id="story-topics" class="actions"></div><div id="story-service" class="actions"></div><h3 id="story-quest-heading">Quêtes facultatives</h3><div id="story-quests"></div>';
+    dialog.innerHTML='<div class="story-heading"><h2 id="story-speaker"></h2><button type="button" id="story-close" class="secondary">Fermer</button></div><p id="story-response" aria-live="polite"></p><section id="story-factions" hidden><h3>Relations entre factions</h3><ul id="story-faction-list"></ul></section><div id="story-choices" class="story-choices"></div><h3>Parler de…</h3><div id="story-topics" class="actions"></div><div id="story-service" class="actions"></div><h3 id="story-quest-heading">Quêtes facultatives</h3><div id="story-quests"></div>';
     $("battle").append(dialog);
     const dismiss=()=>{dialog.dataset.dismissed="true";dialog.close();if(!busy)tutorialCommand("story",{npc:dialog.dataset.npc,choice:"close"});};
     $("story-close").onclick=dismiss;
@@ -486,6 +516,7 @@ function renderNarrative(adventure) {
     dialog.dataset.npc=conversation.npc;
     if($("story-speaker").textContent!==conversation.name)$("story-speaker").textContent=conversation.name;
     if($("story-response").textContent!==conversation.text)$("story-response").textContent=conversation.text;
+    renderFactionRelations(conversation.faction_relations);
     const send=choice=>tutorialCommand("story",{npc:conversation.npc,choice});
     function buttons(root,entries) {
       const kept=new Set();
@@ -535,7 +566,7 @@ function tutorialCommand(action, params = {}) {
     const paths = worldPaths(session.tutorial, params.destination);
     if (paths) params = {...params, paths};
   }
-  if (session) return command(action, {session_id: session.id, revision: session.revision, ...(["walk", "move_axis", "battle_move", "stop_move", "unit_order", "strike", "skill", "hide", "harvest", "control_units", "unit_skill", "leave_battle", "inn", "buy", "sell", "bag_upgrade", "bank", "lore"].includes(action) ? {encounter: session.tutorial.encounter_number} : {}), ...(["move", "travel", "explore", "talk"].includes(action) && session.tutorial.world_context ? {world_context: session.tutorial.world_context} : {}), ...params});
+  if (session) return command(action, {session_id: session.id, revision: session.revision, ...(["walk", "move_axis", "battle_move", "stop_move", "pace", "unit_order", "strike", "skill", "hide", "harvest", "control_units", "unit_skill", "leave_battle", "inn", "buy", "sell", "bag_upgrade", "bank", "lore"].includes(action) ? {encounter: session.tutorial.encounter_number} : {}), ...(["move", "travel", "explore", "talk"].includes(action) && session.tutorial.world_context ? {world_context: session.tutorial.world_context} : {}), ...params});
 }
 function paragraphs(container, texts) {
   $(container).replaceChildren();
@@ -545,6 +576,38 @@ function paragraphs(container, texts) {
     $(container).append(p);
   }
 }
+function atlasOverviewBounds(svg, width, height, measure = null) {
+  const padding = 12;
+  let left = 0;
+  let top = 0;
+  let right = width;
+  let bottom = height;
+  const extend = (x, y, w, h) => {
+    left = Math.min(left, x - padding);
+    top = Math.min(top, y - padding);
+    right = Math.max(right, x + w + padding);
+    bottom = Math.max(bottom, y + h + padding);
+  };
+  const textWidth = measure || (text => Array.from(text).length * 22);
+  for (const text of svg.querySelectorAll("text.place-label")) {
+    const x = Number(text.getAttribute("x"));
+    const y = Number(text.getAttribute("y"));
+    const lines = [...text.querySelectorAll("tspan")];
+    const labels = lines.length ? lines.map(line => line.textContent) : [text.textContent];
+    const labelWidth = Math.max(...labels.map(textWidth));
+    extend(x - labelWidth / 2, y - 25, labelWidth, 32 + (labels.length - 1) * 21);
+  }
+  for (const circle of svg.querySelectorAll("circle")) {
+    const x = Number(circle.getAttribute("cx"));
+    const y = Number(circle.getAttribute("cy"));
+    const radius = Number(circle.getAttribute("r"));
+    extend(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  left = Math.floor(left);
+  top = Math.floor(top);
+  return [left, top, Math.ceil(right) - left, Math.ceil(bottom) - top];
+}
+
 function mountWorldMap(source, container = $("world-map")) {
   source.dataset.mapBounds = source.getAttribute("viewBox");
   const retained = [...container.children].find(node => node.dataset.map === source.dataset.map);
@@ -984,7 +1047,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     svg.append(group);
   }
   for (const member of socialState?.team?.members || []) {
-    if (!member.online || member.player_id === me.id) continue;
+    if (!member.online || member.in_inn || member.player_id === me.id) continue;
     const place = generalPositions.get(member.zone);
     if (!place) continue;
     const group = svgElement("g", {class: "world-player world-ally", "data-ally": member.player_id});
@@ -999,6 +1062,15 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     if (position) svg.append(svgElement("circle", {cx: position.x, cy: position.y, r: 24, class: "objective-ring", "aria-label": "Objectif à découvrir ou rejoindre"}));
   }
   svg.dataset.map = "general";
+  let measure = null;
+  if (typeof globalThis.CanvasRenderingContext2D === "function") {
+    const context = document.createElement("canvas").getContext("2d");
+    if (context) {
+      context.font = "600 22px system-ui, sans-serif";
+      measure = text => context.measureText(text).width + 4;
+    }
+  }
+  svg.setAttribute("viewBox", atlasOverviewBounds(svg, generalWidth, generalHeight, measure).join(" "));
   const worldMapNodes = [atlasNavigation(mapContainer,adventure,place,overview,{selectPoint:choosePoint,visitPoint,locked}),...(overview ? [mountWorldMap(svg, mapContainer)] : [])];
   {
     const passages=place.passages||[],localNodes=[{id:place.id},...place.points,...passages.map(passage=>({...passage,id:"atlas-passage:"+passage.id}))],links=[];
@@ -1148,7 +1220,7 @@ function renderBestiary(adventure) {
   const rare=section("Dépeçage · matériaux rares");for(const item of mob.rare_loot||[])rare.append(menuNode("p","",`${adventure.material_names?.[item.item]||item.item} · ${item.min}–${item.max} par réussite · ${(item.chance*100).toFixed(1)} % · ${item.attempts} tirage(s)${lootValueText(adventure,item.item)}`));if(!mob.rare_loot?.length)rare.append(menuNode("p","muted","Aucun matériau rare connu"));
   const habitats=section("Habitats découverts");habitats.append(menuNode("p","",[...(mob.spawn_maps||[])].sort((a,b)=>a.name.localeCompare(b.name)).map(place=>place.name).join(", ")||"Aucun habitat découvert"));
   const behavior=section("Comportement");behavior.append(menuNode("p","",mob.behavior||"Comportement encore à étudier."));
-  const rewards=section("Expérience & utilisation");rewards.append(menuNode("p","",mob.xp.hunt==null?"Expérience encore inconnue.":`${mob.xp.hunt} XP de référence au niveau 1. Le gain dépend du niveau de la créature et du joueur. Entraînement : aucun butin ni XP.`));if(mob.materials_usage)rewards.append(menuNode("p","",mob.materials_usage));
+  if(mob.materials_usage){const usage=section("Utilisation des matériaux");usage.append(menuNode("p","",mob.materials_usage));}
   card.append(info,menuNode("p","bestiary-reference-note","Valeurs de référence du catalogue : les caractéristiques en combat évoluent avec le niveau."));
   const rail=menuNode("aside","bestiary-rail");rail.setAttribute("aria-label","Autres créatures découvertes");rail.append(menuNode("h4","atlas-section-title","Les créatures"));
   const entries=menuNode("div","bestiary-entries");
@@ -1176,7 +1248,7 @@ function showView(view, {toggle = true} = {}) {
   if (view === "craft") return tutorialCommand("talk", {npc: "forge"});
   toggleGameMenu(false);
   if (toggle && currentView === view && document.body.classList.contains("hud-menu-open")) {document.body.classList.remove("hud-menu-open");currentView = "map";if(session?.tutorial) renderGame(session.tutorial);return;}
-  if (["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements", "guide"].includes(view)) currentView = view;
+  if (["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements", "guide", "biography"].includes(view)) currentView = view;
   document.body.classList.toggle("hud-menu-open", Boolean(session?.tutorial));
   renderSocial();
   if (session && session.tutorial) renderGame(session.tutorial);
@@ -1222,17 +1294,30 @@ function renderCoachStations(adventure) {
   if (!panel) { panel=document.createElement("section");panel.id="coach-view";panel.setAttribute("aria-label","Diligences");$("battle").append(panel); }
   const stop=adventure.coaches?.nearby?.[0];
   panel.hidden=!stop || adventure.moving;
-  if(panel.hidden)return;
-  const signature=JSON.stringify([stop,adventure.coaches.locked_reason,busy]);
+  if(panel.hidden){panel.coachQuote=null;panel.coachSignature=null;return;}
+  const wallet=adventure.coaches.wallet_bronze;
+  const available=route=>Number.isSafeInteger(route.fare_bronze)&&route.fare_bronze>0&&(wallet>=route.fare_bronze||route.sponsored);
+  const cost=route=>wallet>=route.fare_bronze?route.fare_bronze:route.sponsored?0:route.fare_bronze;
+  const quote=panel.coachQuote;
+  if(quote&&(quote.session!==session.id||quote.station!==stop.id||!stop.routes.some(route=>route.id===quote.route&&cost(route)===quote.cost)))panel.coachQuote=null;
+  const signature=JSON.stringify([session.id,stop,wallet,adventure.coaches.locked_reason,busy,panel.coachQuote]);
   if(panel.coachSignature===signature)return;
   panel.coachSignature=signature;panel.replaceChildren();
   const title=document.createElement("h3");title.textContent=stop.name;panel.append(title);
-  const info=document.createElement("p");info.textContent=stop.boarding?"Choisissez votre destination. Le voyage concerne tout le groupe.":"Dépose uniquement — aucune diligence ne repart de cet arrêt.";panel.append(info);
+  const info=document.createElement("p");info.textContent=stop.boarding?`Choisissez votre destination. Vous payez pour le groupe. Monnaie sur soi : ${moneyText(wallet)}.`:"Dépose uniquement — aucune diligence ne repart de cet arrêt.";panel.append(info);
   for(const route of stop.routes) {
     const button=document.createElement("button");button.type="button";button.dataset.coachRoute=route.id;
-    button.textContent=`Monter · ${route.destination} · ${route.duration_seconds} s${route.arrival_only?" · dépose uniquement":""}`;
-    button.disabled=busy||Boolean(adventure.coaches.locked_reason);
-    button.onclick=()=>{globalThis.RPGMotion?.set([0,0]);toggleGameMenu(false);tutorialCommand("coach",{station:stop.id,destination:route.id});};panel.append(button);
+    button.textContent=`${route.destination} · ${route.duration_seconds} s · ${moneyText(route.fare_bronze)}${route.arrival_only?" · dépose uniquement":""}${route.sponsored&&cost(route)===0?" · financé par un tiers":available(route)?"":" · fonds insuffisants"}`;
+    button.disabled=busy||Boolean(adventure.coaches.locked_reason)||!available(route);
+    button.onclick=()=>{panel.coachQuote={session:session.id,station:stop.id,route:route.id,cost:cost(route)};renderCoachStations(adventure);};panel.append(button);
+  }
+  const selected=stop.routes.find(route=>route.id===panel.coachQuote?.route);
+  if(selected){
+    const confirm=document.createElement("button");confirm.type="button";confirm.dataset.coachConfirm=selected.id;
+    confirm.textContent=cost(selected)===0?`Accepter le financement de ${moneyText(selected.fare_bronze)} et monter vers ${selected.destination}`:`Payer ${moneyText(selected.fare_bronze)} et monter vers ${selected.destination}`;
+    confirm.disabled=busy||Boolean(adventure.coaches.locked_reason)||!available(selected);
+    confirm.onclick=()=>{panel.coachQuote=null;renderCoachStations(adventure);globalThis.RPGMotion?.set([0,0]);toggleGameMenu(false);tutorialCommand("coach",{station:stop.id,destination:selected.id,expected_cost:cost(selected)});};panel.append(confirm);
+    const cancel=document.createElement("button");cancel.type="button";cancel.dataset.coachCancel="true";cancel.textContent="Annuler";cancel.onclick=()=>{panel.coachQuote=null;renderCoachStations(adventure);};panel.append(cancel);
   }
   if(adventure.coaches.locked_reason && stop.boarding) {const reason=document.createElement("p");reason.setAttribute("role","status");reason.textContent=adventure.coaches.locked_reason;panel.append(reason);}
 }
@@ -1247,9 +1332,29 @@ function navigateZonePassage(adventure,me,passage) {
 
 function renderInnServices(adventure){
   let panel=$("inn-services");if(!panel){panel=document.createElement("section");panel.id="inn-services";$("npc-view").append(panel);}
-  const data=adventure.inns,inn=data?.nearby?.[0];panel.hidden=!inn;if(!inn)return;
+  const data = adventure.inns;
+  const me = adventure.players?.find(player => player.id === session.me);
+  const staying = me?.fatigue?.activity === "inn";
+  let leave = $("inn-leave-hud");
+  if (!leave) {
+    leave = menuNode("button", "", "Quitter l’auberge");
+    leave.id = "inn-leave-hud";
+    leave.type = "button";
+    $("battle").append(leave);
+  }
+  leave.hidden = !staying;
+  leave.disabled = busy;
+  leave.onclick = () => tutorialCommand("inn", {
+    inn: me.fatigue.inn_id,
+    operation: "leave",
+    payment: "auto",
+    expected_cost: 0,
+  });
+  const inn = data?.nearby?.[0];
+  panel.hidden = !inn || staying;
+  if (panel.hidden) return;
   const days=Math.ceil(inn.remaining_game_seconds/data.day_game_seconds),choices=inn.payments||[inn.quote],previous=panel.querySelector("select")?.value;
-  if(!sectionChanged("inn-services",[session.id,inn.id,days,choices,inn.active_respawn,inn.locked_reason,busy]))return;
+  if(!sectionChanged("inn-services",[session.id,inn.id,days,choices,inn.sponsored,inn.active_respawn,inn.locked_reason,busy]))return;
   panel.replaceChildren();const heading=menuNode("h4","",inn.name),wallet=menuNode("p","",`Chambre : ${data.price_bronze} bronze pour ${data.days} jours en jeu.`),status=menuNode("p","",days?`Votre chambre reste disponible ${days} jour(s).`:"Aucune chambre active ici.");panel.append(heading,wallet,status);
   const label=menuNode("label","","Paiement et monnaie rendue"),select=document.createElement("select");select.id="inn-payment";
   for(const quote of choices){const option=document.createElement("option");option.value=quote.payment;option.textContent=`Payer ${moneyText(quote.paid_bronze)} → rendu ${moneyText(quote.change_bronze)} · coût ${moneyText(quote.cost_bronze)}${quote.reduced?" · tarif réduit":""}`;select.append(option);}select.value=choices.some(q=>q.payment===previous)?previous:inn.quote.payment;label.append(select);panel.append(label);
@@ -1257,6 +1362,7 @@ function renderInnServices(adventure){
   const actions=menuNode("div","actions");
   const act=(operation,quote=null)=>{globalThis.RPGMotion?.set([0,0]);return tutorialCommand("inn",{inn:inn.id,operation,payment:quote?.payment||"auto",expected_cost:quote?.cost_bronze||0});};
   const rent=menuNode("button","",days?`Prolonger de ${data.days} jours`:`Louer pour ${data.days} jours`);rent.type="button";rent.dataset.innAction="rent";rent.disabled=busy||Boolean(inn.locked_reason);rent.onclick=()=>act("rent",choices.find(q=>q.payment===select.value));actions.append(rent);
+  if(inn.sponsored){const sponsored=menuNode("button","",`Accepter le financement de ${moneyText(data.price_bronze)} pour ${data.days} jours`);sponsored.type="button";sponsored.dataset.innAction="sponsored";sponsored.disabled=busy||Boolean(inn.locked_reason);sponsored.onclick=()=>act("rent",{payment:"sponsored",cost_bronze:0});actions.append(sponsored);}
   const rest=menuNode("button","","Se reposer dans sa chambre");rest.type="button";rest.dataset.innAction="rest";rest.disabled=busy||!days||Boolean(inn.locked_reason);rest.onclick=()=>act("rest");actions.append(rest);
   const bind=menuNode("button","",inn.active_respawn?"Point de réapparition actif":"Choisir ce point de réapparition");bind.type="button";bind.dataset.innAction="bind";bind.disabled=busy||inn.active_respawn||Boolean(inn.locked_reason);bind.onclick=()=>act("bind");actions.append(bind);panel.append(actions);
   panel.append(menuNode("p","muted","Un seul point de réapparition reste actif. Après la première auberge, le spawn de départ ne peut plus être sélectionné."));

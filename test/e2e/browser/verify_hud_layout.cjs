@@ -43,6 +43,24 @@ const fixture=fixtures.combat;
    console.log(JSON.stringify({accessibility,viewport:{width,height}}));
    assert.equal(accessibility.violations.filter(item=>['critical','serious'].includes(item.impact)).length,0,'Accessibilité WCAG : aucune violation grave automatisée');
    const rect=async id=>page.locator('#'+id).boundingBox();
+   await page.evaluate(() => {
+    document.getElementById('recovery-menu').hidden = false;
+   });
+   const recovery = await rect('recovery-menu-toggle');
+   const monsters = await rect('mob-list-toggle');
+   const settings = await rect('game-menu-toggle');
+   assert(recovery && monsters && settings, 'Les trois commandes sont visibles');
+   for (const control of [recovery, monsters, settings]) {
+    assert(Math.abs(control.y - settings.y) <= 1, 'Commandes alignées verticalement');
+    assert(Math.abs(control.height - settings.height) <= 1, 'Hauteurs identiques');
+    assert(control.x >= 0 && control.x + control.width <= width, 'Commande dans le viewport');
+   }
+   const firstGap = monsters.x - recovery.x - recovery.width;
+   const secondGap = settings.x - monsters.x - monsters.width;
+   assert(firstGap > 0 && Math.abs(firstGap - secondGap) <= 1, 'Espacement régulier Actions / Monstres / Paramètres');
+   await page.evaluate(() => {
+    document.getElementById('recovery-menu').open = false;
+   });
    const menu=await rect('character-menu'),vitals=await rect('combat-player-panel'),enemies=await rect('combat-enemy-panel'),zone=await rect('zone-banner'),actions=await rect('skill-hud'),map=await rect('world-map'),mini=await rect('hud-navigation');
    assert(menu&&vitals&&enemies&&zone&&actions&&map&&mini,'HUD visible');
    assert(await page.locator('#hud-minimap [data-mini-point]').count()>0,'Minicarte alimentée par les points connus');

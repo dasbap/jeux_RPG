@@ -26,7 +26,7 @@ async function setup(flush) {
     protocol: {registerSchemesAsPrivileged() {}}, session: {fromPartition: () => profile}};
   const context = {process: {env: {}}, __dirname: path.resolve("desktop"), URL, console,
     setTimeout: fn => {const id = ++timerId; timers.set(id, fn); return id;}, clearTimeout: id => timers.delete(id),
-    require: name => name === "electron" ? electron : name === "node:path" ? path : name === "./runtime.cjs" ? {APP_ORIGIN: "rpg://client", createHandler() {}} : name === "./assets/manifest.json" ? {server: "https://fixture.test"} : require(name)};
+    require: name => name === "electron" ? electron : name === "node:path" ? path : name === "./runtime.cjs" ? {APP_ORIGIN: "rpg://client", createHandler() {}} : name === "./assets/manifest.json" ? {server: "https://fixture.test"} : name === "./save_store.cjs" ? require("../save_store.cjs") : require(name)};
   vm.runInNewContext(fs.readFileSync("desktop/main.cjs", "utf8"), context);
   await tick();
   return {window, profile, timers, dialogs, answers, timeout() { const callbacks = [...timers.values()]; timers.clear(); for (const fn of callbacks) fn(); }};

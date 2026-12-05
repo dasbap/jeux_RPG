@@ -4,7 +4,7 @@ from copy import deepcopy
 import pytest
 import test_day_night
 
-from jeuxRPG.multiplayer import content, fields, inns, progression
+from jeuxRPG.multiplayer import content, fatigue, fields, inns, progression
 from jeuxRPG.multiplayer.service import GameError
 
 scene = test_day_night.scene
@@ -119,11 +119,81 @@ def test_expired_room_cannot_heal_and_quote_change_requires_a_new_confirmation(s
     assert data["gold"]["p"] == 2000
 
 
-def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(stay):
+def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(
+    stay, monkeypatch
+):
+    rules = dict(fatigue.DEFAULT_RULES, enabled=True)
+    monkeypatch.setattr(fatigue, "settings", lambda: rules)
     data, _ = stay
     data["gold"]["p"] = 3
     inns.execute(data, "p", "inn_test", "rent", "bronze", 3, 0, GameError)
     assert data["gold"]["p"] == 0
     data["characters"]["p"]["stats"]["hp"]["current"] = 1
     inns.execute(data, "p", "inn_test", "rest", "auto", 0, 1, GameError)
+    assert data["characters"]["p"]["stats"]["hp"]["current"] == 1
+    assert data["fatigue"]["p"]["mode"] == "inn"
+    assert data["battle"]["players"]["p"]["in_inn"]
+    record = data["fatigue"]["p"]
+    record["current"] = 0
+    now = 1 + 60 * progression.RATIO
+    fatigue.tick(data, now, progression.RATIO, progression.RULES["time"], force=True)
+    assert record["current"] == pytest.approx(record["max"] / 2)
     assert data["characters"]["p"]["stats"]["hp"]["current"] > 1
+    inns.execute(data, "p", "inn_test", "leave", "auto", 0, now, GameError)
+    assert data["fatigue"]["p"]["mode"] == "idle"
+    assert not data["battle"]["players"]["p"].get("in_inn")
+
+
+def test_inn_recovery_rates_are_five_times_normal():
+    rules = fatigue.DEFAULT_RULES
+    assert fatigue.rates("inn", rules) == (75, 50, 10)
+
+
+@pytest.mark.parametrize("authorized,budget", [(True, 15), (False, 15), (True, 14)])
+def test_sponsored_room_requires_authorized_funded_account(
+    stay, monkeypatch, authorized, budget
+):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    data, _ = stay
+    data["gold"]["p"] = 3
+    data["_merchant_ledger"] = {}
+    monkeypatch.setattr(
+        npc_wealth, "configuration", lambda npc: {"gold": budget, "stock": {}}
+    )
+    monkeypatch.setattr(
+        npc_wealth,
+        "sponsors",
+        lambda npc, key, amount: ["sponsor"] if authorized else [],
+    )
+    if not authorized or budget < inns.PRICE:
+        with pytest.raises(GameError) as failure:
+            inns.execute(data, "p", "inn_test", "rent", "sponsored", 0, 0, GameError)
+        assert failure.value.code == "price_changed"
+        assert data["gold"]["p"] == 3
+        assert data["_merchant_ledger"] == {}
+        assert not inns.migrate(data)["p"]["rooms"]
+        return
+    inns.execute(data, "p", "inn_test", "rent", "sponsored", 0, 0, GameError)
+    assert data["gold"]["p"] == 3
+    assert data["_merchant_ledger"]["sponsor"]["gold"] == 0
+    assert data["inns"]["p"]["rooms"]["inn_test"]["until"] > 0
+    before = deepcopy(data)
+    with pytest.raises(GameError):
+        inns.execute(data, "p", "inn_test", "rent", "sponsored", 0, 1, GameError)
+    assert data == before
+
+
+def test_inn_revenue_credits_only_actual_payment(stay):
+    data, preset = stay
+    preset["sites"][0]["npc_wealth"] = {"gold": 7, "stock": {"peau": 2}}
+    data["_merchant_ledger"] = {}
+    data["gold"]["p"] = 3
+    inns.execute(data, "p", "inn_test", "rent", "bronze", 3, 0, GameError)
+    assert data["gold"]["p"] == 0
+    assert data["_merchant_ledger"]["inn_test"] == {
+        "gold": 10,
+        "stock": {"peau": 2},
+    }
+    inns.execute(data, "p", "inn_test", "rent", "bronze", 0, 1, GameError)
+    assert data["_merchant_ledger"]["inn_test"]["gold"] == 10

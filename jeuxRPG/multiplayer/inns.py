@@ -144,34 +144,62 @@ def visit(party, player, inn_id, error):
     return inn
 
 
+def _room_payment(party, player, inn_id, coin, expected_cost, error):
+    from . import npc_wealth
+
+    if coin == "sponsored":
+        if expected_cost != 0:
+            raise error("price_changed", "Confirmez le financement de la chambre.", 409)
+        npc_wealth.pay_sponsored_service(
+            party, player, inn_id, "inn:" + inn_id, PRICE, error
+        )
+        return f"Financement par un tiers : {money.label(PRICE)}."
+    try:
+        quote = payment(party["gold"][player], coin)
+    except ValueError as failure:
+        raise error("invalid_payment", str(failure), 409) from None
+    if quote["cost_bronze"] != expected_cost:
+        raise error(
+            "price_changed",
+            "Le paiement a changé. Consultez le nouveau montant avant de confirmer.",
+            409,
+        )
+    party["gold"][player] -= quote["cost_bronze"]
+    npc_wealth.credit_service(party, inn_id, quote["cost_bronze"])
+    paid = money.label(quote["paid_bronze"])
+    change = money.label(quote["change_bronze"])
+    return f"Paiement : {paid} ; monnaie rendue : {change}."
+
+
 def execute(party, player, inn_id, operation, coin, expected_cost, now, error):
-    from . import tutorial
+    from . import fatigue
 
     if (
         not isinstance(inn_id, str)
         or not isinstance(coin, str)
-        or coin not in ("auto", "bronze", "silver", "gold")
-        or operation not in ("rent", "rest", "bind")
+        or coin not in ("auto", "bronze", "silver", "gold", "sponsored")
+        or coin == "sponsored"
+        and operation != "rent"
+        or operation not in ("rent", "rest", "bind", "leave")
         or type(expected_cost) is not int
         or expected_cost < 0
         or operation != "rent"
         and expected_cost != 0
     ):
         raise error("invalid_inn", "Opération d’auberge invalide.")
+    record = party.get("fatigue", {}).get(player, {})
+    if operation == "leave":
+        if record.get("mode") != "inn" or record.get("inn_id") != inn_id:
+            raise error(
+                "inn_unavailable", "Vous ne séjournez pas dans cette auberge.", 409
+            )
+        fatigue.interrupt(party, player)
+        fatigue.sync_unit(party, player)
+        return ["Vous quittez l’auberge."], False
     inn = require_inn(party, player, inn_id, error)
     state = migrate(party)[player]
     if operation == "rent":
-        try:
-            quote = payment(party["gold"][player], coin)
-        except ValueError as failure:
-            raise error("invalid_payment", str(failure), 409) from None
-        if quote["cost_bronze"] != expected_cost:
-            raise error(
-                "price_changed",
-                "Le paiement a changé. Consultez le nouveau montant avant de confirmer.",
-                409,
-            )
-        party["gold"][player] -= quote["cost_bronze"]
+        receipt = _room_payment(party, player, inn_id, coin, expected_cost, error)
         duration = (
             DAYS
             * (content.WORLD.get("day_cycle_real_seconds") or 1200)
@@ -180,21 +208,30 @@ def execute(party, player, inn_id, operation, coin, expected_cost, now, error):
         previous = state["rooms"].get(inn_id, {}).get("until", now)
         state["rooms"][inn_id] = {"until": max(now, previous) + duration}
         _bind(party, player, inn)
-        message = f"Chambre louée pour {DAYS} jours. Paiement : {money.label(quote['paid_bronze'])} ; monnaie rendue : {money.label(quote['change_bronze'])}."
+        message = f"Chambre louée pour {DAYS} jours. {receipt}"
     elif operation == "rest":
         if state["rooms"].get(inn_id, {}).get("until", 0) <= now:
             raise error(
                 "room_expired", "Votre chambre a expiré ou n’est pas louée ici.", 409
             )
+        rules = fatigue.settings()
+        if not rules:
+            raise error(
+                "inn_unavailable", "La récupération progressive est désactivée.", 409
+            )
+        from .free_movement import stop
+
+        fatigue.set_mode(party, player, "rest", now, error)
+        record = fatigue.state(party, player, now, rules)
+        record.update(
+            mode="inn", inn_id=inn_id, inn_until=state["rooms"][inn_id]["until"], at=now
+        )
+        stop(party["battle"]["players"][player], now)
+        fatigue.sync_unit(party, player)
         message = "Vous vous reposez dans votre chambre."
     else:
         _bind(party, player, inn)
         message = "Votre seul point de réapparition actif est maintenant cette auberge."
-    if operation in ("rent", "rest"):
-        actor = tutorial.unpack(party["characters"][player])
-        tutorial.recover(actor)
-        party["characters"][player] = tutorial.pack(actor)
-        party.setdefault("skill_ready", {})[player] = {}
     party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
     return [inn["name"] + " : " + message], False
 
@@ -203,7 +240,7 @@ def command(party, player, params, now, error):
     from . import tutorial
     from .free_movement import report_attack_position
 
-    if party.get("battle"):
+    if party.get("battle") and params.get("operation") != "leave":
         report_attack_position(
             party,
             player,

@@ -96,20 +96,21 @@ def author(project):
             }
         )
     routes = [
-        ("rosee_brume", "coach_rosee", "coach_brume", 8),
-        ("brume_rosee", "coach_brume", "coach_rosee", 8),
-        ("foret_rosee", "coach_foret", "coach_rosee", 6),
-        ("rosee_foret", "coach_rosee", "coach_foret", 6),
-        ("rosee_lisiere", "coach_rosee", "arret_lisiere", 7),
-        ("brume_tour", "coach_brume", "arret_tour", 10),
-        ("rosee_prairies", "coach_rosee", "arret_prairies", 6),
+        ("rosee_brume", "coach_rosee", "coach_brume", 8, 20),
+        ("brume_rosee", "coach_brume", "coach_rosee", 8, 20),
+        ("foret_rosee", "coach_foret", "coach_rosee", 6, 5),
+        ("rosee_foret", "coach_rosee", "coach_foret", 6, 5),
+        ("rosee_lisiere", "coach_rosee", "arret_lisiere", 7, 6),
+        ("brume_tour", "coach_brume", "arret_tour", 10, 8),
+        ("rosee_prairies", "coach_rosee", "arret_prairies", 6, 5),
     ]
-    for key, source, target, duration in routes:
+    for key, source, target, duration, fare in routes:
         gameplay["coach_routes"][key] = {
             "name": f"{stations[source]['name']} → {stations[target]['name']}",
             "from": source,
             "to": target,
             "duration_seconds": duration,
+            "fare_bronze": fare,
         }
     from scripts.refine_lisiere import author as refine_lisiere
 

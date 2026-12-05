@@ -81,3 +81,19 @@ def test_inventory_counts_distinct_equipment_slots_for_set_tiers():
     result = inventory(p)
     assert result["equipment_sets"][0]["slots_by_class"]["Knight"] == ["head"]
     assert any(issue["code"] == "unreachable_set_tier" for issue in result["issues"])
+
+
+def test_inventory_derives_its_narrative_sources_from_the_project():
+    p = project()
+    p.content["narrative"] = {"facts": {"vestige": {"name": "Vestige"}}}
+    p.maps["field"]["sites"][0]["rp_profile"] = {"affiliation": "Garde"}
+    p.maps["clearing"] = {
+        "id": "clearing",
+        "faction_relations": {"Garde": {"Guilde": "neutral"}},
+    }
+    result = inventory(p)["narrative_sources"]
+    assert result["facts"] == p.content["narrative"]["facts"]
+    assert result["npc_profiles"] == [
+        {"map": "field", "site": "npc", "profile": {"affiliation": "Garde"}}
+    ]
+    assert result["faction_relations"]["Garde"]["Guilde"] == "neutral"

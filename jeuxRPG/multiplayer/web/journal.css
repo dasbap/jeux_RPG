@@ -153,3 +153,208 @@ body.journal-visible #adaptive-guide:not(#rpg-journal #adaptive-guide){visibilit
  #rpg-journal .bestiary-model3d{height:150px}
 }
 @media(max-width:500px){#rpg-journal .journal-window{width:calc(100vw - 90px);min-height:420px;aspect-ratio:auto;background-size:100% 100%}#rpg-journal .journal-bookmarks{width:61px}#rpg-journal .journal-bookmark{font-size:10px;flex-direction:column;min-height:52px;padding:3px 8px}#rpg-journal .journal-context{max-height:110px}#rpg-journal .journal-content{inset:7% 6%}#rpg-journal h3{font-size:19px}#rpg-journal .journal-caption{font-size:15px}}
+
+#rpg-journal {
+  --journal-paper: #f3e5c8;
+  --journal-panel: #e8d5af;
+  --journal-raised: #d9c098;
+  --journal-ink: #30251c;
+  --journal-muted: #59432e;
+  --journal-line: #806344;
+  --journal-leather: #503824;
+  --journal-hover: #654832;
+  --journal-light: #fff3da;
+  --journal-positive: #315638;
+  --journal-negative: #8a3022;
+  --journal-focus: #854613;
+  --atlas-gold: var(--journal-muted);
+  color: var(--journal-ink);
+  background: #211a13eb;
+  color-scheme: light;
+}
+
+#rpg-journal .atlas-menu {
+  --atlas-gold: var(--journal-muted);
+  --atlas-muted: var(--journal-muted);
+  --atlas-line: var(--journal-line);
+  --atlas-panel: var(--journal-panel);
+  color: var(--journal-ink);
+}
+
+#rpg-journal .journal-controls {
+  background: var(--journal-leather);
+}
+
+#rpg-journal .journal-caption,
+#rpg-journal .journal-context label {
+  color: var(--journal-light);
+}
+
+#rpg-journal .journal-bookmark:nth-child(even):not([aria-current="page"])::before {
+  background-image: url('/journal_bookmark_normal.svg');
+}
+
+#rpg-journal .journal-content :is(h2, h3, h4, h5, strong, legend, summary),
+#rpg-journal .atlas-menu .atlas-heading h3,
+#rpg-journal .character-stat-grid dd,
+#rpg-journal .bestiary-stat-grid dd,
+#rpg-journal .quest-heading h4 {
+  color: var(--journal-ink);
+}
+
+#rpg-journal :is(.muted, .atlas-section-title, .vitals-meta, .gear-bonuses,
+  .quest-meta, .quest-status, .quest-reward, .quest-steps, .bestiary-loot,
+  .bestiary-reference-note, .atlas-empty, .atlas-map-instructions,
+  .set-tier, .set-total, .set-membership, .item-set-tier, .item-set-tier > strong),
+#rpg-journal #social-capacity,
+#rpg-journal #social-status,
+#rpg-journal #keybinding-status,
+#rpg-journal .character-stat-grid dt,
+#rpg-journal .bestiary-stat-grid dt,
+#rpg-journal .bestiary-intro > p:not(.atlas-eyebrow),
+#rpg-journal .atlas-menu .quest-card > p {
+  color: var(--journal-muted);
+}
+
+#rpg-journal #character-details > p,
+#rpg-journal .character-stat-grid > div,
+#rpg-journal .bestiary-stat-grid > div,
+#rpg-journal .bestiary-affinity-grid > section,
+#rpg-journal #social-view :is(#social-search, #guild-create),
+#rpg-journal #social-content .social-row,
+#rpg-journal :is(.gear-card, .codex-card, .quest-card, .item-set-bonuses,
+  .equipment-slot, .status-badge, .atlas-point-button),
+#rpg-journal .atlas-menu :is(.quest-card.tracked, .quest-ready, .quest-locked) {
+  background: var(--journal-panel);
+  color: var(--journal-ink);
+  border-color: var(--journal-line);
+  box-shadow: none;
+}
+
+#rpg-journal .journal-item-detail .gear-card {
+  background: transparent;
+}
+
+#rpg-journal .atlas-menu th {
+  background: var(--journal-raised);
+  color: var(--journal-ink);
+}
+
+#rpg-journal .atlas-menu tr:hover td {
+  background: var(--journal-panel);
+}
+
+#rpg-journal :is(.atlas-badge, .atlas-count, .upgrade-badge, .badge-amber) {
+  background: var(--journal-raised);
+  color: var(--journal-ink);
+  border-color: var(--journal-line);
+}
+
+#rpg-journal :is(.badge-green, .status-active) {
+  background: var(--journal-positive);
+  color: var(--journal-light);
+}
+
+#rpg-journal :is(.stat-positive, .achievement-unlocked, .set-tier.active,
+  .item-set-tier.active > span, .item-set-tier.active > strong) {
+  color: var(--journal-positive);
+}
+
+#rpg-journal .stat-negative {
+  color: var(--journal-negative);
+}
+
+#rpg-journal :is(input, select, textarea) {
+  background: var(--journal-paper);
+  color: var(--journal-ink);
+  border-color: var(--journal-line);
+}
+
+#rpg-journal :is(input, textarea)::placeholder {
+  color: var(--journal-muted);
+}
+
+#rpg-journal :is(input[type="checkbox"], input[type="range"]) {
+  accent-color: var(--journal-leather);
+}
+
+#rpg-journal button:not(.journal-bookmark):not(.journal-action):not(.journal-filter),
+#rpg-journal #options-view > button,
+#rpg-journal .atlas-menu .gear-action,
+#rpg-journal .atlas-menu .quest-heading button {
+  background: var(--journal-leather);
+  color: var(--journal-light);
+  border-color: var(--journal-line);
+}
+
+#rpg-journal button:not(.journal-bookmark):not(.journal-action):not(.journal-filter) :is(strong, small, span) {
+  color: inherit;
+}
+
+#rpg-journal button:not(.journal-bookmark):not(.journal-action):not(.journal-filter):hover:not(:disabled) {
+  background: var(--journal-hover);
+  color: var(--journal-light);
+}
+
+#rpg-journal button:not(.journal-bookmark):not(.journal-action):not(.journal-filter)[aria-pressed="true"] {
+  background: var(--journal-raised);
+  color: var(--journal-ink);
+  border-color: var(--journal-leather);
+}
+
+#rpg-journal button:disabled {
+  opacity: 1;
+  background: var(--journal-panel);
+  color: var(--journal-muted);
+  cursor: not-allowed;
+}
+
+#rpg-journal :is(button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--journal-focus);
+  outline-offset: 2px;
+}
+
+#rpg-journal :is(.journal-context .atlas-tabs button, .journal-context .journal-map-levels button) {
+  border-image: none;
+  border: 1px solid var(--journal-line);
+  border-radius: 6px 6px 0 0;
+}
+
+#rpg-journal .atlas-menu progress::-webkit-progress-bar {
+  background: var(--journal-raised);
+}
+
+#rpg-journal .atlas-menu progress:not(.vitals-energy):not(.vitals-hp)::-webkit-progress-value {
+  background: var(--journal-leather);
+}
+
+#rpg-journal .atlas-menu progress:not(.vitals-energy):not(.vitals-hp)::-moz-progress-bar {
+  background: var(--journal-leather);
+}
+
+#rpg-journal .atlas-menu .vitals-energy::-webkit-progress-value {
+  background: var(--energy-color, #b78cf6);
+}
+
+#rpg-journal .atlas-menu .vitals-hp::-webkit-progress-value {
+  background: #45b881;
+}
+
+#rpg-journal .journal-context .atlas-toolbar {
+  background: var(--journal-leather);
+}
+
+#rpg-journal .journal-content .atlas-point-button {
+  background: var(--journal-panel);
+  color: var(--journal-ink);
+}
+
+#rpg-journal .journal-content .atlas-point-button:hover:not(:disabled),
+#rpg-journal .journal-content .atlas-point-button[aria-pressed="true"] {
+  background: var(--journal-raised);
+  color: var(--journal-ink);
+}
+
+#rpg-journal .journal-content .atlas-point-button :is(strong, small) {
+  color: inherit;
+}

@@ -448,6 +448,9 @@ def view(party, me, now, traveller=None):
                     "mobs",
                     "mob",
                     "narrative_state",
+                    "social_memory",
+                    "kill_experience",
+                    "_merchant_ledger",
                     "bank_accounts",
                     "bank_permissions",
                     "bestiary_notes",
@@ -1345,7 +1348,10 @@ def _recovery_command(party, player_id, action, params, now, error):
     if action == "religion":
         return religion.command(party, player_id, params, now, error)
     if action == "pace":
-        return fatigue.set_pace(party, player_id, params.get("pace"), now, error), False
+        return (
+            fatigue.set_pace(party, player_id, params.get("pace"), now, error, params),
+            False,
+        )
     if action == "recovery" or action == "rest" and fatigue.settings():
         mode = params.get("mode") if action == "recovery" else "rest"
         return fatigue.set_mode(party, player_id, mode, now, error), False
@@ -1363,6 +1369,14 @@ def execute(party, player_id, action, params, now, error, random):
     from . import banks, bestiary_notes, carrying
 
     carrying.sync(party, now)
+    if party.get("fatigue", {}).get(player_id, {}).get("mode") == "inn":
+        if action == "inn" and params.get("operation") == "leave":
+            return inns.command(party, player_id, params, now, error)
+        if action == "stop_move":
+            return [], False
+        raise error(
+            "in_inn", "Quittez l’auberge avant de reprendre vos activités.", 409
+        )
     recovery = _recovery_command(party, player_id, action, params, now, error)
     if recovery is not None:
         return recovery
@@ -1396,6 +1410,7 @@ def execute(party, player_id, action, params, now, error, random):
             params.get("destination"),
             now,
             error,
+            expected_cost=params.get("expected_cost"),
         )
     if action == "enter_zone":
         return _enter_world_zone(party, now, error)

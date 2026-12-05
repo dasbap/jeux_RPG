@@ -79,7 +79,7 @@ async function command(action, params = {}) {
   $("attack").disabled = true;
   try {
     let data;
-    let currentParams = ["strike","skill","harvest","inn","buy","sell","bag_upgrade","bank","lore"].includes(action)?{...params,...(globalThis.RPGMotion?.report?.()||{})}:params;
+    let currentParams = ["pace","strike","skill","harvest","inn","buy","sell","bag_upgrade","bank","lore"].includes(action)?{...params,...(globalThis.RPGMotion?.report?.()||{})}:params;
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         data = await api("/api/commands", {request_id: requestId(), action, params: currentParams});
@@ -106,7 +106,10 @@ async function command(action, params = {}) {
       }
     }
     if (data.session.acknowledged) {
-      if (session?.id === data.session.id && data.session.revision >= session.revision) session = {...session, revision: data.session.revision, state: data.session.state};
+      if (session?.id === data.session.id && data.session.revision >= session.revision) {
+        globalThis.RPGMotion?.receiveVision(session, data);
+        session = {...session, revision: data.session.revision, state: data.session.state};
+      }
     } else if (globalThis.RPGMotion?RPGMotion.accept(session,data.session):(!session || session.id !== data.session.id || data.session.revision >= session.revision)) session = data.session;
     if (!session) return;
     globalThis.RPGTutorialGuide?.record(action,params);

@@ -142,6 +142,12 @@ function moveControlled(adventure, me, destination) {
     return tutorialCommand("unit_order", {units: controlled.map(([id]) => id), order: "move", target: destination, paths});
   }
   const unit = adventure.battle.players[me.id];
+  if (me.fatigue?.activity === "inn") {
+    return message("Quittez l’auberge pour vous déplacer.");
+  }
+  if (unit.carry_speed_factor === 0) {
+    return message("La charge portée vous empêche de marcher.");
+  }
   const site=adventure.battle.map.sites?.find(site=>site.position.join(",")===destination.join(","));
   if(site?.dialogue) {
     if(Math.hypot(unit.position[0]-destination[0],unit.position[1]-destination[1])<=1.5)return tutorialCommand("talk",{npc:site.id});
@@ -313,7 +319,7 @@ function renderBattleMapSvg(adventure, me) {
   const svg = document.createElementNS(ns, "svg");
   svg.dataset.phase=battle.environment?.enabled?battle.environment.phase:"day";
   const currentVision=battle.environment?.enabled?new Set((battle.visible_cells||[]).map(p=>p.join())):null;
-  if (fieldCamera?.map !== map.id) fieldCamera = {map: map.id, span: Math.min(map.width, 24), x: unit.position[0], y: unit.position[1], follow: true};
+  ensureFieldCamera(map, unit);
   if (fieldCamera.follow) { fieldCamera.x = unit.position[0]; fieldCamera.y = unit.position[1]; }
   const bounds = $("world-map").getBoundingClientRect();
   const measured = bounds.width > 0 && bounds.height > 0;
@@ -419,7 +425,7 @@ function renderBattleMapSvg(adventure, me) {
     }
     svg.append(group);
   }
-  for (const player of adventure.players) draw(player.id, battle.players[player.id].position, player.id === me.id ? "Vous" : player.name.slice(0, 3), battle.players[player.id].hidden ? "hidden-player" : "visible-player", [`class:${player.class_name}`]);
+  for (const player of adventure.players) if(!battle.players[player.id].in_inn) draw(player.id, battle.players[player.id].position, player.id === me.id ? "Vous" : player.name.slice(0, 3), battle.players[player.id].hidden ? "hidden-player" : "visible-player", [`class:${player.class_name}`]);
   for (const player of presenceState?.nearby || []) {
     if (!player.position || player.map !== adventure.field_map && player.map !== battle.map.id || adventure.players.some(member => member.id === player.id)) continue;
     const x = Math.round(player.position[0]), y = Math.round(player.position[1]);
@@ -530,7 +536,7 @@ function renderBattle(adventure, me) {
   const battle = adventure.battle, map = battle.map;
   const unit = battle.players[me.id];
   const disabled = Boolean(me.casting) || me.hp <= 0 || me.stunned;
-  if(fieldCamera?.map!==map.id)fieldCamera={map:map.id,span:24,x:unit.position[0],y:unit.position[1],follow:true};
+  ensureFieldCamera(map, unit);
   const drawn=battle.movement_model==="continuous-v1" && globalThis.renderRpgScene3D?.(adventure,me);
   if(!drawn)renderBattleMapSvg(adventure,me);
   const retainedCards = new Set();

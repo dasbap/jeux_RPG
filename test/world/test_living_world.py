@@ -321,9 +321,23 @@ def test_corrupted_or_changed_catalogue_is_not_silently_reset(catalog):
     different["seed"] = "changed"
     with pytest.raises(ValueError, match="migration"):
         WorldSimulation(different).advance(state, 100)
+    with pytest.raises(ValueError, match="migration"):
+        WorldSimulation(different).migrate_catalog(state)
     state["queue"].append(deepcopy(state["queue"][0]))
     with pytest.raises(ValueError, match="double"):
         simulation.advance(state, 100)
+
+
+def test_unlisted_catalogue_migration_still_requires_compatible_solo_state(catalog):
+    current = WorldSimulation(catalog)
+    state = current.create(0)
+    state["catalog"] = "older"
+    future = {**state, "version": 2}
+    with pytest.raises(ValueError, match="migration"):
+        current.migrate_catalog(future, allow_unlisted=True)
+    state["towns"]["obsolete"] = {}
+    with pytest.raises(ValueError, match="remplacer les villes"):
+        current.migrate_catalog(state, allow_unlisted=True)
 
 
 def test_supported_catalogue_migration_rotates_caravan_goods_without_resetting_world(
@@ -376,3 +390,132 @@ def test_persistent_calendar_is_atomic_and_recovers_after_transaction_rollback(
     db.row_factory = sqlite3.Row
     assert LivingWorld(db, catalog).load(1, 100) == final
     db.close()
+
+
+@pytest.mark.parametrize(
+    "budget,available,stock,raid,expected",
+    [
+        (20, 10, 0, False, 5),
+        (2, 10, 0, False, 2),
+        (20, 1, 0, False, 1),
+        (20, 10, 5, False, 0),
+        (20, 10, 8, False, 0),
+        (0, 10, 0, False, 0),
+        (20, 10, 0, True, 0),
+    ],
+)
+def test_fixed_merchant_local_supply(
+    catalog, monkeypatch, budget, available, stock, raid, expected
+):
+    from jeuxRPG.multiplayer import merchant_supply
+
+    site = {
+        "id": "shop",
+        "merchant_economy": {"gold": 20, "stock": {"wood": 5}},
+    }
+    monkeypatch.setattr(merchant_supply, "local_merchants", lambda town: [site])
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    town = state["towns"]["a"]
+    town.update(gold=500, goods={"wood": available}, raid=raid)
+    state["fixed_merchants"] = {
+        "shop": {"gold": budget, "stock": {"wood": stock}, "equipment": []}
+    }
+    simulation._restock_fixed_merchants(state, "a")
+    merchant = state["fixed_merchants"]["shop"]
+    assert merchant["stock"]["wood"] == stock + expected
+    assert merchant["gold"] == budget - expected
+    assert town["goods"]["wood"] == available - expected
+    assert town["gold"] == 500 + expected
+    assert merchant["equipment"] == []
+
+
+def test_fixed_merchant_supply_replays_through_existing_calendar(catalog, monkeypatch):
+    from jeuxRPG.multiplayer import merchant_supply
+
+    site = {"id": "shop", "merchant_economy": {"gold": 20, "stock": {"wood": 5}}}
+    monkeypatch.setattr(
+        merchant_supply, "local_merchants", lambda town: [site] if town == "a" else []
+    )
+    simulation = WorldSimulation(catalog)
+    initial = simulation.create(0)
+    initial["fixed_merchants"] = {"shop": {"gold": 20, "stock": {"wood": 0}}}
+    continuous = finish(simulation, deepcopy(initial), 10)
+    resumed = finish(simulation, json.loads(json.dumps(initial)), 10, budget=1)
+    assert canonical(continuous) == canonical(resumed)
+    assert resumed["fixed_merchants"]["shop"]["stock"]["wood"] == 5
+    assert resumed["fixed_merchants"]["shop"]["gold"] == 15
+    assert resumed["towns"]["a"]["gold"] == 88
+    again, count = simulation.advance(resumed, 10)
+    assert count == 0 and again == resumed
+
+
+def test_locality_production_is_configurable_without_erasing_existing_stock(catalog):
+    simulation = WorldSimulation(catalog)
+    town = simulation.create(0)["towns"]["a"]
+    town["wood"] = 510
+    town["goods"]["imported"] = 4
+    policy = {
+        "production": {"food": 0, "wood": 4, "stone": 0, "gold": 0},
+        "goods": ["wood"],
+    }
+    simulation._economy(town, policy)
+    assert town["wood"] == 510
+    assert town["stone"] == 30
+    assert town["gold"] == 80
+    assert town["goods"] == {"wood": 13, "imported": 4}
+    assert town["food"] == 59
+
+
+def test_locality_policy_is_validated():
+    from jeuxRPG.multiplayer.locality_economy import validate
+
+    policy = {
+        "production": {"food": 0, "wood": 4, "stone": 0, "gold": 0},
+        "goods": ["wood"],
+    }
+    validate({"biome": "village", "local_economy": policy})
+    with pytest.raises(ValueError):
+        validate({"biome": "forest", "local_economy": policy})
+    policy["production"]["gold"] = -1
+    with pytest.raises(ValueError):
+        validate({"biome": "village", "local_economy": policy})
+
+
+def test_public_news_travels_only_on_caravan_arrival(catalog):
+    from jeuxRPG.multiplayer import world_news
+
+    catalog["rules"]["merchant_stay"] = 50
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    state["events"].extend(
+        [
+            {
+                "id": "public",
+                "at": 1,
+                "kind": "raid_end",
+                "town": "a",
+                "message": "Fin du raid",
+            },
+            {
+                "id": "private",
+                "at": 2,
+                "kind": "quest",
+                "town": "a",
+                "message": "Secret",
+            },
+        ]
+    )
+    waiting = finish(simulation, state, 55)
+    assert waiting["merchant"]["phase"] == "waiting"
+    assert not any(
+        report["id"] == "public"
+        for report in world_news.local_reports(waiting, "b", 40)
+    )
+    arrived = finish(simulation, json.loads(json.dumps(waiting)), 66)
+    reports = world_news.local_reports(arrived, "b", 40)
+    public = next(report for report in reports if report["id"] == "public")
+    assert public["at"] == 1 and public["received_at"] == 66
+    assert not any(report["id"] == "private" for report in reports)
+    again, count = simulation.advance(arrived, 66)
+    assert count == 0 and again == arrived

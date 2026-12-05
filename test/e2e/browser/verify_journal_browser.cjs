@@ -40,16 +40,43 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
    const geometry=await page.locator('#region-map > svg[data-map="general"]').evaluate(svg=>{const view=svg.viewBox.baseVal;return {view:[view.x,view.y,view.width,view.height],outside:[...svg.querySelectorAll("text,circle,path.known-route")].filter(node=>{const b=node.getBBox();return b.x<view.x-1||b.y<view.y-1||b.x+b.width>view.x+view.width+1||b.y+b.height>view.y+view.height+1;}).map(node=>node.textContent||node.tagName)};});
    assert.deepEqual(geometry.outside,[],`Global map must initially fit the page: ${JSON.stringify(geometry)}`);
   }
-  for(const view of ["inventory","equipment","stats","quest","map","bestiary","achievements","social","guide","options"]){
+  for(const view of ["inventory","equipment","stats","quest","biography","map","bestiary","achievements","social","guide","options"]){
    await page.locator(`[data-journal-view="${view}"]`).click();await page.waitForTimeout(120);
    const result=await page.evaluate(view=>{
     const root=document.getElementById(view==="map"?"region-view":`${view}-view`),context=document.getElementById("journal-context").getBoundingClientRect(),body=document.getElementById("journal-content").getBoundingClientRect();
     const ids=[...document.querySelectorAll("[id]")].map(node=>node.id);
     return {view,visible:!!root&&!root.hidden&&!!root.closest("#rpg-journal"),bookmarkCount:document.querySelectorAll(".journal-bookmark").length,active:document.querySelectorAll('.journal-bookmark[aria-current="page"]').length,contextAbovePages:context.bottom<=body.top,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,duplicateIds:ids.filter((id,index)=>ids.indexOf(id)!==index)};
    },view);
-   assert(result.visible,JSON.stringify(result));assert.equal(result.bookmarkCount,10);assert.equal(result.active,1);assert(result.contextAbovePages,JSON.stringify(result));assert(!result.horizontalOverflow,view);assert.deepEqual(result.duplicateIds,[],view);results.push(result);
+   const colors = await page.evaluate(() => {
+    const selectors = [
+     "#character-details > p", ".character-stat-grid > div",
+     "#social-search", "#guild-create", ".social-row",
+     "#options-view > button", ".quest-card", ".atlas-menu th",
+     ".equipment-slot", ".atlas-point-button", ".status-badge"
+    ];
+    const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const luminance = value => rgb(value).map(v => v / 255)
+     .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+     .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    return [...document.querySelectorAll(selectors.map(s => "#rpg-journal " + s).join(","))]
+     .filter(node => node.getClientRects().length)
+     .map(node => {
+      const style = getComputedStyle(node);
+      const fg = luminance(style.color);
+      const bg = luminance(style.backgroundColor);
+      const [r, g, blue] = rgb(style.backgroundColor);
+      return {
+       element: node.id || node.className,
+       contrast: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05),
+       warm: r >= g && g >= blue,
+       backgroundImage: style.backgroundImage
+      };
+     });
+   });
+   assert(colors.every(item => item.warm && item.contrast >= 4.5 && item.backgroundImage === "none"), JSON.stringify(colors));
+   assert(result.visible,JSON.stringify(result));assert.equal(result.bookmarkCount,11);assert.equal(result.active,1);assert(result.contextAbovePages,JSON.stringify(result));assert(!result.horizontalOverflow,view);assert.deepEqual(result.duplicateIds,[],view);results.push(result);
    await assertBookAttachments();
-   if(["inventory","equipment","quest","map","bestiary","guide","options"].includes(view))await page.screenshot({path:path.join(out,`${view}-1440.png`),animations:"disabled"});
+   await page.screenshot({path:path.join(out,`${view}-1440.png`),animations:"disabled"});
    if(view==="map"){
     const headingContrast=await page.locator(".atlas-navigation .atlas-eyebrow").evaluate(node=>{const rgb=getComputedStyle(node).color.match(/[\d.]+/g).slice(0,3).map(Number),lum=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0),a=lum(rgb),b=lum([237,220,186]);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);});assert(headingContrast>=4.5,`Map heading contrast ${headingContrast}`);
     assert.equal(await page.locator("#region-camera").count(),0,"The recenter toolbar must be removed");
@@ -98,7 +125,15 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
   await page.waitForFunction(()=>!busy&&!session.tutorial.players.find(p=>p.id===session.me).stored_gear.some(piece=>piece.recipe==="casque"));
   assert.equal(await page.evaluate(()=>session.tutorial.players.find(p=>p.id===session.me).gold),beforeSale.gold+beforeSale.price);
   await page.keyboard.press("Escape");await page.evaluate(()=>showView("equipment",{toggle:false}));
-  assert(await page.locator('#equipment-view [data-recipe="casque"] .gear-action').isDisabled());
+  const soldHelmet = await page.evaluate(() => {
+   const actor = session.tutorial.players.find(p => p.id === session.me);
+   return actor.forge.find(piece => piece.recipe === "casque");
+  });
+  assert(soldHelmet && !soldHelmet.owned && !soldHelmet.equipped, "Sold equipment remains known but not owned");
+  const soldAction = page.locator('#equipment-view [data-recipe="casque"] .gear-action');
+  assert.equal(await soldAction.count(), 1, "Known sold equipment remains in the catalogue");
+  assert.equal(await soldAction.innerText(), "Non possédé");
+  assert(await soldAction.isDisabled());
   await page.locator('[data-journal-view="inventory"]').click();await page.locator('[data-journal-view="guide"]').click();await page.locator("#journal-back").click();
   assert.equal(await page.evaluate(()=>currentView),"inventory");
   await page.keyboard.press("Escape");assert(await page.locator("#rpg-journal").isHidden());

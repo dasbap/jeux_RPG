@@ -1,3 +1,5 @@
+import hashlib
+import json
 from copy import deepcopy
 
 from . import carrying, content, money
@@ -15,6 +17,49 @@ def migrate(party):
     gold = party.setdefault("gold", {})
     for player in party.get("characters", {}):
         gold.setdefault(player, content.WORLD.get("starting_gold", 0))
+
+
+def merchant_availability(merchant, ledger):
+    configuration = merchant.get("merchant_economy")
+    if configuration is None:
+        return None
+    account = ledger.get(merchant["id"], configuration)
+    return {
+        "stock": deepcopy(account["stock"]),
+        "equipment": equipment_offers(account),
+        "sell_capacity": {
+            key: account["gold"] // item["sell"] if item["sell"] else None
+            for key, item in prices().items()
+        },
+    }
+
+
+def equipment_offer_id(piece):
+    encoded = json.dumps(
+        piece, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+    return "used:" + hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def equipment_offers(account):
+    from . import forge
+
+    offers = {}
+    for piece in account.get("equipment", []):
+        if piece["recipe"] not in forge.RECIPES:
+            continue
+        identity = equipment_offer_id(piece)
+        if identity not in offers:
+            offers[identity] = {
+                "id": identity,
+                "recipe": piece["recipe"],
+                "name": piece["name"],
+                "level": piece["level"],
+                "price": forge.sale_price(piece),
+                "quantity": 0,
+            }
+        offers[identity]["quantity"] += 1
+    return list(offers.values())
 
 
 def reward(party, player, definition):
@@ -51,6 +96,144 @@ def lock_reason(party, player):
     return ""
 
 
+def _sell_equipment(
+    party, player, merchant, item, quantity, unit_price, error, account
+):
+    from . import forge
+
+    if account is None:
+        return forge.sell(party, player, item, quantity, unit_price, error)
+    piece = forge.owned_piece(party, player, item)
+    if piece is None:
+        return forge.sell(party, player, item, quantity, unit_price, error)
+    price = forge.sale_price(piece)
+    if account["gold"] < price:
+        raise error("merchant_funds", "Budget marchand insuffisant.", 409)
+    purchased = deepcopy(piece)
+    messages = forge.sell(party, player, item, quantity, unit_price, error)
+    account["gold"] -= price
+    account.setdefault("equipment", []).append(purchased)
+    party["_merchant_ledger"][merchant["id"]] = account
+    return messages
+
+
+def _buy_material(
+    party,
+    player,
+    merchant,
+    item,
+    definition,
+    quantity,
+    error,
+    account,
+    now,
+    bank_permission,
+):
+    ledger = party.get("_merchant_ledger")
+    total = definition["buy"] * quantity
+    if account is not None and account["stock"].get(item, 0) < quantity:
+        raise error("merchant_stock", "Stock marchand insuffisant.", 409)
+    if not bank_permission and party["gold"][player] < total:
+        raise error("missing_gold", "Monnaie insuffisante.", 409)
+    carrying.ensure_fits(party, player, {item: quantity}, error)
+    if bank_permission:
+        from . import banks
+
+        banks.pay(
+            party,
+            player,
+            merchant["id"],
+            "buy:" + item,
+            quantity,
+            definition["buy"],
+            bank_permission,
+            now,
+            error,
+        )
+    else:
+        party["gold"][player] -= total
+    carrying.add(party, player, {item: quantity}, error)
+    if account is not None:
+        account["stock"][item] -= quantity
+        account["gold"] += total
+        ledger[merchant["id"]] = account
+    return [f"Achat : {quantity} {definition['name']} pour {money.label(total)}."]
+
+
+def _sell_material(party, player, merchant, item, definition, quantity, error, account):
+    ledger = party.get("_merchant_ledger")
+    inventory = party["inventory"][player]
+    if inventory.get(item, 0) < quantity:
+        raise error("missing_materials", "Matériaux insuffisants.", 409)
+    total = definition["sell"] * quantity
+    if account is not None and account["gold"] < total:
+        raise error("merchant_funds", "Budget marchand insuffisant.", 409)
+    if account is not None:
+        account["gold"] -= total
+        account["stock"][item] = account["stock"].get(item, 0) + quantity
+        ledger[merchant["id"]] = account
+    inventory[item] -= quantity
+    party["gold"][player] += total
+    return [f"Vente : {quantity} {definition['name']} pour {money.label(total)}."]
+
+
+def _buy_equipment(party, player, merchant, item, quantity, unit_price, error, account):
+    from . import forge
+
+    if quantity != 1:
+        raise error("invalid_quantity", "Achetez une pièce à la fois.", 409)
+    if account is None:
+        raise error("merchant_stock", "Cette offre n’est plus disponible.", 409)
+    pieces = account.get("equipment", [])
+    index = next(
+        (i for i, piece in enumerate(pieces) if equipment_offer_id(piece) == item),
+        None,
+    )
+    if index is None or pieces[index]["recipe"] not in forge.RECIPES:
+        raise error("merchant_stock", "Cette offre n’est plus disponible.", 409)
+    piece = pieces[index]
+    price = forge.sale_price(piece)
+    if type(unit_price) is not int or unit_price != price:
+        raise error("price_changed", "Confirmez le prix actuel de la pièce.", 409)
+    recipe = piece["recipe"]
+    if forge.owned_piece(party, player, recipe):
+        raise error("duplicate_equipment", "Vous possédez déjà cette pièce.", 409)
+    if party["gold"][player] < price:
+        raise error("missing_gold", "Monnaie insuffisante.", 409)
+    stored = dict(party.get("stored_equipment", {}).get(player, {}))
+    stored[recipe] = deepcopy(piece)
+    carrying.ensure_fits(party, player, {}, error, stored=stored)
+    party.setdefault("stored_equipment", {})[player] = stored
+    known = party.setdefault("known_equipment", {})
+    known[player] = sorted(set(known.get(player, [])) | {recipe})
+    party["gold"][player] -= price
+    account["gold"] += price
+    pieces.pop(index)
+    party["_merchant_ledger"][merchant["id"]] = account
+    return [f"Achat : {piece['name']} +{piece['level']} pour {money.label(price)}."]
+
+
+def _validate_trade(party, player, merchant, quantity, error):
+    migrate(party)
+    if not merchant or not merchant.get("merchant"):
+        raise error("not_merchant", "Ce PNJ ne propose pas de commerce.", 409)
+    reason = lock_reason(party, player)
+    if reason:
+        raise error("trade_busy", reason, 409)
+    if type(quantity) is not int or not 1 <= quantity <= content.WORLD.get(
+        "trade_max_quantity", 999
+    ):
+        raise error("invalid_quantity", "Quantité d’échange invalide.")
+
+
+def _merchant_account(party, merchant):
+    ledger = party.get("_merchant_ledger")
+    configuration = merchant.get("merchant_economy")
+    if ledger is None or configuration is None:
+        return None
+    return deepcopy(ledger.get(merchant["id"], configuration))
+
+
 def execute(
     party,
     player,
@@ -63,20 +246,20 @@ def execute(
     now=0,
     bank_permission=None,
 ):
-    migrate(party)
-    if not merchant or not merchant.get("merchant"):
-        raise error("not_merchant", "Ce PNJ ne propose pas de commerce.", 409)
-    reason = lock_reason(party, player)
-    if reason:
-        raise error("trade_busy", reason, 409)
-    if type(quantity) is not int or not 1 <= quantity <= content.WORLD.get(
-        "trade_max_quantity", 999
-    ):
-        raise error("invalid_quantity", "Quantité d’échange invalide.")
+    _validate_trade(party, player, merchant, quantity, error)
     from . import forge
 
+    account = _merchant_account(party, merchant)
     if action == "sell" and item in forge.RECIPES:
-        return forge.sell(party, player, item, quantity, unit_price, error)
+        return _sell_equipment(
+            party, player, merchant, item, quantity, unit_price, error, account
+        )
+    if action == "buy" and isinstance(item, str) and item.startswith("used:"):
+        if bank_permission:
+            raise error("invalid_command", "Payez cette pièce sur vous.", 409)
+        return _buy_equipment(
+            party, player, merchant, item, quantity, unit_price, error, account
+        )
     definition = prices().get(item)
     if definition is None:
         raise error("unknown_item", "Ce matériau n’est pas coté.")
@@ -90,35 +273,19 @@ def execute(
             "Le prix a changé. Vérifiez le nouveau montant avant de confirmer.",
             409,
         )
-    inventory = party["inventory"][player]
     if action == "buy":
-        total = definition["buy"] * quantity
-        if not bank_permission and party["gold"][player] < total:
-            raise error("missing_gold", "Monnaie insuffisante.", 409)
-        carrying.ensure_fits(party, player, {item: quantity}, error)
-        if bank_permission:
-            from . import banks
-
-            banks.pay(
-                party,
-                player,
-                merchant["id"],
-                "buy:" + item,
-                quantity,
-                definition["buy"],
-                bank_permission,
-                now,
-                error,
-            )
-        else:
-            party["gold"][player] -= total
-        carrying.add(party, player, {item: quantity}, error)
-        return [f"Achat : {quantity} {definition['name']} pour {money.label(total)}."]
-    if action == "sell":
-        if inventory.get(item, 0) < quantity:
-            raise error("missing_materials", "Matériaux insuffisants.", 409)
-        total = definition["sell"] * quantity
-        inventory[item] -= quantity
-        party["gold"][player] += total
-        return [f"Vente : {quantity} {definition['name']} pour {money.label(total)}."]
-    raise error("invalid_command", "Action économique inconnue.")
+        return _buy_material(
+            party,
+            player,
+            merchant,
+            item,
+            definition,
+            quantity,
+            error,
+            account,
+            now,
+            bank_permission,
+        )
+    return _sell_material(
+        party, player, merchant, item, definition, quantity, error, account
+    )

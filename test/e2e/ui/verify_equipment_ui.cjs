@@ -6,7 +6,7 @@ function setup(){
  const piece={recipe:"veste",name:"Veste de la lisière",slot:"torso",level:3,hp:8,force:2,set_id:"lisiere"};
  const me={id:"p",gear:[piece],stored_gear:[{...piece,recipe:"manteau_veille",name:"Manteau de la Veille",level:2,hp:12}],equipment_sets:[{id:"lisiere",name:"Panoplie de la Lisière",pieces:1,tiers:[{pieces:2,active:false,bonuses:{hp:4}},{pieces:4,active:false,bonuses:{force:2}}]}],inventory:{bois:3},equipment_locked_reason:""};
  const adventure={players:[me]};
- const context=vm.createContext({document,$:id=>document.getElementById(id),session:{id:"test",me:"p",tutorial:adventure},busy:false,command:(...args)=>calls.push(args),sectionChanged:(key,value)=>{const next=JSON.stringify(value);if(signatures.get(key)===next)return false;signatures.set(key,next);return true;}});
+ const context=vm.createContext({window,document,$:id=>document.getElementById(id),session:{id:"test",me:"p",tutorial:adventure},busy:false,command:(...args)=>calls.push(args),sectionChanged:(key,value)=>{const next=JSON.stringify(value);if(signatures.get(key)===next)return false;signatures.set(key,next);return true;}});
  vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/app_world.js","utf8"),context);
  vm.runInContext(fs.readFileSync("jeuxRPG/multiplayer/web/app_bootstrap.js","utf8"),context);
  const render=()=>context.renderEquipment(adventure,me);render();return {window,document,context,me,adventure,calls,render};
@@ -122,4 +122,23 @@ test("resources combine harvested materials and monster loot without including o
  assert.equal(document.getElementById("inventory-gear").childElementCount,0);
  document.getElementById("inventory-search").value="crocs";context.renderInventory(adventure,me);
  assert.deepEqual([...document.querySelectorAll("#inventory-details [data-material]")].map(card=>card.dataset.material),["crocs"]);
+});
+
+test("NPC dialogue displays only the faction relations sent for its current speaker", () => {
+  const {context,document,window,adventure} = setup();
+  window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  window.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  const conversation = {
+    npc: "mira", name: "Mira", text: "Bonjour", topics: [], choices: [], quests: [],
+    faction_relations: [{faction: "Guilde de Rosée", relation: "friendly"}],
+  };
+  adventure.narrative = {conversation, notes: []};
+  context.renderNarrative(adventure);
+  const section = document.getElementById("story-factions");
+  assert.equal(section.hidden, false);
+  assert.match(section.textContent, /Guilde de Rosée · amicale/);
+  adventure.narrative.conversation = {...conversation, npc: "other", faction_relations: []};
+  context.renderNarrative(adventure);
+  assert.equal(section.hidden, true);
+  assert.doesNotMatch(section.textContent, /Guilde de Rosée/);
 });

@@ -53,19 +53,17 @@ def test_interface_settings_are_sent_in_full_and_bundled_state(monkeypatch):
 @pytest.mark.usefixtures("gui_display")
 def test_real_interface_tab_applies_undoes_saves_and_restores(tmp_path, monkeypatch):
     import tkinter as tk
-    from tkinter import ttk
 
     selected = project(tmp_path)
     root = tk.Tk()
     root.withdraw()
     try:
         ui = controller.Controller(root, selected)
-        notebooks = [
-            child for child in root.winfo_children() if isinstance(child, ttk.Notebook)
-        ]
-        assert "Interface" in [
-            notebooks[0].tab(tab, "text") for tab in notebooks[0].tabs()
-        ]
+        notebook = ui.workspace.notebook
+        assert "Interface" in [notebook.tab(tab, "text") for tab in notebook.tabs()]
+        ui.workspace.navigation.selection_set("interface")
+        ui.workspace.navigate()
+        assert notebook.select() == ui.page_ids["interface"]
         fields = ui.interface_fields
         fields["menus", "width_percent"].set("60")
         fields["menus", "height_percent"].set("55")

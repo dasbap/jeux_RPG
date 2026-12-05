@@ -19,7 +19,8 @@ test("the real view and its native filters are mounted into the journal, without
  assert(!document.getElementById("rpg-journal").hidden);
  assert.equal(original.closest("#rpg-journal")?.id,"rpg-journal");
  assert.equal(search.closest("#journal-context")?.id,"journal-context");
- assert.equal(document.querySelectorAll(".journal-bookmark").length,10);
+ assert.equal(document.querySelectorAll(".journal-bookmark").length,11);
+ assert(document.querySelector('[data-journal-view="biography"]'));
  assert.equal(document.querySelectorAll('.journal-bookmark[aria-current="page"]').length,1);
  const ids=[...document.querySelectorAll("[id]")].map(node=>node.id);assert.equal(ids.length,new Set(ids).size);
 });
@@ -84,4 +85,39 @@ test("map select mirrors preserve native handlers without assigning the read-onl
  assert.equal(document.getElementById("region-camera"),null,"The obsolete map toolbar must be removed from the client markup");assert(region.contains(nav));
  const fresh=nav.cloneNode(true);nav.replaceWith(fresh);let selections=0;fresh.querySelector("[data-atlas-detail]").onclick=()=>selections++;sync();
  document.querySelector('.journal-map-levels [data-selector="[data-atlas-detail]"]').click();assert.equal(selections,1,"The context controls must resolve the current map navigation");
+});
+
+test("journal palette defines scoped warm surfaces and readable contrast", () => {
+  const css = fs.readFileSync("jeuxRPG/multiplayer/web/journal.css", "utf8");
+  const palette = Object.fromEntries([...css.matchAll(/--journal-([a-z]+):\s*(#[0-9a-f]{6});/g)].map(match => [match[1], match[2]]));
+  const luminance = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const [fg, bg] of [["ink", "paper"], ["ink", "panel"], ["ink", "raised"], ["muted", "panel"], ["light", "leather"], ["light", "hover"]]) {
+    const a = luminance(palette[fg]);
+    const b = luminance(palette[bg]);
+    assert((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5, fg + "/" + bg);
+  }
+  assert.match(css, /#rpg-journal #character-details > p/);
+  assert.match(css, /#rpg-journal #social-content \.social-row/);
+  assert.match(css, /#rpg-journal #options-view > button/);
+});
+
+
+test("biography shows only major personal chapters and refreshes their continuity",()=>{
+ const {document,view,sync}=setup();
+ view.adventure={location:"Rosée",quest_journal:[
+  {id:"main",name:"Chapitre principal",quest_type:"main",status:"completed",dialogue:{complete:"Rosée est protégée."}},
+  {id:"class",name:"Voie de classe",quest_type:"class",status:"active",description:"Apprendre la maîtrise.",progress:1,count:3},
+  {id:"story",name:"Histoire ancienne",quest_type:"story",status:"ready",description:"Retourner aux archives."},
+  {id:"side",name:"Mission secondaire",quest_type:"side",kind:"story",status:"active"},
+  {id:"tutorial",name:"Entraînement initial",quest_type:"tutorial",kind:"kill",status:"active"}
+ ]};
+ view.open=true;sync();document.querySelector('[data-journal-view="biography"]').click();
+ const past=document.getElementById("biography-past"),present=document.getElementById("biography-present");
+ assert.match(past.textContent,/Rosée est protégée/);
+ assert.match(present.textContent,/Rosée.*Voie de classe.*1 \/ 3.*Histoire ancienne/);
+ assert.doesNotMatch(past.textContent+present.textContent,/Mission secondaire|Entraînement initial/);
+ view.adventure.quest_journal[1].status="completed";sync();
+ assert.match(past.textContent,/Voie de classe/);assert.doesNotMatch(present.textContent,/Voie de classe/);
 });

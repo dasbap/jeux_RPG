@@ -4174,43 +4174,43 @@
           "name": "Relais de Rosée → Relais de Brume",
           "from": "coach_rosee",
           "to": "coach_brume",
-          "duration_seconds": 45
+          "duration_seconds": 45,
+          "fare_bronze": 20
         },
         "brume_rosee": {
           "name": "Relais de Brume → Relais de Rosée",
           "from": "coach_brume",
           "to": "coach_rosee",
-          "duration_seconds": 45
-        },
-        "foret_rosee": {
-          "name": "Relais des Éveillés → Relais de Rosée",
-          "from": "coach_foret",
-          "to": "coach_rosee",
-          "duration_seconds": 6
+          "duration_seconds": 45,
+          "fare_bronze": 20
         },
         "rosee_foret": {
           "name": "Relais de Rosée → Relais des Éveillés",
           "from": "coach_rosee",
           "to": "coach_foret",
-          "duration_seconds": 6
+          "duration_seconds": 6,
+          "fare_bronze": 5
         },
         "rosee_lisiere": {
           "name": "Relais de Rosée → Arrêt de la Lisière",
           "from": "coach_rosee",
           "to": "arret_lisiere",
-          "duration_seconds": 7
+          "duration_seconds": 7,
+          "fare_bronze": 6
         },
         "brume_tour": {
           "name": "Relais de Brume → Arrêt de la Tour des Cimes",
           "from": "coach_brume",
           "to": "arret_tour",
-          "duration_seconds": 10
+          "duration_seconds": 10,
+          "fare_bronze": 8
         },
         "rosee_prairies": {
           "name": "Relais de Rosée → Arrêt des Prairies",
           "from": "coach_rosee",
           "to": "arret_prairies",
-          "duration_seconds": 6
+          "duration_seconds": 6,
+          "fare_bronze": 5
         }
       },
       "respawn_profiles": {
@@ -4246,7 +4246,10 @@
           "name": "Aucune réapparition",
           "seconds": 0
         }
-      }
+      },
+      "deities": {},
+      "churches": {},
+      "worship_sites": {}
     },
     "narrative": {
       "title": "Les Cloches sous les racines",

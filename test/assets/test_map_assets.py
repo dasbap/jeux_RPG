@@ -414,3 +414,83 @@ def test_installed_default_catalog_ignores_leftover_export_copies(
     assert map_assets.read_catalog("fields") == data
     with pytest.raises(ValueError, match="dupliquée"):
         map_assets.read_catalog("fields", directory)
+
+
+@pytest.mark.parametrize(
+    ("map_id", "field", "valid", "invalid"),
+    [
+        ("clearing", "faction_relations", {"guards": {"guild": "friendly"}}, []),
+        (
+            "rosee",
+            "local_economy",
+            {
+                "production": {"food": 1, "wood": 0, "stone": 0, "gold": 0},
+                "goods": [],
+            },
+            {"production": {}, "goods": []},
+        ),
+    ],
+)
+def test_editor_validates_and_removes_map_policies(map_id, field, valid, invalid):
+    import json
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_editor import MapEditor
+
+    editor = MapEditor.__new__(MapEditor)
+    editor.maps = maps()
+    editor.selected = SimpleNamespace(get=lambda: map_id)
+    editor.history = []
+    editor.refresh_choice = editor.draw = lambda: None
+    errors = []
+    editor._messages = SimpleNamespace(
+        showerror=lambda title, message: errors.append(message)
+    )
+
+    def submit(policy):
+        def form(title, values):
+            assert field in values
+            return {**values, field: policy}
+
+        editor.form = form
+        editor.properties()
+
+    submit(json.dumps(valid))
+    assert editor.maps[map_id][field] == valid
+    submit(json.dumps(invalid))
+    assert errors and len(editor.history) == 1
+    assert editor.maps[map_id][field] == valid
+    submit("")
+    assert field not in editor.maps[map_id]
+
+
+def test_editor_preserves_npc_profile_and_rejects_an_invalid_affiliation():
+    import json
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_editor import MapEditor
+
+    editor = MapEditor.__new__(MapEditor)
+    editor.maps = maps()
+    editor.selected = SimpleNamespace(get=lambda: "rosee")
+    errors = []
+    editor._messages = SimpleNamespace(
+        showerror=lambda title, message: errors.append(message)
+    )
+    definition = editor.maps["rosee"]
+    site = next(site for site in definition["sites"] if site["id"] == "mira")
+    profile = {"role": "responsable des patrouilles", "affiliation": "Garde de Rosée"}
+    site["rp_profile"] = profile
+
+    def form(title, values):
+        assert json.loads(values["rp_profile"]) == profile
+        return {**values, "name": "Mira, responsable des patrouilles"}
+
+    editor.form = form
+    assert editor._edit_portal_or_site(site["position"], definition, "PNJ")
+    saved = next(item for item in definition["sites"] if item["id"] == "mira")
+    assert saved["rp_profile"] == profile
+    editor.form = lambda title, values: {**values, "rp_profile": '{"affiliation": 5}'}
+    assert not editor._edit_portal_or_site(saved["position"], definition, "PNJ")
+    assert errors and "affiliation" in errors[-1]
+    assert saved in definition["sites"]

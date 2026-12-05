@@ -37,6 +37,7 @@ async function launch() {
   await page.evaluate(()=>{const a=session.tutorial,me=a.players.find(p=>p.id===session.me),stop=a.battle.map.sites.find(s=>s.id==="coach_foret");toggleGameMenu(false);moveControlled(a,me,stop.position);});
   await page.locator('[data-coach-route="foret_rosee"]').waitFor({timeout:30000});
   await page.locator('[data-coach-route="foret_rosee"]').click();
+  await page.locator('[data-coach-confirm="foret_rosee"]').click();
   await page.locator('#journey-view.coach-journey').waitFor();
   assert(await page.locator('#journey-coach').isVisible());assert(!(await page.locator('#world-map').isVisible()));
   await page.waitForFunction(()=>session?.tutorial?.field_map==="rosee"&&!session.tutorial.moving,null,{timeout:20000});

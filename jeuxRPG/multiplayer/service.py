@@ -12,6 +12,7 @@ import unicodedata
 import uuid
 from collections import OrderedDict, deque
 from contextlib import contextmanager
+from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -81,6 +82,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         world_speed=1,
         world_seed="jeux-rpg-living-world-v1",
         compact_receipts=False,
+        allow_unlisted_world_catalog=False,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -143,7 +145,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             from .living_world_catalog import build_catalog
 
             self.world_life = LivingWorld(
-                self.db, build_catalog(world_seed, world_speed)
+                self.db,
+                build_catalog(world_seed, world_speed),
+                allow_unlisted_catalog=allow_unlisted_world_catalog,
             )
         if connection is None:
             with self._transaction():
@@ -479,6 +483,29 @@ class GameService(AccountMixin, LivingWorldMixin):
             raise GameError("not_found", "Session introuvable.", 404)
         return session
 
+    def _service_sponsorship_view(self, adventure, player, now):
+        from . import inns, npc_wealth
+
+        realm = self.runtime_presence.get(player, {}).get("realm", 1)
+        ledger = self.world_life.load(realm, now).get("fixed_merchants", {})
+        for stop in adventure.get("coaches", {}).get("nearby", []):
+            for route in stop["routes"]:
+                payer = npc_wealth.service_sponsor(
+                    ledger,
+                    stop["id"],
+                    "coach:" + route["id"],
+                    route["fare_bronze"],
+                    player,
+                )
+                if payer is not None:
+                    route["sponsored"] = True
+        for inn in adventure.get("inns", {}).get("nearby", []):
+            payer = npc_wealth.service_sponsor(
+                ledger, inn["id"], "inn:" + inn["id"], inns.PRICE, player
+            )
+            if payer is not None:
+                inn["sponsored"] = True
+
     def _snapshot(self, player, session, now, prepared=False, compact=False):
         if compact:
             return {
@@ -549,6 +576,41 @@ class GameService(AccountMixin, LivingWorldMixin):
                     traveller=life["merchant"] if life else None,
                 )
                 if life:
+                    self._service_sponsorship_view(
+                        result["tutorial"], player["id"], now
+                    )
+                    merchant = result["tutorial"].get("merchant")
+                    if merchant:
+                        from . import economy, fields
+
+                        site = next(
+                            (
+                                site
+                                for definition in fields.MAPS.values()
+                                for site in definition.get("sites", [])
+                                if site["id"] == merchant["id"] and site.get("merchant")
+                            ),
+                            {},
+                        )
+                        realm = self.runtime_presence.get(player["id"], {}).get(
+                            "realm", 1
+                        )
+                        ledger = self.world_life.load(realm, now).get(
+                            "fixed_merchants", {}
+                        )
+                        availability = economy.merchant_availability(site, ledger)
+                        if availability is not None:
+                            account = ledger.get(site["id"], site["merchant_economy"])
+                            customer = next(
+                                entry
+                                for entry in result["tutorial"]["players"]
+                                if entry["id"] == player["id"]
+                            )
+                            availability["equipment_buyback"] = {
+                                piece["recipe"]: piece["sell"] <= account["gold"]
+                                for piece in customer.get("gear_market", [])
+                            }
+                            merchant["availability"] = availability
                     if party.get("field_map"):
                         explored = {
                             tuple(point)
@@ -801,7 +863,13 @@ class GameService(AccountMixin, LivingWorldMixin):
             "pace": {"session_id", "revision", "pace"},
             "religion": {"session_id", "revision", "operation", "deity", "church"},
             "skill": {"session_id", "revision", "skill_name", "target"},
-            "coach": {"session_id", "revision", "station", "destination"},
+            "coach": {
+                "session_id",
+                "revision",
+                "station",
+                "destination",
+                "expected_cost",
+            },
             "inn": {
                 "session_id",
                 "revision",
@@ -844,6 +912,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             },
             "world_help": {"session_id", "revision", "town", "kind"},
             "world_buy": {"session_id", "revision", "item", "quantity", "unit_price"},
+            "world_sell": {"session_id", "revision", "item", "quantity", "unit_price"},
             "battle_move": {"session_id", "revision", "encounter", "x", "y", "path"},
             "walk": {"session_id", "revision", "encounter", "x", "y", "path"},
             "move_axis": {"session_id", "revision", "encounter", "x", "y"},
@@ -864,6 +933,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             "leave_battle": {"session_id", "revision"},
         }
         tactical_actions = {
+            "pace",
             "lore",
             "bank",
             "bag_upgrade",
@@ -903,6 +973,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                     in (
                         "move_axis",
                         "stop_move",
+                        "pace",
                         "strike",
                         "skill",
                         "harvest",
@@ -1051,7 +1122,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             return self._execute_tutorial(player, action, params, now, compact)
         if action == "trade":
             return self._execute_trade(player, action, params, now, compact)
-        if action in ("world_help", "world_buy"):
+        if action in ("world_help", "world_buy", "world_sell"):
             return self._execute_living_world(player, action, params, now, compact)
         if action in (
             "coach",
@@ -1322,13 +1393,56 @@ class GameService(AccountMixin, LivingWorldMixin):
             )
         if "encounter" in params and not same_encounter:
             raise GameError("stale_encounter", "Ce combat n’est plus actif.", 409)
+        merchant_state = None
+        if (
+            action in ("buy", "sell", "story", "coach", "inn")
+            and self.world_life is not None
+        ):
+            realm = self.runtime_presence.get(player_id, {}).get("realm", 1)
+            merchant_state = deepcopy(self.world_life.load(realm, now))
+            party["_merchant_ledger"] = deepcopy(
+                merchant_state.get("fixed_merchants", {})
+            )
+        battle_before = party.get("battle") or {}
+        positions_before = {
+            key: tuple(unit.get("position", ()))
+            for key, unit in battle_before.get("players", {}).items()
+        }
         messages, finished = tutorial.execute(
             party, player_id, action, params, now, GameError, self.random
         )
-        from . import achievements, carrying
+        if merchant_state is not None:
+            ledger = party.pop("_merchant_ledger")
+            if ledger != merchant_state.get("fixed_merchants", {}):
+                merchant_state["fixed_merchants"] = ledger
+                self.world_life.save(realm, merchant_state)
+                party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
+        from . import achievements, carrying, fields, tactics
 
         messages.extend(achievements.settle(party))
         carrying.sync(party, now)
+        vision = None
+        battle_after = party.get("battle") or {}
+        positions_after = {
+            key: tuple(unit.get("position", ()))
+            for key, unit in battle_after.get("players", {}).items()
+        }
+        movement_actions = ("walk", "battle_move", "move_axis", "stop_move")
+        position_changed = positions_before != positions_after
+        if party.get("battle") and (action in movement_actions or position_changed):
+            battle = party["battle"]
+            fields.reveal(party)
+            if party.get("environment", {}).get("enabled"):
+                tactics.vision_cells(party)
+            if compact:
+                vision = {
+                    "encounter": party["encounter_number"],
+                    "map": tactics.PRESETS[battle["preset"]]["id"],
+                }
+                if party.get("field_map"):
+                    vision["explored"] = battle.get("explored", [])
+                if party.get("environment", {}).get("enabled"):
+                    vision["visible_cells"] = battle.get("visible_cells", [])
         self.record_party_locations(party)
         self.db.execute(
             "UPDATE tutorials SET data=? WHERE session_id=?",
@@ -1340,11 +1454,14 @@ class GameService(AccountMixin, LivingWorldMixin):
         )
         for message in messages:
             self._event(session["id"], now, message)
-        return {
+        result = {
             "session": self._snapshot(
                 player, self._session(player, session["id"]), now, compact=compact
             )
         }
+        if vision is not None:
+            result["vision"] = vision
+        return result
 
     def _execute_create(self, player, action, params, now, compact):
         player_id = player["id"]

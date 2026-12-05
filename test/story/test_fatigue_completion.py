@@ -139,3 +139,25 @@ def test_resurrection_does_not_accrue_recovery_for_time_spent_dead(party):
     assert record["current"] == 20
     assert data["stats"]["hp"]["current"] == 10
     assert record["at"] == 3600
+
+
+def test_pace_changes_preserve_route_and_enforce_one_real_second(party, monkeypatch):
+    from jeuxRPG.multiplayer import free_movement, progression, tactics
+
+    unit = {"route": [[5, 4], [6, 4]], "position": [4, 4], "motion_axis": [0, 0]}
+    party["battle"] = {"preset": "test_pace", "players": {"p": unit}}
+    monkeypatch.setitem(tactics.PRESETS, "test_pace", {})
+    monkeypatch.setattr(tactics, "ready", lambda *args, **kwargs: object())
+    monkeypatch.setattr(free_movement, "advance_player", lambda *args: None)
+    fatigue.set_pace(party, "p", "run", 0, Refusal)
+    assert unit["route"] == [[5, 4], [6, 4]]
+    assert party["fatigue"]["p"]["pace"] == "run"
+    with pytest.raises(Refusal) as failure:
+        fatigue.set_pace(party, "p", "walk", progression.RATIO - 0.01, Refusal)
+    assert failure.value.code == "pace_cooldown"
+    fatigue.set_pace(party, "p", "walk", progression.RATIO, Refusal)
+    assert unit["route"] == [[5, 4], [6, 4]]
+    assert party["fatigue"]["p"]["pace"] == "walk"
+    with pytest.raises(Refusal) as failure:
+        fatigue.set_pace(party, "p", "run", progression.RATIO + 0.01, Refusal)
+    assert failure.value.code == "pace_cooldown"

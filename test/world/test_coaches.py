@@ -62,12 +62,28 @@ def at_stop(project, key="coach_rosee"):
     return party
 
 
+def depart_to_lisiere(party, cost):
+    return coaches.depart(
+        party, "p", "coach_rosee", "rosee_lisiere", 100, GameError, expected_cost=cost
+    )
+
+
 def test_directed_trip_arrives_on_physical_dropoff_and_survives_serialization(network):
     import json
 
     party = at_stop(network)
     assert coaches.view(party, "p")["nearby"][0]["boarding"]
-    coaches.depart(party, "p", "coach_rosee", "rosee_lisiere", 100, GameError)
+    fare = network.content["gameplay"]["coach_routes"]["rosee_lisiere"]["fare_bronze"]
+    balance = party["gold"]["p"]
+    checkpoint = party.get("autosave_checkpoint", 0)
+    depart_to_lisiere(party, fare)
+    assert party["gold"]["p"] == balance - fare
+    assert party["autosave_checkpoint"] == checkpoint + 1
+    assert party["transit"]["fare_bronze"] == fare
+    before = deepcopy(party)
+    with pytest.raises(GameError):
+        depart_to_lisiere(party, fare)
+    assert party == before
     assert party["transit"]["mode"] == "coach" and not party["battle"]
     party = json.loads(json.dumps(party))
     tutorial.continue_journey(party, 120, lambda: 1, [])
@@ -76,6 +92,7 @@ def test_directed_trip_arrives_on_physical_dropoff_and_survives_serialization(ne
     assert (
         party["field_map"] == "lisiere" and party["battle"] and party["transit"] is None
     )
+    assert party["gold"]["p"] == balance - fare
     stop = coaches.view(party, "p")["nearby"][0]
     assert stop["id"] == "arret_lisiere" and not stop["boarding"] and not stop["routes"]
     before = deepcopy(party)
@@ -145,3 +162,115 @@ def test_builder_keeps_map_site_and_stop_in_sync_and_rolls_back(network):
     route["from"] = "arret_lisiere"
     with pytest.raises(ValueError):
         change(network, "coach_routes", "invalid_dropoff_departure", route, new=True)
+
+
+@pytest.mark.parametrize("quote", [None, 0, -1, True, 6.0, "6", 7])
+def test_coach_rejects_unconfirmed_or_changed_fare_without_mutation(network, quote):
+    party = at_stop(network)
+    before = deepcopy(party)
+    with pytest.raises(GameError) as failure:
+        depart_to_lisiere(party, quote)
+    assert failure.value.code == "price_changed"
+    assert party == before
+
+
+def test_coach_requires_carried_money_and_accepts_exact_balance(network):
+    party = at_stop(network)
+    fare = network.content["gameplay"]["coach_routes"]["rosee_lisiere"]["fare_bronze"]
+    party["gold"]["p"] = fare - 1
+    before = deepcopy(party)
+    with pytest.raises(GameError) as failure:
+        depart_to_lisiere(party, fare)
+    assert failure.value.code == "insufficient_funds"
+    assert party == before
+    party["gold"]["p"] = fare
+    depart_to_lisiere(party, fare)
+    assert party["gold"]["p"] == 0
+
+
+def test_group_coach_charges_only_the_confirming_player(network):
+    party = tutorial.new_party(
+        [
+            {"id": "p", "name": "Voyageur", "class_name": "Knight"},
+            {"id": "q", "name": "Compagnon", "class_name": "Knight"},
+        ]
+    )
+    party["field_mode"] = True
+    station = network.content["gameplay"]["coach_stations"]["coach_rosee"]
+    fields.enter(party, station["map"], station["position"], 100)
+    party["mobs"] = []
+    for unit in party["battle"]["players"].values():
+        unit["position"] = station["position"][:]
+    fare = network.content["gameplay"]["coach_routes"]["rosee_lisiere"]["fare_bronze"]
+    party["gold"] = {"p": fare, "q": 10}
+    depart_to_lisiere(party, fare)
+    assert party["gold"] == {"p": 0, "q": 10}
+    assert party["transit"]["mode"] == "coach"
+
+
+@pytest.mark.parametrize("fare", [0, -1, True, 2.5, "6", 1_000_001])
+def test_builder_rejects_invalid_coach_fare(network, fare):
+    before = network.state()
+    route = deepcopy(network.content["gameplay"]["coach_routes"]["rosee_lisiere"])
+    route["fare_bronze"] = fare
+    with pytest.raises(ValueError):
+        change(network, "coach_routes", "rosee_lisiere", route)
+    assert network.state() == before
+
+
+def test_builder_fare_changes_quote_and_legacy_routes_are_normalized(network):
+    gameplay = deepcopy(network.content["gameplay"])
+    del gameplay["coach_routes"]["rosee_lisiere"]["fare_bronze"]
+    coaches.validate_data(gameplay)
+    assert (
+        gameplay["coach_routes"]["rosee_lisiere"]["fare_bronze"]
+        == coaches.DEFAULT_FARE_BRONZE
+    )
+    route = deepcopy(network.content["gameplay"]["coach_routes"]["rosee_lisiere"])
+    route["fare_bronze"] = 9
+    change(network, "coach_routes", "rosee_lisiere", route)
+    party = at_stop(network)
+    quote = next(
+        entry
+        for stop in coaches.view(party, "p")["nearby"]
+        for entry in stop["routes"]
+        if entry["id"] == "rosee_lisiere"
+    )
+    assert quote["fare_bronze"] == 9
+
+
+def test_coach_sponsor_requires_explicit_quote(network, monkeypatch):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    party = at_stop(network)
+    fare = network.content["gameplay"]["coach_routes"]["rosee_lisiere"]["fare_bronze"]
+    party["gold"]["p"] = 0
+    party["_merchant_ledger"] = {}
+    monkeypatch.setattr(
+        npc_wealth, "configuration", lambda npc: {"gold": fare, "stock": {}}
+    )
+    monkeypatch.setattr(npc_wealth, "sponsors", lambda npc, key, amount: ["sponsor"])
+    before = deepcopy(party)
+    with pytest.raises(GameError) as failure:
+        depart_to_lisiere(party, fare)
+    assert failure.value.code == "insufficient_funds"
+    assert party == before
+    depart_to_lisiere(party, 0)
+    assert party["gold"]["p"] == 0
+    assert party["_merchant_ledger"]["sponsor"]["gold"] == 0
+    assert party["transit"]["fare_bronze"] == fare
+
+
+def test_coach_revenue_credits_configured_provider(network, monkeypatch):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    party = at_stop(network)
+    fare = network.content["gameplay"]["coach_routes"]["rosee_lisiere"]["fare_bronze"]
+    party["gold"]["p"] = fare
+    party["_merchant_ledger"] = {}
+    monkeypatch.setattr(
+        npc_wealth, "configuration", lambda npc: {"gold": 7, "stock": {}}
+    )
+    depart_to_lisiere(party, fare)
+    assert party["gold"]["p"] == 0
+    assert party["_merchant_ledger"]["coach_rosee"]["gold"] == 7 + fare

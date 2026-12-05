@@ -135,7 +135,11 @@
         mesh.quad(a,b,[b[0],-.55,b[2]],[a[0],-.55,a[2]],rgb("#655d49"),.8);
       }
     }
-    const decorations=new Set((map.decorations||[]).map(d=>d.position.join()));
+    const decorations=new Set((map.decorations||[]).flatMap(d=>{
+      if(!d.kind.startsWith("asset:"))return [d.position.join()];
+      const [x,z]=d.position;
+      return [d.position.join(),...(d.footprint||[[0,0]]).map(([dx,dz])=>`${x+dx},${z+dz}`)];
+    }));
     const walls=new Set((map.decorations||[]).filter(d=>d.kind==="wall").map(d=>d.position.join()));
     for(const cells of roofGroups(map)){
       const xs=cells.map(p=>p[0]),zs=cells.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;
@@ -144,6 +148,17 @@
     for(const item of map.decorations||[]){
       const [x,z]=item.position;
       if(item.kind==="roof"||!visible(x,z)||seen&&!seen.has(item.position.join()))continue;
+      if (item.kind.startsWith("asset:")) {
+        const rendered = globalThis.RPGModels3D?.scenery(
+          mesh, item.kind.slice(6), x, z, {
+            scale: item.scale ?? 1,
+            yaw: (item.rotation ?? 0) * Math.PI / 180,
+            y: item.elevation ?? 0
+          }
+        );
+        if (!rendered) mesh.box(x, 0, z, .6, .6, .6, rgb("#b28a64"));
+        continue;
+      }
       if(theme.cave&&item.kind==="rock"){
         const exposed=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>!sets.cover.has(`${x+dx},${z+dz}`));
         const cutaway=z>camera.z+.5,fullHeight=exposed?.75+(Math.sin(x*2.3+z*1.7)+1)*.28:1.35,height=cutaway?Math.min(.55,fullHeight):fullHeight;
@@ -496,7 +511,10 @@
     constructor(position,route,at,rules,unit,gameNow,previous){
       this.route=route;
       this.at=at;
-      this.speed=(unit.hidden?rules.stealth_speed:rules.speed)*rules.ratio/1000;
+      this.speed = (unit.hidden ? rules.stealth_speed : rules.speed)
+        * rules.ratio / 1000
+        * (unit.carry_speed_factor ?? 1)
+        * (unit.fatigue_speed_factor ?? 1);
       this.slowFor=Math.max(0,Math.max(unit.attack_slow_until||0,unit.casting?.ends_at||0)-gameNow)*1000/rules.ratio;
       this.slowFactor=rules.attack_factor;
       this.points=[position,...route];
@@ -657,6 +675,7 @@
         this.camera.x=followed.display[0];this.camera.z=followed.display[1];
       }
       for(const a of this.items){
+        if(a.unit?.in_inn)continue;
         if(Math.abs(a.display[0]-this.camera.x)>this.camera.halfW+2||Math.abs(a.display[1]-this.camera.z)>this.camera.halfH/TILT+3)continue;
         if(this.seen&&!this.seen.has(a.position.map(Math.round).join()))continue;
         if(this.visibleNow&&!this.visibleNow.has(a.position.map(Math.round).join()))continue;

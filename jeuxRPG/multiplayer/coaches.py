@@ -3,6 +3,8 @@
 import math
 from copy import deepcopy
 
+DEFAULT_FARE_BRONZE = 5
+
 
 def validate_data(gameplay):
     stations, routes = gameplay["coach_stations"], gameplay["coach_routes"]
@@ -29,11 +31,14 @@ def validate_data(gameplay):
             or any(type(n) is not int or n < 0 for n in station["position"])
         ):
             raise ValueError("Diligence : arrêt invalide.")
+    route_fields = {"name", "from", "to", "duration_seconds", "fare_bronze"}
     for key, route in routes.items():
+        if isinstance(route, dict):
+            route.setdefault("fare_bronze", DEFAULT_FARE_BRONZE)
         if (
             not identifier(key)
             or not isinstance(route, dict)
-            or set(route) != {"name", "from", "to", "duration_seconds"}
+            or set(route) != route_fields
             or not isinstance(route["name"], str)
             or not 1 <= len(route["name"]) <= 100
             or not isinstance(route.get("from"), str)
@@ -45,6 +50,8 @@ def validate_data(gameplay):
             or type(route["duration_seconds"]) not in (int, float)
             or not math.isfinite(route["duration_seconds"])
             or not 1 <= route["duration_seconds"] <= 300
+            or type(route["fare_bronze"]) is not int
+            or not 1 <= route["fare_bronze"] <= 1_000_000
         ):
             raise ValueError("Diligence : ligne ou départ invalide.")
 
@@ -101,6 +108,7 @@ def view(party, player):
                             "destination": stations[route["to"]]["name"],
                             "arrival_only": not stations[route["to"]]["boarding"],
                             "duration_seconds": route["duration_seconds"],
+                            "fare_bronze": route["fare_bronze"],
                         }
                         for route_id, route in data["coach_routes"].items()
                         if route["from"] == key
@@ -110,6 +118,7 @@ def view(party, player):
     return {
         "enabled": enabled(),
         "nearby": nearby,
+        "wallet_bronze": party.get("gold", {}).get(player, 0),
         "locked_reason": lock_reason(party, player),
     }
 
@@ -133,8 +142,8 @@ def lock_reason(party, player):
     return ""
 
 
-def depart(party, player, station_id, route_id, now, error):
-    from . import fields, progression
+def depart(party, player, station_id, route_id, now, error, expected_cost=None):
+    from . import fields, money, progression
 
     if not isinstance(station_id, str) or not isinstance(route_id, str):
         raise error("invalid_coach", "Diligence inconnue.", 409)
@@ -173,12 +182,19 @@ def depart(party, player, station_id, route_id, now, error):
             raise error(
                 "party_not_ready", "Rassemblez vos compagnons près du relais.", 409
             )
+    from . import npc_wealth
+
+    fare = route["fare_bronze"]
+    sponsored = npc_wealth.pay_coach(
+        party, player, station_id, route_id, fare, expected_cost, error
+    )
     target = data["coach_stations"][route["to"]]
     duration = route["duration_seconds"] * progression.RATIO
     party.setdefault("fields", {})[station["map"]] = fields.snapshot(
         party, now, party["mobs"]
     )
     party["linked_companions"] = deepcopy(party["battle"].get("companions", {}))
+    party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
     party.update(battle=None, mobs=[], mob=None, journey=[], field_mode=True)
     party.pop("field_map", None)
     party["transit"] = {
@@ -186,6 +202,7 @@ def depart(party, player, station_id, route_id, now, error):
         "station": station_id,
         "arrival_station": route["to"],
         "name": route["name"],
+        "fare_bronze": fare,
         "source": station["map"],
         "destination": target["map"],
         "field_entry": target["position"][:],
@@ -196,7 +213,11 @@ def depart(party, player, station_id, route_id, now, error):
         "ready_at": now + duration,
         "hazard": False,
     }
-    return [f"La diligence part vers {target['name']}."], False
+    destination = target["name"]
+    payment = "Financement par un tiers" if sponsored else "Prix"
+    return [
+        f"La diligence part vers {destination}. {payment} : {money.label(fare)}."
+    ], False
 
 
 def restore_field(party, now):

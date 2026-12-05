@@ -422,3 +422,49 @@ def test_living_world_changes_survive_the_delta_protocol(game):
     assert delta["bundles"][key]["towns"] == []
     assert delta["bundles"][key]["administration"] is None
     assert game.world_life.view(1, game.clock.now())["towns"][0]["raid"]
+
+
+@pytest.mark.parametrize("funded", [True, False])
+def test_caravan_repurchase_conserves_money_and_goods(game, funded):
+    alice, session, _ = prepare(game)
+    player = alice["player"]["id"]
+    state = game.world_life.load(1, 0)
+    item = next(
+        key
+        for key, value in game.world_life.simulation.catalog["goods"].items()
+        if value["sell"] > 0
+    )
+    price = game.world_life.simulation.catalog["goods"][item]["sell"]
+    state["merchant"]["gold"] = price if funded else 0
+    with game._transaction():
+        game.world_life.save(1, state)
+    party = party_of(game, session)
+    party["inventory"][player][item] = 2
+    game.db.execute(
+        "UPDATE tutorials SET data=? WHERE session_id=?",
+        (json.dumps(party), session["id"]),
+    )
+    params = {
+        "session_id": session["id"],
+        "revision": 0,
+        "item": item,
+        "quantity": 1,
+        "unit_price": price,
+    }
+    request = uuid.uuid4().hex
+    if not funded:
+        with pytest.raises(GameError) as error:
+            game.command(alice["token"], request, "world_sell", **params)
+        assert error.value.code == "merchant_funds"
+        assert party_of(game, session)["inventory"][player][item] == 2
+        assert party_of(game, session)["gold"][player] == 1000
+        assert game.world_life.load(1, 0)["merchant"] == state["merchant"]
+        return
+    game.command(alice["token"], request, "world_sell", **params)
+    game.command(alice["token"], request, "world_sell", **params)
+    after = party_of(game, session)
+    merchant = game.world_life.load(1, 0)["merchant"]
+    assert after["inventory"][player][item] == 1
+    assert after["gold"][player] == 1000 + price
+    assert merchant["gold"] == 0
+    assert merchant["stock"][item] == state["merchant"]["stock"][item] + 1

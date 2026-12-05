@@ -25,10 +25,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -c constraints.txt '.[test]'
-      - run: python -m pytest test/builder/test_map_layout_editor.py test/server/test_controller_gameplay.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q
+      - run: python -m pytest test/assets/test_sprites.py test/builder/test_map_layout_editor.py test/server/test_controller_gameplay.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       matrix:
         python-version: ['3.11', '3.12', '3.13']
@@ -41,7 +41,7 @@ jobs:
       - if: matrix.python-version == '3.12'
         run: python -m pip install pytest-cov==7.1.0 ruff==0.16.10
       - if: matrix.python-version == '3.12'
-        run: python -m pytest -q -n auto --dist loadfile --cov=jeuxRPG --cov-branch --cov-report=json:coverage.json --cov-report=xml:coverage.xml
+        run: python -m pytest -q -n 2 --dist loadfile --max-worker-restart=0 --durations=25 --cov=jeuxRPG --cov-branch --cov-report=json:coverage.json --cov-report=xml:coverage.xml
       - name: Verifier le chiffrement de sauvegarde sur une fixture
         if: matrix.python-version == '3.12'
         run: |
@@ -89,12 +89,13 @@ jobs:
       - run: node test/e2e/browser/verify_blender_browser.cjs
       - run: node test/e2e/browser/audit_mob_visuals.cjs
       - run: node --test test/e2e/ui/verify_keybindings.cjs
-      - run: node --test test/e2e/ui/verify_journal.cjs test/e2e/ui/verify_menu_options.cjs
+      - run: node --test test/e2e/ui/verify_journal.cjs test/e2e/ui/verify_menu_options.cjs test/e2e/ui/verify_equipment_ui.cjs test/e2e/ui/verify_web_analytics.cjs
+      - run: python test/e2e/browser/verify_journal_browser.py
       - run: node --test test/e2e/node/verify_audio.cjs test/e2e/node/verify_adaptive_guide.cjs
       - run: python test/checks/audit_builder_content.py --output .data/builder-inventory.json
       - run: python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
       - run: node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json
-      - run: node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs
+      - run: node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs test/e2e/ui/verify_coaches.cjs
       - run: node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
       - run: python test/checks/audit_map_links.py --output .data/map-links.json
       - run: python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
@@ -110,7 +111,7 @@ jobs:
       - run: node test/e2e/browser/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
       - run: node test/e2e/browser/preview_zone_audio.cjs
       - name: Verifier les erreurs de sauvegarde et de transport
-        run: node --test test/e2e/node/verify_solo_transport.cjs test/e2e/ui/verify_storage_fallback.cjs test/e2e/ui/verify_loading_characters.cjs test/e2e/ui/verify_mobile_exit.cjs desktop/test/close.test.cjs
+        run: node --test test/e2e/node/verify_solo_transport.cjs test/e2e/ui/verify_storage_fallback.cjs test/e2e/ui/verify_loading_characters.cjs test/e2e/ui/verify_mobile_exit.cjs desktop/test/close.test.cjs desktop/test/save_store.test.cjs
       - run: node test/e2e/ui/verify_zone_exit.cjs
       - run: node test/e2e/ui/verify_world_camera.cjs
       - run: node test/e2e/browser/verify_solo_browser.cjs
@@ -124,6 +125,10 @@ jobs:
       - run: node test/e2e/node/verify_map_navigation.cjs
       - run: node test/e2e/ui/verify_endgame_ui.cjs
       - run: node test/e2e/ui/verify_admin_ui.cjs
+      - name: Verifier le parcours auberge et sa persistance navigateur
+        run: python test/checks/verify_inns.py
+      - name: Verifier le paiement de diligence et sa persistance navigateur
+        run: python test/e2e/browser/verify_coaches_browser.py
       - run: python test/checks/verify_http_ui.py
         env:
           RPG_VERIFY_HUD_LAYOUT: '1'
@@ -131,5 +136,8 @@ jobs:
         if: always()
         with:
           name: hud-captures
-          path: hud-captures
+          path: |
+            hud-captures
+            .data/inn-*.png
+            .data/coach-*.png
           if-no-files-found: ignore

@@ -1,54 +1,55 @@
-# Skills installes pour Jeux RPG
+# Skills installés pour Jeux RPG
 
-Date : 2026-11-25.
-Source : https://github.com/gamedev-skills/awesome-gamedev-agent-skills
-Revision figee : c6ca6c41c839b68319ffc08430b99ab768debc32.
-Installation locale au projet avec le script systeme skill-installer et --dest .agents/skills.
-Les dossiers upstream sont copies integralement, sans modification de SKILL.md.
-Les scripts fournis ne sont pas executes a l'installation.
+**Inventaire vérifié sur :** `rpg/normalisation-111`, commit initial de la reprise documentaire `a7bb5d9`.  
+**Date du relevé :** 4 décembre 2026.
 
-## Selection
+Ce fichier décrit les skills présents dans `.agents/skills/` dans l'arbre Git contrôlé. Il ne garantit pas qu'un skill soit chargé automatiquement par tous les agents ou outils : cela dépend du client et de sa configuration.
 
-| Skill | Justification dans ce depot |
+## Inventaire constaté
+
+| Skill | Usage déclaré |
 | --- | --- |
-| router | Routage vers les concepts utiles, avec prise en charge du moteur maison |
-| rpg | Statistiques, classes, XP, equipement, equilibrage et quetes |
-| survival-crafting | Recolte, materiaux, recettes et forge existantes |
-| save-systems | Sauvegardes locales/solo, versions et migrations ; respecter SQLite/D1 existants |
-| dialogue-systems | PNJ, choix, conditions et dialogues JSON du Builder |
-| game-ai | Tactiques, perception, patrouilles, poursuites et chemins |
-| procedural-gen | Generateurs de cartes reproductibles et butin |
-| level-design | Passages, accessibilite et progression dans les cartes |
-| input-systems | Raccourcis configurables, clavier et controles mobiles |
-| game-ui-ux | HUD, inventaire, menus, adaptation mobile et accessibilite |
-| camera-systems | Cadrage et limites de la camera existante |
-| game-feel | Retour visuel des combats et animations du client |
-| shader-programming | Shaders GLSL du rendu WebGL natif |
-| performance-optimization | Profilage du rendu et budgets CPU/GPU ; ne couvre pas a lui seul la latence reseau |
-| create-game-assets | Coherence artistique, sprites, icones et verification des assets |
-| game-docs | Specifications de gameplay et documentation de conception lorsqu'elles sont demandees |
-| audio-design | Ajoute le 26 novembre 2026 : mixage Web Audio, musique 8 bits selon les zones et effets sonores |
-| chiptune | Ajoute le 27 novembre 2026 depuis l'archive locale fournie : partitions originales, rendu WAV et MIDI |
+| `audio-design` | Mixage Web Audio, musique adaptative et effets sonores. |
+| `camera-systems` | Cadrage, suivi et limites de caméra. |
+| `chiptune` | Composition chiptune et rendu WAV/MIDI. |
+| `create-game-assets` | Direction artistique et pipeline d'assets. |
+| `dialogue-systems` | Dialogues, choix et conditions narratives. |
+| `game-ai` | Perception, tactiques, patrouilles et déplacement des agents. |
+| `game-docs` | Documentation de conception et synchronisation des documents avec le jeu. |
+| `game-feel` | Réponses visuelles, animations et sensations de jeu. |
+| `game-ui-ux` | HUD, inventaire, menus, mobile et accessibilité. |
+| `input-systems` | Raccourcis, clavier et contrôles tactiles. |
+| `level-design` | Conception des niveaux, passages et progression. |
+| `performance-optimization` | Profilage et budgets CPU/GPU. |
+| `procedural-gen` | Génération reproductible des cartes et du butin. |
+| `router` | Routage vers les compétences de développement de jeu adaptées. |
+| `rpg-blender-models` | Création et intégration de modèles Blender pour le RPG. |
+| `rpg` | Statistiques, classes, expérience, équipement et quêtes. |
+| `save-systems` | Sauvegardes locales/solo, versions et migrations. |
+| `shader-programming` | Shaders GLSL et rendu graphique. |
+| `survival-crafting` | Récolte, matériaux, recettes et forge. |
 
-Le skill `chiptune` provient de l'archive `chiptune.zip` fournie par l'utilisateur.
-SHA-256 : `fb2fe92490ff848f4a54b7d8fa4ebae67b74d824ac3042a79ec82376fe65e842`.
-Les six fichiers du skill sont importes sans retouche. Ses concepts sont adaptes
-au synthetiseur Web Audio du jeu, sans installation de moteur supplementaire.
+**Total observé : 19 fichiers `SKILL.md`.** Cet inventaire est calculé à partir de l'arbre Git, pas d'un nombre recopié depuis un ancien rapport.
 
-## Perimetre et integration
+## Provenance connue
 
-Inspection de pyproject.toml, README, docs/ARCHITECTURE.md, des huit skills locaux,
-des arborescences Python/client/Builder/tests/CI/distribution, des dependances
-Electron/Pyodide, du rendu scene_3d.js et des systemes de cartes, forge et narration.
-Il s'agit d'une analyse pour choisir les skills, pas d'un audit complet des bugs.
+- Le dépôt contient des skills issus de la collection `gamedev-skills/awesome-gamedev-agent-skills`, figée dans les commits d'installation.
+- `chiptune` a été ajouté depuis l'archive utilisateur mentionnée dans l'historique du projet. Le SHA-256 conservé dans les commits d'origine est `fb2fe92490ff848f4a54b7d8fa4ebae67b74d824ac3042a79ec82376fe65e842`.
+- `rpg-blender-models` est présent dans l'arbre actuel ; son origine et sa date d'installation doivent être lues dans son historique Git si elles doivent être certifiées.
 
-Les huit skills de agents-skills/ sont conserves a leur emplacement et references
-par AGENTS.md a la racine. Ils documentent les contrats propres au projet.
-Aucun skill de moteur Godot/Unity/Unreal/Phaser/PixiJS/three.js/pygame n'est requis.
-Physique specialisee, behavior trees/utility AI, autres genres, game jams,
-prototypes et publication Steam/itch ne sont pas installes : aucun besoin concret
-identifie dans les sources examinees. Les skills Vercel sont deja fournis par le
-plugin de la session ; aucun doublon ajoute.
+Les sources et dates historiques ne doivent pas être extrapolées aux skills ajoutés ultérieurement.
 
-Les nouveaux skills seront disponibles au prochain tour. Leur presence ne lance
-ni build, ni migration, ni publication et ne modifie pas les donnees du jeu.
+## Installation et usage
+
+Les skills du dépôt sont versionnés dans `.agents/skills/`. Pour les utiliser, l'agent doit pouvoir lire le `SKILL.md` correspondant et les fichiers de référence explicitement mentionnés par celui-ci.
+
+Aucun `AGENTS.md` n'est présent à la racine dans la révision auditée. Ne pas affirmer que les skills sont référencés par ce fichier ni qu'ils seront automatiquement chargés au prochain tour.
+
+Les skills Vercel/Supabase éventuellement disponibles dans un environnement ChatGPT sont fournis par cet environnement et ne font pas partie des 19 skills versionnés dans ce dépôt.
+
+## Limites
+
+- La présence d'un dossier ne prouve pas que toutes ses instructions soient à jour avec le code.
+- La présence d'un skill ne prouve pas que ses scripts aient été exécutés.
+- Les skills ne remplacent ni les tests du dépôt, ni les procédures de sécurité, ni les contrôles de publication.
+- Toute mise à jour de l'inventaire doit être faite après comparaison avec l'arbre Git de la branche concernée.

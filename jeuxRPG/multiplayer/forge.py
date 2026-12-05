@@ -377,6 +377,8 @@ def sell(party, player, recipe, quantity, unit_price, error):
             "price_changed", "Le prix a changé. Demandez une nouvelle offre.", 409
         )
     take_piece(party, player, recipe, error)
+    known = party.setdefault("known_equipment", {})
+    known[player] = sorted(set(known.get(player, [])) | {recipe})
     party["gold"][player] += price
     from . import money
 

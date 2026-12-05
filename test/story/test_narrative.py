@@ -588,3 +588,88 @@ def test_builder_can_edit_dialogue_and_preserve_quest_references(story, tmp_path
         locate(reopened.content["narrative"], "topic|oriel|veille")[0][0]["text"]
         == "Texte de vérification du Builder."
     )
+
+
+@pytest.mark.parametrize("funded", [True, False])
+def test_configured_npc_funds_quest_reward(story, monkeypatch, funded):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    p = party()
+    quest = next(
+        entry for entry in content.DATA["quests"] if entry["id"] == "mira_hunt_1"
+    )
+    quest["reward_bronze"] = 10
+    monkeypatch.setattr(
+        npc_wealth,
+        "configuration",
+        lambda npc: {"gold": 10 if funded else 0, "stock": {"peau": 5}},
+    )
+    p["_merchant_ledger"] = {}
+    accept(p, "mira", "mira_hunt_1")
+    fields.enter(p, "hunt", [2, 20], 0)
+    for _ in range(4):
+        content.quest_event(p, "kill", "goblin", "zone_lisiere")
+    visit(p, "mira")
+    balance = p["gold"]["p"]
+    if not funded:
+        with pytest.raises(GameError) as failure:
+            choose(p, "mira", "claim:mira_hunt_1")
+        assert failure.value.code == "npc_funds"
+        assert p["gold"]["p"] == balance
+        assert p["_merchant_ledger"] == {}
+        assert not narrative.completed(p, "p", "mira_hunt_1")
+        return
+    choose(p, "mira", "claim:mira_hunt_1")
+    assert p["gold"]["p"] == balance + 10
+    assert p["_merchant_ledger"]["mira"] == {"gold": 0, "stock": {"peau": 5}}
+    assert narrative.completed(p, "p", "mira_hunt_1")
+
+
+@pytest.mark.parametrize("authorized,budget", [(True, 10), (False, 10), (True, 9)])
+def test_npc_sponsorship_requires_exact_agreement(
+    story, monkeypatch, authorized, budget
+):
+    from jeuxRPG.multiplayer import npc_wealth
+
+    p = party()
+    p["_merchant_ledger"] = {}
+    accounts = {
+        "mira": {"gold": 0, "stock": {"peau": 5}},
+        "sponsor": {"gold": budget, "stock": {}},
+    }
+    monkeypatch.setattr(npc_wealth, "configuration", accounts.get)
+    monkeypatch.setattr(
+        npc_wealth,
+        "sponsors",
+        lambda npc, quest, amount: ["sponsor"] if authorized else [],
+    )
+    if not authorized or budget < 10:
+        with pytest.raises(GameError) as failure:
+            npc_wealth.fund_reward(
+                p, "mira", 10, GameError, player="p", quest="mira_hunt_1"
+            )
+        assert failure.value.code == "npc_funds"
+        assert p["_merchant_ledger"] == {}
+        return
+    npc_wealth.fund_reward(p, "mira", 10, GameError, player="p", quest="mira_hunt_1")
+    assert p["_merchant_ledger"]["sponsor"]["gold"] == 0
+    assert "mira" not in p["_merchant_ledger"]
+    before = deepcopy(p)
+    with pytest.raises(GameError):
+        npc_wealth.fund_reward(
+            p, "mira", 10, GameError, player="p", quest="mira_hunt_1"
+        )
+    assert p == before
+
+
+def test_npc_greeting_recognizes_only_the_returning_character(story):
+    p = party(("p", "q"))
+    visit(p, "mira")
+    first = narrative.view(p, "p")["conversation"]
+    assert not first["recognition"]["recognized"]
+    visit(p, "mira")
+    second = narrative.view(p, "p")["conversation"]
+    assert second["recognition"]["recognized"]
+    assert second["text"].startswith("Nous nous sommes déjà rencontrés.")
+    visit(p, "mira", "q")
+    assert not narrative.view(p, "q")["conversation"]["recognition"]["recognized"]

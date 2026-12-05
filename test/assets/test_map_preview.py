@@ -78,3 +78,12 @@ def test_preview_is_self_contained_and_escapes_map_text():
     assert "river-bridge-" in html
     assert 'src="http' not in html
     assert "snapshot" in html
+
+
+def test_preview_embeds_the_game_models_and_shared_3d_renderer():
+    html = preview_html(maps(), "clearing")
+    assert "globalThis.RPGModelData=" in html
+    assert "globalThis.RPGModels3D=" in html
+    assert "RPGScene3D.scenery(mesh, map, null, terrain)" in html
+    assert "createBuilderMapPreview" in html
+    assert "WebGL indisponible" in html

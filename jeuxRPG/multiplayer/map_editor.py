@@ -1,10 +1,18 @@
 import argparse
+import json
 from copy import deepcopy
 from pathlib import Path
 
-from . import fields, tactics
+from . import faction_relations, fields, locality_economy, tactics
 from .map_assets import load, save
 from .map_building import MOBS, linked_sector, map_level, sync_overlap, zone_of
+
+SITE_JSON_FIELDS = (
+    "merchant_economy",
+    "npc_wealth",
+    "reward_sponsorships",
+    "rp_profile",
+)
 
 
 def respawn_preview(window, entries, profiles, row):
@@ -84,7 +92,7 @@ class MapEditor:
         )
         self.history = []
         self.size = 24
-        self.tool = tk.StringVar(value="Sol")
+        self.tool = tk.StringVar(value="Déplacer")
         self.selected = tk.StringVar(value=next(iter(self.maps)))
         self.status = tk.StringVar()
         self.search = tk.StringVar()
@@ -93,6 +101,11 @@ class MapEditor:
         self.max_level = tk.StringVar()
         self.brush = tk.StringVar(value="1")
         self.bridge_rotation = tk.StringVar(value="0")
+        self.asset_choice = tk.StringVar()
+        self.asset_scale = tk.StringVar(value="0.5")
+        self.asset_rotation = tk.StringVar(value="0")
+        self.asset_elevation = tk.StringVar(value="0")
+        self.asset_solid = tk.BooleanVar(value=True)
         self.layers = {
             name: tk.BooleanVar(value=True)
             for name in ("Décor", "Spawns", "PNJ", "Passages")
@@ -219,7 +232,39 @@ class MapEditor:
                     variable=self.tool,
                     value=label,
                 ).pack(anchor="w", pady=2)
+        assets = fold(tools, "Modèles 3D importés", True)
+        ttk.Radiobutton(
+            assets, text="Placer un modèle 3D", variable=self.tool, value="Modèle 3D"
+        ).pack(anchor="w")
+        ttk.Radiobutton(
+            assets,
+            text="Tourner un modèle de 90°",
+            variable=self.tool,
+            value="Rotation modèle 3D",
+        ).pack(anchor="w", pady=4)
+        ttk.Label(
+            assets, text="Choisir un modèle du pack compilé.", wraplength=180
+        ).pack(anchor="w", pady=4)
+        self.asset_selector = ttk.Combobox(
+            assets, textvariable=self.asset_choice, state="readonly", width=20
+        )
+        self.asset_selector.pack(fill="x")
+        ttk.Button(
+            assets, text="Actualiser le catalogue", command=self.refresh_assets
+        ).pack(fill="x", pady=4)
+        self.refresh_assets()
         self.tool_options = fold(tools, "Réglages de l’outil", True)
+        self.asset_controls = ttk.Frame(self.tool_options)
+        for label, variable in (
+            ("Échelle (0,1 à 4)", self.asset_scale),
+            ("Rotation (degrés)", self.asset_rotation),
+            ("Hauteur (cases)", self.asset_elevation),
+        ):
+            ttk.Label(self.asset_controls, text=label).pack(anchor="w")
+            ttk.Entry(self.asset_controls, textvariable=variable).pack(fill="x")
+        ttk.Checkbutton(
+            self.asset_controls, text="Emprise bloquante", variable=self.asset_solid
+        ).pack(anchor="w")
         self.brush_controls = ttk.Frame(self.tool_options)
         ttk.Label(self.brush_controls, text="Pinceau").pack(side="left")
         ttk.Combobox(
@@ -270,12 +315,36 @@ class MapEditor:
         self.canvas.bind("<ButtonRelease-1>", self.drop_object)
         root.bind("<Control-z>", lambda event: self.undo())
         root.bind("<Control-s>", lambda event: self.save())
+        root.bind("<Escape>", lambda event: self.tool.set("Déplacer"))
         ttk.Label(root, textvariable=self.status, padding=6).pack(fill="x")
         self.draw()
 
     @property
     def messages(self):
         return self._messages if hasattr(self, "_messages") else globals()["messagebox"]
+
+    def refresh_assets(self):
+        from .decoration_catalog import catalog
+
+        self.asset_labels = {f"{name} [{key}]": key for key, name in catalog().items()}
+        self.asset_selector.configure(values=list(self.asset_labels))
+        if self.asset_choice.get() not in self.asset_labels:
+            self.asset_choice.set(next(iter(self.asset_labels), ""))
+
+    def asset_at(self, point):
+        from .decoration_catalog import PREFIX, asset_offsets, validate_asset
+
+        item = {
+            "position": point,
+            "kind": PREFIX + self.asset_labels[self.asset_choice.get()],
+            "scale": float(self.asset_scale.get().replace(",", ".")),
+            "rotation": float(self.asset_rotation.get().replace(",", ".")),
+            "elevation": float(self.asset_elevation.get().replace(",", ".")),
+            "solid": self.asset_solid.get(),
+        }
+        validate_asset(item)
+        item["footprint"] = asset_offsets(item)
+        return item
 
     def update_tool_options(self):
         painting = self.tool.get() in (
@@ -297,6 +366,11 @@ class MapEditor:
             "Phare",
             "Effacer",
         )
+        if hasattr(self, "asset_controls"):
+            if self.tool.get() == "Modèle 3D":
+                self.asset_controls.pack(fill="x")
+            else:
+                self.asset_controls.pack_forget()
         for widget, visible in (
             (self.brush_controls, painting),
             (self.bridge_controls, self.tool.get() in ("Pont", "Rotation pont")),
@@ -553,11 +627,23 @@ class MapEditor:
             "lighthouse": "◉",
             "torch": "♨",
         }
+        from .decoration_catalog import PREFIX, footprint
+
         for decoration in (
             data.get("decorations", []) if self.visible_layer("Décor") else []
         ):
+            if decoration["kind"].startswith(PREFIX):
+                for x, y in footprint(decoration):
+                    self.canvas.create_rectangle(
+                        x * size,
+                        y * size,
+                        (x + 1) * size,
+                        (y + 1) * size,
+                        outline="#ffd47a",
+                        width=2,
+                    )
             self.label(
-                decoration["position"], icons.get(decoration["kind"], "?"), "#e4dfb8"
+                decoration["position"], icons.get(decoration["kind"], "3D"), "#e4dfb8"
             )
         for position in data.get("spawns", []) if self.visible_layer("Spawns") else []:
             config = next(
@@ -598,6 +684,9 @@ class MapEditor:
 
     def drag(self, event):
         if self.tool.get() == "Déplacer":
+            if not getattr(self, "moving_object", None):
+                self.canvas.scan_dragto(event.x, event.y, gain=1)
+                return
             point = self.coordinates(event)
             self.canvas.delete("move-preview")
             self.canvas.create_oval(
@@ -618,8 +707,33 @@ class MapEditor:
             "Spawn",
             "Patrouille",
             "Rotation pont",
+            "Rotation modèle 3D",
+            "Modèle 3D",
         ):
             self.click(event, record=False)
+
+    def _erase_model(self, data, point, record):
+        from .decoration_catalog import PREFIX, footprint, remove_asset
+
+        if getattr(self, "erased_model", False):
+            return True
+        model = next(
+            (
+                item
+                for item in data.get("decorations", [])
+                if item["kind"].startswith(PREFIX) and point in footprint(item)
+            ),
+            None,
+        )
+        if model is not None:
+            if record:
+                self.remember()
+            remove_asset(data, model)
+            self.erased_model = True
+            self.draw()
+            self.status.set("Modèle 3D entier effacé. Ctrl+Z pour annuler.")
+            return
+        return False
 
     def click(self, event, record=True):
         point = self.coordinates(event)
@@ -627,6 +741,23 @@ class MapEditor:
         if not 0 <= point[0] < data["width"] or not 0 <= point[1] < data["height"]:
             return
         tool = self.tool.get()
+        if record:
+            self.erased_model = False
+        if tool == "Effacer" and self._erase_model(data, point, record):
+            return
+        if tool == "Rotation modèle 3D":
+            from .decoration_catalog import rotate_asset
+
+            try:
+                updated = rotate_asset(data, point)
+            except (ValueError, KeyError, OSError) as exc:
+                self.status.set(f"Rotation refusée : {exc}")
+                return
+            self.remember()
+            self.maps[self.selected.get()] = updated
+            self.draw()
+            self.status.set("Modèle tourné de 90°. Ctrl+Z pour annuler.")
+            return
         if tool == "Rotation pont":
             from .map_preview import rotate_bridge
 
@@ -639,6 +770,9 @@ class MapEditor:
                 self.messages.showerror("Pont", str(exc))
             return
         if tool == "Déplacer":
+            self.moving_object = None
+            self.pan_origin = None
+            self.canvas.scan_mark(event.x, event.y)
             return self._move_selection(point, data)
         if (
             hasattr(self, "brush")
@@ -646,6 +780,7 @@ class MapEditor:
             and tool
             not in (
                 "Inspecter",
+                "Modèle 3D",
                 "PNJ",
                 "Téléportation",
                 "Spawn",
@@ -662,6 +797,8 @@ class MapEditor:
 
                 for dy in range(int(self.brush.get())):
                     for dx in range(int(self.brush.get())):
+                        if getattr(self, "erased_model", False):
+                            break
                         self.click(
                             SimpleNamespace(
                                 x=event.x + dx * self.size, y=event.y + dy * self.size
@@ -695,17 +832,15 @@ class MapEditor:
 
         objects = objects_at(data, point)
         if not objects:
+            self.pan_origin = (self.canvas.canvasx(0), self.canvas.canvasy(0))
             self.status.set(
                 "Aucun objet ici. Choisissez un PNJ, TP, spawner, décor ou point de patrouille."
             )
             return
-        chosen = objects[0]
-        if len(objects) > 1:
-            self.object_choices = {item[0]: item for item in objects}
-            result = self.form("Objet à déplacer", {"object_choice": objects[0][0]})
-            if not result:
-                return
-            chosen = self.object_choices[result["object_choice"]]
+        chosen = next(
+            (item for item in objects if item[1] == "decorations"), objects[0]
+        )
+        self.move_origin = point[:]
         self.moving_object = (self.selected.get(), chosen[1], chosen[2], chosen[3])
         self.status.set("Glissez puis relâchez sur la case destination.")
         return
@@ -760,7 +895,37 @@ class MapEditor:
         self.draw()
         return
 
+    def _paint_asset(self, point, data, tool):
+        from .decoration_catalog import PREFIX, add_asset, footprint, remove_asset
+
+        if tool == "Modèle 3D":
+            try:
+                add_asset(data, self.asset_at(point))
+            except (ValueError, KeyError, OSError) as exc:
+                self.status.set(str(exc))
+                return False
+            self.tool.set("Déplacer")
+            return True
+        custom = next(
+            (
+                item
+                for item in data.get("decorations", [])
+                if item["kind"].startswith(PREFIX) and point in footprint(item)
+            ),
+            None,
+        )
+        if custom:
+            if tool != "Effacer":
+                self.status.set("Cette case appartient à un modèle 3D.")
+                return False
+            remove_asset(data, custom)
+            return True
+        return None
+
     def _paint_cell(self, point, data, tool):
+        handled = self._paint_asset(point, data, tool)
+        if handled is not None:
+            return handled
         if tool in ("Téléportation", "PNJ"):
             if not self._edit_portal_or_site(point, data, tool):
                 return
@@ -927,9 +1092,23 @@ class MapEditor:
                 **(existing or {}),
             }
         )
+        if field == "sites":
+            for key in SITE_JSON_FIELDS:
+                account = values.pop(key, None)
+                values[key] = (
+                    json.dumps(account, ensure_ascii=False)
+                    if account is not None
+                    else ""
+                )
         result = self.form(tool, values)
         if result is None:
             return
+        if field == "sites":
+            try:
+                self._validate_site_edit(result, data, field, point)
+            except ValueError as exc:
+                self.messages.showerror("PNJ", str(exc))
+                return
         result["position"] = point
         if field == "exits" and result.get("pick_points"):
             self.graphical_portal(point, result)
@@ -946,6 +1125,19 @@ class MapEditor:
                 item for item in data.get(field, []) if item["position"] != point
             ] + [result]
         return True
+
+    def _validate_site_edit(self, result, data, field, point):
+        from .map_assets import validate
+
+        for key in SITE_JSON_FIELDS:
+            raw = result.pop(key, "").strip()
+            if raw:
+                result[key] = json.loads(raw)
+        candidate = deepcopy(self.maps)
+        candidate[self.selected.get()][field] = [
+            item for item in data.get(field, []) if item["position"] != point
+        ] + [{**result, "position": point, "owner": result.get("owner") or None}]
+        validate(candidate)
 
     def set_gate(self, point, result):
         source = self.maps[self.selected.get()]
@@ -1072,6 +1264,8 @@ class MapEditor:
                 "height": "Hauteur (cases)",
                 "biome": "Ambiance",
                 "map_kind": "Type de carte",
+                "faction_relations": "Relations dirigées : faction source → cible → relation (JSON)",
+                "local_economy": "Production par tick et marchandises locales (JSON)",
                 "destination": "Carte destination (vide = sortie complète)",
                 "entry": "Case d’arrivée x,y",
                 "fast_destination": "Provenance du chemin rapide",
@@ -1080,6 +1274,10 @@ class MapEditor:
                 "dialogue": "Dialogue",
                 "owner": "Joueur lié (leader ou ID, vide = fixe)",
                 "merchant": "Marchand",
+                "merchant_economy": "Budget et stock JSON (vide = commerce historique)",
+                "npc_wealth": "Monnaie et possessions du PNJ (JSON)",
+                "rp_profile": "Profil RP, rôle et affiliation (JSON)",
+                "reward_sponsorships": "Quêtes financées : ID et montant en bronze (JSON)",
                 "bank": "Banque : dépôts et retraits",
                 "lore_seller": "Guilde : consultation des relevés de créatures",
                 "municipal_service": "Service municipal : administration ou warehouse (entrepôt)",
@@ -1353,21 +1551,30 @@ class MapEditor:
         return key
 
     def drop_object(self, event):
+        self.erased_model = False
         selected = getattr(self, "moving_object", None)
         self.moving_object = None
         self.canvas.delete("move-preview")
         if not selected:
             return
+        target = self.coordinates(event)
+        origin = getattr(self, "move_origin", target)
+        if target == origin:
+            return
         from .map_objects import move_object
 
         try:
-            updated = move_object(self.maps, *selected, self.coordinates(event))
+            map_id, field, index, waypoint = selected
+            if field == "decorations":
+                anchor = self.maps[map_id][field][index]["position"]
+                target = [anchor[i] + target[i] - origin[i] for i in range(2)]
+            updated = move_object(self.maps, *selected, target)
             self.remember()
             self.maps = updated
             self.draw()
             self.status.set("Objet déplacé. Ctrl+Z pour annuler.")
         except (ValueError, IndexError) as exc:
-            self.messages.showerror("Déplacement", str(exc))
+            self.status.set(f"Déplacement refusé : {exc}")
 
     def portal_by_click(self):
         from .map_objects import pick_cell
@@ -1497,14 +1704,13 @@ class MapEditor:
         except (ValueError, KeyError) as exc:
             self.messages.showerror("Secteur relié", str(exc))
 
-    def properties(self):
-        data = self.maps[self.selected.get()]
+    def _map_property_values(self, map_id, data):
         values = {
             key: data.get(key, "forest") for key in ("name", "width", "height", "biome")
         }
         dungeon = data.get("dungeon") or {}
         values.update(
-            zone_id=data.get("zone_id", data.get("world_zone", self.selected.get())),
+            zone_id=data.get("zone_id", data.get("world_zone", map_id)),
             level=data.get("level", ""),
             map_kind=data.get("map_kind", "exploration"),
             dungeon_id=dungeon.get("id", ""),
@@ -1512,49 +1718,81 @@ class MapEditor:
             dungeon_final=dungeon.get("final", False),
             dungeon_lock=dungeon.get("lock_until_clear", True),
         )
+        if map_id == "clearing":
+            values["faction_relations"] = self._map_policy_text(
+                data, "faction_relations"
+            )
+        if data.get("biome") in locality_economy.LOCALITY_BIOMES:
+            values["local_economy"] = self._map_policy_text(data, "local_economy")
+        return values
+
+    @staticmethod
+    def _map_policy_text(data, key):
+        return json.dumps(data[key], ensure_ascii=False) if key in data else ""
+
+    @staticmethod
+    def _apply_map_policies(definition, policies):
+        for key, text in policies.items():
+            text = text.strip()
+            if text:
+                definition[key] = json.loads(text)
+                if definition[key] is None:
+                    raise ValueError(
+                        "Politique de carte invalide. Videz le champ pour la supprimer."
+                    )
+            else:
+                definition.pop(key, None)
+        faction_relations.validate(definition.get("faction_relations", {}))
+        locality_economy.validate(definition)
+
+    def properties(self):
+        map_id = self.selected.get()
+        data = self.maps[map_id]
+        values = self._map_property_values(map_id, data)
         result = self.form("Carte", values)
-        if result:
-            try:
-                result.update(width=int(result["width"]), height=int(result["height"]))
-                if not 4 <= result["width"] <= 128 or not 4 <= result["height"] <= 128:
-                    raise ValueError()
-                if not result["name"].strip():
-                    raise ValueError()
-                result["zone_id"] = result.get("zone_id") or self.selected.get()
-                result["level"] = int(result["level"]) if result.get("level") else None
-                dungeon_id = result.pop("dungeon_id", "").strip()
-                dungeon_room = int(result.pop("dungeon_room", 1))
-                dungeon_final = bool(result.pop("dungeon_final", False))
-                dungeon_lock = bool(result.pop("dungeon_lock", True))
-                result["dungeon"] = (
-                    {
-                        "id": dungeon_id,
-                        "room": dungeon_room,
-                        "final": dungeon_final,
-                        "lock_until_clear": dungeon_lock,
-                    }
-                    if dungeon_id
-                    else None
-                )
-                candidate = deepcopy(self.maps)
-                candidate[self.selected.get()].update(result)
-                if result["dungeon"] is None:
-                    candidate[self.selected.get()].pop("dungeon", None)
-                zone_of(candidate, self.selected.get())
-                if result["level"] is not None and not 1 <= result["level"] <= 100:
-                    raise ValueError()
-                self.remember()
-                result["name"] = result["name"].strip()
-                data.update(result)
-                if data.get("dungeon") is None:
-                    data.pop("dungeon", None)
-                self.refresh_choice()
-                self.draw()
-            except ValueError:
-                self.messages.showerror(
-                    "Carte",
-                    "Dimensions 4–128 ; niveaux 1–100 ; zone existante sans cycle ; nom non vide.",
-                )
+        if not result:
+            return
+
+        policies = {
+            key: result.pop(key)
+            for key in ("faction_relations", "local_economy")
+            if key in values and key in result
+        }
+        try:
+            self._update_map_properties(map_id, data, result, policies)
+        except ValueError as exc:
+            self.messages.showerror("Carte", str(exc))
+
+    def _update_map_properties(self, map_id, data, result, policies):
+        result.update(width=int(result["width"]), height=int(result["height"]))
+        if not all(4 <= result[key] <= 128 for key in ("width", "height")):
+            raise ValueError("Les dimensions doivent être comprises entre 4 et 128.")
+        result["name"] = result["name"].strip()
+        if not result["name"]:
+            raise ValueError("Le nom de la carte est obligatoire.")
+        result["zone_id"] = result.get("zone_id") or map_id
+        result["level"] = int(result["level"]) if result.get("level") else None
+        if result["level"] is not None and not 1 <= result["level"] <= 100:
+            raise ValueError("Le niveau doit être compris entre 1 et 100.")
+
+        dungeon_id = result.pop("dungeon_id", "").strip()
+        dungeon = {
+            "id": dungeon_id,
+            "room": int(result.pop("dungeon_room", 1)),
+            "final": bool(result.pop("dungeon_final", False)),
+            "lock_until_clear": bool(result.pop("dungeon_lock", True)),
+        }
+        candidate = {**data, **result}
+        if dungeon_id:
+            candidate["dungeon"] = dungeon
+        else:
+            candidate.pop("dungeon", None)
+        zone_of({**self.maps, map_id: candidate}, map_id)
+        self._apply_map_policies(candidate, policies)
+        self.remember()
+        self.maps[map_id] = candidate
+        self.refresh_choice()
+        self.draw()
 
     def open(self):
         path = filedialog.askopenfilename(filetypes=[("Cartes JSON", "*.json")])
