@@ -29,6 +29,10 @@ Le [cycle jour/nuit](JOUR_NUIT.md) utilise l'horloge persistée du moteur.
 La portée de vision, le filtrage des cibles et le contrôle des attaques sont
 autoritaires ; le client applique l'éclairage et le masque de visibilité reçus.
 
+## Migration P2P hybride
+
+L'audit initial du runtime actuel et le plan de migration vers un hôte joueur élu sont décrits dans [P2P_HYBRID_MIGRATION.md](P2P_HYBRID_MIGRATION.md). Ce document distingue les faits observés au SHA audité des composants encore à concevoir ; il ne signifie pas que WebRTC, TURN ou l'élection d'hôte sont implémentés.
+
 ## Simulation, coordination et sauvegardes
 
 Le mode Vercel `d1` recharge l'état partagé depuis D1 à chaque opération,
