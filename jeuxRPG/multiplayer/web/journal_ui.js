@@ -186,7 +186,12 @@
    const reports=[...(notebook.news||[]),...(adventure.living_world?.local_news||[])];
    if(reports.length){
     present.append(make("h4","","Nouvelles entendues"));
-    for(const report of reports)present.append(make("article","quest-card",(report.message||report.text||"Une nouvelle a été rapportée.")+(report.source?" · "+report.source:"")));
+    const sources={world:"Monde",adventurer:"Aventurier",bard:"Barde",caravan:"Caravane"};
+    const confidence={observed:"Observé",reported:"Rapporté",rumour:"Rumeur"};
+    for(const report of reports){
+     const details=[sources[report.source]||report.source,report.carrier?"via "+(sources[report.carrier]||report.carrier):"",confidence[report.confidence]||""].filter(Boolean).join(" · ");
+     present.append(make("article","quest-card",(report.message||report.text||"Une nouvelle a été rapportée.")+(details?" · "+details:"")));
+    }
    }
   }
   function refresh(){
