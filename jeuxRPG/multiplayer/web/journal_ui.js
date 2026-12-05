@@ -153,7 +153,7 @@
   function biography(){
    const past=$("biography-past"),present=$("biography-present"),me=state.actor,adventure=state.adventure;if(!past||!present||!me||!adventure)return;
    const entries=(adventure.quest_journal||[]).filter(q=>{const type=q.quest_type||q.category;return ["main","class","story"].includes(type)||(type!=="side"&&(q.category==="class"||q.kind==="story"));});
-   const notebook=adventure.npc_notebook||{people:[],adventurers:[],news:[]};
+   const notebook=adventure.npc_notebook||{people:[],adventurers:[],bards:[],news:[]};
    const signature=JSON.stringify([me.name,me.class_name,adventure.location,entries,notebook]);if(past.dataset.signature===signature)return;past.dataset.signature=signature;
    past.replaceChildren(make("h3","","Mon parcours"),make("p","",me.name),make("p","",`Classe : ${me.class_name}`),make("h4","","Chapitres accomplis"));
    present.replaceChildren(make("h3","","Ma situation actuelle"),make("p","",adventure.location||"En aventure"),make("h4","","La suite de mon histoire"));
@@ -177,6 +177,11 @@
    if(travellers.length){
     present.append(make("h4","","Aventuriers rencontrés"));
     for(const traveller of travellers)present.append(make("p","",(traveller.name||"Voyageur")+" · dernière nouvelle : "+(traveller.location||"lieu inconnu")+(traveller.affiliation?" · "+traveller.affiliation:"")));
+   }
+   const bards=notebook.bards||[];
+   if(bards.length){
+    present.append(make("h4","","Bardes rencontrés"));
+    for(const bard of bards)present.append(make("p","",(bard.name||"Barde")+" · dernière rencontre : "+(bard.location||"lieu inconnu")));
    }
    const reports=[...(notebook.news||[]),...(adventure.living_world?.local_news||[])];
    if(reports.length){
