@@ -221,6 +221,36 @@ class WorldSimulation:
             )
         heapq.heapify(state["queue"])
 
+    def _ensure_news_relays(self, state):
+        queued = {(event[2], event[3]) for event in state["queue"]}
+        missing_bards = [
+            town
+            for town in state["towns"]
+            if ("bard_tell", town) not in queued
+        ]
+        reporter = state.get("reporters", {}).get("adventurer")
+        has_adventurer_event = any(
+            event[2] in {"adventurer_depart", "adventurer_arrive"}
+            for event in state["queue"]
+        )
+        needs_adventurer = not reporter and not has_adventurer_event
+        if not missing_bards and not needs_adventurer:
+            return state
+        updated = deepcopy(state)
+        at = updated["time"] + self.rules["merchant_stay"]
+        for town in missing_bards:
+            schedule(updated, at, "bard_tell", town, 0)
+        if needs_adventurer:
+            routes = self.catalog.get("journeys", {})
+            towns = [town for town in sorted(updated["towns"]) if routes.get(town)]
+            if towns:
+                updated.setdefault("reporters", {})["adventurer"] = {
+                    "town": towns[0],
+                    "destination": None,
+                }
+                schedule(updated, at, "adventurer_depart", "adventurer", 0)
+        return updated
+
     def advance(self, state, target, budget=None):
         self.validate(state)
         if not math.isfinite(target) or target < 0:
@@ -230,6 +260,7 @@ class WorldSimulation:
             raise ValueError("Budget de rattrapage invalide")
         original = state
         state = self._repair_patrols(state)
+        state = self._ensure_news_relays(state)
         from .guard_patrols import settle_offscreen
 
         for key, group in state["patrols"].items():
