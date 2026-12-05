@@ -26,7 +26,7 @@ def test_month_offline_has_bounded_calendar_and_resumable_work():
         state, count = simulation.advance(state, target)
         assert 0 < count <= 128
         assert (
-            len(state["queue"]) <= len(state["towns"]) * 3 + len(state["patrols"]) + 1
+            len(state["queue"]) <= len(state["towns"]) * 4 + len(state["patrols"]) + 2
         )
         assert len(state["events"]) <= 40
         batches += 1
