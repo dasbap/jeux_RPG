@@ -500,6 +500,4 @@ def test_public_news_is_visible_without_municipal_or_market_access(game):
     life = game.state(player["token"])["session"]["tutorial"]["living_world"]
     assert life["can_trade"] is False
     assert life["administration"] is None
-    assert any(
-        report["id"] == "public-town-report" for report in life["local_news"]
-    )
+    assert any(report["id"] == "public-town-report" for report in life["local_news"])
