@@ -65,8 +65,6 @@ class LivingWorldMixin:
         # Simulation internals are not a player's remote municipal records.
         view["towns"] = []
         view["events"] = []
-        if "administration" not in access and not view["can_trade"]:
-            view["local_news"] = []
         view["patrols"] = [
             group for group in view["patrols"] if group.get("map") == map_id
         ]
