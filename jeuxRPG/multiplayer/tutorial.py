@@ -467,6 +467,9 @@ def view(party, me, now, traveller=None):
     )
     result["achievements"] = achievements.view(party)
     result["quest_journal"] = content.quest_journal(party, me)
+    from . import npc_notes
+
+    result["npc_notebook"] = npc_notes.view(party, me)
     from .interface_catalog import settings as interface_settings
 
     result["interface"] = interface_settings(content.DATA)
@@ -1512,6 +1515,9 @@ def advance(party, now, random):
 
     messages.extend(narrative.combat_messages(party))
     fields.reveal(party)
+    from . import npc_notes
+
+    npc_notes.observe_fields(party)
     timed_units = [
         *(
             (invocation["id"], invocation)
