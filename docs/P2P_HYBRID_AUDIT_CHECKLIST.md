@@ -267,3 +267,121 @@ Les assertions suivantes ont été lues dans les corps de tests au SHA de base a
 - [ ] Tests de caractérisation ajoutés et exécutés dans CI.
 
 **État de phase 0 : audit structurel effectué ; audit exhaustif champ par champ et preuves de test encore ouverts.** Ne pas déclarer la phase 0 entièrement terminée tant que les quatre dernières cases de cette section ne sont pas satisfaites.
+
+## J. Inventaire de l'état sérialisé — passe statique détaillée
+
+**Base de code :** \`7da66370ae9d0211c014efb072a8bd1f8c81bf3d\`.  
+**Méthode :** relevé des accès et écritures à clés littérales dans les modules métier parcourus. Cette extraction couvre les clés explicites, pas les clés construites dynamiquement ni les mutations effectuées à l'intérieur des objets Python avant leur réécriture.
+
+### J.1 Agrégat d'aventure
+
+Les champs de premier niveau relevés dans les modules parcourus se regroupent ainsi :
+
+| Domaine | Champs de l'agrégat |
+| --- | --- |
+| Personnages et progression | \`characters\`, \`kills\`, \`kill_experience\`, \`achievements\`, \`training\`, \`linked_companions\`, \`fatigue\`, \`hp_regen\`, \`regen_fraction\`, \`resource_at\` |
+| Combat et tactique | \`battle\`, \`mobs\`, \`mob\`, \`ready\`, \`skill_ready\`, \`effect_at\`, \`combat_size\`, \`combat_step\`, \`control_credit\`, \`encounter_number\` |
+| Inventaire et économie | \`inventory\`, \`gold\`, \`equipment\`, \`equipment_set_bonuses\`, \`stored_equipment\`, \`bags\`, \`known_equipment\`, \`bank_accounts\`, \`bank_permissions\`, \`_merchant_ledger\` |
+| Monde et déplacement | \`position\`, \`step\`, \`visited\`, \`journey\`, \`transit\`, \`field_map\`, \`field_mode\`, \`field_now\`, \`field_return_entry\`, \`field_return_from\`, \`fields\`, \`spawn_timers\`, \`seen_mobs\`, \`seen_spawnpoints\` |
+| Narration et connaissance | \`quest\`, \`custom_quests\`, \`narrative_state\`, \`npc_notes\`, \`social_memory\`, \`bestiary_notes\`, \`cartography\`, \`religion\` (dans les personnages) |
+| Services et sauvegarde | \`inns\`, \`autosave_checkpoint\`, \`rules_version\`, \`zone_kills\`, \`rendezvous\` |
+
+La liste décrit les champs repérés dans les modules et l'initialisation de l'aventure ; elle ne prétend pas qu'ils sont tous mutés à chaque commande. Les données de quête, d'inventaire, de personnage et de combat sont imbriquées dans cet agrégat JSON stocké dans \`tutorials.data\`.
+
+### J.2 Structures imbriquées à préserver
+
+| Structure | Champs sérialisés observés | Risque de migration |
+| --- | --- | --- |
+| Personnage (\`tutorial.pack\`) | \`religion\` optionnelle, \`class_name\`, \`id\`, \`name\`, \`level\`, \`exp\`, \`stats\` (max/current), \`energies\` (type/max/current/regen), \`cooldowns\`, \`effects\` (group/type/name/value/duration/stat), \`invocations\` récursives | Les invocations sont des personnages sérialisés imbriqués ; préserver les types d'énergie, effets et cooldowns. |
+| Mob | \`combat_id\`, \`mob_id\`, \`name\`, \`stats\`, \`position\`, \`home\`, \`rank\`, \`next_attack\`, \`next_move\`, \`next_call\`, \`calling_until\`, \`windup_until\`, \`stunned_until\`, \`search_until\`, \`effects\`, \`bleeding\`, \`ability_cast\`, \`energies\`, \`energy_at\`, \`target\`, \`state\`, \`intent\`, \`patrol_route\`, \`patrol_index\`, \`allies\`, \`known_dead\`, \`provoked\`, \`alerted\` | L'identité et l'origine du spawn doivent survivre au snapshot ; un identifiant UUID régénéré casse l'égalité d'état. |
+| Unité tactique / invocation | \`position\`, \`route\`, \`order\`, \`owner\`, \`hidden\`, \`casting\`, \`next_move\`, \`next_attack\`, \`control_at\`, \`motion_at\`, \`motion_until\`, \`motion_axis\`, \`position_budget\`, \`position_budget_at\`, \`position_sequence\`, \`attack_slow_until\`, \`agent_waypoint\`, \`energies\`, \`hp\` | Les commandes et la prédiction de mouvement dépendent des échéances et de la séquence de position. |
+| Carnet PNJ personnel | \`npc_notes[player].people\` et \`npc_notes[player].adventurers\` ; rencontres, lieux observés, affiliations connues, dernière localisation rapportée | Donnée privée par joueur ; ne pas la fusionner dans une connaissance commune du groupe. |
+| Mémoire sociale | \`social_memory[player][npc]\` avec \`met\` et \`services\` | Reconnaissance et services personnels ; ce n'est pas un score de confiance. |
+| Monde vivant | \`version\`, \`catalog\`, \`realm\`, \`seed\`, \`origin\`, \`time\`, \`processed\`, \`queue\`, \`towns\`, \`patrols\`, \`merchant\`, \`events\` | Agrégat partagé distinct de l'aventure ; son catalogue et sa version doivent accompagner les snapshots. |
+
+**Limite restante :** les structures imbriquées sont relevées à partir des sérialisations explicites et des clés littérales. Les sous-champs écrits par mutation dynamique, helpers d'inventaire, objets de classes ou contenu généré ne sont pas déclarés exhaustifs.
+
+## K. Frontières de persistance et de base de données
+
+| Fichier / composant | Rôle observé | Conséquence pour la migration |
+| --- | --- | --- |
+| \`service.py\` | SQLite autoritaire, commandes, sessions, événements, reçus, comptes, transactions \`BEGIN IMMEDIATE\` / savepoints | Extraire les règles de simulation sans déplacer comptes, reçus et autorisations vers l'hôte joueur. |
+| \`accounts.py\`, mixins sociaux | Comptes, sessions de compte, équipes, guildes, amitiés et présence persistante | Données d'identité et sociales serveur ; ne pas répliquer les secrets de connexion. |
+| \`admin.py\` | Audit et opérations administratives | Hors simulation P2P ; rester côté backend. |
+| \`realtime_store.py\` | SQLite mémoire, capture des changements, signatures de progression, reçus et lots de persistance | Adapter les signatures de checkpoint aux nouveaux champs ; ne pas confondre snapshot UI et snapshot moteur. |
+| \`serverless.py\`, \`d1_runtime.py\`, \`d1_client.py\` | Rechargement de l'état, exécution locale en mémoire et commit atomique dans D1 | Backend de coordination/persistance ; à conserver pendant la migration progressive. |
+| \`living_world.py\`, \`living_world_service.py\` | État partagé sous \`meta.world_life:<realm>\`, écrit dans la même transaction que l'aventure et sa révision | Le monde vivant est un second agrégat ; conserver atomicité et fencing. |
+| \`browser_solo.py\`, \`solo_export.py\` | SQLite local navigateur et transfert contrôlé online → solo | Réutilisable pour les tests de sérialisation, mais non équivalent au runtime online. |
+| \`schema.py\`, migrations SQL | Version de schéma et tables requises | Le snapshot P2P doit avoir sa propre version de format, distincte du schéma SQL. |
+| \`observability.py\` | Lectures de métriques / diagnostic | Ne pas inclure les données de diagnostic dans le snapshot de simulation. |
+
+Les tables SQL structurantes relevées dans \`schema.REQUIRED_TABLES\` couvrent notamment comptes, sessions de compte, personnages de compte, équipes, guildes, présence, chat, méta, joueurs, sessions de jeu, membres, événements, reçus, expiration des reçus, aventures, statut de compte, audit administratif, limites de requêtes et flux de chat. \`schema_version\` est gérée séparément.
+
+Les helpers de présence en mémoire, la file de commandes et le ticker coordonnent l'exécution mais ne constituent pas des agrégats de jeu à répliquer.
+
+## L. Horloges, échéances et unités
+
+Le moteur utilise une horloge de jeu issue de \`GameClock\`, avec ancre murale et progression monotone. \`GameService._now()\` applique aussi le plancher persistant \`meta.last_game\`. Les échéances métier sont généralement exprimées dans cette horloge de jeu ; la conversion vers les secondes réelles passe par \`progression.RATIO\`. Les durées de présence, délais réseau, backoff et temporisations d'observabilité utilisent au contraire des horloges murales ou monotones.
+
+| Sous-système | Champs temporels observés |
+| --- | --- |
+| Ressources / personnages | \`ready\`, \`skill_ready\`, \`effect_at\`, \`resource_at\`, \`cooldowns\`, \`effects.duration\` |
+| Combat / mobs | \`next_move\`, \`next_attack\`, \`next_call\`, \`calling_until\`, \`windup_until\`, \`stunned_until\`, \`search_until\`, \`ability_cast.ends_at\`, \`energy_at\` |
+| Unités tactiques | \`control_at\`, \`motion_at\`, \`motion_until\`, \`position_budget_at\`, \`attack_slow_until\`, \`casting.ends_at\` |
+| Trajets / repos | \`started_at\`, \`ready_at\`, \`remaining\`, \`paused_at\`, \`next_encounter\`, \`pace_ready_at\`, \`inn_until\` |
+| Spawns / patrouilles | \`spawn_timers.next_at\`, \`lease_until\`, \`next_step\`, \`next_heal\`, \`fallback_at\` |
+| Monde vivant | \`queue.at\`, \`starts_at\`, \`ends_at\`, \`arrives_at\`, \`since\`, \`origin\`, \`time\` |
+| Infrastructure | \`presence.seen\`, expiration de session, limite de chat, échéance de sauvegarde et temporisation monotone des workers |
+
+**Règle d'extraction :** ne jamais mélanger une échéance en temps de jeu avec un timestamp mural. Les tests de migration doivent reprendre juste avant et à l'échéance, après pause/reprise et après restauration d'un snapshot.
+
+## M. Tests de caractérisation ajoutés
+
+Les tests suivants ont été ajoutés sur cette branche. Ils sont des tests de caractérisation ciblés ; ils ne prouvent pas à eux seuls la migration P2P complète.
+
+- \`test/combat/test_simulation_replay.py\` : deux exécutions depuis le même état avec le même RNG donnent le même état ; une sauvegarde JSON et la restauration de l'état de \`random.Random\` reproduisent les ticks suivants.
+- \`test/economy/test_economy.py::test_trade_rolls_back_both_saves_when_target_persistence_fails\` : une erreur SQLite provoquée sur la seconde sauvegarde doit annuler les deux agrégats et leurs révisions.
+- \`test/story/test_npc_notebook.py::test_private_npc_notebook_is_not_in_shared_tutorial_view\` : le carnet personnel n'est pas renvoyé dans la vue partagée brute.
+- \`test/server/test_realtime.py::test_progress_signature_tracks_personal_npc_notebook_changes\` : une modification du carnet est prise en compte par la signature de checkpoint.
+
+Le test de rejeu utilise un \`random.Random\` à état restaurable dans le test. Le runtime de production utilise encore \`secrets.SystemRandom().random\` par défaut : il ne dispose donc pas encore d'un contrat de snapshot RNG. La CI doit confirmer les tests sur le SHA courant avant de les considérer validés.
+
+## N. Correctifs de confidentialité / checkpoint apportés
+
+- \`tutorial.view()\` exclut désormais \`npc_notes\`, qui était une partition par joueur non exclue de la projection partagée. Un test empêche sa réapparition dans cette vue.
+- \`realtime_store.progress_signature()\` inclut désormais \`npc_notes\`, afin qu'une évolution de ce champ soit détectée par la capture et la persistance des checkpoints.
+- Aucun protocole P2P, transport WebRTC, TURN, élection d'hôte ou failover n'a été ajouté.
+
+
+### I.2 Portée de cette passe et éléments encore ouverts
+
+- [x] Principaux modules métier parcourus et familles de champs de premier niveau recensées.
+- [x] Clés littérales de l'agrégat, structures sérialisées de personnage/mob/unité et racine du monde vivant inventoriées ; les écritures dynamiques indirectes restent explicitement hors de cette extraction.
+- [x] Frontières de persistance du service, comptes, monde vivant, runtimes D1, solo et capture de checkpoints cartographiées.
+- [x] Sources aléatoires de simulation, identifiants non déterministes et horloges métier/infrastructure classés.
+- [x] Assertions ciblées lues dans les tests de combat, patrouilles, monde vivant, commerce, inventaire, auberge, narration, mémoire PNJ et runtime.
+- [x] Tests de caractérisation ajoutés pour le rejeu, le rollback d'un échange entre deux sauvegardes, l'isolation du carnet PNJ et sa signature de persistance.
+- [ ] Résultats CI verts sur le SHA courant pour tous les tests ajoutés.
+- [ ] Adaptateur RNG de production à état explicite et format de snapshot/version de simulation définis.
+- [ ] Identifiants de simulation dérivés d'événements/compteurs déterministes ; UUID d'autorisation bancaire maintenu hors snapshot.
+- [ ] Matrice exhaustive de chaque commande vers toutes les sous-clés mutées indirectement, y compris les mutations dans les objets de classes et helpers, finalisée.
+- [ ] Tests de caractérisation du tick complet avec pause, reprise, changement d'hôte et réconciliation d'actions non confirmées ajoutés.
+
+**Conclusion :** la cartographie statique de la première passe est substantiellement complétée et les lacunes connues sont explicitement nommées. La phase 0 ne peut pas être déclarée entièrement terminée tant que la CI des nouveaux tests, le contrat RNG de production, la matrice exhaustive et les tests de reprise/failover ne sont pas validés.
+
+## H. Critères de sortie de la phase 0
+
+- [x] Point d'entrée réseau et modes runtime cartographiés.
+- [x] Entrée des commandes autoritaires et catalogue des actions inventoriés.
+- [x] Tick principal et principales sous-simulations repérés.
+- [x] Stockage durable, agrégat d'aventure et reçus identifiés.
+- [x] Prédiction actuelle de déplacement décrite.
+- [x] Premiers fichiers de tests de référence localisés.
+- [x] Première cartographie statique des clés, horloges, RNG et accès DB réalisée.
+- [x] Tests de caractérisation ciblés ajoutés.
+- [ ] CI des tests de caractérisation verte sur le SHA final.
+- [ ] Contrat RNG de production et snapshots versionnés définis.
+- [ ] Matrice exhaustive des mutations et des assertions terminée.
+- [ ] Reprise d'hôte et réconciliation des commandes caractérisées.
+
+**État de phase 0 : audit statique approfondi et tests de caractérisation ajoutés ; validation CI et contrats de reprise encore ouverts.** Ne pas déclarer la phase 0 terminée avant les quatre dernières cases.

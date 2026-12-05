@@ -31,7 +31,7 @@ autoritaires ; le client applique l'éclairage et le masque de visibilité reçu
 
 ## Migration P2P hybride
 
-L'audit initial du runtime actuel et le plan de migration vers un hôte joueur élu sont décrits dans [P2P_HYBRID_MIGRATION.md](P2P_HYBRID_MIGRATION.md). Ce document distingue les faits observés au SHA audité des composants encore à concevoir ; il ne signifie pas que WebRTC, TURN ou l'élection d'hôte sont implémentés. La [checklist détaillée de l'audit](P2P_HYBRID_AUDIT_CHECKLIST.md) suit les mutations, les ticks, la persistance, les tests de référence et les points encore ouverts.
+L'audit initial du runtime actuel et le plan de migration vers un hôte joueur élu sont décrits dans [P2P_HYBRID_MIGRATION.md](P2P_HYBRID_MIGRATION.md). Ce document distingue les faits observés au SHA audité des composants encore à concevoir ; il ne signifie pas que WebRTC, TURN ou l'élection d'hôte sont implémentés. La [checklist détaillée de l'audit](P2P_HYBRID_AUDIT_CHECKLIST.md) suit les mutations, les ticks, la persistance, les tests de référence et les points encore ouverts. La [checklist de normalisation P2P](P2P_HYBRID_NORMALISATION_CHECKLIST.md) couvre la confidentialité des connaissances personnelles, les relations entre factions, la confiance des PNJ et la circulation des nouvelles.
 
 ## Simulation, coordination et sauvegardes
 

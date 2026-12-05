@@ -367,6 +367,6 @@ L'état principal de l'aventure est stocké sous forme d'agrégat JSON dans `tut
 
 L'audit structurel est réalisé : routes, runtimes, entrée de commandes, familles d'actions, orchestration du tick, principaux agrégats de persistance, prédiction existante et fichiers de tests de référence sont localisés.
 
-La première passe champ par champ et la lecture ciblée des assertions de plusieurs tests ont été ajoutées à la checklist. La phase 0 n'est pas déclarée entièrement terminée : les sous-champs indirects, l'inventaire exhaustif des chemins DB et sources d'aléatoire, la matrice complète action → mutations → assertions et l'exécution de tests de caractérisation restent à faire. La checklist conserve ces éléments ouverts.
+La cartographie statique des champs sérialisés, des structures imbriquées, des accès DB, des horloges et des sources aléatoires est détaillée dans la checklist. Quatre tests de caractérisation ont été ajoutés, dont un rollback de trade provoqué sur la seconde sauvegarde. La phase 0 reste ouverte jusqu'à la CI verte, la définition d'un RNG de production à état explicite, la matrice exhaustive des mutations et la caractérisation du failover.
 
-Aucun code applicatif n'a été modifié dans cette phase.
+Des correctifs ciblés de confidentialité et de persistance ont été ajoutés pendant la caractérisation : la vue partagée exclut maintenant le carnet PNJ personnel et la signature de checkpoint suit ses modifications. Des tests ciblés couvrent aussi le rejeu avec RNG restaurable et le rollback d'un échange entre deux sauvegardes. Ces changements ne constituent pas l'implémentation du P2P.
