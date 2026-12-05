@@ -377,3 +377,73 @@ L'audit structurel est réalisé : routes, runtimes, entrée de commandes, famil
 La cartographie statique des champs sérialisés, des structures imbriquées, des accès DB, des horloges et des sources aléatoires est détaillée dans la checklist. Cinq cas de test ont été ajoutés sur quatre fichiers, dont un rollback de trade provoqué sur la seconde sauvegarde. La phase 0 reste ouverte jusqu'à la CI verte, la matrice exhaustive des mutations, la mesure des snapshots et la documentation des contrats déterministes. Les tests d'élection et de failover sont planifiés aux phases 4/5, pas en phase 0.
 
 Des correctifs ciblés de confidentialité et de persistance ont été ajoutés pendant la caractérisation : la vue partagée exclut maintenant le carnet PNJ personnel et la signature de checkpoint suit ses modifications. Des tests ciblés couvrent aussi le rejeu avec RNG restaurable et le rollback d'un échange entre deux sauvegardes. Ces changements ne constituent pas l'implémentation du P2P.
+
+
+## 11. Architecture cible retenue — auto-host avec relais de simulation en secours
+
+Le choix fonctionnel demandé est **auto-host** : une partie est normalement simulée par un joueur choisi automatiquement. En cas de perte de l'hôte, la partie bascule vers un runtime relais côté serveur. Il faut distinguer ce relais de simulation du relais réseau TURN.
+
+### 11.1 Trois rôles distincts
+
+| Composant | Responsabilité | Ce qu'il ne fait pas |
+| --- | --- | --- |
+| Plan de contrôle (API existante / Vercel) | Authentification, création de session, présence, matchmaking, signalisation WebRTC, attribution du bail et de l'epoch, coordination du basculement | Ne fait pas tourner le tick de chaque partie en fonctionnement normal |
+| Hôte joueur | Exécute la simulation autoritaire de la session, valide les commandes de jeu, produit les événements confirmés et les snapshots | Ne décide pas seul de l'identité, des droits de compte, des sanctions ou des paiements |
+| Relais de simulation | Runtime Python serveur de secours ; restaure le dernier snapshot/journal répliqué et reprend l'autorité après expiration du bail de l'hôte | Ne doit pas accepter simultanément les commandes de l'ancien hôte |
+| TURN | Relaye les paquets WebRTC quand une connexion directe entre pairs est impossible | Ne simule pas le monde et ne remplace pas un hôte déconnecté |
+
+**Point critique :** TURN résout un problème de connectivité NAT/firewall. Il ne prend pas en charge la simulation après fermeture du navigateur hôte. Le mode de secours demandé nécessite un véritable runtime de simulation serveur, pas seulement un serveur TURN.
+
+### 11.2 Fonctionnement normal
+
+1. Le client crée ou rejoint une session via le plan de contrôle.
+2. Le plan de contrôle sélectionne automatiquement un hôte parmi les joueurs éligibles. La sélection tient compte de la stabilité réseau, du débit montant, de la capacité CPU/mémoire, de la compatibilité runtime et de la disponibilité de l'onglet ; le ping seul ne suffit pas.
+3. Le backend accorde à cet hôte un bail temporaire et un `epoch` monotone. Les pairs ne reconnaissent que l'epoch courant.
+4. Le backend fournit les paramètres de signalisation et ICE. Les pairs établissent des DataChannels WebRTC directs ; TURN n'est utilisé que si le chemin direct échoue.
+5. Les clients envoient des intentions. L'hôte exécute la simulation et renvoie événements confirmés et états de synchronisation. Les clients prédisent l'affichage, mais ne confirment pas les mutations autoritaires.
+6. L'hôte réplique au relais les checkpoints et le journal des événements confirmés. Les données de compte et les opérations sensibles restent contrôlées par le backend.
+
+Pour les DataChannels, séparer au minimum le flux fiable et ordonné des commandes/événements du flux de mises à jour transitoires pouvant être remplacées par une séquence plus récente. Les snapshots volumineux doivent être versionnés, compressés, fragmentés et validés avant installation.
+
+### 11.3 Perte de l'hôte : bascule vers le relais
+
+1. Le backend cesse de renouveler le bail et attend l'expiration définie ; une simple perte momentanée de paquet ne doit pas provoquer une bascule immédiate.
+2. Le backend attribue au relais un nouvel epoch, strictement supérieur à l'ancien.
+3. Le relais restaure le dernier snapshot valide et rejoue uniquement les événements confirmés après ce snapshot.
+4. Les clients rejettent tout message provenant de l'ancien epoch et se reconnectent au relais.
+5. Les commandes dont l'accusé de réception est ambigu sont réconciliées par identifiant idempotent : une mutation confirmée n'est jamais appliquée deux fois.
+6. Si le relais est lui-même indisponible, la session se met en pause et attend la reprise ; ne pas laisser deux autorités continuer en parallèle.
+
+L'ancien hôte peut revenir en ligne, mais il ne récupère pas automatiquement l'autorité. Il doit rejoindre la session comme client ou recevoir un nouveau bail lors d'une transition explicitement coordonnée.
+
+### 11.4 Répartition de la charge Vercel
+
+- Le tick de 200 ms et les calculs continus de simulation sont exécutés par l'hôte joueur pendant le fonctionnement normal.
+- Vercel reste utilisé pour l'authentification, le contrôle des sessions, la signalisation, les baux et les checkpoints durables.
+- Le relais de simulation devrait être un processus Python persistant basé sur les composants du runtime existant (notamment `host.py` / `Coordinator`), hébergé séparément du cycle serverless Vercel. C'est une cible d'architecture à prototyper, pas un service déjà déployé.
+- Le relais n'exécute les ticks que pendant les bascules ou les sessions qui ne peuvent pas disposer d'un hôte joueur.
+- TURN est un coût réseau distinct ; il peut transporter beaucoup de trafic et doit être mesuré séparément de Vercel.
+
+### 11.5 Frontière de confiance et persistance
+
+Un hôte est un joueur contrôlé par l'utilisateur : il peut modifier son client, falsifier un snapshot ou omettre des événements. La réplication à plusieurs pairs protège contre la perte accidentelle de l'hôte, pas contre la triche.
+
+- Garder côté backend l'authentification, les comptes, les sanctions, les autorisations bancaires, les transferts de valeur et les reçus idempotents.
+- Pour les récompenses persistantes, échanges, achats, ventes et progression qui ont une valeur durable, faire valider les événements par le backend ou permettre leur rejeu déterministe à partir d'un checkpoint fiable avant de les inscrire durablement.
+- Ne jamais accepter un solde, une récompense ou un inventaire uniquement parce que l'hôte le déclare.
+- Distinguer état transitoire (positions, animations, intentions) et état durable (inventaires, monnaie, quêtes validées, récompenses).
+- Définir explicitement la fenêtre de perte acceptable lors d'une panne. Si une mutation est annoncée comme confirmée au joueur, son événement doit déjà être répliqué durablement ou protégé par une règle de validation backend.
+
+### 11.6 Préconditions avant le réseau P2P
+
+L'ordre de migration reste strict :
+
+1. Terminer la phase 0 : matrice des mutations, mesures, tick caractérisé, RNG restaurable, identifiants déterministes et format de snapshot.
+2. Extraire le moteur Python sans SQLite ni dépendances serveur dans les règles de simulation.
+3. Prouver que le runtime candidat (Pyodide Worker ou Python local) exécute les mêmes commandes et ticks que le runtime actuel.
+4. Prototyper un hôte joueur local avec commandes, prédiction cliente et réconciliation, sans WebRTC.
+5. Ajouter ensuite la signalisation et WebRTC, puis TURN.
+6. Ajouter les baux/epochs et la bascule vers le relais de simulation.
+7. Tester les pannes, les partitions réseau, le retour de l'ancien hôte, les doublons et les transactions sensibles avant toute activation générale.
+
+**Recommandation :** ne pas commencer par WebRTC. Le premier prototype utile est un runtime hôte local qui exécute le même moteur Python extrait, avec un deuxième client simulé et un relais capable de restaurer un checkpoint. Si cette étape n'est pas déterministe, le réseau P2P ne fera qu'accélérer les désynchronisations.
