@@ -519,3 +519,62 @@ def test_public_news_travels_only_on_caravan_arrival(catalog):
     assert not any(report["id"] == "private" for report in reports)
     again, count = simulation.advance(arrived, 66)
     assert count == 0 and again == arrived
+
+
+
+def test_adventurer_relay_preserves_provenance_and_deduplicates_reports():
+    from jeuxRPG.multiplayer import world_news
+
+    state = {
+        "events": [],
+        "news": {
+            "a": [
+                {
+                    "id": "raid-a",
+                    "at": 10,
+                    "kind": "raid_end",
+                    "town": "a",
+                    "message": "Le raid a pris fin.",
+                    "source": "world",
+                    "confidence": "observed",
+                    "audience": "public",
+                }
+            ]
+        },
+    }
+    world_news.relay_depart(state, "adventurer", "a", 20)
+    delivered = world_news.relay_arrive(state, "adventurer", "b", 30, 20)
+    assert delivered[0]["id"] == "raid-a"
+    assert delivered[0]["origin"] == "a"
+    assert delivered[0]["carrier"] == "adventurer"
+    assert delivered[0]["received_at"] == 30
+    world_news.relay_depart(state, "adventurer", "a", 20)
+    assert world_news.relay_arrive(state, "adventurer", "b", 31, 20) == []
+    assert len(world_news.local_reports(state, "b", 20)) == 1
+
+
+def test_bard_repeats_public_news_without_turning_rumours_into_facts():
+    from jeuxRPG.multiplayer import world_news
+
+    state = {
+        "events": [],
+        "news": {
+            "a": [
+                {
+                    "id": "rumour-1",
+                    "at": 10,
+                    "kind": "report",
+                    "town": "a",
+                    "message": "Un groupe aurait été aperçu près des marais.",
+                    "source": "adventurer",
+                    "confidence": "rumour",
+                    "audience": "public",
+                }
+            ]
+        },
+    }
+    songs = world_news.bard_tell(state, "a", 20, 20)
+    assert songs[0]["source"] == "bard"
+    assert songs[0]["confidence"] == "reported"
+    assert "aurait été aperçu" in songs[0]["message"]
+    assert world_news.bard_tell(state, "a", 21, 20) == []
