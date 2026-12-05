@@ -242,31 +242,19 @@ Les assertions suivantes ont été lues dans les corps de tests au SHA de base a
 
 ### I.2 Portée de cette passe et éléments encore ouverts
 
-- [x] Principaux modules métier parcourus et familles de champs de premier niveau recensées (lecture statique, SHA de base indiqué ci-dessus).
-- [x] Sources aléatoires de la simulation principale et générateurs d'identifiants non déterministes repérés dans les modules parcourus.
-- [x] Frontières SQLite explicites du service, du monde vivant et des interactions de monde vivant confirmées.
-- [ ] Sous-clés exhaustives de chaque objet `Character`, mob, unité tactique, inventaire et état de quête inventoriées.
-- [ ] Tous les appels DB des mixins `accounts`, `admin`, `serverless`, `realtime_store`, `browser_solo` et runtimes D1 rapprochés des chemins de jeu.
-- [ ] Audit ligne par ligne des tests existants : les noms de tests de la matrice F ne sont toujours pas une preuve de couverture.
-- [ ] Matrice action → champs précis mutés → assertions de tests réellement couvrantes établie.
-- [ ] Tests de caractérisation déterministes ajoutés, puis exécutés avec preuve CI.
+- [x] Principaux modules métier parcourus et familles de champs de premier niveau recensées.
+- [x] Clés littérales de l'agrégat, structures sérialisées de personnage/mob/unité et racine du monde vivant inventoriées ; les écritures dynamiques indirectes restent explicitement hors de cette extraction.
+- [x] Frontières de persistance du service, comptes, monde vivant, runtimes D1, solo et capture de checkpoints cartographiées.
+- [x] Sources aléatoires de simulation, identifiants non déterministes et horloges métier/infrastructure classés.
+- [x] Assertions ciblées lues dans les tests de combat, patrouilles, monde vivant, commerce, inventaire, auberge, narration, mémoire PNJ et runtime.
+- [x] Tests de caractérisation ajoutés pour le rejeu, le rollback d'un échange entre deux sauvegardes, l'isolation du carnet PNJ et sa signature de persistance.
+- [ ] Résultats CI verts sur le SHA courant pour tous les tests ajoutés.
+- [ ] Adaptateur RNG de production à état explicite et format de snapshot/version de simulation définis.
+- [ ] Identifiants de simulation dérivés d'événements/compteurs déterministes ; UUID d'autorisation bancaire maintenu hors snapshot.
+- [ ] Matrice exhaustive de chaque commande vers toutes les sous-clés mutées indirectement, y compris les mutations dans les objets de classes et helpers, finalisée.
+- [ ] Tests de caractérisation du tick complet avec pause, reprise, changement d'hôte et réconciliation d'actions non confirmées ajoutés.
 
-**Conclusion de cette passe :** les modules métier ont désormais une première cartographie utile, mais la phase 0 reste incomplète. Les sous-structures mutées indirectement et les assertions de test doivent encore être vérifiées avant de figer les interfaces de simulation.
-
-## H. Critères de sortie de la phase 0
-
-- [x] Point d'entrée réseau et modes runtime cartographiés.
-- [x] Entrée des commandes autoritaires et catalogue des actions inventoriés.
-- [x] Tick principal et principales sous-simulations repérés.
-- [x] Stockage durable, agrégat d'aventure et reçus identifiés.
-- [x] Prédiction actuelle de déplacement décrite.
-- [x] Premiers fichiers de tests de référence localisés.
-- [ ] Audit champ par champ de chaque module métier terminé.
-- [ ] Cartographie exhaustive des appels DB et sources d'aléatoire terminée.
-- [ ] Matrice action → mutations de champs → tests réellement couvrants validée.
-- [ ] Tests de caractérisation ajoutés et exécutés dans CI.
-
-**État de phase 0 : audit structurel effectué ; audit exhaustif champ par champ et preuves de test encore ouverts.** Ne pas déclarer la phase 0 entièrement terminée tant que les quatre dernières cases de cette section ne sont pas satisfaites.
+**Conclusion :** la cartographie statique de la première passe est substantiellement complétée et les lacunes connues sont explicitement nommées. La phase 0 ne peut pas être déclarée entièrement terminée tant que la CI des nouveaux tests, le contrat RNG de production, la matrice exhaustive et les tests de reprise/failover ne sont pas validés.
 
 ## J. Inventaire de l'état sérialisé — passe statique détaillée
 
@@ -352,22 +340,6 @@ Le test de rejeu utilise un \`random.Random\` à état restaurable dans le test.
 - \`realtime_store.progress_signature()\` inclut désormais \`npc_notes\`, afin qu'une évolution de ce champ soit détectée par la capture et la persistance des checkpoints.
 - Aucun protocole P2P, transport WebRTC, TURN, élection d'hôte ou failover n'a été ajouté.
 
-
-### I.2 Portée de cette passe et éléments encore ouverts
-
-- [x] Principaux modules métier parcourus et familles de champs de premier niveau recensées.
-- [x] Clés littérales de l'agrégat, structures sérialisées de personnage/mob/unité et racine du monde vivant inventoriées ; les écritures dynamiques indirectes restent explicitement hors de cette extraction.
-- [x] Frontières de persistance du service, comptes, monde vivant, runtimes D1, solo et capture de checkpoints cartographiées.
-- [x] Sources aléatoires de simulation, identifiants non déterministes et horloges métier/infrastructure classés.
-- [x] Assertions ciblées lues dans les tests de combat, patrouilles, monde vivant, commerce, inventaire, auberge, narration, mémoire PNJ et runtime.
-- [x] Tests de caractérisation ajoutés pour le rejeu, le rollback d'un échange entre deux sauvegardes, l'isolation du carnet PNJ et sa signature de persistance.
-- [ ] Résultats CI verts sur le SHA courant pour tous les tests ajoutés.
-- [ ] Adaptateur RNG de production à état explicite et format de snapshot/version de simulation définis.
-- [ ] Identifiants de simulation dérivés d'événements/compteurs déterministes ; UUID d'autorisation bancaire maintenu hors snapshot.
-- [ ] Matrice exhaustive de chaque commande vers toutes les sous-clés mutées indirectement, y compris les mutations dans les objets de classes et helpers, finalisée.
-- [ ] Tests de caractérisation du tick complet avec pause, reprise, changement d'hôte et réconciliation d'actions non confirmées ajoutés.
-
-**Conclusion :** la cartographie statique de la première passe est substantiellement complétée et les lacunes connues sont explicitement nommées. La phase 0 ne peut pas être déclarée entièrement terminée tant que la CI des nouveaux tests, le contrat RNG de production, la matrice exhaustive et les tests de reprise/failover ne sont pas validés.
 
 ## H. Critères de sortie de la phase 0
 
