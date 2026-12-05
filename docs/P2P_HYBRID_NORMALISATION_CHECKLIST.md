@@ -5,6 +5,16 @@
 **Référentiel :** archive Library \`agents.zip\` du 3 décembre 2026, skill \`rpg-normalisation\` et références \`univers-et-pnj.md\`, \`economie-et-services.md\`, \`application-et-controles.md\`, \`etat-normalisation.md\`.  
 **Périmètre :** connaissances individuelles, reconnaissance PNJ, relations de factions et circulation des nouvelles, avec leurs conséquences pour les snapshots P2P. Cette liste ne remplace pas le recheck complet des 93 règles de normalisation générale.
 
+## Contexte des passes de normalisation précédentes
+
+Les documents [normalisation-111.md](normalisation-111.md) et [normalisation-recheck-20261204.md](normalisation-recheck-20261204.md) décrivent déjà les tranches A111-07 : reconnaissance individuelle, relations dirigées et nouvelles publiques de raid. Leurs validations sont historiques et rattachées à leurs propres SHA ; elles ne remplacent pas la contre-vérification du code de cette PR.
+
+La reconnaissance individuelle est bien active par `social_memory` : `narrative.interact()` appelle `social_memory.recognize_person()` à l'ouverture d'un dialogue important, et la remise d'une quête appelle `social_memory.service()`. Le message distingue première rencontre, rencontre précédente et service rendu. Ce mécanisme n'est pas un score de confiance.
+
+Le carnet distinct `npc_notes` est une autre couche : `npc_notes.observe_fields()` sait enregistrer les personnes visibles, mais aucun appel runtime vers cette fonction n'a été trouvé. Ses fonctions `remember()` et `hear()` ne sont donc pas alimentées par le parcours normal. `npc_notes.view()` n'est pas raccordé à la projection du moteur ou au client.
+
+La projection de `faction_relations.local_relations()` est présente dans la vue de conversation, mais elle dépend des affiliations connues dans `npc_notes`. Sans activation de l'observation, cette connaissance ne se remplit pas pendant le jeu normal. La caravane transmet bien les événements publics de raid ; les canaux par aventuriers et bardes restent à réaliser.
+
 ## Convention de statut
 
 - [x] Comportement vérifié par lecture de code et assertions ciblées.
