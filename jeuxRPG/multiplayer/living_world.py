@@ -390,9 +390,7 @@ class WorldSimulation:
         elif kind == "bard_tell":
             from . import world_news
 
-            world_news.bard_tell(
-                state, entity, at, self.rules["history_limit"]
-            )
+            world_news.bard_tell(state, entity, at, self.rules["history_limit"])
             schedule(
                 state,
                 at + self.rules["merchant_stay"],
