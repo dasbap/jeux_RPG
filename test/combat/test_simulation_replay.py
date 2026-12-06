@@ -53,3 +53,61 @@ def test_rng_state_and_json_snapshot_restore_the_same_tick_replay():
 
     assert canonical(snapshot) == canonical(uninterrupted)
     assert restored_rng.getstate() == uninterrupted_rng.getstate()
+
+from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
+from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
+
+
+def test_production_rng_state_restores_the_exact_future_stream():
+    uninterrupted = SimulationRNG.from_state(None, "session-42")
+    for _ in range(7):
+        uninterrupted()
+    restored = SimulationRNG.from_state(uninterrupted.export_state(), "session-42")
+
+    assert [uninterrupted() for _ in range(20)] == [restored() for _ in range(20)]
+    assert uninterrupted.export_state() == restored.export_state()
+
+
+def test_production_rng_is_stable_for_the_same_session_seed():
+    first = SimulationRNG.from_state(None, "session-42")
+    second = SimulationRNG.from_state(None, "session-42")
+
+    assert [first() for _ in range(30)] == [second() for _ in range(30)]
+
+
+def test_versioned_snapshot_round_trips_private_backend_state():
+    state = {
+        "characters": {"p1": {"level": 4}},
+        "npc_notes": {"p1": {"news": ["public-report"]}},
+        "bank_permissions": {"p1": {"token": "backend-secret"}},
+        "_simulation_rng": SimulationRNG.from_state(None, "session-42").export_state(),
+    }
+    encoded = encode_snapshot("session-42", 18, 1234.5, state)
+    restored = decode_snapshot(encoded, expected_session_id="session-42")
+
+    assert restored["format"] == "jeux-rpg-simulation"
+    assert restored["version"] == 1
+    assert restored["scope"] == "backend_only"
+    assert restored["revision"] == 18
+    assert restored["game_time"] == 1234.5
+    assert restored["state"] == state
+
+
+def test_versioned_snapshot_rejects_unknown_versions_and_other_sessions():
+    encoded = encode_snapshot("session-42", 1, 0, {"characters": {}})
+    unsupported = json.loads(encoded)
+    unsupported["version"] = 2
+
+    try:
+        decode_snapshot(unsupported)
+    except ValueError as error:
+        assert "version" in str(error)
+    else:
+        raise AssertionError("Une version inconnue doit être refusée")
+
+    try:
+        decode_snapshot(encoded, expected_session_id="session-99")
+    except ValueError as error:
+        assert "autre session" in str(error)
+    else:
+        raise AssertionError("Un snapshot d'une autre session doit être refusé")
