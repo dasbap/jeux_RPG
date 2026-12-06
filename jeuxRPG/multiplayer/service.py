@@ -1098,9 +1098,18 @@ class GameService(AccountMixin, LivingWorldMixin):
             self._expire(now)
             command_params = dict(command.parameters)
             result = (
-                self._execute(player, command.action, command_params, now, compact=True, command=command)
+                self._execute(
+                    player,
+                    command.action,
+                    command_params,
+                    now,
+                    compact=True,
+                    command=command,
+                )
                 if _compact
-                else self._execute(player, command.action, command_params, now, command=command)
+                else self._execute(
+                    player, command.action, command_params, now, command=command
+                )
             )
             self.dirty_sessions.add(result["session"]["id"])
             self.db.execute(
@@ -1205,7 +1214,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             "unit_skill",
         ):
             # Directions and free paths share the existing authenticated adventure flow.
-            return self._execute_adventure(player, action, params, now, compact, command)
+            return self._execute_adventure(
+                player, action, params, now, compact, command
+            )
         if action in ("create", "join") and self._active(player_id):
             raise GameError(
                 "already_active",
