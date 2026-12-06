@@ -482,6 +482,14 @@ class RuntimeStore:
             )
             if current_members != snapshot_members:
                 raise ValueError("Les membres de session ne correspondent pas")
+            current_world_life = {
+                row["key"]: row["value"]
+                for row in self.db.execute(
+                    "SELECT key,value FROM meta WHERE substr(key,1,11)='world_life:'"
+                )
+            }
+            if current_world_life != world_rows:
+                raise ValueError("Le monde persistant a changé depuis le snapshot")
             if self.db.execute(
                 "SELECT 1 FROM tutorials WHERE session_id=?", (session_id,)
             ).fetchone() is None:
@@ -499,13 +507,6 @@ class RuntimeStore:
             self.db.execute(
                 "UPDATE tutorials SET data=? WHERE session_id=?",
                 (json.dumps(party), session_id),
-            )
-            self.db.execute(
-                "DELETE FROM meta WHERE substr(key,1,11)='world_life:'"
-            )
-            self.db.executemany(
-                "INSERT INTO meta(key,value) VALUES(?,?)",
-                list(world_rows.items()),
             )
             self.service.dirty_sessions.add(session_id)
         self.capture()
