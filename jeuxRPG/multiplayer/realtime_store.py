@@ -427,19 +427,40 @@ class RuntimeStore:
         return json.dumps(self.durable, separators=(",", ":"))
 
     def simulation_snapshot(self, session_id):
-        row = self.db.execute(
-            "SELECT s.revision,t.data FROM sessions s JOIN tutorials t ON t.session_id=s.id WHERE s.id=?",
-            (session_id,),
+        session = self.db.execute(
+            "SELECT * FROM sessions WHERE id=?", (session_id,)
         ).fetchone()
-        if row is None:
+        tutorial_row = self.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+        ).fetchone()
+        if session is None or tutorial_row is None:
             raise KeyError(session_id)
+        members = [
+            dict(row)
+            for row in self.db.execute(
+                "SELECT * FROM members WHERE session_id=? ORDER BY player_id",
+                (session_id,),
+            )
+        ]
+        world_life = [
+            dict(row)
+            for row in self.db.execute(
+                "SELECT key,value FROM meta WHERE substr(key,1,11)='world_life:' ORDER BY key"
+            )
+        ]
         from .simulation_snapshot import encode_snapshot
 
+        state = {
+            "session": dict(session),
+            "members": members,
+            "party": json.loads(tutorial_row["data"]),
+            "world_life": world_life,
+        }
         return encode_snapshot(
             session_id,
-            row["revision"],
+            session["revision"],
             self.service._now(persist=False),
-            json.loads(row["data"]),
+            state,
         )
 
     def pending_batch(self) -> PendingBatch:
