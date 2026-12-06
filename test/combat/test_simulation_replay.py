@@ -133,6 +133,23 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
         )
         clock.value = 0.2
         store.tick()
+        party = json.loads(
+            store.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+            ).fetchone()["data"]
+        )
+        rng, persistent, initial_state = store.service._session_random(
+            party, session_id
+        )
+        rng()
+        store.service._save_session_random(
+            party, rng, persistent, initial_state
+        )
+        store.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        store.capture()
         snapshot_payload = store.simulation_snapshot(session_id)
         initial = decode_snapshot(
             snapshot_payload,
