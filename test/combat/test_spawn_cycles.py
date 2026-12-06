@@ -63,7 +63,6 @@ def test_cycle_persists_after_reload_and_catches_up_only_to_capacity(group):
     assert len(party["mobs"]) == 3
 
 
-
 def test_repop_ids_are_deterministic_after_checkpoint_reload(group):
     _, party = group
     kill_all(party, 10)
