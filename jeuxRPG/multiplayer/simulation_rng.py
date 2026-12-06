@@ -17,6 +17,7 @@ class SimulationRNG:
         if state is not None:
             if (
                 not isinstance(state, dict)
+                or type(state.get("version")) is not int
                 or state.get("version") != cls.VERSION
                 or state.get("algorithm") != cls.ALGORITHM
                 or type(state.get("state")) is not int
