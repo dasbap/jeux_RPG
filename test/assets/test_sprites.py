@@ -1,9 +1,9 @@
 import io
 import json
 import zipfile
+from types import SimpleNamespace
 
 import pytest
-from types import SimpleNamespace
 
 from test_living_world import no_network  # noqa: F401
 
@@ -97,6 +97,7 @@ def test_sprite_data_survives_delta_and_is_packaged_without_external_images():
 
 def test_tk_editor_paint_frames_png_association_rename_and_reopen(tmp_path):
     import tkinter as tk
+
     from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
 
     root = tk.Tk()
