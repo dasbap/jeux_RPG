@@ -11,8 +11,8 @@ class SimulationTransition:
 
 class SimulationEngine:
     def advance(self, state: SimulationState, context: TickContext):
-        if context.tick <= state.tick:
-            raise ValueError("Le tick de simulation doit progresser")
+        if context.tick != state.tick + 1:
+            raise ValueError("Le tick de simulation doit progresser de un")
         if context.game_time < state.game_time:
             raise ValueError("L'horloge de simulation ne peut pas reculer")
         party = state.data.get("party")
