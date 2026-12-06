@@ -12,12 +12,19 @@ def test_phase_0_matrix_covers_every_command_and_declared_parameter():
         node
         for node in ast.walk(method)
         if isinstance(node, ast.Assign)
-        and any(isinstance(target, ast.Name) and target.id == "allowed" for target in node.targets)
+        and any(
+            isinstance(target, ast.Name) and target.id == "allowed"
+            for target in node.targets
+        )
     )
     actions = {}
     for key, value in zip(assignment.value.keys, assignment.value.values, strict=True):
         action = ast.literal_eval(key)
-        if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == "set":
+        if (
+            isinstance(value, ast.Call)
+            and isinstance(value.func, ast.Name)
+            and value.func.id == "set"
+        ):
             parameters = set()
         else:
             parameters = {ast.literal_eval(item) for item in value.elts}
