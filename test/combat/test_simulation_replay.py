@@ -233,11 +233,14 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
             sqlite3.IntegrityError, match="forced snapshot restore failure"
         ):
             store.restore_simulation_snapshot(snapshot_payload)
-        assert tuple(
-            store.db.execute(
-                "SELECT * FROM sessions WHERE id=?", (session_id,)
-            ).fetchone()
-        ) == before_session
+        assert (
+            tuple(
+                store.db.execute(
+                    "SELECT * FROM sessions WHERE id=?", (session_id,)
+                ).fetchone()
+            )
+            == before_session
+        )
         assert store.db.execute(
             "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
         ).fetchone()["data"] == before_tutorial

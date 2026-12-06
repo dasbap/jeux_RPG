@@ -46,9 +46,7 @@ def test_phase_0_matrix_covers_every_command_and_declared_parameter():
     assert set(rows) == set(actions)
     assert tactical_actions <= set(actions)
 
-    compatibility = command_matrix.split(
-        "Compatibilités explicitement admises", 1
-    )[1]
+    compatibility = command_matrix.split("Compatibilités explicitement admises", 1)[1]
     optional = {action: set() for action in actions}
 
     def add_compatibility(parameter, line):
@@ -65,9 +63,7 @@ def test_phase_0_matrix_covers_every_command_and_declared_parameter():
         optional[action].add("position_seq")
 
     encounter_line = next(
-        line
-        for line in compatibility.splitlines()
-        if line.startswith("- `encounter`")
+        line for line in compatibility.splitlines() if line.startswith("- `encounter`")
     )
     add_compatibility("encounter", encounter_line)
     assert {
