@@ -1098,9 +1098,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             self._expire(now)
             command_params = dict(command.parameters)
             result = (
-                self._execute(player, command.action, command_params, now, compact=True)
+                self._execute(player, command.action, command_params, now, compact=True, command=command)
                 if _compact
-                else self._execute(player, command.action, command_params, now)
+                else self._execute(player, command.action, command_params, now, command=command)
             )
             self.dirty_sessions.add(result["session"]["id"])
             self.db.execute(
@@ -1141,7 +1141,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             )
             return token
 
-    def _execute(self, player, action, params, now, compact=False):
+    def _execute(self, player, action, params, now, compact=False, command=None):
         player_id = player["id"]
         from .content import WORLD
 
@@ -1205,7 +1205,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             "unit_skill",
         ):
             # Directions and free paths share the existing authenticated adventure flow.
-            return self._execute_adventure(player, action, params, now, compact)
+            return self._execute_adventure(player, action, params, now, compact, command)
         if action in ("create", "join") and self._active(player_id):
             raise GameError(
                 "already_active",
@@ -1407,7 +1407,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             )
         }
 
-    def _execute_adventure(self, player, action, params, now, compact):
+    def _execute_adventure(self, player, action, params, now, compact, command=None):
         player_id = player["id"]
         session = self._session(player, params["session_id"])
         if session["state"] != "running" and not (
@@ -1454,9 +1454,23 @@ class GameService(AccountMixin, LivingWorldMixin):
         rng, persistent_rng, initial_rng_state = self._session_random(
             party, session["id"]
         )
-        messages, finished = tutorial.execute(
-            party, player_id, action, params, now, GameError, rng
+        command = command or Command("internal-command", player_id, action, params)
+        state = SimulationState(
+            session_id=session["id"],
+            revision=session["revision"],
+            tick=session["revision"],
+            game_time=now,
+            data={"party": party},
         )
+        transition = self.simulation_engine.execute_command(
+            state,
+            command,
+            TickContext(state.tick, now, 0.0, rng),
+            GameError,
+        )
+        party = transition.state.data["party"]
+        messages = transition.messages
+        finished = transition.finished
         self._save_session_random(party, rng, persistent_rng, initial_rng_state)
         if merchant_state is not None:
             ledger = party.pop("_merchant_ledger")
