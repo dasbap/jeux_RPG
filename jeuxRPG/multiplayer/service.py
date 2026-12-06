@@ -216,9 +216,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             return self.random, False
         from .simulation_rng import SimulationRNG
 
-        return SimulationRNG.from_state(
-            party.get("_simulation_rng"), session_id
-        ), True
+        return SimulationRNG.from_state(party.get("_simulation_rng"), session_id), True
 
     @staticmethod
     def _save_session_random(party, rng, persistent):
