@@ -23,6 +23,12 @@ class P2PHostRuntime:
         )
         self.clients = {}
 
+    def _token(self, client_id):
+        token = self.clients.get(client_id)
+        if token is None:
+            raise GameError("unauthorized", "Client local non enregistré.", 401)
+        return token
+
     def register(self, client_id, name, class_name):
         if (
             not isinstance(client_id, str)
@@ -35,17 +41,13 @@ class P2PHostRuntime:
         return {"player": result["player"]}
 
     def command(self, client_id, request_id, action, params):
-        token = self.clients.get(client_id)
-        if token is None:
-            raise GameError("unauthorized", "Client local non enregistré.", 401)
+        token = self._token(client_id)
         if not isinstance(params, dict):
             raise GameError("invalid_command", "Paramètres de commande invalides.")
         return self.service.command(token, request_id, action, **params)
 
     def state(self, client_id, session_id=None):
-        token = self.clients.get(client_id)
-        if token is None:
-            raise GameError("unauthorized", "Client local non enregistré.", 401)
+        token = self._token(client_id)
         return self.service.state(token, session_id=session_id)
 
     def handle(self, message):
