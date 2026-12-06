@@ -490,9 +490,12 @@ class RuntimeStore:
             }
             if current_world_life != world_rows:
                 raise ValueError("Le monde persistant a changé depuis le snapshot")
-            if self.db.execute(
-                "SELECT 1 FROM tutorials WHERE session_id=?", (session_id,)
-            ).fetchone() is None:
+            if (
+                self.db.execute(
+                    "SELECT 1 FROM tutorials WHERE session_id=?", (session_id,)
+                ).fetchone()
+                is None
+            ):
                 raise ValueError("L'agrégat d'aventure est absent")
             self.db.execute(
                 "UPDATE sessions SET state=?,deadline=?,revision=?,winner=? WHERE id=?",
