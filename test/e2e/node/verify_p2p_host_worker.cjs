@@ -19,6 +19,7 @@ function sharedWorker() {
   const pending = new Map();
   const context = {
     Uint8Array,
+    onconnect: null,
     Promise,
     JSON,
     Number,
