@@ -160,3 +160,17 @@ La CI verte ne permet pas de déclarer terminés ces tests de confidentialité e
 - [x] Réponse WebSocket RPC complète et bundle différentiel vérifiés.
 
 **Non validé :** nouvelle de provenance observed comme rapport transporté, propagation du monde vivant entre localités, arrivée réelle via caravane/aventurier/barde et reconnexion réseau longue durée. Ces cas restent ouverts ; aucun résultat n'est inféré du test de partition locale.
+
+
+## 6.2 Revalidation des relais et de la reprise — 6 décembre 2026
+
+**SHA de code :** `32e10c14ec8782cbba9ff52664759ef4610be6ec`.
+
+- [x] `test_caravan_relay_filters_private_news` valide le trajet événement public observé → cargo de caravane → arrivée dans la localité, avec conservation de `origin`, `carrier`, `source`, `confidence` et `received_at`. Les audiences privée et équipe ne sont pas relayées.
+- [x] `test_public_news_travels_by_adventurer_and_caravan` et `test_adventurer_relay_preserves_provenance_and_deduplicates_reports` couvrent le relais d'aventurier, la réception différée et la déduplication.
+- [x] `test_bard_repeats_public_news_without_turning_rumours_into_facts` et `test_private_and_team_news_never_enter_public_relay_or_bard_cargo` couvrent le barde et les filtres d'audience.
+- [x] `test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_restore` vérifie l'isolation de deux joueurs via HTTP, WebSocket RPC, bundle différentiel et restauration du RuntimeStore.
+- [x] `test_guard_patrol_tick_replays_from_checkpoint` vérifie le rejeu du tick depuis un checkpoint, avec monde vivant et patrouilles.
+- [x] CI complète sur le SHA : Python 3.11/3.12/3.13, Builder, UI, D1 Worker, lint, installation, client Windows et performance réussis.
+
+La propagation publique est couverte sur les trois transporteurs et les données non publiques sont exclues. Les connaissances réellement acquises par chaque PNJ, la rétention longue des nouvelles, la réputation et la diplomatie dynamique restent des sujets distincts de normalisation ; aucune règle métier ou aucun barème n'est inventé.

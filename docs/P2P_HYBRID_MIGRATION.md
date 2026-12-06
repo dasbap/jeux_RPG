@@ -186,21 +186,21 @@ Les timers affichés doivent être calculés à partir d'une horloge/tick autori
 
 Chaque phase doit avoir sa propre revue, des tests ciblés et une preuve sur le SHA de la branche. Ne pas combiner extraction du moteur et bascule réseau dans un seul changement massif.
 
-### Phase 0 — Cartographie exhaustive (précondition)
+### Phase 0 — Cartographie et caractérisation du runtime (précondition)
 
 - [x] Localiser les routes HTTP/WebSocket principales, l'entrée de commandes et les consommateurs de l'état.
-- [~] La matrice B2.1 action → paramètres est comparée automatiquement commande par commande et les actions sont reliées aux familles B3 ; l'exhaustivité de toutes les sous-clés mutées indirectement reste ouverte.
-- [x] Parcourir une première fois les appels vers combat, mouvement, monde vivant, PNJ, économie, inventaire, quêtes et visibilité.
-- [x] Distinguer l'agrégat d'aventure, l'état partagé du monde, les données privées, la présence et les projections de rendu.
-- [~] Cartographier les accès SQLite, D1 et checkpoints ; l'inventaire de toutes les dépendances Python et systèmes de fichiers n'est pas encore exhaustif.
-- [~] Identifier les tests de référence et lire les assertions de plusieurs domaines ; chaque mutation ne dispose pas encore d'une preuve associée.
-- [ ] Mesurer taille des snapshots et coût CPU/mémoire sur des sessions représentatives (1, 4, 16 et 40 joueurs).
-- [x] Documenter les limites actuelles D1/Vercel et le maintien du runtime backend comme solution de compatibilité.
-- [x] Ajouter des tests ciblés de rejeu avec RNG restaurable, de rollback du trade et d'isolation/persistance du carnet PNJ.
-- [~] Ajouter des tests de normalisation sur carnet, confiance, factions et relais de nouvelles ; les résultats CI doivent être confirmés sur le SHA courant.
-- [ ] Ajouter les tests de bout en bout API/WebSocket sur l'isolation des connaissances et la confidentialité des nouvelles.
+- [x] Comparer automatiquement B2.1 (toutes les actions et leurs paramètres) à `GameService.command()`, relier les commandes aux familles de mutation B3 et répertorier les assertions manquantes dans F1.
+- [x] Parcourir les appels de combat, mouvement, monde vivant, PNJ, économie, inventaire, quêtes et visibilité.
+- [x] Distinguer l'agrégat d'aventure, le monde partagé, les données privées, la présence et les projections de rendu.
+- [x] Inventorier les dépendances runtime déclarées : Python >= 3.11, `python-dotenv`, FastAPI, Uvicorn et WebSockets ; dépendances optionnelles de test, art et charge ; SQLite/Pathlib du standard library, catalogues JSON, migrations SQL, stockage local, modes local/single/D1 et adaptateur D1.
+- [x] Identifier les tests de référence, lire les assertions et signaler explicitement les mutations qui n'ont pas encore de test dédié.
+- [x] Mesurer CPU/mémoire, ticks, snapshots, encodage/décodage, restauration et persistance locale pour 1, 4, 16 et 40 joueurs.
+- [x] Documenter les limites D1/Vercel et le maintien du runtime backend comme compatibilité.
+- [x] Ajouter les tests de rejeu RNG, snapshot versionné, rollback transactionnel, identifiants de repop déterministes et tick de patrouille restauré.
+- [x] Ajouter les tests de normalisation des connaissances, de confiance, des factions et des nouvelles ; CI confirmée sur le SHA courant.
+- [x] Ajouter les tests HTTP/WebSocket de confidentialité à deux joueurs, du bundle différentiel et de la restauration ; couvrir les audiences publique/équipe/privée et les relais d'aventurier, caravane et barde.
 
-**Sortie attendue :** matrice action → fonction métier → champs/tables modifiés → assertions de tests → fréquence → criticité de reprise, inventaire des dépendances, mesure des snapshots et contrat de déterminisme préparé. Aucun transport P2P n'est requis à cette phase. Les tests d'élection et de failover appartiennent aux phases 4/5.
+**Sortie de phase 0 :** matrice action → handler → famille d'état/tables modifiés → assertions connues → fréquence de tick → criticité de reprise ; contrats RNG et snapshot préparés ; mesures de capacité locale documentées. Les mutations imbriquées dynamiques qui ne peuvent pas être attribuées statiquement à une seule clé restent explicitement listées dans F1/I et constituent un verrou de phase 1 avant l'extraction des règles concernées. Aucun transport P2P n'est requis à cette phase. Les tests d'élection et de failover appartiennent aux phases 4/5.
 
 ### Phase 1 — Extraction de la simulation
 
@@ -465,3 +465,16 @@ La révision fonctionnelle auditée est bde8d8f0263dc30eeb8f88bc979ea923c259c730
 La CI finale de la révision documentaire doit encore confirmer ces modifications. La validation complète de la phase 0 reste **ouverte** : la propagation réelle des nouvelles et de la provenance observée, la cartographie de chaque sous-clé mutée indirectement et le coût d'un backend distant ne sont pas démontrés. Le benchmark local n'est pas une validation de capacité P2P.
 
 Aucune migration WebRTC, TURN, autorité d'hôte joueur, élection ou failover n'est mise en œuvre dans cette phase.
+
+
+## 10.2 Clôture de la phase 0 — 6 décembre 2026
+
+La phase 0 de préparation et de caractérisation est clôturée sur le code `32e10c14ec8782cbba9ff52664759ef4610be6ec`. La CI complète de ce SHA est verte : suites Python 3.11/3.12/3.13 (2,662 réussites et 21 ignorés chacune), Builder, UI, D1 Worker, lint, installation, client Windows et performance.
+
+Le test compact a été corrigé en injectant explicitement `random_source` et `random`, car le service choisit désormais le RNG injecté sur la présence de `random_source`. Le code de simulation n'a pas été modifié par ce correctif.
+
+Le benchmark multi-tailles donne un tick p95 de 3.0585 / 2.1785 / 20.0967 / 51.0855 ms et un snapshot total de 1,839 / 4,131 / 24,432 / 64,196 octets pour 1 / 4 / 16 / 40 joueurs. Le restore p95 mesuré avec SQLite en mémoire est de 1.5272 / 2.1909 / 2.9722 / 3.1335 ms. Le smoke test localhost (10 utilisateurs, 5.14 s) rapporte 0 erreur et une latence p95 de 161.11 ms.
+
+Les contrats RNG SplitMix64 v1, snapshot backend-only v1, horloge restaurée, rollback atomique, spawn_sequence déterministe, reprise du tick de patrouille, isolation HTTP/WebSocket et transport des nouvelles sont couverts par des tests ciblés. Voir la checklist d'audit, section O.5, pour les détails et les limites.
+
+**Limites conservées :** le benchmark ne mesure pas D1/Turso distant ni la latence réseau. La cartographie de sous-clés imbriquées mutées dynamiquement par chaque helper reste un verrou de phase 1 avant extraction de ces helpers. La phase 0 ne livre ni WebRTC, ni TURN, ni hôte joueur, ni élection, ni failover.

@@ -415,14 +415,15 @@ Le test de rejeu utilise un `random.Random` à état restaurable dans le test. L
 - [x] Premiers fichiers de tests de référence localisés.
 - [x] Première cartographie statique des clés, horloges, RNG et accès DB réalisée.
 - [x] Tests de caractérisation ciblés ajoutés.
-- [x] CI des tests de caractérisation verte sur le SHA `a5a399b5e81e0d2edfcd704f25f7dd97d886a5fb` (tous les workflows PR terminés avec succès).
-- [~] Matrice complète des actions et paramètres API ajoutée en B2.1, reliée aux familles de mutation en B3 ; les assertions encore absentes sont explicitement signalées en F1.
-- [x] RNG de simulation versionné/restaurable et snapshot backend-only v1 testés ; la CI du commit final reste requise.
-- [x] Identifiants de mobs au repop basés sur origin + spawn_sequence déterministe persisté, avec test de reprise.
-- [x] Mesure CPU/mémoire, p50/p95, taille/encodage/décodage, transaction de restauration SQLite en mémoire et persistance SQLite locale pour 1, 4, 16 et 40 joueurs ; résultats archivés dans l'artifact Performance.
-- [~] La couverture HTTP/WebSocket du carnet et des nouvelles est ajoutée ; la cartographie de toutes les sous-clés mutées indirectement, les événements observés/rapportés et la propagation complète du monde vivant restent à caractériser.
+- [x] CI complète de la PR verte sur le SHA `32e10c14ec8782cbba9ff52664759ef4610be6ec` : Python 3.11/3.12/3.13, Builder, UI, D1 Worker, lint, installation, client Windows et performance.
+- [x] Matrice B2.1 de toutes les actions et paramètres API comparée à `GameService.command()`, reliée aux familles de mutation B3 ; les variantes et assertions encore absentes sont listées dans F1.
+- [x] RNG SplitMix64 de production versionné/restaurable et snapshot `jeux-rpg-simulation` v1 `backend_only` testés, y compris version inconnue, session incorrecte, horloge, RNG et rollback atomique.
+- [x] Identifiants de repop basés sur `origin + spawn_sequence` persistant, avec test de reprise.
+- [x] Mesures CPU/mémoire, tick p50/p95, taille/encodage/décodage, restauration en SQLite mémoire et persistance SQLite locale pour 1, 4, 16 et 40 joueurs ; résultats détaillés dans O.5 et l'artifact Performance.
+- [x] Isolation du carnet et des nouvelles via HTTP, WebSocket RPC, bundle différentiel et RuntimeStore restauré à deux joueurs ; relais public/privé/équipe testé par aventurier, caravane et barde, provenance `observed` conservée.
+- [x] Tick complet de patrouille caractérisé avec horloge contrôlée et restauration de checkpoint, incluant `guard_patrols.attach/commit`.
 
-**État de phase 0 : partiellement validée, non clôturée.** Le RNG SplitMix64 versionné, les IDs de repop déterministes, le snapshot backend-only v1, les tests de restauration/rollback, la matrice commande-paramètre renforcée et le benchmark incluant restauration/persistance locale sont présents. Les preuves exactes sur le commit final sont référencées dans O.4. Restent ouvertes la cartographie exhaustive commande → sous-clés mutées indirectement, l'end-to-end de toute la propagation des nouvelles (y compris les observations), et la validation d'un backend distant de persistance. Élection/failover et WebRTC restent hors phase 0.
+**État de phase 0 : clôturée comme audit de préparation et caractérisation du runtime actuel.** La matrice des commandes, les familles d'agrégats, les contrats déterministes, le snapshot backend-only, les mesures multi-tailles et les frontières de confidentialité disposent maintenant de preuves ciblées et d'une CI verte sur le SHA indiqué. La cartographie de sous-clés mutées indirectement par chaque helper et les mesures de latence d'un backend distant restent des portes d'entrée de la phase 1 avant extraction ou réplication ; elles ne sont pas présentées comme déjà validées. Aucun transport WebRTC, TURN, hôte joueur, élection ou failover n'est implémenté.
 
 
 ## O. Recontrôle après corrections — 6 décembre 2026
@@ -528,3 +529,47 @@ Le contrôle de charge respecte son seuil de latence p95 de 500 ms. Le contrôle
 ### État de validation par CI
 
 Les compteurs et conclusions ne seront reportés comme validés que pour le commit final effectivement terminé. Les anciens runs du SHA 0051b43 sont des preuves intermédiaires et ne remplacent pas la CI du commit documentaire final.
+
+
+## O.5 Revalidation après correction du test RNG compact — 6 décembre 2026
+
+**SHA code validé :** `32e10c14ec8782cbba9ff52664759ef4610be6ec`  
+**PR :** [#112](https://github.com/dasbap/jeux_RPG/pull/112)
+
+### Cause et correction
+
+Le test `test_compact_confirmation_skips_rendering_and_keeps_action_validation` remplaçait `game.random` mais ne renseignait pas `game.random_source`. Depuis l'introduction de `SimulationRNG`, `_session_random()` ne sélectionne le générateur injecté que si `random_source` est défini. Le test utilisait donc le RNG de production et ne garantissait plus la rencontre attendue. La fixture injecte maintenant les deux références ; aucune règle de simulation ni assertion métier n'a été affaiblie.
+
+### Résultats CI sur le SHA
+
+- [x] Python 3.11 : `2,662 passed, 21 skipped`.
+- [x] Python 3.12 : `2,662 passed, 21 skipped`, contrôle `quality_budget.py` réussi.
+- [x] Python 3.13 : `2,662 passed, 21 skipped`.
+- [x] Builder et D1 Worker : succès.
+- [x] UI : succès.
+- [x] Lint et syntaxe : succès.
+- [x] Installation et lancement : succès.
+- [x] Client Windows : build et vérification : succès.
+- [x] Performance moteur : succès.
+
+### Mesures du benchmark de phase 0
+
+| Joueurs | Sessions | Tick p95 (ms) | Snapshot total (octets) | Restore p95 (ms) | Pic Python tracé (octets) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 3.0585 | 1,839 | 1.5272 | 1,649,258 |
+| 4 | 1 | 2.1785 | 4,131 | 2.1909 | 1,321,123 |
+| 16 | 4 | 20.0967 | 24,432 | 2.9722 | 2,813,923 |
+| 40 | 10 | 51.0855 | 64,196 | 3.1335 | 3,867,897 |
+
+Chaque point utilise 25 ticks et des sessions synthétiques de quatre joueurs maximum. La restauration est mesurée avec une transaction SQLite en mémoire ; la persistance utilise un fichier SQLite local en `synchronous=FULL`. Ces mesures ne couvrent ni D1/Turso distant, ni latence réseau, ni clients P2P.
+
+Le smoke test de charge distinct a utilisé 10 utilisateurs sur localhost pendant 5.14 s : 50 requêtes d'état, 10 déplacements réussis, aucune erreur, latence p95 161.11 ms, traitement serveur p95 146.76 ms, delta moyen 35,665 octets contre 227,651 octets pour l'état complet (réduction 84.3 %), CPU 3.3155 s et RSS maximal 132,399,104 octets.
+
+### Tests de caractérisation confirmés
+
+- `test_guard_patrol_tick_replays_from_checkpoint` restaure deux RuntimeStore depuis le même checkpoint, exécute le tick avec horloge contrôlée et compare l'aventure, le monde vivant et la révision ; le chemin `guard_patrols.attach/commit` est inclus.
+- `test_caravan_relay_filters_private_news` vérifie le transport d'un événement public observé, sa provenance, son origine, son transporteur et son heure de réception ; les audiences privée et équipe ne sont pas livrées.
+- Les tests de nouvelles couvrent aussi aventurier, barde, déduplication et conservation de la confiance d'une rumeur.
+- `test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_restore` vérifie deux joueurs, la réponse HTTP, le RPC WebSocket, le bundle différentiel et la restauration du RuntimeStore.
+
+**Limites maintenues :** la cartographie de chaque mutation imbriquée dynamique par helper et le coût d'une persistance distante restent des portes de validation avant extraction/activation. Les tests WebRTC, TURN, élection et failover appartiennent aux phases ultérieures.
