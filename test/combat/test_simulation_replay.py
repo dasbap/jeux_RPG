@@ -48,6 +48,26 @@ def test_injected_random_source_keeps_the_nonpersistent_rng_contract(tmp_path):
         service.close()
 
 
+
+def test_game_clock_restore_rebases_the_tick_without_wall_clock_drift():
+    from jeuxRPG.multiplayer.clock import GameClock
+
+    monotonic = [100.0]
+    clock = GameClock(
+        epoch_wall=50.0,
+        epoch_game=12.0,
+        monotonic=lambda: monotonic[0],
+        wall=lambda: 50.0,
+    )
+    assert clock.now() == 12.0
+
+    clock.restore(42.0)
+    assert clock.now() == 42.0
+
+    monotonic[0] += 2.0
+    assert clock.now() == 42.0 + 2.0 * GameClock.ratio
+
+
 def test_same_initial_state_commands_and_rng_produce_same_simulation_state():
     first = battle_party()
     second = battle_party()
@@ -188,6 +208,16 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
         )
         store.restore_simulation_snapshot(snapshot_payload)
         assert decode_snapshot(store.simulation_snapshot(session_id)) == initial
+        store.db.execute(
+            "UPDATE meta SET value=? WHERE key='last_game'",
+            (str(initial["game_time"] + 1),),
+        )
+        with pytest.raises(ValueError, match="horloge de simulation"):
+            store.restore_simulation_snapshot(snapshot_payload)
+        store.db.execute(
+            "UPDATE meta SET value=? WHERE key='last_game'",
+            (str(initial["game_time"]),),
+        )
         store.db.execute(
             "UPDATE meta SET value=? WHERE key=?",
             (json.dumps({"revision": 2}), "world_life:phase0-fixture"),

@@ -473,6 +473,16 @@ class RuntimeStore:
                 raise ValueError("Le propriétaire de session ne correspond pas")
             if current["revision"] > envelope["revision"]:
                 raise ValueError("Le snapshot est plus ancien que la session courante")
+            current_game_time = self.db.execute(
+                "SELECT value FROM meta WHERE key='last_game'"
+            ).fetchone()
+            if (
+                current_game_time is not None
+                and float(current_game_time["value"]) > envelope["game_time"]
+            ):
+                raise ValueError(
+                    "Le snapshot est plus ancien que l'horloge de simulation"
+                )
             current_members = sorted(
                 row["player_id"]
                 for row in self.db.execute(
