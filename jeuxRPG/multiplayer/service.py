@@ -1427,7 +1427,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             key: tuple(unit.get("position", ()))
             for key, unit in battle_before.get("players", {}).items()
         }
-        rng, persistent_rng = self._session_random(party, session_id)
+        rng, persistent_rng = self._session_random(party, session["id"])
         messages, finished = tutorial.execute(
             party, player_id, action, params, now, GameError, rng
         )
