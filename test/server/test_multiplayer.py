@@ -730,6 +730,7 @@ def test_chat_global_presence_group_privacy_and_rate_limit(game):
 
 def test_prepared_views_remain_private_and_invalidate_on_action(game):
     game.random = lambda: 0.5
+    game.random_source = game.random
     import uuid
 
     alice, bob = player(game), player(game, "Bob")
