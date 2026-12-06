@@ -132,8 +132,7 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
             ("world_life:phase0-fixture", json.dumps({"revision": 1})),
         )
         clock.value = 0.2
-        store.service.tick()
-        store.capture()
+        store.tick()
         snapshot_payload = store.simulation_snapshot(session_id)
         initial = decode_snapshot(
             snapshot_payload,
@@ -174,10 +173,8 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
 
         clock.value = 0.4
         restored_store.service.clock.value = 0.4
-        store.service.tick()
-        restored_store.service.tick()
-        store.capture()
-        restored_store.capture()
+        store.tick()
+        restored_store.tick()
 
         assert decode_snapshot(
             store.simulation_snapshot(session_id)
