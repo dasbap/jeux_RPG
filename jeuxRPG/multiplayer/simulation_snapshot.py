@@ -1,6 +1,6 @@
-from copy import deepcopy
 import json
 import math
+from copy import deepcopy
 
 
 FORMAT = "jeux-rpg-simulation"
