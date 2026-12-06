@@ -87,14 +87,22 @@ class SQLiteSimulationStore:
             ):
                 raise ValueError("Charge utile d'événement invalide")
             previous = self.connection.execute(
-                "SELECT COALESCE(MAX(id), 0) FROM events WHERE session_id=?",
+                "SELECT COALESCE(MAX(sequence), 0) FROM events WHERE session_id=?",
                 (session_id,),
             ).fetchone()[0]
             if event.sequence != previous + 1:
                 raise ValueError("Séquence d'événement non monotone")
             self.connection.execute(
-                "INSERT INTO events(session_id, game_time, message) VALUES (?, ?, ?)",
-                (session_id, game_time, message),
+                "INSERT INTO events(session_id, game_time, message, sequence, tick, event_type) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    session_id,
+                    game_time,
+                    message,
+                    event.sequence,
+                    event.tick,
+                    event.event_type,
+                ),
             )
         self.connection.execute(
             """
