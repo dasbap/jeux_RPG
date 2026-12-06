@@ -166,9 +166,7 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
             party, session_id
         )
         rng()
-        store.service._save_session_random(
-            party, rng, persistent, initial_state
-        )
+        store.service._save_session_random(party, rng, persistent, initial_state)
         store.db.execute(
             "UPDATE tutorials SET data=? WHERE session_id=?",
             (json.dumps(party), session_id),

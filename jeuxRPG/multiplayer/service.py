@@ -1438,9 +1438,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         messages, finished = tutorial.execute(
             party, player_id, action, params, now, GameError, rng
         )
-        self._save_session_random(
-            party, rng, persistent_rng, initial_rng_state
-        )
+        self._save_session_random(party, rng, persistent_rng, initial_rng_state)
         if merchant_state is not None:
             ledger = party.pop("_merchant_ledger")
             if ledger != merchant_state.get("fixed_merchants", {}):
