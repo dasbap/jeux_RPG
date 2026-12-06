@@ -82,9 +82,7 @@ def test_phase_0_matrix_covers_every_command_and_declared_parameter():
     add_compatibility("world_context", world_line)
 
     pricing_line = next(
-        line
-        for line in compatibility.splitlines()
-        if line.startswith("- `unit_price`")
+        line for line in compatibility.splitlines() if line.startswith("- `unit_price`")
     )
     for parameter, action_text in (
         ("unit_price", pricing_line.split(";", 1)[0]),
