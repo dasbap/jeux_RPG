@@ -113,7 +113,7 @@ def test_versioned_snapshot_rejects_unknown_versions_and_other_sessions():
         raise AssertionError("Un snapshot d'une autre session doit être refusé")
 
 
-def test_runtime_store_exposes_a_versioned_backend_simulation_snapshot(tmp_path):
+def test_runtime_store_exposes_a_versioned_backend_simulation_snapshot():
     from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 
     clock = type("Clock", (), {"ratio": 3, "now": lambda self: 0})()
@@ -124,7 +124,7 @@ def test_runtime_store_exposes_a_versioned_backend_simulation_snapshot(tmp_path)
             player["token"], "phase0-test-01", "tutorial", field_mode=True
         )
         session_id = response["session"]["id"]
-        store.service.tick(session_id, prepare_views=False)
+        store.service.tick()
         snapshot = decode_snapshot(
             store.simulation_snapshot(session_id),
             expected_session_id=session_id,
