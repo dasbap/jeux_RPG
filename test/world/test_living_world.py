@@ -579,7 +579,6 @@ def test_bard_repeats_public_news_without_turning_rumours_into_facts():
     assert world_news.bard_tell(state, "a", 21, 20) == []
 
 
-
 def test_private_and_team_news_never_enter_public_relay_or_bard_cargo():
     from jeuxRPG.multiplayer import world_news
 
