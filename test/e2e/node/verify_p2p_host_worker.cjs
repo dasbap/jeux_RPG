@@ -1,0 +1,159 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const {execFileSync} = require("node:child_process");
+const {loadPyodide} = require("../../../.solo-test/node_modules/pyodide/pyodide.js");
+
+const archive = execFileSync(
+  process.env.PYTHON || "python",
+  [
+    "-c",
+    "import sys; from jeuxRPG.multiplayer.browser_solo_assets import engine_archive; sys.stdout.buffer.write(engine_archive())",
+  ],
+);
+
+function sharedWorker() {
+  let nextId = 0;
+  const pending = new Map();
+  const context = {
+    Uint8Array,
+    Promise,
+    JSON,
+    Number,
+    Object,
+    String,
+    WeakMap,
+    Error,
+    loadPyodide: () => loadPyodide(),
+    fetch: async url => {
+      assert.equal(url, "/solo-engine.zip");
+      return {
+        ok: true,
+        arrayBuffer: async () => new Uint8Array(archive).buffer,
+      };
+    },
+  };
+  vm.createContext(context);
+  const source = fs.readFileSync(
+    "jeuxRPG/multiplayer/web/p2p_host_worker.js",
+    "utf8",
+  );
+  const loaderImport = 'const {loadPyodide} = await import("https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.mjs");';
+  assert(source.includes(loaderImport));
+  vm.runInContext(
+    source.replace(loaderImport, "const loadPyodide = globalThis.loadPyodide;"),
+    context,
+  );
+  function connect() {
+    const port = {
+      onmessage: null,
+      start() {},
+      postMessage(message) {
+        const task = pending.get(message.id);
+        if (!task) return;
+        pending.delete(message.id);
+        if (message.error) task.reject(new Error(message.error));
+        else task.resolve(message.result);
+      },
+    };
+    context.onconnect({ports: [port]});
+    return {
+      send(type, payload = {}) {
+        const id = ++nextId;
+        return new Promise((resolve, reject) => {
+          pending.set(id, {resolve, reject});
+          port.onmessage({data: {id, type, payload}});
+        });
+      },
+    };
+  }
+  return {connect};
+}
+
+(async () => {
+  const worker = sharedWorker();
+  const first = worker.connect();
+  const second = worker.connect();
+
+  const [registeredFirst, registeredSecond] = await Promise.all([
+    first.send("register", {
+      client_id: "local-client-1",
+      name: "Joueur local 1",
+      class_name: "Knight",
+    }),
+    second.send("register", {
+      client_id: "local-client-2",
+      name: "Joueur local 2",
+      class_name: "Mage",
+    }),
+  ]);
+  assert.equal(registeredFirst.status, 200);
+  assert.equal(registeredSecond.status, 200);
+  assert.equal(registeredFirst.body.player.name, "Joueur local 1");
+  assert.equal(registeredSecond.body.player.name, "Joueur local 2");
+
+  const created = await first.send("command", {
+    request_id: "local-host-create",
+    action: "create",
+    params: {},
+  });
+  assert.equal(created.status, 200);
+  const sessionId = created.body.session.id;
+  const joined = await second.send("command", {
+    request_id: "local-host-join",
+    action: "join",
+    params: {invite: created.body.invite},
+  });
+  assert.equal(joined.status, 200);
+  assert.equal(joined.body.session.id, sessionId);
+  assert.equal(joined.body.session.players.length, 2);
+
+  const started = await first.send("command", {
+    request_id: "local-host-start",
+    action: "start",
+    params: {
+      session_id: sessionId,
+      revision: joined.body.session.revision,
+    },
+  });
+  assert.equal(started.status, 200);
+  assert.equal(started.body.session.state, "running");
+
+  const before = await second.send("state", {session_id: sessionId});
+  assert.equal(before.status, 200);
+  assert.equal(before.body.session.players.length, 2);
+  const attacked = await first.send("command", {
+    request_id: "local-host-attack",
+    action: "attack",
+    params: {
+      session_id: sessionId,
+      revision: before.body.session.revision,
+    },
+  });
+  assert.equal(attacked.status, 200);
+
+  const afterFirst = await first.send("state", {session_id: sessionId});
+  const afterSecond = await second.send("state", {session_id: sessionId});
+  assert.equal(afterFirst.body.session.revision, afterSecond.body.session.revision);
+  assert.deepEqual(
+    afterFirst.body.session.players,
+    afterSecond.body.session.players,
+  );
+  assert(
+    afterSecond.body.session.events.some(event => event.message.includes("attaque")),
+  );
+
+  await assert.rejects(
+    first.send("register", {
+      client_id: "local-client-1-again",
+      name: "Doublon",
+      class_name: "Knight",
+    }),
+    /déjà enregistré/,
+  );
+})().catch(error => {
+  process.exitCode = 1;
+  process.stderr.write(String(error.stack || error) + "\n");
+});
