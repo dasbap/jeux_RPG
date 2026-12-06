@@ -216,11 +216,12 @@ class GameService(AccountMixin, LivingWorldMixin):
             return self.random, False
         from .simulation_rng import SimulationRNG
 
-        return SimulationRNG.from_state(party.get("_simulation_rng"), session_id), True
+        rng = SimulationRNG.from_state(party.get("_simulation_rng"), session_id)
+        return rng, True, rng.state
 
     @staticmethod
-    def _save_session_random(party, rng, persistent):
-        if persistent:
+    def _save_session_random(party, rng, persistent, initial_state):
+        if persistent and rng.state != initial_state:
             party["_simulation_rng"] = rng.export_state()
 
     def tick(self, session_id=None, prepare_views=True, active_players=None):
@@ -270,9 +271,9 @@ class GameService(AccountMixin, LivingWorldMixin):
                     guard_context = guard_patrols.attach(
                         self, party, row["session_id"], now
                     )
-                    rng, persistent_rng = self._session_random(party, row["session_id"])
+                    rng, persistent_rng, initial_rng_state = self._session_random(party, row["session_id"])
                     messages = tutorial.advance(party, now, rng)
-                    self._save_session_random(party, rng, persistent_rng)
+                    self._save_session_random(party, rng, persistent_rng, initial_rng_state)
                     guard_patrols.commit(
                         self, party, guard_context, row["session_id"], now
                     )
@@ -1427,7 +1428,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             key: tuple(unit.get("position", ()))
             for key, unit in battle_before.get("players", {}).items()
         }
-        rng, persistent_rng = self._session_random(party, session["id"])
+        rng, persistent_rng, initial_rng_state = self._session_random(party, session["id"])
         messages, finished = tutorial.execute(
             party, player_id, action, params, now, GameError, rng
         )
