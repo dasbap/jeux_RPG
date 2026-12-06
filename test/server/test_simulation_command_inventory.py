@@ -1,5 +1,6 @@
 import ast
 import inspect
+import textwrap
 from pathlib import Path
 
 from jeuxRPG.multiplayer.service import GameService
@@ -7,7 +8,7 @@ from jeuxRPG.multiplayer.service import GameService
 
 def test_phase_0_matrix_covers_every_command_and_declared_parameter():
     source = inspect.getsource(GameService.command)
-    method = ast.parse(source).body[0]
+    method = ast.parse(textwrap.dedent(source)).body[0]
     assignment = next(
         node
         for node in ast.walk(method)
