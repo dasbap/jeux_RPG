@@ -2,6 +2,8 @@ import json
 import random
 
 from jeuxRPG.multiplayer import tutorial
+from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
+from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
 
 
 def battle_party():
@@ -54,8 +56,6 @@ def test_rng_state_and_json_snapshot_restore_the_same_tick_replay():
     assert canonical(snapshot) == canonical(uninterrupted)
     assert restored_rng.getstate() == uninterrupted_rng.getstate()
 
-from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
-from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
 
 
 def test_production_rng_state_restores_the_exact_future_stream():
