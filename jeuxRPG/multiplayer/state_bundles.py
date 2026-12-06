@@ -20,6 +20,7 @@ def split(state):
                 "material_names",
                 "interface",
                 "narrative",
+                "npc_notebook",
                 "endgame",
                 "hunt_goal",
                 "hunt_name",

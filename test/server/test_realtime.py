@@ -539,6 +539,12 @@ def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_re
         "brume",
         "Brume",
     )
+    npc_notes._book(party, alice_id)["people"]["mira"]["private_fact"] = (
+        "private alice motive"
+    )
+    npc_notes._book(party, bob_id)["people"]["rusk"]["private_fact"] = (
+        "private bob motive"
+    )
     alice_report = {
         "id": "alice-public-report",
         "message": "La route de Rosée est ouverte.",
@@ -573,6 +579,12 @@ def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_re
                     "message": "Une quête privée est en cours.",
                     "audience": "private",
                 },
+                {
+                    **alice_report,
+                    "id": "alice-team-report",
+                    "message": "Une information réservée à l'équipe.",
+                    "audience": "team",
+                },
             ],
         },
     )
@@ -603,6 +615,12 @@ def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_re
                     "message": "Secret réservé à Bob.",
                     "audience": "private",
                 },
+                {
+                    **bob_report,
+                    "id": "bob-team-report",
+                    "message": "Secret réservé à l'équipe de Bob.",
+                    "audience": "team",
+                },
             ],
         },
     )
@@ -618,9 +636,33 @@ def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_re
         for runtime in (store, restored_store):
             app = create_app(ENV, Coordinator(ENV, store=runtime))
             with TestClient(app, base_url="http://localhost") as client:
-                for player, own_person, other_person, own_news, other_news in (
-                    (alice, "Mira", "Rusk", "alice-public-report", "bob-public-report"),
-                    (bob, "Rusk", "Mira", "bob-public-report", "alice-public-report"),
+                for (
+                    player,
+                    own_person,
+                    other_person,
+                    own_news,
+                    other_news,
+                    own_fact,
+                    other_fact,
+                ) in (
+                    (
+                        alice,
+                        "Mira",
+                        "Rusk",
+                        "alice-public-report",
+                        "bob-public-report",
+                        "private alice motive",
+                        "private bob motive",
+                    ),
+                    (
+                        bob,
+                        "Rusk",
+                        "Mira",
+                        "bob-public-report",
+                        "alice-public-report",
+                        "private bob motive",
+                        "private alice motive",
+                    ),
                 ):
                     headers = {"Authorization": "Bearer " + player["token"]}
                     response = client.get("/api/state", headers=headers)
@@ -631,8 +673,9 @@ def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_re
                     names = {entry["name"] for entry in notebook["people"]}
                     assert own_person in names
                     assert other_person not in names
-                    assert "private alice motive" not in json.dumps(notebook)
-                    assert "private bob motive" not in json.dumps(notebook)
+                    notebook_json = json.dumps(notebook)
+                    assert own_fact in notebook_json
+                    assert other_fact not in notebook_json
                     news = {report["id"]: report for report in notebook["news"]}
                     assert set(news) == {own_news}
                     assert other_news not in news
@@ -657,19 +700,30 @@ def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_re
                         assert direct["result"]["status"] == 200
                         pushed = socket.receive_json()
                         assert pushed["type"] == "state"
-                        for result in (direct["result"], pushed["result"]):
-                            pushed_notebook = result["body"]["session"]["tutorial"][
-                                "npc_notebook"
-                            ]
-                            pushed_names = {
-                                entry["name"] for entry in pushed_notebook["people"]
-                            }
-                            assert own_person in pushed_names
-                            assert other_person not in pushed_names
-                            pushed_news = {
-                                report["id"] for report in pushed_notebook["news"]
-                            }
-                            assert pushed_news == {own_news}
+                        direct_notebook = direct["result"]["body"]["session"][
+                            "tutorial"
+                        ]["npc_notebook"]
+                        assert direct_notebook == notebook
+
+                        pushed_result = pushed["result"]
+                        assert pushed_result["status"] == 200
+                        pushed_body = pushed_result["body"]
+                        assert pushed_body["bundle_protocol"] == 1
+                        pushed_notebook = pushed_body["bundles"][
+                            "session/tutorial/npc_notebook"
+                        ]
+                        pushed_notebook_json = json.dumps(pushed_notebook)
+                        assert own_fact in pushed_notebook_json
+                        assert other_fact not in pushed_notebook_json
+                        pushed_names = {
+                            entry["name"] for entry in pushed_notebook["people"]
+                        }
+                        assert own_person in pushed_names
+                        assert other_person not in pushed_names
+                        pushed_news = {
+                            report["id"] for report in pushed_notebook["news"]
+                        }
+                        assert pushed_news == {own_news}
     finally:
         restored_store.close()
         store.close()
