@@ -97,7 +97,9 @@ class GameService(AccountMixin, LivingWorldMixin):
         self._prepared_views = OrderedDict()
         self._view_errors = {}
         self.random_source = random_source
-        self.random = random_source or secrets.SystemRandom().random
+        self.random = (
+            random_source if random_source is not None else secrets.SystemRandom().random
+        )
         path = Path(database)
         if connection is None:
             path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
