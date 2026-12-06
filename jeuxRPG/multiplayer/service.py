@@ -290,7 +290,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                         ),
                     )
                     party = transition.state.data["party"]
-                    messages = transition.messages
+                    messages = list(transition.messages)
                     self._save_session_random(
                         party, rng, persistent_rng, initial_rng_state
                     )
