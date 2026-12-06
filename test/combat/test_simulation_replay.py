@@ -145,6 +145,16 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
         )
         store.restore_simulation_snapshot(snapshot_payload)
         assert decode_snapshot(store.simulation_snapshot(session_id)) == initial
+        store.db.execute(
+            "UPDATE meta SET value=? WHERE key=?",
+            (json.dumps({"revision": 2}), "world_life:phase0-fixture"),
+        )
+        with pytest.raises(ValueError, match="monde persistant"):
+            store.restore_simulation_snapshot(snapshot_payload)
+        store.db.execute(
+            "UPDATE meta SET value=? WHERE key=?",
+            (json.dumps({"revision": 1}), "world_life:phase0-fixture"),
+        )
 
         restored_store = RuntimeStore({}, durable=store.durable, clock=Clock())
         restored = decode_snapshot(
