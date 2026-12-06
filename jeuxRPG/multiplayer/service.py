@@ -32,7 +32,7 @@ from .command_journal import (
 from .living_world_service import LivingWorldMixin
 from .local_state import PresenceRegistry
 from .network_log import create_chat_logger
-from .simulation_contracts import Command, Event, TickContext
+from .simulation_contracts import Command, Event, SimulationState, TickContext
 from .simulation_engine import SimulationEngine
 from .simulation_persistence import SQLiteSimulationStore
 
