@@ -1,4 +1,6 @@
+import json
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
@@ -108,10 +110,8 @@ def test_objects_do_not_become_people_in_the_notebook():
 
 
 def test_trust_is_granted_only_by_authored_story_milestones():
-    trust_quests = {
-        quest["id"] for quest in content.DATA["quests"] if quest.get("trust") is True
-    }
-    assert trust_quests == {
+    root = Path(__file__).resolve().parents[2]
+    expected = {
         "mira_hunt_1",
         "trois_silences",
         "prix_outil",
@@ -119,6 +119,15 @@ def test_trust_is_granted_only_by_authored_story_milestones():
         "ceux_qu_on_garde",
         "accord_vivants",
     }
+    for path in (
+        root / "projects/authored/content.json",
+        root / "jeuxRPG/maps/content.json",
+    ):
+        data = json.loads(path.read_text(encoding="utf-8"))["content"]
+        trust_quests = {
+            quest["id"] for quest in data["quests"] if quest.get("trust") is True
+        }
+        assert trust_quests == expected, str(path)
 
 
 def test_social_memory_distinguishes_recognition_and_services():

@@ -1,7 +1,7 @@
 # Checklist de normalisation P2P — connaissances, factions et nouvelles
 
 **Branche :** `rpg/p2p-hybrid-audit`  
-**Révision de contrôle :** `66b96de78045f82b10f6acc7df703c4e38be882a`  
+**Révision contrôlée avant correctif :** `9a511fdee7dec13dd2cb1ba6c38b70b4d8825e64`  
 **Base historique :** `7da66370ae9d0211c014efb072a8bd1f8c81bf3d`  
 **Référentiel métier :** skill `rpg-normalisation-v2`, notamment `references/univers-et-pnj.md` et `references/etat-normalisation.md`.  
 **Périmètre :** connaissances individuelles, mémoire PNJ, confiance explicite, relations de factions, réputation, circulation des nouvelles et contraintes de confidentialité pour la future réplication P2P.
@@ -96,9 +96,11 @@ Une case [x] ne signifie pas que le parcours complet est validé en production. 
 
 ## 6. État de validation sur la révision contrôlée
 
-La révision `66b96de78045f82b10f6acc7df703c4e38be882a` contient des correctifs aux erreurs de tests détectées sur la révision précédente : signature de l'événement marchand, jalons explicites de confiance, fixture de visibilité et synchronisation du contenu authored avec le contenu livré.
+La révision contrôlée avant correctif est `9a511fdee7dec13dd2cb1ba6c38b70b4d8825e64`. Les six propriétés `trust: true` sont présentes dans `projects/authored/content.json` et `jeuxRPG/maps/content.json`. Le seul échec de la suite Python 3.13 (`2,644 passed, 21 skipped, 1 failed`) venait du test qui lisait `content.DATA` alors que le `test/conftest.py` global force le catalogue de référence `test/fixtures/reference_world`. Le test est corrigé pour contrôler explicitement les deux catalogues, sans réduire l'ensemble attendu.
 
-Les workflows de cette nouvelle révision sont déclenchés mais pas encore terminés au moment de cette mise à jour. Les comportements marqués [~] ne doivent donc pas être annoncés comme validés par CI.
+Les jobs UI, Builder et D1 Worker ainsi que lint/syntaxe, installation/lancement, performance moteur et client Windows ont réussi sur la révision examinée. Les suites Python 3.11 et 3.12 ont été annulées. Le build Preview Vercel a réussi, mais le déploiement a été bloqué par le quota quotidien gratuit ; les vérifications navigateur distantes n'ont donc pas été exécutées.
+
+La correction doit encore être confirmée sur le nouveau SHA par la CI. Aucun statut [x] de validation CI globale ne doit être ajouté avant les résultats complets.
 
 ## 7. Ordre de travail restant
 

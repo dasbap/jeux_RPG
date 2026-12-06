@@ -367,25 +367,30 @@ Le test de rejeu utilise un `random.Random` à état restaurable dans le test. L
 
 ## O. Recontrôle après corrections — 6 décembre 2026
 
-**Révision contrôlée :** `66b96de78045f82b10f6acc7df703c4e38be882a`  
-**Méthode :** lecture des fichiers concernés et des journaux CI de la révision précédente `0cc2b1c45d501dfb4ff6adb7e36e79f13893b81a`.
+**Révision contrôlée avant ce correctif :** `9a511fdee7dec13dd2cb1ba6c38b70b4d8825e64`  
+**Méthode :** lecture du code et des catalogues authored/livrés, puis inspection des runs CI de la PR (`47582541005` et `47582541013`) et de leurs journaux de jobs.
 
 ### O.1 Erreurs détectées et corrections poussées
 
-- [x] `WorldSimulation._event()` transmettait six arguments métier à `_merchant()`, alors que la méthode ne recevait pas le paramètre `entity`. La signature a été alignée sur l'appel.
-- [x] Les six jalons de confiance attendus par le test n'étaient pas déclarés dans le contenu authored. Les quêtes `mira_hunt_1`, `trois_silences`, `prix_outil`, `rusk_temoin`, `ceux_qu_on_garde` et `accord_vivants` portent désormais explicitement `trust: true`.
-- [x] La fixture de visibilité du test runtime accepte maintenant les arguments nommés utilisés par `lighting.can_see()`.
+- [x] `WorldSimulation._event()` transmet ses six arguments métier à `_merchant()` ; la signature de la méthode est alignée sur cet appel.
+- [x] Les six jalons de confiance sont présents avec `trust: true` dans les deux catalogues : `mira_hunt_1`, `trois_silences`, `prix_outil`, `rusk_temoin`, `ceux_qu_on_garde` et `accord_vivants`.
+- [x] La fixture de visibilité du test runtime accepte les arguments nommés utilisés par `lighting.can_see()`.
 - [x] L'assertion du carnet emploie la ponctuation réellement rendue par le code.
-- [x] `jeuxRPG/maps/content.json` a été synchronisé avec `projects/authored/content.json`. Le test de cohérence du catalogue livré vérifie désormais la même source de contenu que le projet authored.
+- [x] `jeuxRPG/maps/content.json` et `projects/authored/content.json` sont identiques pour le catalogue de contenu contrôlé.
+- [x] Le test des jalons de confiance ne dépend plus de `content.DATA`, car le `test/conftest.py` global redirige volontairement `RPG_MAPS_FILE` vers `test/fixtures/reference_world`. Il lit explicitement les deux fichiers JSON et conserve l'assertion exacte des six identifiants.
 
-### O.2 État des preuves
+### O.2 État des preuves CI observées
 
-- [x] Le journal CI du SHA précédent identifiait 21 échecs : appels `_merchant()` incompatibles, jalons de confiance absents, fixture `can_see` incompatible, assertion de libellé et divergence du contenu livré.
-- [~] Les corrections sont poussées sur la révision indiquée ; leurs workflows sont en cours. Ne pas cocher la validation CI avant la fin des jobs Python, UI et client.
-- [ ] Lire les journaux de tous les jobs terminés et confirmer l'absence de régression sur le SHA courant.
+- [x] Journaux des jobs terminés des runs `47582541005` et `47582541013` lus.
+- [x] Le run moteur/POC a terminé la suite Python 3.13 avec `2,644 passed, 21 skipped, 1 failed`. L'unique échec était le mauvais catalogue chargé par le test de confiance, pas une absence des six propriétés dans les catalogues authored/livrés.
+- [x] Les jobs UI, Builder et D1 Worker ont réussi. Les workflows de lint/syntaxe, installation/lancement, performance moteur et client Windows ont également réussi sur la révision contrôlée.
+- [x] Le build Vercel Preview a réussi ; le déploiement a été refusé par la limite quotidienne du plan gratuit (`api-deployments-free-per-day`). Les tests navigateur après déploiement ont donc été ignorés.
+- [~] Le test de confiance est corrigé dans la révision suivante ; sa réussite doit être confirmée par la CI de ce nouveau SHA. La validation globale n'est pas verte.
+- [ ] Obtenir les résultats complets des suites Python 3.11 et 3.12, annulées sur le run observé, puis confirmer la suite complète sur le nouveau SHA.
 - [ ] Refaire les mesures de snapshots et CPU/mémoire pour 1, 4, 16 et 40 joueurs.
 - [ ] Terminer la matrice exhaustive commande → sous-clés mutées → assertions réellement exécutées.
 - [ ] Définir le contrat de RNG restaurable, le format/version de snapshot et la stratégie d'identifiants déterministes.
 - [ ] Caractériser le tick complet avec horloge contrôlée et restauration de checkpoint, incluant `guard_patrols.attach/commit`.
+- [ ] Réexécuter le parcours Vercel déployé lorsque le quota de déploiements le permettra.
 
-**Statut phase 0 :** toujours ouverte. Les corrections de tests et l'approfondissement documentaire ne remplacent ni les mesures, ni les contrats déterministes, ni la matrice exhaustive.
+**Statut phase 0 :** toujours ouverte. Le correctif du test et les jobs déjà réussis ne remplacent ni les mesures, ni les contrats déterministes, ni la matrice exhaustive.
