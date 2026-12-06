@@ -354,3 +354,39 @@ def test_guard_health_is_separate_for_each_realm(game):  # noqa: F811
     assert any(
         "squad" in group for group in second["patrols"].values() if group["map"] == town
     )
+
+
+
+def test_guard_patrol_tick_replays_from_the_same_durable_checkpoint(tmp_path):
+    from jeuxRPG.multiplayer.realtime_store import RuntimeStore
+
+    environment = {"RPG_LIVING_WORLD": "1"}
+    initial_clock = Clock()
+    initial_clock.value = 0
+    source = RuntimeStore(environment, clock=initial_clock)
+    try:
+        source.service.legacy_auth = True
+        _, session, _ = town_party(source.service)
+        source.tick()
+        checkpoint = json.loads(source.snapshot())
+    finally:
+        source.close()
+
+    outcomes = []
+    for _ in range(2):
+        clock = Clock()
+        clock.value = 0.6
+        resumed = RuntimeStore(environment, checkpoint, clock=clock)
+        try:
+            resumed.tick()
+            party = party_of(resumed.service, session)
+            with resumed.service._transaction():
+                world = deepcopy(resumed.service.world_life.load(1, clock.now()))
+            revision = resumed.db.execute(
+                "SELECT revision FROM sessions WHERE id=?", (session["id"],)
+            ).fetchone()["revision"]
+            outcomes.append((party, world, revision))
+        finally:
+            resumed.close()
+
+    assert outcomes[0] == outcomes[1]
