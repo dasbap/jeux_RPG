@@ -357,7 +357,7 @@ Le test de rejeu utilise un `random.Random` à état restaurable dans le test. L
 - [x] Premiers fichiers de tests de référence localisés.
 - [x] Première cartographie statique des clés, horloges, RNG et accès DB réalisée.
 - [x] Tests de caractérisation ciblés ajoutés.
-- [ ] CI des tests de caractérisation verte sur le SHA final.
+- [x] CI des tests de caractérisation verte sur le SHA `a5a399b5e81e0d2edfcd704f25f7dd97d886a5fb` (tous les workflows PR terminés avec succès).
 - [ ] Matrice exhaustive des mutations et des assertions terminée.
 - [ ] Mesure de taille des snapshots et coût CPU/mémoire sur des sessions représentatives réalisée.
 - [ ] Contrat `RandomSource`, version de snapshot et stratégie d'identifiants déterministes documentés pour préparer la phase 1.
@@ -394,3 +394,49 @@ Le test de rejeu utilise un `random.Random` à état restaurable dans le test. L
 - [ ] Réexécuter le parcours Vercel déployé lorsque le quota de déploiements le permettra.
 
 **Statut phase 0 :** toujours ouverte. Le correctif du test et les jobs déjà réussis ne remplacent ni les mesures, ni les contrats déterministes, ni la matrice exhaustive.
+
+
+
+## O.3 Recontrôle CI — SHA final de la PR — 6 décembre 2026
+
+**SHA contrôlé :** `a5a399b5e81e0d2edfcd704f25f7dd97d886a5fb`  
+**PR :** [#112](https://github.com/dasbap/jeux_RPG/pull/112) — branche `rpg/p2p-hybrid-audit`  
+**Runs :** moteur/POC `47589241056`, performance `47589241029`, Preview `47589241028`, lint `47589241061`, installation `47589241017`, client Windows `47589241027`.
+
+### Résultats finaux
+
+- [x] Tests Python 3.11 : `2,645 passed, 21 skipped`.
+- [x] Tests Python 3.13 : `2,645 passed, 21 skipped`.
+- [x] Tests Python 3.12 : job terminé avec succès.
+- [x] UI, Builder et D1 Worker : jobs terminés avec succès.
+- [x] Lint et syntaxe : workflow réussi.
+- [x] Installation et lancement : workflow réussi.
+- [x] Client Windows : workflow réussi.
+- [x] Performance moteur : workflow réussi.
+- [x] Vercel Preview et parcours navigateur : workflow réussi sur ce SHA.
+- [x] Les six workflows associés au SHA sont terminés avec la conclusion `success`.
+
+### Mesures effectivement disponibles
+
+Le smoke test de charge du workflow performance a utilisé 10 utilisateurs, dont 5 sessions de combat et 5 sessions de ville, pendant 5,3 secondes sur localhost :
+
+- 50 requêtes d'état et 10 déplacements réussis ;
+- 0 erreur, taux d'erreur 0 % ;
+- latence p50 97,6 ms, p95 216,68 ms, maximum 248,55 ms ;
+- traitement serveur p95 205,58 ms ;
+- taille moyenne d'une réponse complète 227 498 octets, delta 35 604 octets, réduction 84,3 % ;
+- CPU serveur 3,6389 s et RSS mémoire maximal 134 574 080 octets.
+
+Le contrôle de charge respecte son seuil de latence p95 de 500 ms. Le contrôle de chemins indique 1 226 cas identiques et une baisse CPU de 89,5 % par rapport à sa baseline. Ces résultats ne sont pas des mesures P2P : ils caractérisent le runtime serveur actuel et un test court sur une seule machine.
+
+### État restant de la phase 0
+
+- [ ] Mesurer explicitement la taille des snapshots et le coût CPU/mémoire du moteur pour 1, 4, 16 et 40 joueurs dans une même session.
+- [ ] Terminer la matrice exhaustive commande → champs mutés → assertions réellement exécutées.
+- [ ] Définir et tester un contrat RNG de production restaurable ; le passage de la CI ne prouve pas ce contrat.
+- [ ] Définir le format et la version du snapshot de simulation.
+- [ ] Remplacer/valider les identifiants non reproductibles, notamment les identifiants de mobs créés au repop.
+- [ ] Caractériser le tick complet avec horloge contrôlée et restauration de checkpoint, incluant `guard_patrols.attach/commit`.
+- [ ] Définir la politique de réplication des champs privés, des autorisations temporaires et des transactions persistantes.
+
+**Conclusion mise à jour :** la CI de la PR est verte sur le SHA final. La phase 0 reste ouverte, non à cause de la CI, mais parce que les contrats déterministes, la matrice exhaustive, les mesures multi-tailles et le format de snapshot ne sont pas encore démontrés. Aucun protocole P2P n'est implémenté.
