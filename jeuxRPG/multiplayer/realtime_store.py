@@ -511,7 +511,26 @@ class RuntimeStore:
                 "UPDATE tutorials SET data=? WHERE session_id=?",
                 (json.dumps(party), session_id),
             )
+            self.db.execute(
+                "INSERT INTO meta(key,value) VALUES('epoch_wall',?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (str(time.time()),),
+            )
+            self.db.execute(
+                "INSERT INTO meta(key,value) VALUES('epoch_game',?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (str(envelope["game_time"]),),
+            )
+            self.db.execute(
+                "INSERT INTO meta(key,value) VALUES('last_game',?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (str(envelope["game_time"]),),
+            )
             self.service.dirty_sessions.add(session_id)
+        restore_clock = getattr(self.service.clock, "restore", None)
+        if callable(restore_clock):
+            restore_clock(envelope["game_time"])
+        self.service._last_game = envelope["game_time"]
         self.signatures.pop(session_id, None)
         self.capture()
         return envelope["revision"]

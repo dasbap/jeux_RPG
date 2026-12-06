@@ -24,6 +24,16 @@ class GameClock:
     def now(self):
         return self._game + max(0.0, self._monotonic() - self._origin) * self.ratio
 
+    def restore(self, game_time):
+        if (
+            type(game_time) not in (int, float)
+            or not math.isfinite(game_time)
+            or game_time < 0
+        ):
+            raise ValueError("Horloge de simulation invalide")
+        self._game = game_time
+        self._origin = self._monotonic()
+
     @classmethod
     def real_seconds(cls, game_seconds):
         if not math.isfinite(game_seconds) or game_seconds < 0:

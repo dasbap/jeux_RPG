@@ -129,6 +129,11 @@ def test_versioned_snapshot_rejects_unknown_versions_and_other_sessions():
     with pytest.raises(ValueError, match="autre session"):
         decode_snapshot(encoded, expected_session_id="session-99")
 
+    invalid_time = json.loads(encoded)
+    invalid_time["game_time"] = -1
+    with pytest.raises(ValueError, match="Métadonnées"):
+        decode_snapshot(invalid_time)
+
 
 def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
     from jeuxRPG.multiplayer.realtime_store import RuntimeStore
@@ -200,6 +205,9 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
             expected_session_id=session_id,
         )
         assert restored == initial
+        assert (
+            restored_store.service._now(persist=False) == initial["game_time"]
+        )
         assert (
             restored["state"]["party"]["_simulation_rng"]["algorithm"] == "splitmix64"
         )

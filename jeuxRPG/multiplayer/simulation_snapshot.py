@@ -11,7 +11,11 @@ def encode_snapshot(session_id, revision, game_time, state):
         raise ValueError("Identifiant de session invalide")
     if type(revision) is not int or revision < 0:
         raise ValueError("Révision de session invalide")
-    if type(game_time) not in (int, float) or not math.isfinite(game_time):
+    if (
+        type(game_time) not in (int, float)
+        or not math.isfinite(game_time)
+        or game_time < 0
+    ):
         raise ValueError("Horloge de simulation invalide")
     if not isinstance(state, dict):
         raise ValueError("État de simulation invalide")
@@ -65,6 +69,7 @@ def decode_snapshot(payload, expected_session_id=None):
         or envelope["revision"] < 0
         or type(envelope.get("game_time")) not in (int, float)
         or not math.isfinite(envelope["game_time"])
+        or envelope["game_time"] < 0
         or not isinstance(envelope.get("state"), dict)
     ):
         raise ValueError("Métadonnées de snapshot invalides")
