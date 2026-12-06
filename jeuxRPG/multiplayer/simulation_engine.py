@@ -48,6 +48,7 @@ class SimulationEngine:
     ):
         self._validate_time(state, context)
         party = self._party(state)
+        tutorial = self._tutorial()
         messages, _ = tutorial.execute(
             party,
             command.player_id,
@@ -64,5 +65,6 @@ class SimulationEngine:
             raise ValueError("Le tick de simulation doit progresser de un")
         self._validate_time(state, context)
         party = self._party(state)
+        tutorial = self._tutorial()
         messages = tutorial.advance(party, context.game_time, context.random_source)
         return self._transition(state, context, party, messages, context.tick)
