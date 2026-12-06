@@ -11,11 +11,11 @@ from jeuxRPG.multiplayer.schema import (
 def test_initialize_schema_is_versioned_and_idempotent():
     connection = sqlite3.connect(":memory:")
     try:
-        assert initialize(connection) == 3
-        assert current_version(connection) == 3
+        assert initialize(connection) == 4
+        assert current_version(connection) == 4
         assert validate_schema(connection) is True
-        assert initialize(connection) == 3
-        assert current_version(connection) == 3
+        assert initialize(connection) == 4
+        assert current_version(connection) == 4
     finally:
         connection.close()
 
@@ -27,8 +27,8 @@ def test_initialize_adopts_unversioned_legacy_database():
             "CREATE TABLE players (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, scope TEXT NOT NULL, external_id TEXT, name TEXT NOT NULL, class_name TEXT NOT NULL, hp INTEGER NOT NULL, damage INTEGER NOT NULL, UNIQUE(scope, external_id))"
         )
         connection.commit()
-        assert initialize(connection) == 3
-        assert current_version(connection) == 3
+        assert initialize(connection) == 4
+        assert current_version(connection) == 4
         assert validate_schema(connection) is True
     finally:
         connection.close()
@@ -44,11 +44,40 @@ def test_receipt_migration_preserves_legacy_response_and_is_idempotent():
     )
     connection.execute("INSERT INTO receipts VALUES ('p','r','fingerprint','{}')")
     connection.commit()
-    assert initialize(connection) == 3
+    assert initialize(connection) == 4
     assert connection.execute("SELECT response FROM receipts").fetchone()[0] == "{}"
     expiry = connection.execute("SELECT expires FROM receipt_expiry").fetchone()[0]
-    assert initialize(connection) == 3
+    assert initialize(connection) == 4
     assert (
         connection.execute("SELECT expires FROM receipt_expiry").fetchone()[0] == expiry
     )
     connection.close()
+
+def test_simulation_event_migration_backfills_session_sequences():
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.executescript((MIGRATIONS / "0001_initial.sql").read_text())
+        current_version(connection)
+        connection.execute("UPDATE schema_version SET version=1")
+        connection.executemany(
+            "INSERT INTO events(session_id, game_time, message) VALUES (?, ?, ?)",
+            [
+                ("session-a", 1.0, "Premier"),
+                ("session-a", 2.0, "Second"),
+                ("session-b", 3.0, "Autre session"),
+            ],
+        )
+        connection.commit()
+
+        assert initialize(connection) == 4
+        events = connection.execute(
+            "SELECT session_id, sequence, tick, event_type FROM events ORDER BY id"
+        ).fetchall()
+        assert events == [
+            ("session-a", 1, 0, "message"),
+            ("session-a", 2, 0, "message"),
+            ("session-b", 1, 0, "message"),
+        ]
+        assert initialize(connection) == 4
+    finally:
+        connection.close()
