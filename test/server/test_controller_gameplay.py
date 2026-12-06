@@ -311,12 +311,7 @@ def test_controller_large_form_scrolls_and_keeps_apply_visible(tmp_path):
     import tkinter as tk
     from tkinter import ttk
 
-    try:
-        root = tk.Tk()
-    except tk.TclError as error:
-        if "init.tcl" in str(error):
-            pytest.skip("Runtime Tcl/Tk indisponible sur le runner Windows")
-        raise
+    root = tk.Tk()
     root.withdraw()
     failures = []
     try:
