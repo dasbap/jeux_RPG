@@ -1,4 +1,3 @@
-import uuid
 from copy import deepcopy
 
 from . import content, day_night, mob_rules, progression, tactics, world
@@ -587,10 +586,12 @@ def repop(
         if origin in origins:
             continue
         mob = create_mob(MAPS, identifier, config, index, identifier == "clearing")
+        party["spawn_sequence"] = party.get("spawn_sequence", 0) + 1
+        spawn_id = f"{party['spawn_sequence']:012d}"
         party["mobs"].append(
             {
                 **mob,
-                "combat_id": origin + ":repop:" + uuid.uuid4().hex,
+                "combat_id": origin + ":repop:" + spawn_id,
                 "next_attack": now + 6,
                 "position": tactics.free_position(
                     definition, position, [mob["position"] for mob in party["mobs"]]
