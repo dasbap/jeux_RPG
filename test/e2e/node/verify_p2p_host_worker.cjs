@@ -152,6 +152,10 @@ function sharedWorker() {
   assert(
     afterSecond.body.events.some(event => event.message.includes("attaque")),
   );
+  const latestEvent = afterSecond.body.events.at(-1);
+  assert.equal(latestEvent.event_type, "message");
+  assert.equal(latestEvent.tick, afterSecond.body.revision);
+  assert(latestEvent.sequence > 0);
 
   await assert.rejects(
     first.send("register", {
