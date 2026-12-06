@@ -1,6 +1,6 @@
+import copy
 import json
 import math
-from copy import deepcopy
 
 
 FORMAT = "jeux-rpg-simulation"
@@ -24,7 +24,7 @@ def encode_snapshot(session_id, revision, game_time, state):
         "session_id": session_id,
         "revision": revision,
         "game_time": game_time,
-        "state": deepcopy(state),
+        "state": copy.deepcopy(state),
     }
     return json.dumps(
         envelope,
@@ -38,7 +38,7 @@ def encode_snapshot(session_id, revision, game_time, state):
 def decode_snapshot(payload, expected_session_id=None):
     try:
         envelope = (
-            json.loads(payload) if isinstance(payload, str) else deepcopy(payload)
+            json.loads(payload) if isinstance(payload, str) else copy.deepcopy(payload)
         )
     except (TypeError, ValueError) as error:
         raise ValueError("Snapshot JSON invalide") from error
