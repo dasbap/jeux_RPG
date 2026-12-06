@@ -1,3 +1,4 @@
+import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol, TypeAlias
@@ -20,7 +21,11 @@ class SimulationState:
             raise ValueError("Révision de simulation invalide")
         if type(self.tick) is not int or self.tick < 0:
             raise ValueError("Tick de simulation invalide")
-        if type(self.game_time) not in (int, float) or self.game_time < 0:
+        if (
+            type(self.game_time) not in (int, float)
+            or not math.isfinite(self.game_time)
+            or self.game_time < 0
+        ):
             raise ValueError("Horloge de simulation invalide")
         if not isinstance(self.data, Mapping):
             raise ValueError("Données de simulation invalides")
@@ -70,9 +75,17 @@ class TickContext:
     def __post_init__(self):
         if type(self.tick) is not int or self.tick < 0:
             raise ValueError("Tick invalide")
-        if type(self.game_time) not in (int, float) or self.game_time < 0:
+        if (
+            type(self.game_time) not in (int, float)
+            or not math.isfinite(self.game_time)
+            or self.game_time < 0
+        ):
             raise ValueError("Horloge de tick invalide")
-        if type(self.delta) not in (int, float) or self.delta < 0:
+        if (
+            type(self.delta) not in (int, float)
+            or not math.isfinite(self.delta)
+            or self.delta < 0
+        ):
             raise ValueError("Delta de tick invalide")
         if not callable(self.random_source):
             raise ValueError("Source aléatoire invalide")
