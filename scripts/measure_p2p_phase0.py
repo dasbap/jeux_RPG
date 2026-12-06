@@ -18,7 +18,11 @@ def percentile(values, fraction):
 
 def measure(players, ticks):
     members = [
-        {"id": f"player-{index:02d}", "name": f"Bench {index:02d}", "class_name": "Knight"}
+        {
+            "id": f"player-{index:02d}",
+            "name": f"Bench {index:02d}",
+            "class_name": "Knight",
+        }
         for index in range(players)
     ]
     party = tutorial.new_party(members)
@@ -51,7 +55,10 @@ def measure(players, ticks):
         "state_json_bytes": len(state.encode("utf-8")),
         "snapshot_json_bytes": len(snapshot.encode("utf-8")),
         "python_peak_traced_bytes": peak_memory,
-        "scope": "synthetic single-party engine benchmark; no network clients or remote database",
+        "scope": (
+            "synthetic single-party engine benchmark; "
+            "no network clients or remote database"
+        ),
     }
 
 
@@ -62,11 +69,17 @@ def main():
     parser.add_argument("--output")
     args = parser.parse_args()
     if args.ticks < 1 or any(value < 1 or value > 40 for value in args.players):
-        parser.error("Les joueurs doivent être compris entre 1 et 40 et les ticks positifs")
+        parser.error(
+            "Les joueurs doivent être compris entre 1 et 40 et les ticks positifs"
+        )
     report = {
         "benchmark": "p2p-phase-0",
         "rng": {"algorithm": SimulationRNG.ALGORITHM, "version": SimulationRNG.VERSION},
-        "snapshot": {"format": "jeux-rpg-simulation", "version": 1, "scope": "backend_only"},
+        "snapshot": {
+            "format": "jeux-rpg-simulation",
+            "version": 1,
+            "scope": "backend_only",
+        },
         "results": [measure(players, args.ticks) for players in args.players],
     }
     output = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
