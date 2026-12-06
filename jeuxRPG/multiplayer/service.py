@@ -98,7 +98,9 @@ class GameService(AccountMixin, LivingWorldMixin):
         self._view_errors = {}
         self.random_source = random_source
         self.random = (
-            random_source if random_source is not None else secrets.SystemRandom().random
+            random_source
+            if random_source is not None
+            else secrets.SystemRandom().random
         )
         path = Path(database)
         if connection is None:
