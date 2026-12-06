@@ -22,7 +22,11 @@ def local_reports(state, town, limit):
         for event in state["events"]
         if event["town"] == town and event["kind"] in PUBLIC_EVENTS
     ]
-    imported = state.get("news", {}).get(town, [])
+    imported = [
+        report
+        for report in state.get("news", {}).get(town, [])
+        if report.get("audience") == "public"
+    ]
     return deepcopy(_recent([*imported, *direct], limit))
 
 

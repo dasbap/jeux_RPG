@@ -577,3 +577,66 @@ def test_bard_repeats_public_news_without_turning_rumours_into_facts():
     assert songs[0]["confidence"] == "rumour"
     assert "aurait été aperçu" in songs[0]["message"]
     assert world_news.bard_tell(state, "a", 21, 20) == []
+
+
+
+def test_private_and_team_news_never_enter_public_relay_or_bard_cargo():
+    from jeuxRPG.multiplayer import world_news
+
+    state = {
+        "events": [],
+        "news": {
+            "a": [
+                {
+                    "id": "public-observed",
+                    "at": 1,
+                    "kind": "raid_end",
+                    "town": "a",
+                    "message": "Le siège est terminé.",
+                    "source": "world",
+                    "confidence": "observed",
+                    "audience": "public",
+                },
+                {
+                    "id": "private-quest",
+                    "at": 2,
+                    "kind": "quest",
+                    "town": "a",
+                    "message": "Une quête privée est en cours.",
+                    "source": "world",
+                    "confidence": "observed",
+                    "audience": "private",
+                },
+                {
+                    "id": "team-report",
+                    "at": 3,
+                    "kind": "report",
+                    "town": "a",
+                    "message": "Un secret réservé à une équipe.",
+                    "source": "adventurer",
+                    "confidence": "reported",
+                    "audience": "team",
+                },
+            ]
+        },
+    }
+
+    local = world_news.local_reports(state, "a", 20)
+    assert [report["id"] for report in local] == ["public-observed"]
+
+    world_news.relay_depart(state, "adventurer", "a", 20)
+    cargo = state["news_cargo"]["adventurer"]["reports"]
+    assert [report["id"] for report in cargo] == ["public-observed"]
+
+    delivered = world_news.relay_arrive(state, "adventurer", "b", 10, 20)
+    assert [report["id"] for report in delivered] == ["public-observed"]
+    assert delivered[0]["confidence"] == "observed"
+    assert world_news.local_reports(state, "b", 20) == delivered
+
+    songs = world_news.bard_tell(state, "a", 11, 20)
+    assert [report["id"] for report in songs] == ["bard:public-observed"]
+    assert songs[0]["confidence"] == "reported"
+    assert world_news.local_reports(state, "a", 20) == [
+        *local,
+        *songs,
+    ]
