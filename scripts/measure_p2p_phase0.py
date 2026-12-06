@@ -17,6 +17,7 @@ def percentile(values, fraction):
 
 
 def measure(players, ticks):
+    tracemalloc.start()
     members = [
         {
             "id": f"player-{index:02d}",
@@ -32,7 +33,6 @@ def measure(players, ticks):
     party["_simulation_rng"] = rng.export_state()
     durations = []
     cpu_times = []
-    tracemalloc.start()
     for index in range(ticks):
         now = (index + 1) * 0.2
         wall_started = time.perf_counter()
@@ -43,7 +43,11 @@ def measure(players, ticks):
         durations.append(time.perf_counter() - wall_started)
     _, peak_memory = tracemalloc.get_traced_memory()
     tracemalloc.stop()
+    snapshot_wall_started = time.perf_counter()
+    snapshot_cpu_started = time.process_time()
     snapshot = encode_snapshot("phase-0-benchmark", ticks, ticks * 0.2, party)
+    snapshot_cpu_ms = (time.process_time() - snapshot_cpu_started) * 1000
+    snapshot_wall_ms = (time.perf_counter() - snapshot_wall_started) * 1000
     state = json.dumps(party, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return {
         "players_in_one_party": players,
@@ -54,6 +58,8 @@ def measure(players, ticks):
         "tick_cpu_ms_p95": round(percentile(cpu_times, 0.95) * 1000, 4),
         "state_json_bytes": len(state.encode("utf-8")),
         "snapshot_json_bytes": len(snapshot.encode("utf-8")),
+        "snapshot_encode_wall_ms": round(snapshot_wall_ms, 4),
+        "snapshot_encode_cpu_ms": round(snapshot_cpu_ms, 4),
         "python_peak_traced_bytes": peak_memory,
         "scope": (
             "synthetic single-party engine benchmark; "
