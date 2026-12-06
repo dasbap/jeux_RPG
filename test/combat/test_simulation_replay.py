@@ -24,7 +24,6 @@ def canonical(party):
     return json.dumps(party, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
-
 def test_injected_random_source_keeps_the_nonpersistent_rng_contract(tmp_path):
     from jeuxRPG.multiplayer.service import GameService
 
@@ -47,6 +46,7 @@ def test_injected_random_source_keeps_the_nonpersistent_rng_contract(tmp_path):
         assert "_simulation_rng" not in party
     finally:
         service.close()
+
 
 def test_same_initial_state_commands_and_rng_produce_same_simulation_state():
     first = battle_party()
