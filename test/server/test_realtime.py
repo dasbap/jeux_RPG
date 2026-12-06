@@ -482,6 +482,196 @@ def test_websocket_rpc_push_and_origin_protection():
             assert socket.receive_json()["type"] == "state"
 
 
+
+def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_restore():
+    from jeuxRPG.multiplayer import npc_notes
+
+    store = RuntimeStore(ENV)
+    alice = store.service.register("Alice", "Knight")
+    lobby = store.service.command(alice["token"], uuid.uuid4().hex, "create")
+    bob = store.service.register("Bob", "Knight")
+    store.service.command(
+        bob["token"], uuid.uuid4().hex, "join", invite=lobby["invite"]
+    )
+    session = store.service.command(
+        alice["token"], uuid.uuid4().hex, "tutorial"
+    )["session"]
+    session_id = session["id"]
+    alice_id = alice["player"]["id"]
+    bob_id = bob["player"]["id"]
+    party = json.loads(
+        store.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+        ).fetchone()["data"]
+    )
+    npc_notes.remember(
+        party,
+        alice_id,
+        {
+            "id": "mira",
+            "name": "Mira",
+            "rp_profile": {
+                "kind": "person",
+                "role": "capitaine",
+                "social_class": "milieu modeste",
+                "persona": "private alice motive",
+                "stats": {"hp": 20},
+            },
+        },
+        "rosee",
+        "Rosée",
+    )
+    npc_notes.remember(
+        party,
+        bob_id,
+        {
+            "id": "rusk",
+            "name": "Rusk",
+            "rp_profile": {
+                "kind": "person",
+                "role": "éclaireur",
+                "social_class": "milieu modeste",
+                "persona": "private bob motive",
+                "stats": {"hp": 18},
+            },
+        },
+        "brume",
+        "Brume",
+    )
+    alice_report = {
+        "id": "alice-public-report",
+        "message": "La route de Rosée est ouverte.",
+        "source": "adventurer",
+        "confidence": "reported",
+        "audience": "public",
+        "at": 10,
+        "received_at": 12,
+    }
+    bob_report = {
+        "id": "bob-public-report",
+        "message": "Un convoi arrive à Brume.",
+        "source": "bard",
+        "confidence": "rumour",
+        "audience": "public",
+        "at": 13,
+        "received_at": 14,
+    }
+    npc_notes.hear(
+        party,
+        alice_id,
+        {
+            "id": "alice-bard",
+            "name": "Barde Alice",
+            "kind": "bard",
+            "location": "Rosée",
+            "news": [
+                alice_report,
+                {
+                    **alice_report,
+                    "id": "alice-private-report",
+                    "message": "Une quête privée est en cours.",
+                    "audience": "private",
+                },
+            ],
+        },
+    )
+    npc_notes.hear(
+        party,
+        alice_id,
+        {
+            "id": "alice-bard",
+            "name": "Barde Alice",
+            "kind": "bard",
+            "location": "Rosée",
+            "news": [alice_report],
+        },
+    )
+    npc_notes.hear(
+        party,
+        bob_id,
+        {
+            "id": "bob-bard",
+            "name": "Barde Bob",
+            "kind": "bard",
+            "location": "Brume",
+            "news": [
+                bob_report,
+                {
+                    **bob_report,
+                    "id": "bob-private-report",
+                    "message": "Secret réservé à Bob.",
+                    "audience": "private",
+                },
+            ],
+        },
+    )
+    store.db.execute(
+        "UPDATE tutorials SET data=? WHERE session_id=?",
+        (json.dumps(party), session_id),
+    )
+    store.capture()
+    store.saved(store.pending_batch())
+
+    restored_store = RuntimeStore(ENV, durable=json.loads(store.snapshot()))
+    try:
+        for runtime in (store, restored_store):
+            app = create_app(ENV, Coordinator(ENV, store=runtime))
+            with TestClient(app, base_url="http://localhost") as client:
+                for player, own_person, other_person, own_news, other_news in (
+                    (alice, "Mira", "Rusk", "alice-public-report", "bob-public-report"),
+                    (bob, "Rusk", "Mira", "bob-public-report", "alice-public-report"),
+                ):
+                    headers = {"Authorization": "Bearer " + player["token"]}
+                    response = client.get("/api/state", headers=headers)
+                    assert response.status_code == 200
+                    body = response.json()
+                    notebook = body["session"]["tutorial"]["npc_notebook"]
+                    assert "npc_notes" not in body["session"]["tutorial"]
+                    names = {entry["name"] for entry in notebook["people"]}
+                    assert own_person in names
+                    assert other_person not in names
+                    assert "private alice motive" not in json.dumps(notebook)
+                    assert "private bob motive" not in json.dumps(notebook)
+                    news = {report["id"]: report for report in notebook["news"]}
+                    assert set(news) == {own_news}
+                    assert other_news not in news
+                    assert news[own_news]["confidence"] in ("reported", "rumour")
+                    assert not any("private" in report["id"] for report in news.values())
+
+                    with client.websocket_connect(
+                        "/api/ws",
+                        headers={"origin": "http://localhost", "host": "localhost"},
+                    ) as socket:
+                        socket.send_json(
+                            {
+                                "id": "private-state",
+                                "path": "/api/state",
+                                "headers": headers,
+                            }
+                        )
+                        direct = socket.receive_json()
+                        assert direct["id"] == "private-state"
+                        assert direct["result"]["status"] == 200
+                        pushed = socket.receive_json()
+                        assert pushed["type"] == "state"
+                        for result in (direct["result"], pushed["result"]):
+                            pushed_notebook = result["body"]["session"]["tutorial"][
+                                "npc_notebook"
+                            ]
+                            pushed_names = {
+                                entry["name"] for entry in pushed_notebook["people"]
+                            }
+                            assert own_person in pushed_names
+                            assert other_person not in pushed_names
+                            pushed_news = {
+                                report["id"] for report in pushed_notebook["news"]
+                            }
+                            assert pushed_news == {own_news}
+    finally:
+        restored_store.close()
+        store.close()
+
+
 def test_http_compatibility_reads_same_memory():
     store = RuntimeStore(ENV)
     app = create_app(ENV, Coordinator(ENV, store=store))
