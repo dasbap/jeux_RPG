@@ -172,6 +172,11 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
         assert decode_snapshot(
             store.simulation_snapshot(session_id)
         ) == decode_snapshot(restored_store.simulation_snapshot(session_id))
+        store.db.execute(
+            "UPDATE sessions SET revision=revision+1 WHERE id=?", (session_id,)
+        )
+        with pytest.raises(ValueError, match="plus ancien"):
+            store.restore_simulation_snapshot(snapshot_payload)
     finally:
         store.close()
         if restored_store is not None:
