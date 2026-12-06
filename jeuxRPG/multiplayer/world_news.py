@@ -42,6 +42,7 @@ def publish(state, town, report):
         or not report["message"].strip()
         or report.get("source") not in REPORT_SOURCES
         or report.get("confidence", "reported") not in REPORT_CONFIDENCE
+        or report.get("audience", "public") != "public"
     ):
         raise ValueError("Rapport public invalide.")
     item = {

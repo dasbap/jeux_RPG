@@ -582,6 +582,22 @@ def test_bard_repeats_public_news_without_turning_rumours_into_facts():
 def test_private_and_team_news_never_enter_public_relay_or_bard_cargo():
     from jeuxRPG.multiplayer import world_news
 
+    for audience in ("private", "team"):
+        with pytest.raises(ValueError, match="Rapport public invalide"):
+            world_news.publish(
+                {"events": []},
+                "a",
+                {
+                    "id": audience + "-publish",
+                    "at": 1,
+                    "town": "a",
+                    "message": "Information non publique.",
+                    "source": "world",
+                    "confidence": "observed",
+                    "audience": audience,
+                },
+            )
+
     state = {
         "events": [],
         "news": {

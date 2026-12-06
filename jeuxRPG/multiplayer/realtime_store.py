@@ -445,14 +445,6 @@ class RuntimeStore:
             or not isinstance(world_life, list)
         ):
             raise ValueError("État de snapshot incomplet")
-        rng_state = party.get("_simulation_rng")
-        if rng_state is not None:
-            from .simulation_rng import SimulationRNG
-
-            SimulationRNG.from_state(rng_state, session_id)
-        spawn_sequence = party.get("spawn_sequence", 0)
-        if type(spawn_sequence) is not int or spawn_sequence < 0:
-            raise ValueError("Compteur de génération du snapshot invalide")
         snapshot_members = sorted(
             member.get("player_id")
             for member in members
