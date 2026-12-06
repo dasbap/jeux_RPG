@@ -93,6 +93,7 @@ function sharedWorker() {
   assert.equal(registeredFirst.status, 200);
   assert.equal(registeredSecond.status, 200);
   assert.equal(registeredFirst.body.player.name, "Joueur local 1");
+  assert.equal("token" in registeredFirst.body, false);
   assert.equal(registeredSecond.body.player.name, "Joueur local 2");
 
   const created = await first.send("command", {
@@ -124,20 +125,20 @@ function sharedWorker() {
 
   const before = await second.send("state", {session_id: sessionId});
   assert.equal(before.status, 200);
-  assert.equal(before.body.session.players.length, 2);
+  assert.equal(before.body.players.length, 2);
   const attacked = await first.send("command", {
     request_id: "local-host-attack",
     action: "attack",
     params: {
       session_id: sessionId,
-      revision: before.body.session.revision,
+      revision: before.body.revision,
     },
   });
   assert.equal(attacked.status, 200);
 
   const afterFirst = await first.send("state", {session_id: sessionId});
   const afterSecond = await second.send("state", {session_id: sessionId});
-  assert.equal(afterFirst.body.session.revision, afterSecond.body.session.revision);
+  assert.equal(afterFirst.body.revision, afterSecond.body.revision);
   const sharedPlayers = session => session.players.map(player => ({
     id: player.id,
     hp: player.hp,
@@ -145,11 +146,11 @@ function sharedWorker() {
     damage: player.damage,
   }));
   assert.deepEqual(
-    sharedPlayers(afterFirst.body.session),
-    sharedPlayers(afterSecond.body.session),
+    sharedPlayers(afterFirst.body),
+    sharedPlayers(afterSecond.body),
   );
   assert(
-    afterSecond.body.session.events.some(event => event.message.includes("attaque")),
+    afterSecond.body.events.some(event => event.message.includes("attaque")),
   );
 
   await assert.rejects(
