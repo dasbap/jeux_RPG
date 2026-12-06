@@ -1,7 +1,6 @@
 import json
 import math
 
-
 FORMAT = "jeux-rpg-simulation"
 VERSION = 1
 SCOPE = "backend_only"
