@@ -1,0 +1,75 @@
+import json
+from copy import deepcopy
+
+import pytest
+
+from jeuxRPG.multiplayer import tutorial
+from jeuxRPG.multiplayer.simulation_contracts import SimulationState, TickContext
+from jeuxRPG.multiplayer.simulation_engine import SimulationEngine
+from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
+
+
+def battle_party():
+    party = tutorial.new_party(
+        [{"id": "player-1", "name": "Test", "class_name": "Knight"}]
+    )
+    tutorial.migrate(party, 0)
+    tutorial.spawn(party, 0, lambda: 0.0, [], origin="explore")
+    return party
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def test_extracted_engine_matches_the_legacy_tick_and_random_stream():
+    legacy_party = battle_party()
+    extracted_party = deepcopy(legacy_party)
+    legacy_rng = SimulationRNG.from_state(None, "parity-session")
+    extracted_rng = SimulationRNG.from_state(None, "parity-session")
+
+    legacy_messages = tutorial.advance(legacy_party, 0.6, legacy_rng)
+    state = SimulationState(
+        session_id="parity-session",
+        revision=0,
+        tick=0,
+        game_time=0.0,
+        data={"party": extracted_party},
+    )
+    transition = SimulationEngine().advance(
+        state,
+        TickContext(
+            tick=1,
+            game_time=0.6,
+            delta=0.6,
+            random_source=extracted_rng,
+        ),
+    )
+
+    assert canonical(transition.state.data["party"]) == canonical(legacy_party)
+    assert transition.messages == tuple(legacy_messages)
+    assert extracted_rng.export_state() == legacy_rng.export_state()
+    assert transition.state.revision == state.revision
+    assert transition.state.tick == 1
+    assert transition.state.game_time == 0.6
+
+
+def test_extracted_engine_rejects_non_monotonic_ticks_and_time():
+    state = SimulationState("parity-session", 4, 4, 10.0, {"party": battle_party()})
+    engine = SimulationEngine()
+
+    with pytest.raises(ValueError, match="tick"):
+        engine.advance(state, TickContext(4, 10.0, 0.0, lambda: 0.5))
+
+    with pytest.raises(ValueError, match="horloge"):
+        engine.advance(state, TickContext(5, 9.0, 0.0, lambda: 0.5))
+
+
+def test_extracted_engine_rejects_a_missing_party():
+    state = SimulationState("parity-session", 0, 0, 0.0, {})
+
+    with pytest.raises(ValueError, match="groupe"):
+        SimulationEngine().advance(
+            state,
+            TickContext(1, 0.1, 0.1, lambda: 0.5),
+        )
