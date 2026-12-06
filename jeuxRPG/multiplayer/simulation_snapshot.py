@@ -1,4 +1,3 @@
-import copy
 import json
 import math
 
@@ -24,7 +23,7 @@ def encode_snapshot(session_id, revision, game_time, state):
         "session_id": session_id,
         "revision": revision,
         "game_time": game_time,
-        "state": copy.deepcopy(state),
+        "state": json.loads(json.dumps(state, allow_nan=False)),
     }
     return json.dumps(
         envelope,
@@ -38,7 +37,9 @@ def encode_snapshot(session_id, revision, game_time, state):
 def decode_snapshot(payload, expected_session_id=None):
     try:
         envelope = (
-            json.loads(payload) if isinstance(payload, str) else copy.deepcopy(payload)
+            json.loads(payload)
+            if isinstance(payload, str)
+            else json.loads(json.dumps(payload, allow_nan=False))
         )
     except (TypeError, ValueError) as error:
         raise ValueError("Snapshot JSON invalide") from error
