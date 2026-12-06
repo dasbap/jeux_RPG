@@ -493,9 +493,9 @@ def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_re
     store.service.command(
         bob["token"], uuid.uuid4().hex, "join", invite=lobby["invite"]
     )
-    session = store.service.command(
-        alice["token"], uuid.uuid4().hex, "tutorial"
-    )["session"]
+    session = store.service.command(alice["token"], uuid.uuid4().hex, "tutorial")[
+        "session"
+    ]
     session_id = session["id"]
     alice_id = alice["player"]["id"]
     bob_id = bob["player"]["id"]
@@ -638,7 +638,9 @@ def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_re
                     assert set(news) == {own_news}
                     assert other_news not in news
                     assert news[own_news]["confidence"] in ("reported", "rumour")
-                    assert not any("private" in report["id"] for report in news.values())
+                    assert not any(
+                        "private" in report["id"] for report in news.values()
+                    )
 
                     with client.websocket_connect(
                         "/api/ws",

@@ -205,9 +205,7 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
             expected_session_id=session_id,
         )
         assert restored == initial
-        assert (
-            restored_store.service._now(persist=False) == initial["game_time"]
-        )
+        assert restored_store.service._now(persist=False) == initial["game_time"]
         assert (
             restored["state"]["party"]["_simulation_rng"]["algorithm"] == "splitmix64"
         )
