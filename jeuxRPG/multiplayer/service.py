@@ -482,7 +482,7 @@ class GameService(AccountMixin, LivingWorldMixin):
 
     def _event(self, session_id, now, message):
         sequence = self.db.execute(
-            "SELECT COALESCE(MAX(id), 0) + 1 FROM events WHERE session_id=?",
+            "SELECT COALESCE(MAX(sequence), 0) + 1 FROM events WHERE session_id=?",
             (session_id,),
         ).fetchone()[0]
         revision = self.db.execute(
