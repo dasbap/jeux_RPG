@@ -28,6 +28,10 @@ class SimulationEngine:
             raise ValueError("État de groupe de simulation invalide")
         return party
 
+    def _runtime(self, state, context):
+        self._validate_time(state, context)
+        return self._party(state), self._tutorial()
+
     @staticmethod
     def _transition(state, context, party, messages, tick):
         next_state = SimulationState(
@@ -46,9 +50,7 @@ class SimulationEngine:
         context: TickContext,
         error_type,
     ):
-        self._validate_time(state, context)
-        party = self._party(state)
-        tutorial = self._tutorial()
+        party, tutorial = self._runtime(state, context)
         messages, _ = tutorial.execute(
             party,
             command.player_id,
