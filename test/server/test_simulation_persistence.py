@@ -49,10 +49,17 @@ def test_game_service_persists_simulation_state_and_events_through_adapter(tmp_p
             service._event(session_id, clock.now(), "Événement de test P2P.")
 
         event = service.db.execute(
-            "SELECT game_time, message FROM events WHERE session_id=? ORDER BY id DESC LIMIT 1",
+            "SELECT game_time, message, sequence, tick, event_type "
+            "FROM events WHERE session_id=? ORDER BY id DESC LIMIT 1",
             (session_id,),
         ).fetchone()
-        assert tuple(event) == (clock.now(), "Événement de test P2P.")
+        assert tuple(event) == (
+            clock.now(),
+            "Événement de test P2P.",
+            3,
+            saved.revision,
+            "message",
+        )
     finally:
         service.close()
 
