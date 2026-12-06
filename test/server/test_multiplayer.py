@@ -877,7 +877,7 @@ def test_command_queue_rolls_back_rejected_action_and_preserves_receipts(
 def test_compact_confirmation_skips_rendering_and_keeps_action_validation(
     game, monkeypatch
 ):
-    game.random = lambda: 0.5
+    game.random_source = game.random = lambda: 0.5
     import uuid
 
     from jeuxRPG.multiplayer import tutorial
