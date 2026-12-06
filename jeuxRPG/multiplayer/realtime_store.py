@@ -98,6 +98,8 @@ def progress_signature(party):
         "kill_experience": party.get("kill_experience", {}),
         "zone": zone_of(party.get("position")) or zone_of(party.get("field_map")),
         "checkpoint": party.get("autosave_checkpoint"),
+        "simulation_rng": party.get("_simulation_rng"),
+        "spawn_sequence": party.get("spawn_sequence", 0),
     }
     return json.dumps(value, sort_keys=True, separators=(",", ":"))
 
