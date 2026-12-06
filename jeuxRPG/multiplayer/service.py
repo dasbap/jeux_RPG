@@ -213,7 +213,7 @@ class GameService(AccountMixin, LivingWorldMixin):
 
     def _session_random(self, party, session_id):
         if self.random_source is not None:
-            return self.random, False
+            return self.random, False, None
         from .simulation_rng import SimulationRNG
 
         rng = SimulationRNG.from_state(party.get("_simulation_rng"), session_id)
@@ -271,9 +271,13 @@ class GameService(AccountMixin, LivingWorldMixin):
                     guard_context = guard_patrols.attach(
                         self, party, row["session_id"], now
                     )
-                    rng, persistent_rng, initial_rng_state = self._session_random(party, row["session_id"])
+                    rng, persistent_rng, initial_rng_state = self._session_random(
+                        party, row["session_id"]
+                    )
                     messages = tutorial.advance(party, now, rng)
-                    self._save_session_random(party, rng, persistent_rng, initial_rng_state)
+                    self._save_session_random(
+                        party, rng, persistent_rng, initial_rng_state
+                    )
                     guard_patrols.commit(
                         self, party, guard_context, row["session_id"], now
                     )
@@ -1428,11 +1432,15 @@ class GameService(AccountMixin, LivingWorldMixin):
             key: tuple(unit.get("position", ()))
             for key, unit in battle_before.get("players", {}).items()
         }
-        rng, persistent_rng, initial_rng_state = self._session_random(party, session["id"])
+        rng, persistent_rng, initial_rng_state = self._session_random(
+            party, session["id"]
+        )
         messages, finished = tutorial.execute(
             party, player_id, action, params, now, GameError, rng
         )
-        self._save_session_random(party, rng, persistent_rng)
+        self._save_session_random(
+            party, rng, persistent_rng, initial_rng_state
+        )
         if merchant_state is not None:
             ledger = party.pop("_merchant_ledger")
             if ledger != merchant_state.get("fixed_merchants", {}):

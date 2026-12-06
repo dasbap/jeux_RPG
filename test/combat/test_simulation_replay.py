@@ -24,6 +24,30 @@ def canonical(party):
     return json.dumps(party, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+
+def test_injected_random_source_keeps_the_nonpersistent_rng_contract(tmp_path):
+    from jeuxRPG.multiplayer.service import GameService
+
+    service = GameService(
+        tmp_path / "injected-rng.sqlite3",
+        random_source=lambda: 0.25,
+        log_directory=tmp_path,
+    )
+    try:
+        party = {}
+        rng, persistent, initial_state = service._session_random(
+            party, "injected-rng-session"
+        )
+
+        assert rng() == pytest.approx(0.25)
+        assert persistent is False
+        assert initial_state is None
+
+        service._save_session_random(party, rng, persistent, initial_state)
+        assert "_simulation_rng" not in party
+    finally:
+        service.close()
+
 def test_same_initial_state_commands_and_rng_produce_same_simulation_state():
     first = battle_party()
     second = battle_party()
