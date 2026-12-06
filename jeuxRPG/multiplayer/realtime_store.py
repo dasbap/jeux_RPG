@@ -426,6 +426,91 @@ class RuntimeStore:
     def snapshot(self):
         return json.dumps(self.durable, separators=(",", ":"))
 
+    def restore_simulation_snapshot(self, payload):
+        from .simulation_snapshot import decode_snapshot
+
+        envelope = decode_snapshot(payload)
+        session_id = envelope["session_id"]
+        state = envelope["state"]
+        session = state.get("session")
+        members = state.get("members")
+        party = state.get("party")
+        world_life = state.get("world_life")
+        if (
+            not isinstance(session, dict)
+            or session.get("id") != session_id
+            or session.get("revision") != envelope["revision"]
+            or not isinstance(members, list)
+            or not isinstance(party, dict)
+            or not isinstance(world_life, list)
+        ):
+            raise ValueError("État de snapshot incomplet")
+        snapshot_members = sorted(
+            member.get("player_id")
+            for member in members
+            if isinstance(member, dict) and isinstance(member.get("player_id"), str)
+        )
+        if len(snapshot_members) != len(members):
+            raise ValueError("Liste de membres invalide")
+        world_rows = {}
+        for row in world_life:
+            if (
+                not isinstance(row, dict)
+                or not isinstance(row.get("key"), str)
+                or not row["key"].startswith("world_life:")
+                or not isinstance(row.get("value"), str)
+                or row["key"] in world_rows
+            ):
+                raise ValueError("État du monde persistant invalide")
+            world_rows[row["key"]] = row["value"]
+        with self.service._transaction():
+            current = self.db.execute(
+                "SELECT owner,revision FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()
+            if current is None:
+                raise KeyError(session_id)
+            if current["owner"] != session.get("owner"):
+                raise ValueError("Le propriétaire de session ne correspond pas")
+            if current["revision"] > envelope["revision"]:
+                raise ValueError("Le snapshot est plus ancien que la session courante")
+            current_members = sorted(
+                row["player_id"]
+                for row in self.db.execute(
+                    "SELECT player_id FROM members WHERE session_id=?",
+                    (session_id,),
+                )
+            )
+            if current_members != snapshot_members:
+                raise ValueError("Les membres de session ne correspondent pas")
+            if self.db.execute(
+                "SELECT 1 FROM tutorials WHERE session_id=?", (session_id,)
+            ).fetchone() is None:
+                raise ValueError("L'agrégat d'aventure est absent")
+            self.db.execute(
+                "UPDATE sessions SET state=?,deadline=?,revision=?,winner=? WHERE id=?",
+                (
+                    session["state"],
+                    session["deadline"],
+                    envelope["revision"],
+                    session["winner"],
+                    session_id,
+                ),
+            )
+            self.db.execute(
+                "UPDATE tutorials SET data=? WHERE session_id=?",
+                (json.dumps(party), session_id),
+            )
+            self.db.execute(
+                "DELETE FROM meta WHERE substr(key,1,11)='world_life:'"
+            )
+            self.db.executemany(
+                "INSERT INTO meta(key,value) VALUES(?,?)",
+                list(world_rows.items()),
+            )
+            self.service.dirty_sessions.add(session_id)
+        self.capture()
+        return envelope["revision"]
+
     def simulation_snapshot(self, session_id):
         session = self.db.execute(
             "SELECT * FROM sessions WHERE id=?", (session_id,)
