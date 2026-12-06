@@ -449,7 +449,7 @@ L'ordre de migration reste strict :
 **Recommandation :** ne pas commencer par WebRTC. Le premier prototype utile est un runtime hôte local qui exécute le même moteur Python extrait, avec un deuxième client simulé et un relais capable de restaurer un checkpoint. Si cette étape n'est pas déterministe, le réseau P2P ne fera qu'accélérer les désynchronisations.
 
 
-## 10.1. État de phase 0 — 6 décembre 2026
+## 10.1. État intermédiaire de phase 0 — historique remplacé par 10.2
 
 La révision fonctionnelle auditée est bde8d8f0263dc30eeb8f88bc979ea923c259c730. Les modifications comprennent :
 
@@ -462,7 +462,7 @@ La révision fonctionnelle auditée est bde8d8f0263dc30eeb8f88bc979ea923c259c730
 - Confidentialité du carnet via HTTP, WebSocket RPC, bundles différentiels et restauration.
 - Benchmark 1/4/16/40 joueurs avec tick, p50/p95, mémoire, snapshot, encode/decode, restauration SQLite en mémoire et persistance SQLite locale.
 
-La CI finale de la révision documentaire doit encore confirmer ces modifications. La validation complète de la phase 0 reste **ouverte** : la propagation réelle des nouvelles et de la provenance observée, la cartographie de chaque sous-clé mutée indirectement et le coût d'un backend distant ne sont pas démontrés. Le benchmark local n'est pas une validation de capacité P2P.
+Cette conclusion est historique et précède la correction du test RNG compact ainsi que les tests de relais observé par caravane. Elle est remplacée par l'état documenté en 10.2, validé par la CI sur le SHA de code indiqué. Les limites concernant la persistance distante et les sous-clés dynamiques restent des portes de phase 1.
 
 Aucune migration WebRTC, TURN, autorité d'hôte joueur, élection ou failover n'est mise en œuvre dans cette phase.
 

@@ -503,7 +503,7 @@ Le contrôle de charge respecte son seuil de latence p95 de 500 ms. Le contrôle
 **Conclusion mise à jour :** la CI de la PR est verte sur le SHA final. La phase 0 reste ouverte, non à cause de la CI, mais parce que les contrats déterministes, la matrice exhaustive, les mesures multi-tailles et le format de snapshot ne sont pas encore démontrés. Aucun protocole P2P n'est implémenté.
 
 
-## O.4. Vérification de clôture — révision du 6 décembre 2026
+## O.4. Vérification intermédiaire — état historique remplacé par O.5
 
 **SHA fonctionnel audité :** bde8d8f0263dc30eeb8f88bc979ea923c259c730.  
 **PR :** [#112](https://github.com/dasbap/jeux_RPG/pull/112), conservée ouverte et non fusionnée.
@@ -518,17 +518,9 @@ Le contrôle de charge respecte son seuil de latence p95 de 500 ms. Le contrôle
 - Matrice : le test parse le dictionnaire allowed, tactical_actions et compare les paramètres de chaque commande avec sa ligne B2.1 et les compatibilités.
 - Benchmark : 1/4/16/40 joueurs synthétiques ; tick wall/CPU p50/p95, mémoire Python tracée, taille et encode/decode snapshot, transaction de restauration SQLite en mémoire, écriture/lecture d'un fichier SQLite local.
 
-### Limites à ne pas masquer
+### Statut historique
 
-- Les nouvelles sont validées au niveau du carnet destinataire via HTTP/WebSocket, mais le trajet complet événement → caravane/aventurier/barde → destinataire et la provenance distincte observed ne sont pas encore couverts bout-en-bout.
-- Le benchmark de persistance utilise un fichier SQLite local avec synchronous=FULL ; il ne mesure ni D1 ni Turso distant et ne représente pas la latence réseau.
-- La restauration mesurée dans le benchmark utilise SQLite en mémoire ; le test fonctionnel de transaction couvre le rollback, mais le temps d'un restore distant n'est pas mesuré.
-- La cartographie de chaque sous-clé indirectement modifiée par les handlers/helpers reste partielle.
-- Aucun transport WebRTC, TURN, élection d'hôte ou failover n'a été ajouté.
-
-### État de validation par CI
-
-Les compteurs et conclusions ne seront reportés comme validés que pour le commit final effectivement terminé. Les anciens runs du SHA 0051b43 sont des preuves intermédiaires et ne remplacent pas la CI du commit documentaire final.
+Cette section reflète l'état intermédiaire avant l'ajout des tests de relais observé/caravane et avant la correction de la fixture RNG. Ses limites et ses statuts sont remplacés par la revalidation O.5 ci-dessous. Les limites qui restent vraies (absence de mesures D1/Turso distantes et inventaire détaillé de sous-clés) sont reprises explicitement dans O.5.
 
 
 ## O.5 Revalidation après correction du test RNG compact — 6 décembre 2026

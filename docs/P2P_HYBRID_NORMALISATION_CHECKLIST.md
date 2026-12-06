@@ -117,29 +117,25 @@ La correction doit encore être confirmée sur le nouveau SHA par la CI. Aucun s
 
 
 
-## 6.1 Revalidation CI sur le SHA final — 6 décembre 2026
+## 6.1 Revalidation CI intermédiaire — état historique remplacé par 6.2
 
 **SHA :** `a5a399b5e81e0d2edfcd704f25f7dd97d886a5fb`  
 **PR :** [#112](https://github.com/dasbap/jeux_RPG/pull/112)
 
-Les six workflows associés à cette révision sont terminés avec succès : moteur/POC, performance, Vercel Preview et parcours navigateur, lint/syntaxe, installation/lancement et client Windows. La suite Python 3.11 et 3.13 rapporte chacune `2,645 passed, 21 skipped`; le job Python 3.12 est également en succès. Les jobs UI, Builder et D1 Worker sont réussis.
-
-La validation CI globale peut donc être cochée pour cette révision. Cela ne valide pas automatiquement les comportements qui ne disposent pas encore de tests spécifiques.
+Ce relevé concerne le SHA `a5a399b5e81e0d2edfcd704f25f7dd97d886a5fb`. Il est conservé comme historique ; les preuves plus récentes et les tests ajoutés depuis sont consignés en 6.2.
 
 ### Requalification des tâches de normalisation
 
-- Carnet PNJ : la partition par joueur et l'exclusion du carnet brut de la vue partagée sont présentes. Le test d'isolation complet par API/WebSocket et la restauration croisée restent à prouver.
-- Confiance PNJ : les six jalons authored existent et le test vérifie les catalogues livrés et authored. La cohérence de chaque réaction avec les faits effectivement appris par le PNJ reste à tester.
-- Relations de factions : les relations directionnelles statiques sont présentes. Les règles diplomatiques dynamiques et l'impact éventuel d'événements restent des décisions, pas des fonctionnalités à inventer.
-- Circulation des nouvelles : les trois voies de transport public sont présentes. La frontière public/équipe/privé, les destinataires, la déduplication et la connaissance effective après réception doivent être vérifiés par des tests ciblés.
-
-La CI verte ne permet pas de déclarer terminés ces tests de confidentialité et de propagation. Les statuts fonctionnels de la checklist restent donc inchangés tant qu'une preuve spécifique n'est pas ajoutée.
+- Carnet PNJ : isolation API/WebSocket et restauration croisée désormais testées en 6.2.
+- Confiance PNJ : les six jalons authored sont présents ; la cohérence de chaque réaction avec les faits effectivement appris par le PNJ reste à tester.
+- Relations de factions : les relations directionnelles statiques sont présentes ; les règles diplomatiques dynamiques restent une décision de game design.
+- Circulation des nouvelles : les audiences, la provenance observée, les trois transporteurs et la déduplication sont testés en 6.2 ; la rétention longue reste à caractériser.
 
 ## 7.1 Ordre de travail restant après CI verte
 
-1. Ajouter les tests d'isolation du carnet par API et WebSocket, puis snapshot/restauration à deux joueurs.
+1. [x] Ajouter les tests d'isolation du carnet par API et WebSocket, puis snapshot/restauration à deux joueurs.
 2. Tester les connaissances PNJ à partir des seuls faits réellement appris, sans fuite entre joueurs.
-3. Tester la propagation des nouvelles par caravane, aventurier et barde avec audiences publique, équipe et privée.
+3. [x] Tester la propagation des nouvelles par caravane, aventurier et barde avec audiences publique, équipe et privée.
 4. Tester la déduplication, la rétention et l'ordre de réception des nouvelles.
 5. Formaliser la séparation entre réputation individuelle, réputation de faction et relations diplomatiques.
 6. Reporter les règles diplomatiques dynamiques à une décision de game design explicite.
@@ -159,7 +155,7 @@ La CI verte ne permet pas de déclarer terminés ces tests de confidentialité e
 - [x] Même isolation après réhydratation du RuntimeStore.
 - [x] Réponse WebSocket RPC complète et bundle différentiel vérifiés.
 
-**Non validé :** nouvelle de provenance observed comme rapport transporté, propagation du monde vivant entre localités, arrivée réelle via caravane/aventurier/barde et reconnexion réseau longue durée. Ces cas restent ouverts ; aucun résultat n'est inféré du test de partition locale.
+**État actualisé en 6.2 :** le relais d'une nouvelle `observed` par caravane, le transport par aventurier/barde, la conservation de provenance et les filtres d'audience sont maintenant testés. La reconnexion réseau longue durée reste non couverte.
 
 
 ## 6.2 Revalidation des relais et de la reprise — 6 décembre 2026
