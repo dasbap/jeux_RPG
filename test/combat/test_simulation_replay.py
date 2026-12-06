@@ -1,5 +1,6 @@
 import json
 import random
+import sqlite3
 
 import pytest
 
@@ -205,6 +206,47 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
             "UPDATE tutorials SET data=? WHERE session_id=?",
             (json.dumps({"corrupt": True}), session_id),
         )
+        store.db.commit()
+        before_session = tuple(
+            store.db.execute(
+                "SELECT * FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()
+        )
+        before_tutorial = store.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+        ).fetchone()["data"]
+        before_meta = {
+            row["key"]: row["value"]
+            for row in store.db.execute("SELECT key,value FROM meta")
+        }
+        store.db.execute(
+            """
+            CREATE TRIGGER reject_snapshot_restore
+            BEFORE UPDATE OF data ON tutorials
+            BEGIN
+                SELECT RAISE(ABORT, 'forced snapshot restore failure');
+            END
+            """
+        )
+        store.db.commit()
+        with pytest.raises(
+            sqlite3.IntegrityError, match="forced snapshot restore failure"
+        ):
+            store.restore_simulation_snapshot(snapshot_payload)
+        assert tuple(
+            store.db.execute(
+                "SELECT * FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()
+        ) == before_session
+        assert store.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+        ).fetchone()["data"] == before_tutorial
+        assert {
+            row["key"]: row["value"]
+            for row in store.db.execute("SELECT key,value FROM meta")
+        } == before_meta
+        store.db.execute("DROP TRIGGER reject_snapshot_restore")
+        store.db.commit()
         store.restore_simulation_snapshot(snapshot_payload)
         assert decode_snapshot(store.simulation_snapshot(session_id)) == initial
         store.db.execute(

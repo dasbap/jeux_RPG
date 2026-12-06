@@ -1,5 +1,6 @@
 import ast
 import inspect
+import re
 import textwrap
 from pathlib import Path
 
@@ -7,38 +8,101 @@ from jeuxRPG.multiplayer.service import GameService
 
 
 def test_phase_0_matrix_covers_every_command_and_declared_parameter():
-    source = inspect.getsource(GameService.command)
-    method = ast.parse(textwrap.dedent(source)).body[0]
-    assignment = next(
-        node
+    method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
+    assignments = {
+        target.id: node.value
         for node in ast.walk(method)
         if isinstance(node, ast.Assign)
-        and any(
-            isinstance(target, ast.Name) and target.id == "allowed"
-            for target in node.targets
-        )
-    )
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    allowed = assignments["allowed"]
     actions = {}
-    for key, value in zip(assignment.value.keys, assignment.value.values, strict=True):
+    for key, value in zip(allowed.keys, allowed.values, strict=True):
         action = ast.literal_eval(key)
-        if (
-            isinstance(value, ast.Call)
-            and isinstance(value.func, ast.Name)
-            and value.func.id == "set"
-        ):
+        if isinstance(value, ast.Call) and isinstance(value.func, ast.Name):
             parameters = set()
         else:
             parameters = {ast.literal_eval(item) for item in value.elts}
         actions[action] = parameters
 
+    tactical_actions = ast.literal_eval(assignments["tactical_actions"])
     documentation = (
         Path(__file__).resolve().parents[2] / "docs" / "P2P_HYBRID_AUDIT_CHECKLIST.md"
     ).read_text(encoding="utf-8")
     command_matrix = documentation.split("### B2.1", 1)[1].split("### B3", 1)[0]
     mutation_matrix = documentation.split("### B3", 1)[1].split("## C.", 1)[0]
 
+    rows = {}
+    for line in command_matrix.splitlines():
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 3:
+            continue
+        for action in re.findall(r"`([^`]+)`", cells[0]):
+            rows[action] = set(re.findall(r"`([^`]+)`", cells[1]))
+
+    assert set(rows) == set(actions)
+    assert tactical_actions <= set(actions)
+
+    compatibility = command_matrix.split(
+        "Compatibilités explicitement admises", 1
+    )[1]
+    optional = {action: set() for action in actions}
+
+    def add_compatibility(parameter, line):
+        for action in re.findall(r"`([^`]+)`", line):
+            if action in actions:
+                optional[action].add(parameter)
+
+    position_line = next(
+        line for line in compatibility.splitlines() if line.startswith("- `position`")
+    )
+    position_actions = re.findall(r"`([^`]+)`", position_line)[1:]
+    add_compatibility("position", position_line)
+    for action in position_actions:
+        optional[action].add("position_seq")
+
+    encounter_line = next(
+        line
+        for line in compatibility.splitlines()
+        if line.startswith("- `encounter`")
+    )
+    add_compatibility("encounter", encounter_line)
+    assert {
+        action for action in actions if "encounter" in optional[action]
+    } == tactical_actions
+
+    paths_line = next(
+        line for line in compatibility.splitlines() if line.startswith("- `paths`")
+    )
+    add_compatibility("paths", paths_line)
+    world_line = next(
+        line
+        for line in compatibility.splitlines()
+        if line.startswith("- `world_context`")
+    )
+    add_compatibility("world_context", world_line)
+
+    pricing_line = next(
+        line
+        for line in compatibility.splitlines()
+        if line.startswith("- `unit_price`")
+    )
+    for parameter, action_text in (
+        ("unit_price", pricing_line.split(";", 1)[0]),
+        ("bank_permission", pricing_line.split(";", 1)[1]),
+    ):
+        add_compatibility(parameter, action_text)
+    optional["attack"].add("target")
+
     for action, parameters in actions.items():
-        assert f"`{action}`" in command_matrix
+        expected = parameters - {"session_id", "revision"}
+        documented = rows[action] | optional[action]
+        assert documented == expected | optional[action], (
+            action,
+            sorted(expected | optional[action]),
+            sorted(documented),
+        )
         assert f"`{action}`" in mutation_matrix
-        for parameter in parameters - {"session_id", "revision"}:
-            assert f"`{parameter}`" in command_matrix
