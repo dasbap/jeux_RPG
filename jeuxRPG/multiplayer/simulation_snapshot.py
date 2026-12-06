@@ -38,7 +38,11 @@ def decode_snapshot(payload, expected_session_id=None):
         raise ValueError("Snapshot JSON invalide") from error
     if not isinstance(envelope, dict):
         raise ValueError("Enveloppe de snapshot invalide")
-    if envelope.get("format") != FORMAT or envelope.get("version") != VERSION:
+    if (
+        envelope.get("format") != FORMAT
+        or type(envelope.get("version")) is not int
+        or envelope.get("version") != VERSION
+    ):
         raise ValueError("Format ou version de snapshot non pris en charge")
     if envelope.get("scope") != SCOPE:
         raise ValueError("Un snapshot backend ne peut pas être utilisé comme snapshot pair")
