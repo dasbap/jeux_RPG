@@ -130,10 +130,17 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
         clock.value = 0.2
         store.service.tick()
         store.capture()
+        snapshot_payload = store.simulation_snapshot(session_id)
         initial = decode_snapshot(
-            store.simulation_snapshot(session_id),
+            snapshot_payload,
             expected_session_id=session_id,
         )
+        store.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps({"corrupt": True}), session_id),
+        )
+        store.restore_simulation_snapshot(snapshot_payload)
+        assert decode_snapshot(store.simulation_snapshot(session_id)) == initial
 
         restored_store = RuntimeStore({}, durable=store.durable, clock=Clock())
         restored = decode_snapshot(
