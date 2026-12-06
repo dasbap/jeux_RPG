@@ -1,6 +1,8 @@
 import io
 import json
 import zipfile
+
+import pytest
 from types import SimpleNamespace
 
 from test_living_world import no_network  # noqa: F401
