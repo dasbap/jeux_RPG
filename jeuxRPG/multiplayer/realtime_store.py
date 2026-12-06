@@ -426,6 +426,22 @@ class RuntimeStore:
     def snapshot(self):
         return json.dumps(self.durable, separators=(",", ":"))
 
+    def simulation_snapshot(self, session_id):
+        row = self.db.execute(
+            "SELECT s.revision,t.data FROM sessions s JOIN tutorials t ON t.session_id=s.id WHERE s.id=?",
+            (session_id,),
+        ).fetchone()
+        if row is None:
+            raise KeyError(session_id)
+        from .simulation_snapshot import encode_snapshot
+
+        return encode_snapshot(
+            session_id,
+            row["revision"],
+            self.service._now(persist=False),
+            json.loads(row["data"]),
+        )
+
     def pending_batch(self) -> PendingBatch:
         return deepcopy(self.pending)
 
