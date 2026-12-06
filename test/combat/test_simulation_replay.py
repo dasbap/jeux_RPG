@@ -142,8 +142,7 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
         )
         assert restored == initial
         assert (
-            restored["state"]["party"]["_simulation_rng"]["algorithm"]
-            == "splitmix64"
+            restored["state"]["party"]["_simulation_rng"]["algorithm"] == "splitmix64"
         )
         assert restored["state"]["session"]["id"] == session_id
         assert len(restored["state"]["members"]) == 1
