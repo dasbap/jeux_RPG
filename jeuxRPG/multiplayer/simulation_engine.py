@@ -1,0 +1,31 @@
+from dataclasses import dataclass
+
+from .simulation_contracts import SimulationState, TickContext
+
+
+@dataclass(frozen=True, slots=True)
+class SimulationTransition:
+    state: SimulationState
+    messages: tuple[str, ...]
+
+
+class SimulationEngine:
+    def advance(self, state: SimulationState, context: TickContext):
+        if context.tick <= state.tick:
+            raise ValueError("Le tick de simulation doit progresser")
+        if context.game_time < state.game_time:
+            raise ValueError("L'horloge de simulation ne peut pas reculer")
+        party = state.data.get("party")
+        if not isinstance(party, dict):
+            raise ValueError("État de groupe de simulation invalide")
+        from . import tutorial
+
+        messages = tutorial.advance(party, context.game_time, context.random_source)
+        next_state = SimulationState(
+            session_id=state.session_id,
+            revision=state.revision,
+            tick=context.tick,
+            game_time=context.game_time,
+            data={"party": party},
+        )
+        return SimulationTransition(next_state, tuple(messages))
