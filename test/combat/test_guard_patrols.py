@@ -356,8 +356,7 @@ def test_guard_health_is_separate_for_each_realm(game):  # noqa: F811
     )
 
 
-
-def test_guard_patrol_tick_replays_from_the_same_durable_checkpoint(tmp_path):
+def test_guard_patrol_tick_replays_from_checkpoint():
     from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 
     environment = {"RPG_LIVING_WORLD": "1"}
