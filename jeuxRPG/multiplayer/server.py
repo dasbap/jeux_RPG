@@ -54,6 +54,7 @@ CLIENT_STATIC = {
     "/realtime.js": ("realtime.js", "text/javascript; charset=utf-8"),
     "/solo_transport.js": ("solo_transport.js", "text/javascript; charset=utf-8"),
     "/solo_worker.js": ("solo_worker.js", "text/javascript; charset=utf-8"),
+    "/p2p_host_worker.js": ("p2p_host_worker.js", "text/javascript; charset=utf-8"),
     "/solo-engine.zip": ("solo-engine.zip", "application/zip"),
     **{f"/{name}": (name, "text/javascript; charset=utf-8") for name in CLIENT_MODULES},
 }
