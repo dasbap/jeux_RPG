@@ -1,6 +1,8 @@
 import json
 import random
 
+import pytest
+
 from jeuxRPG.multiplayer import tutorial
 from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
 from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
@@ -98,40 +100,61 @@ def test_versioned_snapshot_rejects_unknown_versions_and_other_sessions():
     unsupported = json.loads(encoded)
     unsupported["version"] = 2
 
-    try:
+    with pytest.raises(ValueError, match="version"):
         decode_snapshot(unsupported)
-    except ValueError as error:
-        assert "version" in str(error)
-    else:
-        raise AssertionError("Une version inconnue doit être refusée")
 
-    try:
+    with pytest.raises(ValueError, match="autre session"):
         decode_snapshot(encoded, expected_session_id="session-99")
-    except ValueError as error:
-        assert "autre session" in str(error)
-    else:
-        raise AssertionError("Un snapshot d'une autre session doit être refusé")
 
 
-def test_runtime_store_exposes_a_versioned_backend_simulation_snapshot():
+def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
     from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 
-    clock = type("Clock", (), {"ratio": 3, "now": lambda self: 0})()
+    class Clock:
+        ratio = 3
+
+        def __init__(self):
+            self.value = 0
+
+        def now(self):
+            return self.value
+
+    clock = Clock()
     store = RuntimeStore({}, clock=clock)
+    restored_store = None
     try:
         player = store.service.register("Snapshot test", "Knight")
         response = store.service.command(
             player["token"], "phase0-test-01", "tutorial", field_mode=True
         )
         session_id = response["session"]["id"]
+        clock.value = 0.2
         store.service.tick()
-        snapshot = decode_snapshot(
+        store.capture()
+        initial = decode_snapshot(
             store.simulation_snapshot(session_id),
             expected_session_id=session_id,
         )
 
-        assert snapshot["version"] == 1
-        assert snapshot["state"]["_simulation_rng"]["algorithm"] == "splitmix64"
-        assert snapshot["state"]["_simulation_rng"]["version"] == 1
+        restored_store = RuntimeStore({}, durable=store.durable, clock=Clock())
+        restored = decode_snapshot(
+            restored_store.simulation_snapshot(session_id),
+            expected_session_id=session_id,
+        )
+        assert restored == initial
+        assert restored["state"]["_simulation_rng"]["algorithm"] == "splitmix64"
+
+        clock.value = 0.4
+        restored_store.service.clock.value = 0.4
+        store.service.tick()
+        restored_store.service.tick()
+        store.capture()
+        restored_store.capture()
+
+        assert decode_snapshot(store.simulation_snapshot(session_id)) == decode_snapshot(
+            restored_store.simulation_snapshot(session_id)
+        )
     finally:
         store.close()
+        if restored_store is not None:
+            restored_store.close()
