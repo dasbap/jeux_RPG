@@ -151,9 +151,9 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
         store.capture()
         restored_store.capture()
 
-        assert decode_snapshot(store.simulation_snapshot(session_id)) == decode_snapshot(
-            restored_store.simulation_snapshot(session_id)
-        )
+        assert decode_snapshot(
+            store.simulation_snapshot(session_id)
+        ) == decode_snapshot(restored_store.simulation_snapshot(session_id))
     finally:
         store.close()
         if restored_store is not None:
