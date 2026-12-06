@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 
-from . import tutorial
 from .simulation_contracts import Command, SimulationState, TickContext
 
 
@@ -11,6 +10,12 @@ class SimulationTransition:
 
 
 class SimulationEngine:
+    @staticmethod
+    def _tutorial():
+        from . import tutorial
+
+        return tutorial
+
     @staticmethod
     def _validate_time(state, context):
         if context.game_time < state.game_time:
