@@ -53,6 +53,7 @@ def test_receipt_migration_preserves_legacy_response_and_is_idempotent():
     )
     connection.close()
 
+
 def test_simulation_event_migration_backfills_session_sequences():
     connection = sqlite3.connect(":memory:")
     try:
