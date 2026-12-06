@@ -96,6 +96,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         self.compact_receipts = compact_receipts
         self._prepared_views = OrderedDict()
         self._view_errors = {}
+        self.random_source = random_source
         self.random = random_source or secrets.SystemRandom().random
         path = Path(database)
         if connection is None:
@@ -206,6 +207,20 @@ class GameService(AccountMixin, LivingWorldMixin):
             for handler in self.chat_log.handlers:
                 handler.close()
 
+    def _session_random(self, party, session_id):
+        if self.random_source is not None:
+            return self.random, False
+        from .simulation_rng import SimulationRNG
+
+        return SimulationRNG.from_state(
+            party.get("_simulation_rng"), session_id
+        ), True
+
+    @staticmethod
+    def _save_session_random(party, rng, persistent):
+        if persistent:
+            party["_simulation_rng"] = rng.export_state()
+
     def tick(self, session_id=None, prepare_views=True, active_players=None):
         with self._transaction():
             now = self._now()
@@ -253,7 +268,9 @@ class GameService(AccountMixin, LivingWorldMixin):
                     guard_context = guard_patrols.attach(
                         self, party, row["session_id"], now
                     )
-                    messages = tutorial.advance(party, now, self.random)
+                    rng, persistent_rng = self._session_random(party, row["session_id"])
+                    messages = tutorial.advance(party, now, rng)
+                    self._save_session_random(party, rng, persistent_rng)
                     guard_patrols.commit(
                         self, party, guard_context, row["session_id"], now
                     )
@@ -1408,9 +1425,11 @@ class GameService(AccountMixin, LivingWorldMixin):
             key: tuple(unit.get("position", ()))
             for key, unit in battle_before.get("players", {}).items()
         }
+        rng, persistent_rng = self._session_random(party, session_id)
         messages, finished = tutorial.execute(
-            party, player_id, action, params, now, GameError, self.random
+            party, player_id, action, params, now, GameError, rng
         )
+        self._save_session_random(party, rng, persistent_rng)
         if merchant_state is not None:
             ledger = party.pop("_merchant_ledger")
             if ledger != merchant_state.get("fixed_merchants", {}):
