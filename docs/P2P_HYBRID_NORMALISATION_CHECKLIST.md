@@ -29,10 +29,13 @@ Une case [x] ne signifie pas que le parcours complet est validé en production. 
 - [x] `realtime_store.progress_signature()` inclut les modifications du carnet pour le suivi des checkpoints.
 - [x] Le journal affiche le carnet personnel, les rapports d'aventuriers, les bardes et les nouvelles reçues.
 - [~] Le test `test_private_npc_notebook_is_not_in_shared_tutorial_view` couvre la projection moteur et les partitions de deux joueurs.
-- [ ] Ajouter un test de bout en bout API/WebSocket : deux joueurs dans une même session ne doivent jamais recevoir les notes, les nouvelles reçues ou les affiliations privées de l'autre.
-- [ ] Tester la restauration d'un checkpoint puis la reprise de chaque carnet personnel, sans fusionner les partitions.
+- [x] Test HTTP et WebSocket avec deux joueurs dans une même session : aucun joueur ne reçoit le carnet, le fait privé ou les nouvelles de l'autre.
+- [x] Le test couvre la réponse RPC complète, le bundle WebSocket différentiel et le RuntimeStore reconstruit depuis le snapshot durable.
+- [x] Les nouvelles private et team sont rejetées du carnet public ; les nouvelles reported/rumour sont conservées et les doublons par identifiant sont dédupliqués.
 
-**Limite actuelle :** la séparation des données dans l'agrégat et dans `tutorial.view()` est présente. La confidentialité de toute la chaîne de transport et de chaque chemin de snapshot doit encore être prouvée.
+**État vérifié :** l'isolation du carnet destinataire est testée via HTTP, WebSocket différentiel et restauration du RuntimeStore. state_bundles.py transporte désormais npc_notebook, mais uniquement la projection déjà filtrée par tutorial.view(party, player).
+
+**Limites restantes :** la chaîne complète de propagation des nouvelles via monde vivant/caravane/aventurier/barde et les changements de provenance restent à vérifier bout-en-bout ; le test d'API ne constitue pas un test de fuite réseau D1/Turso.
 
 ## 2. Reconnaissance et confiance des PNJ
 
@@ -86,8 +89,9 @@ Une case [x] ne signifie pas que le parcours complet est validé en production. 
 - [x] Les carnets et mémoires sociales sont stockés par joueur.
 - [x] Le carnet brut est exclu de la vue partagée du moteur.
 - [x] La signature de checkpoint suit les modifications du carnet.
-- [ ] Définir un snapshot de simulation versionné qui distingue état commun, données privées par joueur et projections destinées à un destinataire.
-- [ ] Définir une politique explicite de réplication des connaissances personnelles : données locales au joueur, chiffrées, ou conservées uniquement côté backend.
+- [x] Le snapshot de simulation jeux-rpg-simulation v1 est versionné et backend_only ; il contient l'agrégat privé complet pour restauration backend et ne doit pas être diffusé à un pair/client.
+- [x] La projection destinataire npc_notebook est filtrée par joueur et intégrée aux bundles WebSocket ; les données brutes npc_notes restent absentes de la vue.
+- [~] La réplication de connaissances privées vers les pairs n'est pas autorisée par le contrat actuel ; définir plus tard un protocole chiffré/opaque si le besoin produit l'exige.
 - [ ] Filtrer les événements publics, d'équipe et privés avant toute émission réseau.
 - [ ] Prouver qu'un pair ne peut pas demander le snapshot complet d'un autre joueur.
 - [ ] Exclure les permissions bancaires temporaires, jetons, secrets d'authentification, comptes et données sociales sensibles du snapshot P2P.
@@ -140,3 +144,19 @@ La CI verte ne permet pas de déclarer terminés ces tests de confidentialité e
 5. Formaliser la séparation entre réputation individuelle, réputation de faction et relations diplomatiques.
 6. Reporter les règles diplomatiques dynamiques à une décision de game design explicite.
 7. Intégrer ces invariants dans le contrat de snapshot avant toute réplication P2P.
+
+
+## 6. Vérification API/WebSocket — 6 décembre 2026
+
+**SHA fonctionnel vérifié :** bde8d8f0263dc30eeb8f88bc979ea923c259c730 (la CI finale confirme le commit documentaire).
+
+- [x] Deux comptes réels dans une même session de test.
+- [x] Carnets individuels isolés dans la réponse HTTP.
+- [x] Aucune clé npc_notes brute dans la projection client.
+- [x] Nouvelles publiques retenues ; nouvelles private et team filtrées.
+- [x] Provenance reported et rumour conservée dans les rapports reçus.
+- [x] Déduplication d'un rapport répété par identifiant.
+- [x] Même isolation après réhydratation du RuntimeStore.
+- [x] Réponse WebSocket RPC complète et bundle différentiel vérifiés.
+
+**Non validé :** nouvelle de provenance observed comme rapport transporté, propagation du monde vivant entre localités, arrivée réelle via caravane/aventurier/barde et reconnexion réseau longue durée. Ces cas restent ouverts ; aucun résultat n'est inféré du test de partition locale.

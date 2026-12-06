@@ -189,7 +189,7 @@ Chaque phase doit avoir sa propre revue, des tests ciblés et une preuve sur le 
 ### Phase 0 — Cartographie exhaustive (précondition)
 
 - [x] Localiser les routes HTTP/WebSocket principales, l'entrée de commandes et les consommateurs de l'état.
-- [~] Inventorier les familles de mutations de `GameService.command()` et les effets de `GameService.tick()` ; la matrice exhaustive action → champs indirectement mutés → assertions reste ouverte.
+- [~] La matrice B2.1 action → paramètres est comparée automatiquement commande par commande et les actions sont reliées aux familles B3 ; l'exhaustivité de toutes les sous-clés mutées indirectement reste ouverte.
 - [x] Parcourir une première fois les appels vers combat, mouvement, monde vivant, PNJ, économie, inventaire, quêtes et visibilité.
 - [x] Distinguer l'agrégat d'aventure, l'état partagé du monde, les données privées, la présence et les projections de rendu.
 - [~] Cartographier les accès SQLite, D1 et checkpoints ; l'inventaire de toutes les dépendances Python et systèmes de fichiers n'est pas encore exhaustif.
@@ -361,20 +361,20 @@ L'état principal de l'aventure est stocké sous forme d'agrégat JSON dans `tut
 ### Risques qui bloquent une extraction naïve
 
 1. `GameService` dépend directement de SQLite, de l'horloge, d'une source aléatoire, de la présence et des paramètres runtime.
-2. La source aléatoire par défaut est `secrets.SystemRandom().random`, dont l'état ne peut pas être sérialisé pour rejouer exactement une simulation.
+2. Le chemin de simulation par session utilise désormais SimulationRNG SplitMix64 versionné et restaurable ; random_source reste un point d'injection. Les identifiants de requête/chat restent hors simulation.
 3. `guard_patrols.attach/commit` et le monde vivant couplent le tick à la persistance.
 4. `trade` peut modifier deux agrégats d'aventure et deux révisions : son atomicité doit être préservée.
 5. Les comptes, transactions persistantes et données sociales privées ne doivent pas être confiés à l'hôte joueur.
 6. La prédiction cliente vérifiée concerne principalement le déplacement continu en combat ; elle ne rend pas les clients autoritaires.
 7. `banks.authorize()` place un jeton `uuid.uuid4()` dans `party["bank_permissions"]` : un snapshot pair-à-pair ne doit pas exposer cette autorisation réutilisable ; la validation doit rester backend ou utiliser un mécanisme opaque non répliqué.
-8. `fields.repop()` utilise également `uuid.uuid4()` pour les identifiants de mobs : un RNG déterministe ne suffit donc pas à garantir un état identique entre hôtes tant que ces identifiants ne sont pas dérivés d'un événement ou compteur déterministe.
+8. Les identifiants de repop sont désormais dérivés de l'origine du spawner et du compteur persistant spawn_sequence, avec test de reprise. Le jeton bancaire UUID reste une autorisation privée backend et ne doit pas être répliqué à un pair.
 9. Le monde vivant utilise un tirage déterministe dérivé de SHA-256 (`seed`, `identity`), mais son état reste sauvegardé dans SQLite/D1 via `meta` ; il constitue un second agrégat à versionner et répliquer.
 
 ### Statut de la phase 0
 
 L'audit structurel est réalisé : routes, runtimes, entrée de commandes, familles d'actions, orchestration du tick, principaux agrégats de persistance, prédiction existante et fichiers de tests de référence sont localisés.
 
-La cartographie statique des champs sérialisés, des structures imbriquées, des accès DB, des horloges et des sources aléatoires est détaillée dans la checklist. Cinq cas de test ont été ajoutés sur quatre fichiers, dont un rollback de trade provoqué sur la seconde sauvegarde. La phase 0 reste ouverte jusqu'à la CI verte, la matrice exhaustive des mutations, la mesure des snapshots et la documentation des contrats déterministes. Les tests d'élection et de failover sont planifiés aux phases 4/5, pas en phase 0.
+La cartographie statique des champs sérialisés, des structures imbriquées, des accès DB, des horloges et des sources aléatoires est détaillée dans la checklist. Cinq cas de test ont été ajoutés sur quatre fichiers, dont un rollback de trade provoqué sur la seconde sauvegarde. Le RNG versionné, les IDs de repop, le snapshot backend-only v1 et les tests de reprise sont maintenant présents. La phase 0 reste ouverte sur la cartographie des sous-clés indirectement mutées, la couverture complète de la propagation des nouvelles et la mesure d'une persistance distante. Les tests d'élection et de failover sont planifiés aux phases 4/5, pas en phase 0.
 
 Des correctifs ciblés de confidentialité et de persistance ont été ajoutés pendant la caractérisation : la vue partagée exclut maintenant le carnet PNJ personnel et la signature de checkpoint suit ses modifications. Des tests ciblés couvrent aussi le rejeu avec RNG restaurable et le rollback d'un échange entre deux sauvegardes. Ces changements ne constituent pas l'implémentation du P2P.
 
@@ -447,3 +447,21 @@ L'ordre de migration reste strict :
 7. Tester les pannes, les partitions réseau, le retour de l'ancien hôte, les doublons et les transactions sensibles avant toute activation générale.
 
 **Recommandation :** ne pas commencer par WebRTC. Le premier prototype utile est un runtime hôte local qui exécute le même moteur Python extrait, avec un deuxième client simulé et un relais capable de restaurer un checkpoint. Si cette étape n'est pas déterministe, le réseau P2P ne fera qu'accélérer les désynchronisations.
+
+
+## 10.1. État de phase 0 — 6 décembre 2026
+
+La révision fonctionnelle auditée est bde8d8f0263dc30eeb8f88bc979ea923c259c730. Les modifications comprennent :
+
+- RNG SplitMix64 versionné, état sauvegardé uniquement après tirage, et reprise du flux après snapshot.
+- Horloge de simulation restaurée depuis game_time ; refus des snapshots plus anciens que le tick persisté.
+- Identifiants de mobs de repop dérivés d'origin et spawn_sequence.
+- Snapshot jeux-rpg-simulation v1, backend_only, avec session, membres, agrégat d'aventure et état du monde.
+- Test de rollback transactionnel provoqué pendant la restauration.
+- Matrice B2.1 comparée commande par commande aux paramètres déclarés dans GameService.command().
+- Confidentialité du carnet via HTTP, WebSocket RPC, bundles différentiels et restauration.
+- Benchmark 1/4/16/40 joueurs avec tick, p50/p95, mémoire, snapshot, encode/decode, restauration SQLite en mémoire et persistance SQLite locale.
+
+La CI finale de la révision documentaire doit encore confirmer ces modifications. La validation complète de la phase 0 reste **ouverte** : la propagation réelle des nouvelles et de la provenance observée, la cartographie de chaque sous-clé mutée indirectement et le coût d'un backend distant ne sont pas démontrés. Le benchmark local n'est pas une validation de capacité P2P.
+
+Aucune migration WebRTC, TURN, autorité d'hôte joueur, élection ou failover n'est mise en œuvre dans cette phase.

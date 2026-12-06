@@ -249,7 +249,7 @@ Les assertions suivantes ont été lues dans les corps de tests au SHA de base a
 ## G. Décisions techniques avant extraction
 
 - [!] Le code métier reçoit actuellement `self.db`, `self.clock`, `self.random`, présence runtime et configuration. Il n'est pas encore un moteur pur indépendant du stockage.
-- [!] Le hasard par défaut est `secrets.SystemRandom().random` dans `GameService`. Il n'expose pas un état RNG reproductible : le rejeu déterministe exige un générateur explicite et sérialisable.
+- [x] Le chemin de simulation par session utilise SimulationRNG SplitMix64 versionné et sérialisé ; random_source injecté reste un point d'injection pour les tests.
 - [!] Les opérations sensibles de compte/économie ne doivent pas être déléguées à un hôte joueur sans validation backend.
 - [!] `guard_patrols.attach/commit` couple le tick de simulation à des accès DB via le service.
 - [!] `LivingWorldMixin` et le monde vivant ont leur propre état persistant ; leur frontière de réplication doit être définie.
@@ -283,7 +283,7 @@ Les assertions suivantes ont été lues dans les corps de tests au SHA de base a
 | `inns.py` | mode de fatigue/hébergement, paiement et état de séjour | Dépend de la fatigue, des ressources, du mouvement et des positions ; les actions d'entrée/sortie sont exécutées dans l'agrégat d'aventure. |
 | `coaches.py` | trajet/transit, position, paiement et état de restauration de zone | La diligence combine tarif, déplacement et changement de zone ; le trajet doit être réconcilié comme une seule mutation logique. |
 | `achievements.py` | `achievements`, événements de combat et progression des personnages | Les récompenses sont réglées sur l'état de combat et les personnages ; les tests doivent vérifier l'absence de double attribution au rejeu. |
-| `spawn_cycles.py` | `spawn_timers`, apparitions et échéances de repop | Dépend des définitions de spawners et du temps de jeu ; la création d'entités est liée à `fields.repop()`. |
+| `spawn_cycles.py` | `spawn_timers`, `spawn_sequence`, apparitions et échéances de repop | Les IDs combat_id de repop sont dérivés de l'origine du spawner et du compteur persistant spawn_sequence. |
 | `guard_patrols.py` | escouades de patrouille dans l'état du monde vivant, rattachement temporaire à `battle`, checkpoints d'aventure | `attach()` avance et copie l'état du monde, pose un bail d'escouade et l'injecte dans le combat ; `commit()` retire la référence temporaire et sauvegarde le monde si son état a changé. Couplage simulation/persistance confirmé. |
 | `living_world.py` | état partagé par royaume : file d'événements, villes, raids, caravanes, marchands, patrouilles | `WorldSimulation` travaille sur un état transmis ; `LivingWorld` charge/sauvegarde le JSON dans `meta` et exige une transaction SQLite ouverte pour écrire. Le tirage `roll(seed, identity, upper)` est déterministe par SHA-256, à distinguer du RNG de `GameService`. |
 | `living_world_service.py` | état du monde vivant + `tutorials.data` + révision de session + événement | `_execute_living_world()` sauvegarde le monde et l'aventure dans la même transaction, après contrôle de révision et de l'état occupé. C'est une frontière d'atomicité à préserver. |
@@ -293,8 +293,8 @@ Les assertions suivantes ont été lues dans les corps de tests au SHA de base a
 - **SQLite direct :** le service principal lit/écrit directement la base ; `LivingWorld` utilise `meta` pour l'état du monde ; `LivingWorldMixin` met à jour `tutorials.data`, `sessions.revision` et les événements. Les comptes et la présence ont leurs propres mixins/registries. L'extraction du moteur ne peut donc pas consister à déplacer simplement `tutorial.advance()` sur un client.
 - **Transactions :** `GameService._transaction()` ouvre `BEGIN IMMEDIATE` ou un savepoint imbriqué. Le tick sauvegarde l'agrégat d'aventure après comparaison JSON ; `_execute_living_world()` écrit monde + aventure dans le même contexte transactionnel. Le commerce joueur-joueur doit être vérifié séparément sur son chemin dédié.
 - **Temps :** `GameClock` calcule le temps de jeu à partir d'une ancre murale puis d'une horloge monotone, avec un ratio configurable. `GameService._now()` applique aussi un plancher persistant `meta.last_game`. À distinguer des horloges murales utilisées pour présence, expiration de sessions et observabilité, ainsi que de `time.monotonic()` utilisé pour limiter les logs.
-- **Hasard de simulation :** le service injecte `random_source`, mais utilise par défaut `secrets.SystemRandom().random`. Le callable n'expose aucun état à sérialiser. Il est transmis aux chemins de spawn, combat, IA et drops. Un RNG à état explicite doit remplacer ce défaut avant de promettre un rejeu déterministe.
-- **Identifiants non déterministes dans l'état :** `fields.repop()` génère les `combat_id` via `uuid.uuid4()` ; `banks.authorize()` génère un jeton de permission via `uuid.uuid4()` et le place dans `party["bank_permissions"]` : cette donnée doit être explicitement classée comme privée/éphémère et exclue des snapshots pair-à-pair publics, ou remplacée par une autorisation opaque validée côté backend. Ces valeurs ne sont pas des tirages de gameplay, mais elles rendent les snapshots/replays byte-à-byte différents si elles sont régénérées. Les identifiants de requête, de compte et de chat sont hors simulation et doivent rester générés par des sources cryptographiques côté backend.
+- **Hasard de simulation :** le chemin autoritaire de session initialise SimulationRNG (SplitMix64 versionné) à partir de l'identifiant de session et persiste son état avec l'agrégat tutorials.data. Les appels de tick/commande utilisent ce flux ; random_source reste un point d'injection pour les tests. L'état n'est réécrit que lorsqu'un tirage a effectivement avancé le générateur. Le test de rejeu et le snapshot vérifient la reprise du flux futur.
+- **Identifiants non déterministes dans l'état :** fields.repop() produit désormais les combat_id à partir de l'origine du spawner et du compteur spawn_sequence persisté dans l'agrégat ; les tests comparent les identifiants après copie/reprise d'un checkpoint. banks.authorize() conserve un jeton de permission uuid4 dans party[bank_permissions] : il s'agit d'une autorisation privée backend, jamais d'un identifiant de gameplay. Les snapshots sont backend_only ; ce jeton ne doit jamais être inclus dans un snapshot remis à un pair/client. Les identifiants de requête, de compte et de chat restent générés par des sources cryptographiques côté backend.
 - **Aléatoire hors simulation :** le jitter de reconnexion JavaScript et le backoff D1 utilisent du hasard pour répartir les tentatives réseau ; ils ne doivent pas entrer dans le journal de simulation.
 - **Monde vivant :** son tirage déterministe par hash est reproductible à partir de `seed` et `identity`, mais le JSON de monde est actuellement stocké via SQLite/D1. Une réplication pair-à-pair nécessite de versionner cet état et son catalogue, pas seulement `tutorials.data`.
 
@@ -310,7 +310,7 @@ Les assertions suivantes ont été lues dans les corps de tests au SHA de base a
 - [ ] Contrat de `RandomSource`, format/version de snapshot et stratégie d'identifiants déterministes documentés avant la phase 1 ; l'adaptateur de production sera implémenté en phase 1.
 - [ ] Identifiants de simulation dérivés d'événements/compteurs déterministes ; UUID d'autorisation bancaire maintenu hors snapshot.
 - [ ] Matrice exhaustive de chaque commande vers toutes les sous-clés mutées indirectement, y compris les mutations dans les objets de classes et helpers, finalisée.
-- [ ] Caractérisation du tick de service complet avec horloge contrôlée et restauration de checkpoint ajoutée ; le rejeu de `tutorial.advance()` seul ne couvre pas `guard_patrols.attach/commit` ni les écritures du runtime.
+- [~] Reprise du tick à partir d'un snapshot testée avec horloge contrôlée, RNG restauré et comparaison après un tick ; la caractérisation complète du couplage guard_patrols.attach/commit et de tous les effets de persistance reste à étendre.
 - [ ] Mesure de taille des snapshots et coût CPU/mémoire sur des sessions représentatives (1, 4, 16 et 40 joueurs) réalisée.
 - [ ] Tests d'élection, changement d'hôte et réconciliation des actions non confirmées : **phase 4/5**, hors critères de sortie de la phase 0.
 
@@ -417,12 +417,12 @@ Le test de rejeu utilise un `random.Random` à état restaurable dans le test. L
 - [x] Tests de caractérisation ciblés ajoutés.
 - [x] CI des tests de caractérisation verte sur le SHA `a5a399b5e81e0d2edfcd704f25f7dd97d886a5fb` (tous les workflows PR terminés avec succès).
 - [~] Matrice complète des actions et paramètres API ajoutée en B2.1, reliée aux familles de mutation en B3 ; les assertions encore absentes sont explicitement signalées en F1.
-- [~] Générateur RNG de production restaurable et snapshot versionné implémentés ; les tests de restauration et la CI du SHA courant doivent encore confirmer le contrat.
-- [x] Identifiants de mobs créés au repop basés sur un compteur déterministe persisté dans l'agrégat.
-- [ ] Mesure CPU/mémoire et taille des snapshots pour 1, 4, 16 et 40 joueurs : script et étape CI ajoutés, résultats du workflow requis.
-- [ ] Relecture exhaustive des mutations indirectes de chaque sous-module métier et validation des frontières privées/transactions persistantes.
+- [x] RNG de simulation versionné/restaurable et snapshot backend-only v1 testés ; la CI du commit final reste requise.
+- [x] Identifiants de mobs au repop basés sur origin + spawn_sequence déterministe persisté, avec test de reprise.
+- [x] Mesure CPU/mémoire, p50/p95, taille/encodage/décodage, transaction de restauration SQLite en mémoire et persistance SQLite locale pour 1, 4, 16 et 40 joueurs ; résultats archivés dans l'artifact Performance.
+- [~] La couverture HTTP/WebSocket du carnet et des nouvelles est ajoutée ; la cartographie de toutes les sous-clés mutées indirectement, les événements observés/rapportés et la propagation complète du monde vivant restent à caractériser.
 
-**État de phase 0 : en cours de clôture.** Le contrat RNG, les identifiants de repop, le snapshot backend versionné et le benchmark 1/4/16/40 sont maintenant implémentés. La sortie reste conditionnée à la CI du SHA final, aux résultats mesurés et à la relecture des mutations indirectes. Les tests d'élection et de failover relèvent des phases 4/5 et ne bloquent pas la sortie de phase 0.
+**État de phase 0 : partiellement validée, non clôturée.** Le RNG SplitMix64 versionné, les IDs de repop déterministes, le snapshot backend-only v1, les tests de restauration/rollback, la matrice commande-paramètre renforcée et le benchmark incluant restauration/persistance locale sont présents. Les preuves exactes sur le commit final sont référencées dans O.4. Restent ouvertes la cartographie exhaustive commande → sous-clés mutées indirectement, l'end-to-end de toute la propagation des nouvelles (y compris les observations), et la validation d'un backend distant de persistance. Élection/failover et WebRTC restent hors phase 0.
 
 
 ## O. Recontrôle après corrections — 6 décembre 2026
@@ -500,3 +500,31 @@ Le contrôle de charge respecte son seuil de latence p95 de 500 ms. Le contrôle
 - [ ] Définir la politique de réplication des champs privés, des autorisations temporaires et des transactions persistantes.
 
 **Conclusion mise à jour :** la CI de la PR est verte sur le SHA final. La phase 0 reste ouverte, non à cause de la CI, mais parce que les contrats déterministes, la matrice exhaustive, les mesures multi-tailles et le format de snapshot ne sont pas encore démontrés. Aucun protocole P2P n'est implémenté.
+
+
+## O.4. Vérification de clôture — révision du 6 décembre 2026
+
+**SHA fonctionnel audité :** bde8d8f0263dc30eeb8f88bc979ea923c259c730.  
+**PR :** [#112](https://github.com/dasbap/jeux_RPG/pull/112), conservée ouverte et non fusionnée.
+
+### Correctifs et preuves présents dans le code
+
+- RNG de session : SplitMix64 versionné, état stocké dans l'agrégat et repris par snapshot ; injection de source aléatoire alignée sur le contrat à trois valeurs.
+- Horloge : restauration de game_time et des métadonnées epoch_wall, epoch_game, last_game ; rejet d'un snapshot plus ancien que le tick déjà persisté.
+- Atomicité : un trigger SQLite provoque une erreur au milieu de la restauration ; le test vérifie que sessions, agrégat et méta-données reviennent à leur état antérieur.
+- Identifiants : fields.repop() utilise origin:repop:<spawn_sequence> ; le compteur est persisté et comparé après reprise.
+- Confidentialité : HTTP et WebSocket (réponse RPC et bundle différentiel), deux joueurs, nouvelles publiques/privées/équipe, déduplication et reprise du RuntimeStore. Le bundle inclut le carnet déjà filtré par joueur.
+- Matrice : le test parse le dictionnaire allowed, tactical_actions et compare les paramètres de chaque commande avec sa ligne B2.1 et les compatibilités.
+- Benchmark : 1/4/16/40 joueurs synthétiques ; tick wall/CPU p50/p95, mémoire Python tracée, taille et encode/decode snapshot, transaction de restauration SQLite en mémoire, écriture/lecture d'un fichier SQLite local.
+
+### Limites à ne pas masquer
+
+- Les nouvelles sont validées au niveau du carnet destinataire via HTTP/WebSocket, mais le trajet complet événement → caravane/aventurier/barde → destinataire et la provenance distincte observed ne sont pas encore couverts bout-en-bout.
+- Le benchmark de persistance utilise un fichier SQLite local avec synchronous=FULL ; il ne mesure ni D1 ni Turso distant et ne représente pas la latence réseau.
+- La restauration mesurée dans le benchmark utilise SQLite en mémoire ; le test fonctionnel de transaction couvre le rollback, mais le temps d'un restore distant n'est pas mesuré.
+- La cartographie de chaque sous-clé indirectement modifiée par les handlers/helpers reste partielle.
+- Aucun transport WebRTC, TURN, élection d'hôte ou failover n'a été ajouté.
+
+### État de validation par CI
+
+Les compteurs et conclusions ne seront reportés comme validés que pour le commit final effectivement terminé. Les anciens runs du SHA 0051b43 sont des preuves intermédiaires et ne remplacent pas la CI du commit documentaire final.
