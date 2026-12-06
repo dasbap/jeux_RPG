@@ -1,6 +1,7 @@
 import json
 import random
 import sqlite3
+from copy import deepcopy
 
 import pytest
 
@@ -290,6 +291,27 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
         assert restored["state"]["world_life"] == [
             {"key": "world_life:phase0-fixture", "value": '{"revision": 1}'}
         ]
+        invalid_rng_state = deepcopy(initial["state"])
+        invalid_rng_state["party"]["_simulation_rng"]["version"] = 99
+        invalid_rng = encode_snapshot(
+            session_id,
+            initial["revision"],
+            initial["game_time"],
+            invalid_rng_state,
+        )
+        with pytest.raises(ValueError, match="Version ou état RNG"):
+            store.restore_simulation_snapshot(invalid_rng)
+
+        invalid_sequence_state = deepcopy(initial["state"])
+        invalid_sequence_state["party"]["spawn_sequence"] = -1
+        invalid_sequence = encode_snapshot(
+            session_id,
+            initial["revision"],
+            initial["game_time"],
+            invalid_sequence_state,
+        )
+        with pytest.raises(ValueError, match="Compteur de génération"):
+            store.restore_simulation_snapshot(invalid_sequence)
         assert len(restored["state"]["members"]) == 1
         assert "players" not in restored["state"]
 
