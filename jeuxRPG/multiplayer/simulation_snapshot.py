@@ -27,7 +27,11 @@ def encode_snapshot(session_id, revision, game_time, state):
         "state": deepcopy(state),
     }
     return json.dumps(
-        envelope, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        envelope,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
     )
 
 
@@ -45,8 +49,13 @@ def decode_snapshot(payload, expected_session_id=None):
     ):
         raise ValueError("Format ou version de snapshot non pris en charge")
     if envelope.get("scope") != SCOPE:
-        raise ValueError("Un snapshot backend ne peut pas être utilisé comme snapshot pair")
-    if expected_session_id is not None and envelope.get("session_id") != expected_session_id:
+        raise ValueError(
+            "Un snapshot backend ne peut pas être utilisé comme snapshot pair"
+        )
+    if (
+        expected_session_id is not None
+        and envelope.get("session_id") != expected_session_id
+    ):
         raise ValueError("Le snapshot appartient à une autre session")
     if (
         not isinstance(envelope.get("session_id"), str)
