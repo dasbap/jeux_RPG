@@ -512,6 +512,7 @@ class RuntimeStore:
                 (json.dumps(party), session_id),
             )
             self.service.dirty_sessions.add(session_id)
+        self.signatures.pop(session_id, None)
         self.capture()
         return envelope["revision"]
 
