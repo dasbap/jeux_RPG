@@ -7,7 +7,6 @@ from .simulation_contracts import SimulationState, TickContext
 class SimulationTransition:
     state: SimulationState
     messages: tuple[str, ...]
-    finished: bool | None = None
 
 
 class SimulationEngine:
@@ -19,7 +18,7 @@ class SimulationEngine:
             raise ValueError("État de groupe de simulation invalide")
         from . import tutorial
 
-        messages, finished = tutorial.execute(
+        messages, _ = tutorial.execute(
             party,
             command.player_id,
             command.action,
@@ -35,7 +34,7 @@ class SimulationEngine:
             game_time=context.game_time,
             data={"party": party},
         )
-        return SimulationTransition(next_state, tuple(messages), finished)
+        return SimulationTransition(next_state, tuple(messages))
 
     def advance(self, state: SimulationState, context: TickContext):
         if context.tick != state.tick + 1:
