@@ -59,7 +59,6 @@ def test_rng_state_and_json_snapshot_restore_the_same_tick_replay():
     assert restored_rng.getstate() == uninterrupted_rng.getstate()
 
 
-
 def test_production_rng_state_restores_the_exact_future_stream():
     uninterrupted = SimulationRNG.from_state(None, "session-42")
     for _ in range(7):
