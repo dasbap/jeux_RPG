@@ -658,9 +658,7 @@ def test_private_and_team_news_never_enter_public_relay_or_bard_cargo():
 
 
 
-def test_caravan_relay_preserves_observed_news_and_filters_private_audiences(
-    catalog,
-):
+def test_caravan_relay_filters_private_news(catalog):
     from jeuxRPG.multiplayer import world_news
 
     simulation = WorldSimulation(catalog)
