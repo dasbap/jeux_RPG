@@ -39,7 +39,10 @@ class Command:
     parameters: Mapping[str, object]
 
     def __post_init__(self):
-        if not all(isinstance(value, str) and value for value in (self.command_id, self.player_id, self.action)):
+        if not all(
+            isinstance(value, str) and value
+            for value in (self.command_id, self.player_id, self.action)
+        ):
             raise ValueError("Identité de commande invalide")
         if not isinstance(self.parameters, Mapping):
             raise ValueError("Paramètres de commande invalides")
@@ -55,7 +58,10 @@ class Event:
     payload: Mapping[str, object]
 
     def __post_init__(self):
-        if not all(isinstance(value, str) and value for value in (self.event_id, self.session_id, self.event_type)):
+        if not all(
+            isinstance(value, str) and value
+            for value in (self.event_id, self.session_id, self.event_type)
+        ):
             raise ValueError("Identité d'événement invalide")
         if type(self.sequence) is not int or self.sequence < 0:
             raise ValueError("Séquence d'événement invalide")
