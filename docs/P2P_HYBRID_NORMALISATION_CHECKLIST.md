@@ -110,3 +110,33 @@ La correction doit encore être confirmée sur le nouveau SHA par la CI. Aucun s
 4. Tester la propagation des nouvelles privées/publiques et la connaissance effective des destinataires.
 5. Trancher les décisions de réputation et de diplomatie avant d'implémenter des règles dynamiques.
 6. Intégrer ces invariants dans le contrat de snapshot de la phase 1, sans commencer la réplication réseau avant la sortie de phase 0.
+
+
+
+## 6.1 Revalidation CI sur le SHA final — 6 décembre 2026
+
+**SHA :** `a5a399b5e81e0d2edfcd704f25f7dd97d886a5fb`  
+**PR :** [#112](https://github.com/dasbap/jeux_RPG/pull/112)
+
+Les six workflows associés à cette révision sont terminés avec succès : moteur/POC, performance, Vercel Preview et parcours navigateur, lint/syntaxe, installation/lancement et client Windows. La suite Python 3.11 et 3.13 rapporte chacune `2,645 passed, 21 skipped`; le job Python 3.12 est également en succès. Les jobs UI, Builder et D1 Worker sont réussis.
+
+La validation CI globale peut donc être cochée pour cette révision. Cela ne valide pas automatiquement les comportements qui ne disposent pas encore de tests spécifiques.
+
+### Requalification des tâches de normalisation
+
+- Carnet PNJ : la partition par joueur et l'exclusion du carnet brut de la vue partagée sont présentes. Le test d'isolation complet par API/WebSocket et la restauration croisée restent à prouver.
+- Confiance PNJ : les six jalons authored existent et le test vérifie les catalogues livrés et authored. La cohérence de chaque réaction avec les faits effectivement appris par le PNJ reste à tester.
+- Relations de factions : les relations directionnelles statiques sont présentes. Les règles diplomatiques dynamiques et l'impact éventuel d'événements restent des décisions, pas des fonctionnalités à inventer.
+- Circulation des nouvelles : les trois voies de transport public sont présentes. La frontière public/équipe/privé, les destinataires, la déduplication et la connaissance effective après réception doivent être vérifiés par des tests ciblés.
+
+La CI verte ne permet pas de déclarer terminés ces tests de confidentialité et de propagation. Les statuts fonctionnels de la checklist restent donc inchangés tant qu'une preuve spécifique n'est pas ajoutée.
+
+## 7.1 Ordre de travail restant après CI verte
+
+1. Ajouter les tests d'isolation du carnet par API et WebSocket, puis snapshot/restauration à deux joueurs.
+2. Tester les connaissances PNJ à partir des seuls faits réellement appris, sans fuite entre joueurs.
+3. Tester la propagation des nouvelles par caravane, aventurier et barde avec audiences publique, équipe et privée.
+4. Tester la déduplication, la rétention et l'ordre de réception des nouvelles.
+5. Formaliser la séparation entre réputation individuelle, réputation de faction et relations diplomatiques.
+6. Reporter les règles diplomatiques dynamiques à une décision de game design explicite.
+7. Intégrer ces invariants dans le contrat de snapshot avant toute réplication P2P.
