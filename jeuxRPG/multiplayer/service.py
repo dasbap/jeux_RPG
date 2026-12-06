@@ -585,7 +585,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             "events": [
                 dict(e)
                 for e in self.db.execute(
-                    "SELECT id, game_time, message FROM events WHERE session_id=? ORDER BY id",
+                    "SELECT id, sequence, tick, event_type, game_time, message FROM events WHERE session_id=? ORDER BY sequence",
                     (session["id"],),
                 )
             ],
