@@ -127,6 +127,10 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
             player["token"], "phase0-test-01", "tutorial", field_mode=True
         )
         session_id = response["session"]["id"]
+        store.db.execute(
+            "INSERT INTO meta(key,value) VALUES(?,?)",
+            ("world_life:phase0-fixture", json.dumps({"revision": 1})),
+        )
         clock.value = 0.2
         store.service.tick()
         store.capture()
@@ -152,6 +156,9 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
             restored["state"]["party"]["_simulation_rng"]["algorithm"] == "splitmix64"
         )
         assert restored["state"]["session"]["id"] == session_id
+        assert restored["state"]["world_life"] == [
+            {"key": "world_life:phase0-fixture", "value": '{"revision": 1}'}
+        ]
         assert len(restored["state"]["members"]) == 1
         assert "players" not in restored["state"]
 
