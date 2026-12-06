@@ -58,6 +58,61 @@ Une case cochée signifie que le point a été audité statiquement, pas qu'une 
 
 Les paramètres optionnels/compatibilités (`position`, `position_seq`, `paths`, `encounter`, `bank_permission`, etc.) sont également contrôlés dans `command()`. Ne pas recopier une liste d'actions dans le futur protocole sans la comparer automatiquement à cette table.
 
+### B2.1 Contrat d'entrée exhaustif de `GameService.command()`
+
+La table `allowed` de `service.py` est la source d'autorité. Les paramètres `session_id` et `revision` sont communs aux commandes de session, sauf `create`, `join` et `tutorial). Les exceptions de compatibilité sont listées après le tableau.
+
+| Action | Paramètres propres | Famille de mutation / chemin |
+| --- | --- | --- |
+| `create` | aucun | session et membre propriétaire |
+| `join` | `invite` | session et membre |
+| `start`, `leave` | aucun | session, membres, événements |
+| `attack` | `target` facultatif | duel |
+| `tutorial` | `field_mode` facultatif ; paramètres vides acceptés | création de l'agrégat d'aventure |
+| `enter_zone` | aucun | zone et position |
+| `explore` | `world_context` facultatif | découverte, terrain, rencontre |
+| `strike` | `target` | combat |
+| `rest` | aucun | repos et ressources |
+| `recovery` | `mode` | récupération |
+| `pace` | `pace` | vitesse et déplacement |
+| `religion` | `operation`, `deity`, `church` | religion et progression |
+| `skill` | `skill_name`, `target` | combat et compétences |
+| `coach` | `station`, `destination`, `expected_cost` | diligence et trajet |
+| `inn` | `inn`, `operation`, `payment`, `expected_cost` | chambre, repos et paiement |
+| `travel`, `move` | `destination`, `world_context` facultatif | trajet, position et transit |
+| `talk` | `npc`, `world_context` facultatif | dialogue, reconnaissance et interactions |
+| `story` | `npc`, `choice` | quêtes, choix et mémoire narrative |
+| `craft`, `upgrade`, `equip`, `unequip` | `recipe` | artisanat et équipement |
+| `endgame_claim` | `challenge` | progression de fin de jeu |
+| `buy`, `sell` | `npc`, `item`, `quantity` | inventaire, monnaie et marchand |
+| `bag_upgrade` | `npc`, `unit_price` | sac et monnaie |
+| `bank` | `npc`, `operation`, `item`, `quantity`, `branch`, `unit_price` | compte bancaire et permissions |
+| `lore` | `npc`, `species`, `unit_price` | bestiaire et monnaie |
+| `discard` | `item`, `quantity` | inventaire |
+| `trade` | `target_player`, `item`, `quantity`, `gold` | deux agrégats d'aventure et deux révisions |
+| `world_help` | `town`, `kind` | monde vivant et ville |
+| `world_buy`, `world_sell` | `item`, `quantity`, `unit_price` | stock, monnaie et monde vivant |
+| `battle_move`, `walk` | `encounter` facultatif, `x`, `y`, `path` | position et itinéraire de combat |
+| `move_axis` | `encounter` facultatif, `x`, `y` | déplacement continu |
+| `stop_move` | `encounter` facultatif | arrêt du déplacement |
+| `hide` | `encounter` facultatif | état furtif |
+| `harvest` | `target`, `encounter` facultatif | ressource et cadavre |
+| `control_units` | `units` | contrôle des unités |
+| `unit_skill` | `units`, `skill_name`, `target` | compétences d'unités |
+| `unit_order` | `encounter` facultatif, `units`, `order`, `target`, `paths` | ordres, cibles et itinéraires d'unités |
+| `leave_battle` | `encounter` facultatif | fin du combat |
+
+Compatibilités explicitement admises par le validateur :
+
+- `position` est accepté en complément pour `move_axis`, `stop_move`, `pace`, `strike`, `skill`, `harvest`, `inn`, `buy`, `sell`, `bag_upgrade`, `bank` et `lore`.
+- `position_seq` peut accompagner `position` pour ces mêmes actions ; il sert à rejeter les positions obsolètes.
+- `paths` est accepté en complément de `move` et `travel`.
+- `world_context` peut être omis pour `move`, `travel`, `explore` et `talk`.
+- `unit_price` est facultatif pour `buy` et `sell) ; `bank_permission` est facultatif pour `buy` et `bag_upgrade).
+- `attack` accepte aussi le paramètre facultatif `target`.
+
+La correspondance avec les mutations de sous-systèmes et les fichiers de tests est donnée dans B3 et F. Cette matrice décrit le contrat d'entrée ; elle ne prétend pas que chaque variante de chaque commande dispose déjà d'une assertion dédiée.
+
 ### B3. Mutations et dépendances métier
 
 | Mutation / famille | Point de mutation repéré | État concerné | Références de tests existantes |
