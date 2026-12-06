@@ -241,9 +241,12 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
             )
             == before_session
         )
-        assert store.db.execute(
-            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
-        ).fetchone()["data"] == before_tutorial
+        assert (
+            store.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+            ).fetchone()["data"]
+            == before_tutorial
+        )
         assert {
             row["key"]: row["value"]
             for row in store.db.execute("SELECT key,value FROM meta")
