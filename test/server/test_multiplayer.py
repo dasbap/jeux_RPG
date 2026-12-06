@@ -735,6 +735,20 @@ def test_prepared_views_remain_private_and_invalidate_on_action(game):
     alice, bob = player(game), player(game, "Bob")
     for token in (alice, bob):
         game.command(token, uuid.uuid4().hex, "tutorial")
+    session = game.state(alice)["session"]
+    with game._transaction():
+        row = game.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?", (session["id"],)
+        ).fetchone()
+        party = json.loads(row["data"])
+        party["position"] = "clearing"
+        game.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session["id"]),
+        )
+        game.db.execute(
+            "UPDATE sessions SET revision=revision+1 WHERE id=?", (session["id"],)
+        )
     game.tick()
     first = game.state(alice, prepared=True)
     second = game.state(bob, prepared=True)
