@@ -722,13 +722,4 @@ def test_caravan_relay_preserves_observed_news_and_filters_private_audiences(cat
         item["id"] in {"private-quest", "team-report"}
         for item in state["news"]["b"]
     )
-    assert world_news.local_reports(state, "b", 40) == [
-        *delivered,
-        next(
-            item
-            for item in world_news.local_reports(state, "b", 40)
-            if item["id"] != "raid-end-a"
-        ),
-    ] if len(world_news.local_reports(state, "b", 40)) > 1 else (
-        world_news.local_reports(state, "b", 40) == delivered
-    )
+    assert world_news.local_reports(state, "b", 40) == delivered
