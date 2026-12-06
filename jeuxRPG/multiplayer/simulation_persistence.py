@@ -1,0 +1,109 @@
+import json
+
+from .simulation_contracts import Event, SimulationState
+
+
+class SQLiteSimulationStore:
+    def __init__(self, connection):
+        self.connection = connection
+
+    def load_state(self, session_id, game_time=None):
+        row = self.connection.execute(
+            """
+            SELECT s.revision, t.data
+            FROM sessions s
+            JOIN tutorials t ON t.session_id=s.id
+            WHERE s.id=? AND s.state='running'
+            """,
+            (session_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        if game_time is None:
+            clock = self.connection.execute(
+                "SELECT value FROM meta WHERE key='last_game'"
+            ).fetchone()
+            game_time = float(clock[0]) if clock else 0.0
+        revision = int(row["revision"])
+        return SimulationState(
+            session_id=session_id,
+            revision=revision,
+            tick=revision,
+            game_time=float(game_time),
+            data={"party": json.loads(row["data"])},
+        )
+
+    def save_state(self, state):
+        party = state.data.get("party")
+        if not isinstance(party, dict):
+            raise ValueError("État de groupe de simulation invalide")
+        cursor = self.connection.execute(
+            """
+            UPDATE tutorials
+            SET data=?
+            WHERE session_id=? AND EXISTS (
+                SELECT 1 FROM sessions
+                WHERE id=? AND revision=? AND state='running'
+            )
+            """,
+            (
+                json.dumps(party),
+                state.session_id,
+                state.session_id,
+                state.revision,
+            ),
+        )
+        if cursor.rowcount != 1:
+            raise RuntimeError("État de simulation périmé ou session inactive")
+        cursor = self.connection.execute(
+            """
+            UPDATE sessions
+            SET revision=revision+1, state='running'
+            WHERE id=? AND revision=? AND state='running'
+            """,
+            (state.session_id, state.revision),
+        )
+        if cursor.rowcount != 1:
+            raise RuntimeError("Révision de simulation concurrente")
+        return SimulationState(
+            session_id=state.session_id,
+            revision=state.revision + 1,
+            tick=state.tick,
+            game_time=state.game_time,
+            data=state.data,
+        )
+
+    def append_events(self, session_id, events):
+        for event in events:
+            if not isinstance(event, Event) or event.session_id != session_id:
+                raise ValueError("Événement de simulation invalide")
+            payload = event.payload
+            game_time = payload.get("game_time")
+            message = payload.get("message")
+            if (
+                type(game_time) not in (int, float)
+                or not isinstance(message, str)
+                or not message
+            ):
+                raise ValueError("Charge utile d'événement invalide")
+            previous = self.connection.execute(
+                "SELECT COALESCE(MAX(id), 0) FROM events WHERE session_id=?",
+                (session_id,),
+            ).fetchone()[0]
+            if event.sequence != previous + 1:
+                raise ValueError("Séquence d'événement non monotone")
+            self.connection.execute(
+                "INSERT INTO events(session_id, game_time, message) VALUES (?, ?, ?)",
+                (session_id, game_time, message),
+            )
+        self.connection.execute(
+            """
+            DELETE FROM events
+            WHERE session_id=? AND id NOT IN (
+                SELECT id FROM events
+                WHERE session_id=?
+                ORDER BY id DESC LIMIT 100
+            )
+            """,
+            (session_id, session_id),
+        )
