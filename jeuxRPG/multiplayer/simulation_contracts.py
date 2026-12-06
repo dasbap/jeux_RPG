@@ -15,7 +15,7 @@ class SimulationState:
     data: Mapping[str, object]
 
     def __post_init__(self):
-        if not self.session_id:
+        if not isinstance(self.session_id, str) or not self.session_id:
             raise ValueError("Identifiant de session invalide")
         if type(self.revision) is not int or self.revision < 0:
             raise ValueError("Révision de simulation invalide")
@@ -39,7 +39,7 @@ class Command:
     parameters: Mapping[str, object]
 
     def __post_init__(self):
-        if not self.command_id or not self.player_id or not self.action:
+        if not all(isinstance(value, str) and value for value in (self.command_id, self.player_id, self.action)):
             raise ValueError("Identité de commande invalide")
         if not isinstance(self.parameters, Mapping):
             raise ValueError("Paramètres de commande invalides")
@@ -55,7 +55,7 @@ class Event:
     payload: Mapping[str, object]
 
     def __post_init__(self):
-        if not self.event_id or not self.session_id or not self.event_type:
+        if not all(isinstance(value, str) and value for value in (self.event_id, self.session_id, self.event_type)):
             raise ValueError("Identité d'événement invalide")
         if type(self.sequence) is not int or self.sequence < 0:
             raise ValueError("Séquence d'événement invalide")
@@ -92,8 +92,10 @@ class TickContext:
 
 
 class PersistencePort(Protocol):
-    def load_state(self, session_id: str) -> SimulationState | None: ...
+    def load_state(
+        self, session_id: str, game_time: float | None = None
+    ) -> SimulationState | None: ...
 
-    def save_state(self, state: SimulationState) -> None: ...
+    def save_state(self, state: SimulationState) -> SimulationState: ...
 
     def append_events(self, session_id: str, events: Sequence[Event]) -> None: ...
