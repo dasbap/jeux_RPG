@@ -658,7 +658,9 @@ def test_private_and_team_news_never_enter_public_relay_or_bard_cargo():
 
 
 
-def test_caravan_relay_preserves_observed_news_and_filters_private_audiences(catalog):
+def test_caravan_relay_preserves_observed_news_and_filters_private_audiences(
+    catalog,
+):
     from jeuxRPG.multiplayer import world_news
 
     simulation = WorldSimulation(catalog)
@@ -701,17 +703,13 @@ def test_caravan_relay_preserves_observed_news_and_filters_private_audiences(cat
         state, 20, "merchant:caravan:0", "merchant_depart", "caravan", 0
     )
     assert state["merchant"]["phase"] == "travelling"
-    assert [item["id"] for item in state["merchant"]["news_cargo"]] == [
-        "raid-end-a"
-    ]
+    assert [item["id"] for item in state["merchant"]["news_cargo"]] == ["raid-end-a"]
 
     simulation._merchant(
         state, 25, "merchant:caravan:0", "merchant_arrive", "caravan", 0
     )
 
-    delivered = [
-        item for item in state["news"]["b"] if item["id"] == "raid-end-a"
-    ]
+    delivered = [item for item in state["news"]["b"] if item["id"] == "raid-end-a"]
     assert len(delivered) == 1
     assert delivered[0]["origin"] == "a"
     assert delivered[0]["carrier"] == "caravan"
@@ -719,7 +717,6 @@ def test_caravan_relay_preserves_observed_news_and_filters_private_audiences(cat
     assert delivered[0]["confidence"] == "observed"
     assert delivered[0]["received_at"] == 25
     assert not any(
-        item["id"] in {"private-quest", "team-report"}
-        for item in state["news"]["b"]
+        item["id"] in {"private-quest", "team-report"} for item in state["news"]["b"]
     )
     assert world_news.local_reports(state, "b", 40) == delivered
