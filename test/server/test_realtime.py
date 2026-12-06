@@ -482,7 +482,6 @@ def test_websocket_rpc_push_and_origin_protection():
             assert socket.receive_json()["type"] == "state"
 
 
-
 def test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_restore():
     from jeuxRPG.multiplayer import npc_notes
 

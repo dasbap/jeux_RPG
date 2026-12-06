@@ -48,7 +48,6 @@ def test_injected_random_source_keeps_the_nonpersistent_rng_contract(tmp_path):
         service.close()
 
 
-
 def test_game_clock_restore_rebases_the_tick_without_wall_clock_drift():
     from jeuxRPG.multiplayer.clock import GameClock
 
