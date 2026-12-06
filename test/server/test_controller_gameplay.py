@@ -219,12 +219,7 @@ def test_old_catalogs_receive_balanced_gameplay_defaults(tmp_path):
 def test_graphical_controller_exposes_every_gameplay_catalog(tmp_path):
     import tkinter as tk
 
-    try:
-        root = tk.Tk()
-    except tk.TclError as error:
-        if "init.tcl" in str(error):
-            pytest.skip("Runtime Tcl/Tk indisponible sur le runner Windows")
-        raise
+    root = tk.Tk()
     root.withdraw()
     try:
         screen = Controller(root, project(tmp_path))
@@ -316,7 +311,12 @@ def test_controller_large_form_scrolls_and_keeps_apply_visible(tmp_path):
     import tkinter as tk
     from tkinter import ttk
 
-    root = tk.Tk()
+    try:
+        root = tk.Tk()
+    except tk.TclError as error:
+        if "init.tcl" in str(error):
+            pytest.skip("Runtime Tcl/Tk indisponible sur le runner Windows")
+        raise
     root.withdraw()
     failures = []
     try:
