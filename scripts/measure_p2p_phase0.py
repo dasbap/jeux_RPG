@@ -74,16 +74,12 @@ def measure(players, ticks):
                 "state": "running",
                 "revision": ticks,
             },
-            "members": [
-                {"player_id": member["id"]} for member in session["members"]
-            ],
+            "members": [{"player_id": member["id"]} for member in session["members"]],
             "party": session["party"],
             "world_life": [],
         }
         snapshots.append(
-            encode_snapshot(
-                session["session_id"], ticks, ticks * 0.2, snapshot_state
-            )
+            encode_snapshot(session["session_id"], ticks, ticks * 0.2, snapshot_state)
         )
         states.append(
             json.dumps(
