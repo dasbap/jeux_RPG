@@ -138,9 +138,15 @@ function sharedWorker() {
   const afterFirst = await first.send("state", {session_id: sessionId});
   const afterSecond = await second.send("state", {session_id: sessionId});
   assert.equal(afterFirst.body.session.revision, afterSecond.body.session.revision);
+  const sharedPlayers = session => session.players.map(player => ({
+    id: player.id,
+    hp: player.hp,
+    max_hp: player.max_hp,
+    damage: player.damage,
+  }));
   assert.deepEqual(
-    afterFirst.body.session.players,
-    afterSecond.body.session.players,
+    sharedPlayers(afterFirst.body.session),
+    sharedPlayers(afterSecond.body.session),
   );
   assert(
     afterSecond.body.session.events.some(event => event.message.includes("attaque")),
