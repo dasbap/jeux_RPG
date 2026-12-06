@@ -115,21 +115,21 @@ La correspondance avec les mutations de sous-systèmes et les fichiers de tests 
 
 ### B3. Mutations et dépendances métier
 
-| Mutation / famille | Point de mutation repéré | État concerné | Références de tests existantes |
+| Mutation / famille | Actions API couvertes | Point de mutation repéré | État concerné | Références de tests existantes |
 | --- | --- | --- | --- |
-| Création / adhésion / démarrage / fin de session | `service._execute_create/join/duel` | `sessions`, `members`, `events` | `test/server/test_multiplayer.py` |
-| État de l'aventure | `service._execute_adventure` écrit `tutorials.data` et incrémente `sessions.revision` | agrégat JSON `tutorials.data` | `test/server/test_multiplayer.py`, tests `test/world/*`, `test/combat/*` |
-| Déplacement / itinéraire | `tutorial._execute_travel`, `continue_journey`, `tactics.execute`, `fields.transition` | position, trajet, transit, route et séquence de position | `test/world/test_travel.py`, `test/world/test_travel_checkpoints.py`, `test/e2e/node/verify_motion_client.cjs`, `verify_reconnect_endurance.cjs` |
-| Combat / compétences / effets | `tutorial._execute_attack`, `tactics.execute`, `tactics.advance`, `tactics.complete_casts`, `bleeding.advance` | personnages, mobs, invocations, cooldowns, effets, rencontre | `test/combat/*`, `test/server/test_multiplayer.py` |
-| Contrôle d'unités | `tactics.control` | ordres, positions, routes, cibles et compétences des unités | `test/combat/test_tactics.py`, tests e2e tactiques |
-| Récolte / terrain | `fields.execute`, `fields.advance`, `fields.reveal` | carte de terrain, ressources, cadavres, découverte | `test/world/test_fields.py`, e2e harvest |
-| Progression / ressources | `progression.resources`, `progression.health_resources`, `achievements.settle` | XP, niveaux, PV, ressources, succès | tests combat, serveur et progression |
-| Inventaire / équipement / artisanat | `carrying`, `forge`, `banks`, `economy` | inventaire, poids, équipements, recettes, soldes | e2e equipment/economy/banks, tests serveur |
-| Quêtes / dialogues | `narrative.interact`, `narrative.combat_messages` | journal, étapes, mémoire PNJ, progression de quête | `test/e2e/browser/verify_narrative.cjs`, `verify_npc_dialogue.cjs` |
-| Échange joueur-joueur | `service._execute_trade` | inventaires et or de deux joueurs, deux lignes `tutorials`, deux révisions | tests de commerce/économie à vérifier spécifiquement |
-| Monde persistant | `LivingWorldMixin._advance_world`, `_execute_living_world` | tables/état `world_life`, marchands, caravanes, villes | `test/server/test_living_world_service.py`, `test/world/test_living_world.py` |
-| Patrouilles PNJ | `guard_patrols.attach/commit` autour de `tutorial.advance` | groupes de gardes, positions, combats, échéances | `test/combat/test_guard_patrols.py`, e2e guard patrols |
-| Brouillard / visibilité | `fields.reveal`, `tactics.vision_cells`, `cartography` | cellules explorées/visibles, cartes connues | e2e atlas, cave, bridge, fog/visibility à inventorier |
+| Création / adhésion / démarrage / fin de session | `create`, `join`, `start`, `leave`, `attack` (duel) | `service._execute_create/join/duel` | `sessions`, `members`, `events` | `test/server/test_multiplayer.py` |
+| État de l'aventure | `tutorial`, `enter_zone`, `explore` | `service._execute_adventure` écrit `tutorials.data` et incrémente `sessions.revision` | agrégat JSON `tutorials.data` | `test/server/test_multiplayer.py`, tests `test/world/*`, `test/combat/*` |
+| Déplacement / itinéraire | `travel`, `move`, `coach`, `pace`, `walk`, `battle_move`, `move_axis`, `stop_move` | `tutorial._execute_travel`, `continue_journey`, `tactics.execute`, `fields.transition` | position, trajet, transit, route et séquence de position | `test/world/test_travel.py`, `test/world/test_travel_checkpoints.py`, `test/e2e/node/verify_motion_client.cjs`, `verify_reconnect_endurance.cjs` |
+| Combat / compétences / effets | `attack` (aventure), `strike`, `skill`, `hide`, `leave_battle` | `tutorial._execute_attack`, `tactics.execute`, `tactics.advance`, `tactics.complete_casts`, `bleeding.advance` | personnages, mobs, invocations, cooldowns, effets, rencontre | `test/combat/*`, `test/server/test_multiplayer.py` |
+| Contrôle d'unités | `control_units`, `unit_order`, `unit_skill` | `tactics.control` | ordres, positions, routes, cibles et compétences des unités | `test/combat/test_tactics.py`, tests e2e tactiques |
+| Récolte / terrain | `harvest`, `enter_zone`, `explore` | `fields.execute`, `fields.advance`, `fields.reveal` | carte de terrain, ressources, cadavres, découverte | `test/world/test_fields.py`, e2e harvest |
+| Progression / ressources | `rest`, `recovery`, `religion`, `endgame_claim` | `progression.resources`, `progression.health_resources`, `achievements.settle` | XP, niveaux, PV, ressources, succès | tests combat, serveur et progression |
+| Inventaire / équipement / artisanat | `craft`, `upgrade`, `equip`, `unequip`, `buy`, `sell`, `bag_upgrade`, `bank`, `lore`, `discard` | `carrying`, `forge`, `banks`, `economy` | inventaire, poids, équipements, recettes, soldes | e2e equipment/economy/banks, tests serveur |
+| Quêtes / dialogues | `talk`, `story` | `narrative.interact`, `narrative.combat_messages` | journal, étapes, mémoire PNJ, progression de quête | `test/e2e/browser/verify_narrative.cjs`, `verify_npc_dialogue.cjs` |
+| Échange joueur-joueur | `trade` | `service._execute_trade` | inventaires et or de deux joueurs, deux lignes `tutorials`, deux révisions | tests de commerce/économie à vérifier spécifiquement |
+| Monde persistant | `world_help`, `world_buy`, `world_sell` | `LivingWorldMixin._advance_world`, `_execute_living_world` | tables/état `world_life`, marchands, caravanes, villes | `test/server/test_living_world_service.py`, `test/world/test_living_world.py` |
+| Patrouilles PNJ | tick automatique, sans commande directe | `guard_patrols.attach/commit` autour de `tutorial.advance` | groupes de gardes, positions, combats, échéances | `test/combat/test_guard_patrols.py`, e2e guard patrols |
+| Brouillard / visibilité | tick, `enter_zone`, `explore`, `move`, `walk`, `battle_move` | `fields.reveal`, `tactics.vision_cells`, `cartography` | cellules explorées/visibles, cartes connues | e2e atlas, cave, bridge, fog/visibility à inventorier |
 
 **Limite de l'inventaire :** le modèle d'aventure est un agrégat JSON stocké dans `tutorials.data`. La liste ci-dessus suit les principaux chemins, mais chaque sous-module métier doit encore être parcouru pour identifier les champs mutés, l'aléatoire et les dépendances indirectes. Les tests cités sont des candidats existants, pas une preuve que chaque cas y est couvert.
 
@@ -144,7 +144,8 @@ La correspondance avec les mutations de sous-systèmes et les fichiers de tests 
 - [x] `fields.advance()` et `tactics.advance()` sont des sous-ticks qui modifient l'état.
 - [x] `GameClock` et `now` injecté rendent l'horloge de jeu distincte de l'horloge murale.
 - [ ] Établir la liste complète des minuteries/cooldowns par système et leurs unités (temps réel vs temps de jeu).
-- [ ] Identifier toutes les sources aléatoires et injecter un RNG à état sérialisable pour le rejeu.
+- [x] Le runtime de simulation par session utilise désormais `SimulationRNG` (SplitMix64 versionné) ; son état est conservé dans l'agrégat d'aventure et dans la signature de checkpoint.
+- [~] Le graphe de tick reçoit ce RNG par injection ; l'inventaire exhaustif des éventuelles sources aléatoires indirectes hors de ce chemin reste à confirmer.
 - [ ] Vérifier si toutes les fonctions appelées depuis le tick sont pures hors mutation de `party`/DB.
 - [ ] Mesurer le budget CPU d'un tick par session et par nombre d'entités.
 
@@ -166,7 +167,8 @@ La correspondance avec les mutations de sous-systèmes et les fichiers de tests 
 - [x] `RuntimeStore.capture()` détecte les différences et prépare les lots de checkpoint.
 - [x] Les reçus ont un suivi dédié via `journal_changes`.
 - [x] `state_bundles.py` construit des bundles d'affichage différentiel ; ce format n'est pas un snapshot complet de simulation.
-- [ ] Définir un schéma de snapshot de simulation versionné, distinct de la vue publique et des bundles UI.
+- [x] Contrat `jeux-rpg-simulation` version 1 ajouté, avec session, révision, horloge de jeu, état complet et portée explicite `backend_only`.
+- [x] `RuntimeStore.simulation_snapshot()` expose ce checkpoint interne ; le décodeur refuse les versions inconnues, les sessions différentes et toute portée autre que backend.
 - [ ] Définir la politique de conservation et de compactage du journal de commandes/événements pour une reprise P2P.
 - [ ] Identifier précisément les champs personnels/secrets à ne jamais répliquer aux pairs.
 - [ ] Définir la frontière des données qui restent toujours sous contrôle backend (comptes, authentification, sanctions, transactions persistantes).
@@ -413,11 +415,13 @@ Le test de rejeu utilise un `random.Random` à état restaurable dans le test. L
 - [x] Première cartographie statique des clés, horloges, RNG et accès DB réalisée.
 - [x] Tests de caractérisation ciblés ajoutés.
 - [x] CI des tests de caractérisation verte sur le SHA `a5a399b5e81e0d2edfcd704f25f7dd97d886a5fb` (tous les workflows PR terminés avec succès).
-- [ ] Matrice exhaustive des mutations et des assertions terminée.
-- [ ] Mesure de taille des snapshots et coût CPU/mémoire sur des sessions représentatives réalisée.
-- [ ] Contrat `RandomSource`, version de snapshot et stratégie d'identifiants déterministes documentés pour préparer la phase 1.
+- [~] Matrice complète des actions et paramètres API ajoutée en B2.1, reliée aux familles de mutation en B3 ; les assertions encore absentes sont explicitement signalées en F1.
+- [~] Générateur RNG de production restaurable et snapshot versionné implémentés ; les tests de restauration et la CI du SHA courant doivent encore confirmer le contrat.
+- [x] Identifiants de mobs créés au repop basés sur un compteur déterministe persisté dans l'agrégat.
+- [ ] Mesure CPU/mémoire et taille des snapshots pour 1, 4, 16 et 40 joueurs : script et étape CI ajoutés, résultats du workflow requis.
+- [ ] Relecture exhaustive des mutations indirectes de chaque sous-module métier et validation des frontières privées/transactions persistantes.
 
-**État de phase 0 : audit statique approfondi et tests de caractérisation ajoutés ; CI, matrice exhaustive, mesure de coût et contrats déterministes encore ouverts.** Les tests d'élection et de failover relèvent des phases 4/5 et ne bloquent pas la sortie de phase 0.
+**État de phase 0 : en cours de clôture.** Le contrat RNG, les identifiants de repop, le snapshot backend versionné et le benchmark 1/4/16/40 sont maintenant implémentés. La sortie reste conditionnée à la CI du SHA final, aux résultats mesurés et à la relecture des mutations indirectes. Les tests d'élection et de failover relèvent des phases 4/5 et ne bloquent pas la sortie de phase 0.
 
 
 ## O. Recontrôle après corrections — 6 décembre 2026
