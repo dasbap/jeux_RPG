@@ -143,11 +143,9 @@ class P2PHostRuntime:
                     client_id,
                 ),
             )
+            state = self.service.state(internal_token, session_id=session_id)
         self.clients[client_id] = {"token": internal_token}
-        return {
-            "state": self.state(client_id, session_id),
-            "resume_token": next_resume_token,
-        }
+        return {"state": state, "resume_token": next_resume_token}
 
     def revoke(self, client_id):
         with self.service._transaction():
