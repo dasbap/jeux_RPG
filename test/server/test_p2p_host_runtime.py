@@ -5,6 +5,7 @@ import time
 
 import pytest
 
+from jeuxRPG.multiplayer import forge
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
@@ -240,7 +241,7 @@ def test_host_runtime_preserves_duel_replay_and_authorization_invariants():
         host.close()
 
 
-def test_host_runtime_executes_movement_and_inventory_commands():
+def test_host_runtime_executes_movement_inventory_economy_and_equipment_commands(monkeypatch):
     host = P2PHostRuntime()
     try:
         registered = host.register(
@@ -355,6 +356,76 @@ def test_host_runtime_executes_movement_and_inventory_commands():
         assert sold_party["inventory"][player_id]["peau"] == 1
         assert sold_party["gold"][player_id] > bought_party["gold"][player_id]
         assert sold["session"]["revision"] == bought["session"]["revision"] + 1
+
+        monkeypatch.setattr(forge, "rosee_unlocked", lambda *args: True)
+        recipe = forge.RECIPES["veste"]
+        party = sold_party
+        party.pop("field_map", None)
+        party["position"] = "forge"
+        party["battle"] = None
+        party["transit"] = None
+        party["inventory"][player_id] = {
+            item: 10000 for item in recipe["cost"]
+        }
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        crafted = host.command(
+            "adventure-client",
+            "p2p-craft-0001",
+            "craft",
+            {
+                "session_id": session_id,
+                "revision": sold["session"]["revision"],
+                "recipe": "veste",
+            },
+        )
+        crafted_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert "torso" in crafted_party["equipment"][player_id]
+
+        removed = host.command(
+            "adventure-client",
+            "p2p-unequip-01",
+            "unequip",
+            {
+                "session_id": session_id,
+                "revision": crafted["session"]["revision"],
+                "recipe": "veste",
+            },
+        )
+        removed_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert "torso" not in removed_party["equipment"][player_id]
+        assert "veste" in removed_party["stored_equipment"][player_id]
+
+        equipped = host.command(
+            "adventure-client",
+            "p2p-equip-0001",
+            "equip",
+            {
+                "session_id": session_id,
+                "revision": removed["session"]["revision"],
+                "recipe": "veste",
+            },
+        )
+        equipped_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert "torso" in equipped_party["equipment"][player_id]
+        assert equipped["session"]["revision"] == removed["session"]["revision"] + 1
     finally:
         host.close()
 
