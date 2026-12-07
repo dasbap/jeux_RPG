@@ -8,14 +8,14 @@ PR de référence : [#112](https://github.com/dasbap/jeux_RPG/pull/112)
 
 Le prototype local dispose d'un `P2PHostRuntime`, d'un SharedWorker Pyodide et d'un test de deux clients partageant une session. Un client peut reprendre sa connexion sur un nouveau port tant que le même worker reste vivant, avec un jeton aléatoire de reprise de 256 bits. Les jetons internes du moteur ne sont pas transmis au navigateur.
 
-La CI du commit `7d06a26d9c05f44f2b66d5803077e724cb2f1a78` est verte :
+La CI complète du commit `698215510cebae4338af99d80d8df242ac32b2c9` est verte :
 - Tests du moteur et du POC
 - Client Windows
 - Lint et syntaxe
 - Installation et lancement
 - Performance du moteur
 
-La reprise après fermeture complète du SharedWorker n'est pas implémentée. L'hôte utilise actuellement SQLite en mémoire.
+La tâche 1.1 (cycle de vie) est terminée et l'issue #113 est clôturée. Le prototype 1.2 remplace la base mémoire du SharedWorker par SQLite fichier-backed sur IDBFS ; sa validation de redémarrage est en attente de CI. La reprise authentifiée après redémarrage complet reste à traiter en 1.3.
 
 ## Ordre d'exécution
 
@@ -23,8 +23,8 @@ Les estimations sont des charges de travail indicatives, pas des dates calendair
 
 | Ordre | Sujet | Estimation | Dépendance | Suivi |
 |---|---|---:|---|---|
-| 1 | Cycle de vie de l'hôte local | 0,5–1 j | Aucune | [Issue #113](https://github.com/dasbap/jeux_RPG/issues/113) |
-| 2 | Étude et prototype de persistance navigateur | 2–4 j | #113 | [Issue #114](https://github.com/dasbap/jeux_RPG/issues/114) |
+| 1 | Cycle de vie de l'hôte local | 0,5–1 j | Aucune | <b>Terminé</b> — [Issue #113](https://github.com/dasbap/jeux_RPG/issues/113) |
+| 2 | Étude et prototype de persistance navigateur | 2–4 j | #113 | **En validation CI** — [Issue #114](https://github.com/dasbap/jeux_RPG/issues/114) |
 | 3 | Reprise durable et rotation des jetons | 2–3 j | #114 | [Issue #115](https://github.com/dasbap/jeux_RPG/issues/115) |
 | 4 | Parité des commandes métier | 2–4 j | #113, progression possible en parallèle de #114 | [Issue #116](https://github.com/dasbap/jeux_RPG/issues/116) |
 | 5 | Pannes, concurrence et reprise | 2–3 j | #114, #115, #116 | [Issue #117](https://github.com/dasbap/jeux_RPG/issues/117) |
