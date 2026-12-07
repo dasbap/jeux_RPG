@@ -584,7 +584,7 @@ def test_corrupt_session_storage_does_not_block_another_session():
 
 
 
-def test_host_runtime_preserves_tactical_strike_range_damage_events_and_persistence():
+def test_host_runtime_p2p_strike_range_damage_and_persistence():
     host = P2PHostRuntime()
     try:
         registered = host.register(
