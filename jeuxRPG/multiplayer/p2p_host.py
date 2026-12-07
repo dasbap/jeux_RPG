@@ -51,11 +51,17 @@ class P2PHostRuntime:
         return {"player": result["player"]}
 
     def resume(self, client_id, resume_token, session_id=None):
-        client = self.clients.get(client_id)
+        if not isinstance(client_id, str) or not 1 <= len(client_id) <= 128:
+            raise GameError("unauthorized", "Identifiant de reprise local invalide.", 401)
         if (
-            client is None
-            or not isinstance(resume_token, str)
-            or not hmac.compare_digest(client["resume_token"], resume_token)
+            not isinstance(resume_token, str)
+            or len(resume_token) != 64
+            or any(character not in "0123456789abcdef" for character in resume_token)
+        ):
+            raise GameError("unauthorized", "Jeton de reprise local invalide.", 401)
+        client = self.clients.get(client_id)
+        if client is None or not hmac.compare_digest(
+            client["resume_token"], resume_token
         ):
             raise GameError("unauthorized", "Jeton de reprise local invalide.", 401)
         return {"state": self.state(client_id, session_id)}
