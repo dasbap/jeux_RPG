@@ -241,7 +241,9 @@ def test_host_runtime_preserves_duel_replay_and_authorization_invariants():
         host.close()
 
 
-def test_host_runtime_executes_movement_inventory_economy_and_equipment_commands(monkeypatch):
+def test_host_runtime_executes_movement_inventory_economy_and_equipment_commands(
+    monkeypatch,
+):
     host = P2PHostRuntime()
     try:
         registered = host.register(
@@ -471,13 +473,16 @@ def test_host_runtime_serializes_simultaneous_commands_without_lost_updates():
         assert all(result["session"]["revision"] > revision for result in results)
         latest = host.state("parallel-first", session_id)
         assert latest["revision"] == revision + 2
-        assert len(
-            [
-                event
-                for event in latest["events"]
-                if "attaque" in event["message"].lower()
-            ]
-        ) >= 2
+        assert (
+            len(
+                [
+                    event
+                    for event in latest["events"]
+                    if "attaque" in event["message"].lower()
+                ]
+            )
+            >= 2
+        )
     finally:
         host.close()
 
@@ -522,9 +527,12 @@ def test_host_runtime_replay_of_a_concurrent_request_has_one_effect():
             results = (first.result(), second.result())
 
         assert results[0] == results[1]
-        assert host.db.execute(
-            "SELECT COUNT(*) FROM receipts WHERE request_id=?",
-            ("replay-command-1",),
-        ).fetchone()[0] == 1
+        assert (
+            host.db.execute(
+                "SELECT COUNT(*) FROM receipts WHERE request_id=?",
+                ("replay-command-1",),
+            ).fetchone()[0]
+            == 1
+        )
     finally:
         host.close()
