@@ -1,8 +1,8 @@
 # Étude — persistance navigateur du runtime P2P
 
-État : étude préparatoire, aucun changement de stockage activé à ce stade.  
+État : prototype IDBFS implémenté dans `rpg/p2p-hybrid-audit`, validation CI en cours.  
 Date : 7 décembre 2026  
-Runtime actuel : Pyodide 314.0.7 dans un SharedWorker ; SQLite Python `:memory:`.
+Runtime : Pyodide 314.0.7 dans un SharedWorker ; SQLite Python fichier-backed sous `/p2p-data/host.sqlite3`.
 
 ## Constat
 
@@ -12,9 +12,9 @@ Source : [Pyodide 314 — File system](https://pyodide.org/en/stable/usage/file-
 
 ## Candidat prioritaire : SQLite Python sur IDBFS
 
-Le candidat le moins intrusif est de conserver le moteur SQLite Python existant et de remplacer la base `:memory:` par un fichier dans un répertoire monté via IDBFS.
+Le prototype conserve le moteur SQLite Python existant et ouvre la base dans un fichier sous un répertoire monté via IDBFS. `P2PHostRuntime` accepte un `database_path` configurable ; le mode mémoire reste le défaut pour les tests unitaires.
 
-Séquence envisagée dans le SharedWorker :
+Séquence désormais implémentée dans le SharedWorker :
 1. Charger Pyodide.
 2. Créer le répertoire de données et monter `pyodide.FS.filesystems.IDBFS`.
 3. Exécuter `FS.syncfs(true)` avant d'ouvrir la base, pour restaurer les données IndexedDB.
@@ -23,8 +23,8 @@ Séquence envisagée dans le SharedWorker :
 6. Après chaque commande mutante, attendre `FS.syncfs(false)` avant de confirmer sa durabilité au client.
 7. Si la synchronisation échoue, passer le runtime en état dégradé et refuser les nouvelles mutations tant que l'état n'est pas réconcilié.
 
-Points à vérifier expérimentalement :
-- comportement SQLite avec IDBFS et le journal transactionnel ;
+Limites et vérifications encore nécessaires :
+- compatibilité et cohérence SQLite avec IDBFS et le journal `DELETE` (WAL est volontairement évité) ;
 - synchronisation des fichiers de base et éventuels fichiers de journal ;
 - crash/fermeture brutale pendant une écriture ;
 - quotas, refus IndexedDB, mode privé et effacement des données du site ;
@@ -60,8 +60,8 @@ Si IDBFS ne satisfait pas les exigences de durabilité ou de performance, compar
 
 ## Critères de validation
 
-- [ ] Le test ferme complètement le SharedWorker puis en crée un nouveau.
-- [ ] Une session et sa révision sont restaurées sans perte.
+- [x] Un test crée un premier runtime Pyodide, synchronise IDBFS, détruit ce runtime puis crée un second runtime et relit la session SQLite.
+- [ ] Le test doit passer dans la CI avant de considérer la persistance validée.
 - [ ] Une interruption simulée pendant la synchronisation ne produit pas de base partiellement acceptée.
 - [ ] Les migrations sont exécutées avant l'ouverture aux clients.
 - [ ] Les erreurs/quota de stockage sont visibles et bloquent les mutations non durables.
