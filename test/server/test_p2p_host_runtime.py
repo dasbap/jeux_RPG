@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from jeuxRPG.multiplayer import forge
+from jeuxRPG.multiplayer import carrying, forge
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
@@ -358,6 +358,7 @@ def test_host_runtime_executes_movement_inventory_economy_and_equipment_commands
         assert sold["session"]["revision"] == bought["session"]["revision"] + 1
 
         monkeypatch.setattr(forge, "rosee_unlocked", lambda *args: True)
+        monkeypatch.setattr(carrying, "rules", lambda: None)
         recipe = forge.RECIPES["veste"]
         party = sold_party
         party.pop("field_map", None)
