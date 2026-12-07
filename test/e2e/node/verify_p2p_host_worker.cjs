@@ -194,9 +194,11 @@ function sharedWorker() {
   const restartedWorker = sharedWorker();
   const restartedPython = await restartedWorker.getRuntime();
   restartedPython.globals.set("expected_session_id", sessionId);
-  const persisted = JSON.parse(restartedPython.runPython(
-    "import json\nrow = host.db.execute('SELECT revision FROM sessions WHERE id=?', (expected_session_id,)).fetchone()\njson.dumps({'found': row is not None, 'revision': row['revision'] if row else None})",
-  ).toString());
+  const persisted = JSON.parse(restartedPython.runPython([
+    "import json",
+    "row = host.db.execute('SELECT revision FROM sessions WHERE id=?', (expected_session_id,)).fetchone()",
+    "json.dumps({'found': row is not None, 'revision': row['revision'] if row else None})",
+  ].join("\n")).toString());
   assert.equal(persisted.found, true);
   assert.equal(persisted.revision, attacked.body.session.revision);
   restartedPython.runPython("host.close()");
