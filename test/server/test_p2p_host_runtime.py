@@ -302,6 +302,58 @@ def test_host_runtime_executes_movement_and_inventory_commands():
         )
         assert saved["inventory"][player_id]["peau"] == 1
         assert discarded["session"]["revision"] == moved["session"]["revision"] + 1
+
+        party["position"] = "forge"
+        party["transit"] = None
+        party["journey"] = []
+        party["battle"] = None
+        party["gold"][player_id] = 100
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        bought = host.command(
+            "adventure-client",
+            "p2p-buy-0001",
+            "buy",
+            {
+                "session_id": session_id,
+                "revision": discarded["session"]["revision"],
+                "npc": "forge",
+                "item": "peau",
+                "quantity": 1,
+            },
+        )
+        bought_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert bought_party["inventory"][player_id]["peau"] == 2
+        assert bought_party["gold"][player_id] < 100
+
+        sold = host.command(
+            "adventure-client",
+            "p2p-sell-0001",
+            "sell",
+            {
+                "session_id": session_id,
+                "revision": bought["session"]["revision"],
+                "npc": "forge",
+                "item": "peau",
+                "quantity": 1,
+            },
+        )
+        sold_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert sold_party["inventory"][player_id]["peau"] == 1
+        assert sold_party["gold"][player_id] > bought_party["gold"][player_id]
+        assert sold["session"]["revision"] == bought["session"]["revision"] + 1
     finally:
         host.close()
 
