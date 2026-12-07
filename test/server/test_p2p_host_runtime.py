@@ -5,11 +5,11 @@ import time
 
 import pytest
 
-from jeuxRPG.multiplayer.service import GameError
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
 )
+from jeuxRPG.multiplayer.service import GameError
 
 
 def test_host_runtime_close_is_idempotent():
@@ -185,7 +185,6 @@ def test_resume_rejects_malformed_or_unchanged_rotation_token():
             assert response["status"] == 401
     finally:
         host.close()
-
 
 
 def test_host_runtime_preserves_duel_replay_and_authorization_invariants():
