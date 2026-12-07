@@ -1480,7 +1480,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             GameError,
         )
         party = transition.state.data["party"]
-        messages = transition.messages
+        messages = list(transition.messages)
         self._save_session_random(party, rng, persistent_rng, initial_rng_state)
         if merchant_state is not None:
             ledger = party.pop("_merchant_ledger")
