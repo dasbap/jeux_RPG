@@ -15,7 +15,7 @@ La CI complète du commit `698215510cebae4338af99d80d8df242ac32b2c9` est verte :
 - Installation et lancement
 - Performance du moteur
 
-La tâche 1.1 (cycle de vie) est terminée et l'issue #113 est clôturée. Le prototype 1.2 remplace la base mémoire du SharedWorker par SQLite fichier-backed sur IDBFS ; sa validation de redémarrage est en attente de CI. La reprise authentifiée après redémarrage complet reste à traiter en 1.3.
+La tâche 1.1 (cycle de vie) est terminée et l'issue #113 est clôturée. Le prototype 1.2 remplace la base mémoire du SharedWorker par SQLite fichier-backed sur IDBFS. Le test Node/Pyodide restaure la base dans un nouveau contexte worker ; la CI du HEAD actuel reste à confirmer. La reprise durable 1.3 vient d'être implémentée : empreinte du jeton en base, expiration de 30 jours, révocation, rotation et remplacement du jeton interne. Ses tests doivent encore passer la CI.
 
 ## Ordre d'exécution
 
@@ -24,11 +24,11 @@ Les estimations sont des charges de travail indicatives, pas des dates calendair
 | Ordre | Sujet | Estimation | Dépendance | Suivi |
 |---|---|---:|---|---|
 | 1 | Cycle de vie de l'hôte local | 0,5–1 j | Aucune | **Terminé** — [Issue #113](https://github.com/dasbap/jeux_RPG/issues/113) |
-| 2 | Étude et prototype de persistance navigateur | 2–4 j | #113 | **En validation CI** — [Issue #114](https://github.com/dasbap/jeux_RPG/issues/114) |
-| 3 | Reprise durable et rotation des jetons | 2–3 j | #114 | [Issue #115](https://github.com/dasbap/jeux_RPG/issues/115) |
-| 4 | Parité des commandes métier | 2–4 j | #113, progression possible en parallèle de #114 | [Issue #116](https://github.com/dasbap/jeux_RPG/issues/116) |
-| 5 | Pannes, concurrence et reprise | 2–3 j | #114, #115, #116 | [Issue #117](https://github.com/dasbap/jeux_RPG/issues/117) |
-| 6 | ADR WebRTC et modèle d'autorité | 2–3 j | #114 à #117 | [Issue #118](https://github.com/dasbap/jeux_RPG/issues/118) |
+| 2 | Étude et prototype de persistance navigateur | 2–4 j | #113 | **Prototype présent, validation partielle** — [Issue #114](https://github.com/dasbap/jeux_RPG/issues/114) |
+| 3 | Reprise durable et rotation des jetons | 2–3 j | #114 | **Implémentation ajoutée, CI en attente** — [Issue #115](https://github.com/dasbap/jeux_RPG/issues/115) |
+| 4 | Parité des commandes métier | 2–4 j | #113, progression possible en parallèle de #114 | **Couverture initiale ajoutée, matrice incomplète** — [Issue #116](https://github.com/dasbap/jeux_RPG/issues/116) |
+| 5 | Pannes, concurrence et reprise | 2–3 j | #114, #115, #116 | **À faire** — [Issue #117](https://github.com/dasbap/jeux_RPG/issues/117) |
+| 6 | ADR WebRTC et modèle d'autorité | 2–3 j | #114 à #117 | **Différé après la phase 1** — [Issue #118](https://github.com/dasbap/jeux_RPG/issues/118) |
 
 ## Jalons et critères de passage
 
@@ -66,6 +66,12 @@ Les estimations sont des charges de travail indicatives, pas des dates calendair
 5. Conserver le déploiement Vercel de production manuel uniquement.
 6. Ne pas fusionner la PR #112 automatiquement ; la décision de fusion reste distincte de la validation technique.
 
+## État de la phase 1 au 7 décembre 2026
+
+La tâche 1.1 (#113) est clôturée. Les tests de reprise après redémarrage complet et de rotation des jetons sont maintenant ajoutés dans le code, ainsi que des tests P2P de commandes de duel, déplacement et inventaire. Ils ne sont pas déclarés validés tant que la CI complète n'a pas passé le HEAD courant.
+
+La phase 1 reste ouverte : la parité de l'artisanat/équipement et de l'économie doit être complétée ; les tests de concurrence, de sessions isolées, de corruption et d'interruption pendant la synchronisation sont encore requis. Le choix IDBFS reste provisoire tant que les quotas et navigateurs cibles n'ont pas été testés.
+
 ## Prochaine action immédiate
 
-Traiter [l'issue #113](https://github.com/dasbap/jeux_RPG/issues/113), ajouter les tests de cycle de vie, exécuter la CI, puis commencer l'étude de stockage navigateur de l'issue #114.
+Obtenir une CI complète verte sur le HEAD, corriger les éventuels échecs sans neutraliser de tests, puis terminer les matrices de parité (#116) et de panne/concurrence (#117). Ne pas commencer l'ADR WebRTC (#118) avant la sortie de phase 1.
