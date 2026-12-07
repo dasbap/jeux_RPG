@@ -852,7 +852,7 @@ def test_command_queue_rolls_back_rejected_action_and_preserves_receipts(
     dispatcher = CommandQueue(game)
     original = game._execute
 
-    def rejected(actor, action, params, now):
+    def rejected(actor, action, params, now, command=None):
         game.db.execute(
             "UPDATE players SET name='Corrupted' WHERE id=?", (actor["id"],)
         )
