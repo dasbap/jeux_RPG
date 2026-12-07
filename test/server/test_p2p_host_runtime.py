@@ -608,7 +608,7 @@ def test_host_runtime_preserves_tactical_strike_range_damage_events_and_persiste
             ).fetchone()["data"]
         )
         now = host.service.clock.now()
-        tutorial.spawn(party, now, lambda: 0.5, [], origin="explore")
+        tutorial.spawn(party, now, lambda: 0.0, [], origin="explore")
         party["battle"]["players"][player_id].update(
             position=[1, 6],
             hidden=False,
