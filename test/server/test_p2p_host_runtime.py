@@ -1,7 +1,9 @@
 import json
 import time
-import uuid
 
+import pytest
+
+from jeuxRPG.multiplayer.service import GameError
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
@@ -214,14 +216,11 @@ def test_host_runtime_preserves_duel_replay_and_authorization_invariants():
         assert replay == first
         assert first["session"]["revision"] == revision + 1
 
-        try:
+        with pytest.raises(GameError) as conflict:
             host.command("duel-first", "p2p-attack-01", "leave", params)
-        except Exception as error:
-            assert getattr(error, "code", None) == "request_conflict"
-        else:
-            raise AssertionError("Une réutilisation conflictuelle doit être refusée.")
+        assert conflict.value.code == "request_conflict"
 
-        try:
+        with pytest.raises(GameError) as unauthorized:
             host.command(
                 "unknown-client",
                 "p2p-attack-02",
@@ -231,10 +230,7 @@ def test_host_runtime_preserves_duel_replay_and_authorization_invariants():
                     "revision": first["session"]["revision"],
                 },
             )
-        except Exception as error:
-            assert getattr(error, "status", None) == 401
-        else:
-            raise AssertionError("Un client inconnu ne doit pas commander la session.")
+        assert unauthorized.value.status == 401
 
         latest = host.state("duel-second", session_id)
         assert latest["revision"] == first["session"]["revision"]
