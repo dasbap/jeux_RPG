@@ -536,3 +536,45 @@ def test_host_runtime_replay_of_a_concurrent_request_has_one_effect():
         )
     finally:
         host.close()
+
+
+
+def test_corrupt_session_storage_does_not_block_another_session():
+    host = P2PHostRuntime()
+    try:
+        host.register("corrupt-client", "Session corrompue", "Knight", "5" * 64)
+        host.register("healthy-client", "Session saine", "Mage", "6" * 64)
+        corrupt = host.command("corrupt-client", "corrupt-tutorial", "tutorial", {})
+        healthy = host.command("healthy-client", "healthy-tutorial", "tutorial", {})
+        corrupt_id = corrupt["session"]["id"]
+        healthy_id = healthy["session"]["id"]
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            ("{", corrupt_id),
+        )
+
+        failed = json.loads(
+            host.handle(
+                {
+                    "type": "state",
+                    "client_id": "corrupt-client",
+                    "session_id": corrupt_id,
+                }
+            )
+        )
+        restored = json.loads(
+            host.handle(
+                {
+                    "type": "state",
+                    "client_id": "healthy-client",
+                    "session_id": healthy_id,
+                }
+            )
+        )
+
+        assert failed["status"] == 503
+        assert failed["body"]["error"] == "host_storage_unavailable"
+        assert restored["status"] == 200
+        assert restored["body"]["session"]["id"] == healthy_id
+    finally:
+        host.close()
