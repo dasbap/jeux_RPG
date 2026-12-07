@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const {execFileSync} = require("node:child_process");
+require("../../../.solo-test/node_modules/fake-indexeddb/auto");
 const {loadPyodide} = require("../../../.solo-test/node_modules/pyodide/pyodide.js");
 
 const archive = execFileSync(
