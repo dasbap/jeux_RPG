@@ -7,14 +7,16 @@ from .service import GameError, GameService
 
 
 class P2PHostRuntime:
-    def __init__(self, clock=None):
+    def __init__(self, clock=None, database_path=":memory:"):
         self.db = sqlite3.connect(
-            ":memory:",
+            database_path,
             isolation_level=None,
             check_same_thread=False,
         )
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
+        self.db.execute("PRAGMA journal_mode=DELETE")
+        self.db.execute("PRAGMA synchronous=FULL")
         self.service = GameService(
             connection=self.db,
             clock=clock,
