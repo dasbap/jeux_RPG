@@ -254,7 +254,7 @@ function sharedWorker() {
   const failedRegistration = JSON.parse(recoveredPython.runPython([
     "row = host.db.execute('SELECT 1 FROM p2p_clients WHERE client_id=?', (failed_client_id,)).fetchone()",
     "json.dumps({'persisted': row is not None})",
-  ].join("\\n")).toString());
+  ].join("\n")).toString());
   assert.equal(failedRegistration.persisted, false);
   recoveredPython.runPython("host.close()");
 })().catch(error => {
