@@ -82,9 +82,7 @@ class P2PHostRuntime:
     def handle(self, message):
         try:
             if self.closed:
-                raise GameError(
-                    "host_closed", "L'hôte local est fermé.", 503
-                )
+                raise GameError("host_closed", "L'hôte local est fermé.", 503)
             request = json.loads(message) if isinstance(message, str) else message
             if not isinstance(request, dict):
                 raise GameError("invalid_request", "Requête locale invalide.")
