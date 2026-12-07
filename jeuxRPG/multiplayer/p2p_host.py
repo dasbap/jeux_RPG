@@ -129,7 +129,9 @@ class P2PHostRuntime:
                 (digest(internal_token), client["player_id"]),
             )
             if updated.rowcount != 1:
-                raise GameError("unauthorized", "Identité de reprise indisponible.", 401)
+                raise GameError(
+                    "unauthorized", "Identité de reprise indisponible.", 401
+                )
             self.db.execute(
                 """
                 UPDATE p2p_clients
