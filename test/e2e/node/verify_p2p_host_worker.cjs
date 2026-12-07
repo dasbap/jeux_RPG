@@ -202,7 +202,6 @@ function sharedWorker() {
   assert.equal(persisted.found, true);
   assert.equal(persisted.revision, attacked.body.session.revision);
   restartedPython.runPython("host.close()");
-  restartedPython.destroy();
 })().catch(error => {
   process.exitCode = 1;
   process.stderr.write(String(error.stack || error) + "\n");
