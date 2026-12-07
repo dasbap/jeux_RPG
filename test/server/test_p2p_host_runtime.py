@@ -898,6 +898,7 @@ def test_p2p_independent_sessions_progress_concurrently_without_cross_updates():
     finally:
         host.close()
 
+
 def test_p2p_explore_matches_direct_rng_and_persists_rng_state():
     host = P2PHostRuntime(clock=P2PClock())
     try:
@@ -957,9 +958,7 @@ def test_p2p_explore_matches_direct_rng_and_persists_rng_state():
                 (session_id,),
             ).fetchone()["data"]
         )
-        event_messages = [
-            event["message"] for event in result["session"]["events"]
-        ]
+        event_messages = [event["message"] for event in result["session"]["events"]]
 
         assert saved_party["_simulation_rng"] == direct_party["_simulation_rng"]
         assert saved_party["mobs"] == direct_party["mobs"]
@@ -967,4 +966,3 @@ def test_p2p_explore_matches_direct_rng_and_persists_rng_state():
         assert result["session"]["revision"] == created["session"]["revision"] + 1
     finally:
         host.close()
-
