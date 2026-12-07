@@ -1,3 +1,4 @@
+import hmac
 import json
 import sqlite3
 
@@ -24,21 +25,40 @@ class P2PHostRuntime:
         self.clients = {}
 
     def _token(self, client_id):
-        token = self.clients.get(client_id)
-        if token is None:
+        client = self.clients.get(client_id)
+        if client is None:
             raise GameError("unauthorized", "Client local non enregistré.", 401)
-        return token
+        return client["token"]
 
-    def register(self, client_id, name, class_name):
+    def register(self, client_id, name, class_name, resume_token):
         if (
             not isinstance(client_id, str)
             or not 1 <= len(client_id) <= 128
             or client_id in self.clients
         ):
             raise GameError("invalid_client", "Identifiant de client local invalide.")
+        if (
+            not isinstance(resume_token, str)
+            or len(resume_token) != 64
+            or any(character not in "0123456789abcdef" for character in resume_token)
+        ):
+            raise GameError("invalid_client", "Jeton de reprise local invalide.")
         result = self.service.register(name, class_name)
-        self.clients[client_id] = result["token"]
+        self.clients[client_id] = {
+            "token": result["token"],
+            "resume_token": resume_token,
+        }
         return {"player": result["player"]}
+
+    def resume(self, client_id, resume_token, session_id=None):
+        client = self.clients.get(client_id)
+        if (
+            client is None
+            or not isinstance(resume_token, str)
+            or not hmac.compare_digest(client["resume_token"], resume_token)
+        ):
+            raise GameError("unauthorized", "Jeton de reprise local invalide.", 401)
+        return {"state": self.state(client_id, session_id)}
 
     def command(self, client_id, request_id, action, params):
         token = self._token(client_id)
@@ -62,6 +82,13 @@ class P2PHostRuntime:
                     client_id,
                     request.get("name"),
                     request.get("class_name"),
+                    request.get("resume_token"),
+                )
+            elif request_type == "resume":
+                body = self.resume(
+                    client_id,
+                    request.get("resume_token"),
+                    request.get("session_id"),
                 )
             elif request_type == "command":
                 body = self.command(
