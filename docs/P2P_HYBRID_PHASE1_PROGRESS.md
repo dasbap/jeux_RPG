@@ -41,7 +41,8 @@ La première famille extraite est l'avancement de l'aventure via `tutorial.advan
 - [x] Refus des ticks non monotones et des horloges qui reculent.
 - [x] Tests P2P du cycle duel, de l'idempotence, du conflit de request_id et du refus d'un client non authentifié.
 - [x] Tests P2P des commandes de déplacement, d'inventaire et d'achat/vente avec vérification de l'état SQLite.
-- [ ] Ajouter les scénarios de parité manquants pour combat tactique, artisanat/équipement, échanges entre comptes et économie du monde vivant.
+- [x] Ajouter un scénario P2P initial d'artisanat, déséquipement et rééquipement avec contrôle de l'inventaire et de l'équipement persistés.
+- [ ] Ajouter les scénarios de parité manquants pour combat tactique, échanges entre comptes et économie du monde vivant.
 - [ ] Comparer les résultats autoritaires, événements, révisions, RNG et effets persistés pour chaque famille.
 - [ ] Obtenir une CI complète verte sur le SHA final de cette phase.
 
@@ -83,7 +84,8 @@ Le jeton de reprise a une durée de validité de 30 jours. Il est stocké sous f
 - [x] Refus d'un jeton invalide et refus de réutilisation d'un ancien jeton après rotation.
 - [x] Échec de synchronisation simulé : le worker refuse ensuite les requêtes.
 - [x] Ajouter les tests de commandes simultanées dans un duel et de rejeu concurrent d'un même request_id.
-- [ ] Tester plusieurs sessions indépendantes et l'isolation d'une panne ou d'une corruption.
+- [x] Tester l'isolation d'une corruption JSON dans une session face à la lecture d'une autre session indépendante.
+- [ ] Tester la progression concurrente de plusieurs sessions indépendantes.
 - [ ] Tester interruption de stockage et récupération explicite.
 
 Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dans un même navigateur. Il ne valide ni une connexion réseau entre machines, ni l'élection d'un hôte, ni la réplication P2P.
@@ -101,4 +103,4 @@ Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dan
 
 ## État de validation
 
-Les cases décrivent les tests et changements ajoutés, pas leur réussite en CI. Les tests de reprise durable, de parité initiale et de concurrence P2P viennent d'être ajoutés après le dernier SHA dont la CI était verte. Une erreur Ruff d'ordre des imports détectée sur le premier commit de cette série a été corrigée ; la validation CI du HEAD actuel reste à obtenir. La phase 1 ne doit pas être déclarée terminée avant une CI complète verte et la fermeture des critères encore ouverts ci-dessus.
+Les cases décrivent les tests et changements ajoutés, pas leur réussite en CI. Les tests de reprise durable, de parité initiale (déplacement, inventaire, achat/vente, artisanat et équipement), de concurrence P2P et d'isolation après corruption viennent d'être ajoutés. La première CI a révélé deux assertions de test incorrectes, corrigées sur le HEAD `267270bc1ec45fada00670b6ae146597b26c2764` : le trajet stocke l'identifiant de route `rosee_brume` et `state` renvoie directement le snapshot. La nouvelle CI complète est en cours ; aucun test n'a été ignoré ou neutralisé. La phase 1 ne doit pas être déclarée terminée avant une CI complète verte et la fermeture des critères encore ouverts ci-dessus.
