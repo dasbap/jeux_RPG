@@ -1,9 +1,14 @@
 import hmac
 import json
+import secrets
 import sqlite3
+import time
 
 from .local_state import PresenceRegistry
-from .service import GameError, GameService
+from .service import GameError, GameService, digest
+
+
+RESUME_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
 
 
 class P2PHostRuntime:
@@ -24,8 +29,28 @@ class P2PHostRuntime:
             presence_registry=PresenceRegistry(),
             living_world=False,
         )
+        self.db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS p2p_clients (
+                client_id TEXT PRIMARY KEY,
+                player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+                resume_token_hash TEXT NOT NULL,
+                expires_at REAL NOT NULL,
+                revoked INTEGER NOT NULL DEFAULT 0,
+                created_at REAL NOT NULL
+            )
+            """
+        )
         self.clients = {}
         self.closed = False
+
+    @staticmethod
+    def _valid_token(value):
+        return (
+            isinstance(value, str)
+            and len(value) == 64
+            and all(character in "0123456789abcdef" for character in value)
+        )
 
     def _token(self, client_id):
         client = self.clients.get(client_id)
@@ -37,39 +62,100 @@ class P2PHostRuntime:
         if (
             not isinstance(client_id, str)
             or not 1 <= len(client_id) <= 128
-            or client_id in self.clients
+            or self.db.execute(
+                "SELECT 1 FROM p2p_clients WHERE client_id=?", (client_id,)
+            ).fetchone()
         ):
             raise GameError("invalid_client", "Identifiant de client local invalide.")
-        if (
-            not isinstance(resume_token, str)
-            or len(resume_token) != 64
-            or any(character not in "0123456789abcdef" for character in resume_token)
-        ):
+        if not self._valid_token(resume_token):
             raise GameError("invalid_client", "Jeton de reprise local invalide.")
-        result = self.service.register(name, class_name)
-        self.clients[client_id] = {
-            "token": result["token"],
-            "resume_token": resume_token,
-        }
+        now = time.time()
+        with self.service._transaction():
+            result = self.service.register(name, class_name)
+            self.db.execute(
+                """
+                INSERT INTO p2p_clients
+                    (client_id, player_id, resume_token_hash, expires_at, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    client_id,
+                    result["player"]["id"],
+                    digest(resume_token),
+                    now + RESUME_TOKEN_TTL_SECONDS,
+                    now,
+                ),
+            )
+        self.clients[client_id] = {"token": result["token"]}
         return {"player": result["player"]}
 
-    def resume(self, client_id, resume_token, session_id=None):
-        if not isinstance(client_id, str) or not 1 <= len(client_id) <= 128:
-            raise GameError(
-                "unauthorized", "Identifiant de reprise local invalide.", 401
-            )
+    def resume(
+        self,
+        client_id,
+        resume_token,
+        next_resume_token,
+        session_id=None,
+    ):
         if (
-            not isinstance(resume_token, str)
-            or len(resume_token) != 64
-            or any(character not in "0123456789abcdef" for character in resume_token)
+            not isinstance(client_id, str)
+            or not 1 <= len(client_id) <= 128
+            or not self._valid_token(resume_token)
+            or not self._valid_token(next_resume_token)
+            or hmac.compare_digest(resume_token, next_resume_token)
         ):
-            raise GameError("unauthorized", "Jeton de reprise local invalide.", 401)
-        client = self.clients.get(client_id)
-        if client is None or not hmac.compare_digest(
-            client["resume_token"], resume_token
-        ):
-            raise GameError("unauthorized", "Jeton de reprise local invalide.", 401)
-        return {"state": self.state(client_id, session_id)}
+            raise GameError("unauthorized", "Identifiants de reprise invalides.", 401)
+        now = time.time()
+        internal_token = secrets.token_urlsafe(32)
+        with self.service._transaction():
+            client = self.db.execute(
+                """
+                SELECT player_id, resume_token_hash, expires_at, revoked
+                FROM p2p_clients WHERE client_id=?
+                """,
+                (client_id,),
+            ).fetchone()
+            if (
+                client is None
+                or client["revoked"]
+                or client["expires_at"] <= now
+                or not hmac.compare_digest(
+                    client["resume_token_hash"], digest(resume_token)
+                )
+            ):
+                raise GameError(
+                    "unauthorized", "Jeton de reprise invalide ou expiré.", 401
+                )
+            updated = self.db.execute(
+                "UPDATE players SET token_hash=? WHERE id=?",
+                (digest(internal_token), client["player_id"]),
+            )
+            if updated.rowcount != 1:
+                raise GameError("unauthorized", "Identité de reprise indisponible.", 401)
+            self.db.execute(
+                """
+                UPDATE p2p_clients
+                SET resume_token_hash=?, expires_at=?, revoked=0
+                WHERE client_id=?
+                """,
+                (
+                    digest(next_resume_token),
+                    now + RESUME_TOKEN_TTL_SECONDS,
+                    client_id,
+                ),
+            )
+        self.clients[client_id] = {"token": internal_token}
+        return {
+            "state": self.state(client_id, session_id),
+            "resume_token": next_resume_token,
+        }
+
+    def revoke(self, client_id):
+        with self.service._transaction():
+            self.db.execute(
+                "UPDATE p2p_clients SET revoked=1 WHERE client_id=?",
+                (client_id,),
+            )
+        self.clients.pop(client_id, None)
 
     def command(self, client_id, request_id, action, params):
         token = self._token(client_id)
@@ -101,6 +187,7 @@ class P2PHostRuntime:
                 body = self.resume(
                     client_id,
                     request.get("resume_token"),
+                    request.get("next_resume_token"),
                     request.get("session_id"),
                 )
             elif request_type == "command":
