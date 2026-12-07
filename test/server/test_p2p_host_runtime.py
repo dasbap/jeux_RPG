@@ -1,4 +1,6 @@
+import concurrent.futures
 import json
+import threading
 import time
 
 import pytest
@@ -301,5 +303,92 @@ def test_host_runtime_executes_movement_and_inventory_commands():
         )
         assert saved["inventory"][player_id]["peau"] == 1
         assert discarded["session"]["revision"] == moved["session"]["revision"] + 1
+    finally:
+        host.close()
+
+
+
+def test_host_runtime_serializes_simultaneous_commands_without_lost_updates():
+    host = P2PHostRuntime()
+    try:
+        host.register("parallel-first", "Premier parallèle", "Knight", "1" * 64)
+        host.register("parallel-second", "Second parallèle", "Mage", "2" * 64)
+        created = host.command("parallel-first", "parallel-create", "create", {})
+        joined = host.command(
+            "parallel-second",
+            "parallel-join",
+            "join",
+            {"invite": created["invite"]},
+        )
+        session_id = joined["session"]["id"]
+        started = host.command(
+            "parallel-first",
+            "parallel-start",
+            "start",
+            {
+                "session_id": session_id,
+                "revision": joined["session"]["revision"],
+            },
+        )
+        revision = started["session"]["revision"]
+        barrier = threading.Barrier(2)
+
+        def attack(client_id, request_id):
+            barrier.wait()
+            return host.command(
+                client_id,
+                request_id,
+                "attack",
+                {"session_id": session_id, "revision": revision},
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            first = executor.submit(attack, "parallel-first", "parallel-hit-1")
+            second = executor.submit(attack, "parallel-second", "parallel-hit-2")
+            results = (first.result(), second.result())
+
+        assert all(result["session"]["revision"] > revision for result in results)
+        latest = host.state("parallel-first", session_id)
+        assert latest["revision"] == revision + 2
+        assert len(
+            [
+                event
+                for event in latest["events"]
+                if "attaque" in event["message"].lower()
+            ]
+        ) >= 2
+    finally:
+        host.close()
+
+
+def test_host_runtime_replay_of_a_concurrent_request_has_one_effect():
+    host = P2PHostRuntime()
+    try:
+        host.register("replay-client", "Joueur idempotent", "Knight", "3" * 64)
+        created = host.command("replay-client", "replay-create", "create", {})
+        session_id = created["session"]["id"]
+        revision = created["session"]["revision"]
+        barrier = threading.Barrier(2)
+        params = {"session_id": session_id, "revision": revision}
+
+        def issue():
+            barrier.wait()
+            return host.command(
+                "replay-client",
+                "replay-command-1",
+                "tutorial",
+                {},
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            first = executor.submit(issue)
+            second = executor.submit(issue)
+            results = (first.result(), second.result())
+
+        assert results[0] == results[1]
+        assert host.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE request_id=?",
+            ("replay-command-1",),
+        ).fetchone()[0] == 1
     finally:
         host.close()
