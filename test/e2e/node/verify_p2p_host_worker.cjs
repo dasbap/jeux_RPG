@@ -18,6 +18,7 @@ const archive = execFileSync(
 function sharedWorker() {
   let nextId = 0;
   const pending = new Map();
+  let failNextSync = false;
   const context = {
     Uint8Array,
     crypto: {
@@ -36,7 +37,19 @@ function sharedWorker() {
     String,
     WeakMap,
     Error,
-    loadPyodide: () => loadPyodide(),
+    loadPyodide: async () => {
+      const python = await loadPyodide();
+      const syncfs = python.FS.syncfs.bind(python.FS);
+      python.FS.syncfs = (populate, callback) => {
+        if (failNextSync && !populate) {
+          failNextSync = false;
+          callback(new Error("Échec IndexedDB simulé."));
+          return;
+        }
+        syncfs(populate, callback);
+      };
+      return python;
+    },
     fetch: async url => {
       assert.equal(url, "/solo-engine.zip");
       return {
@@ -79,7 +92,7 @@ function sharedWorker() {
       },
     };
   }
-  return {connect, getRuntime: () => context.runtime()};
+  return {connect, getRuntime: () => context.runtime(), failNextSync: () => { failNextSync = true; }};
 }
 
 (async () => {
@@ -202,6 +215,18 @@ function sharedWorker() {
   assert.equal(persisted.found, true);
   assert.equal(persisted.revision, attacked.body.session.revision);
   restartedPython.runPython("host.close()");
+
+  worker.failNextSync();
+  const failedWrite = await first.send("command", {
+    request_id: "local-host-sync-failure",
+    action: "create",
+    params: {},
+  });
+  assert.equal(failedWrite.status, 503);
+  assert.equal(failedWrite.body.error, "persistence_unavailable");
+  const blockedRead = await second.send("state", {session_id: sessionId});
+  assert.equal(blockedRead.status, 503);
+  assert.equal(blockedRead.body.error, "persistence_unavailable");
 })().catch(error => {
   process.exitCode = 1;
   process.stderr.write(String(error.stack || error) + "\n");
