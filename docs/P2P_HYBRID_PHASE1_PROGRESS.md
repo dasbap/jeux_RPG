@@ -48,7 +48,17 @@ La première famille extraite est l'avancement de l'aventure via `tutorial.advan
 - [x] Ajouter un SharedWorker Pyodide utilisant l'archive du moteur existante.
 - [x] Sérialiser les mutations reçues des ports clients sur une file unique.
 - [x] Ajouter la route statique du worker et sa politique CSP.
-- [ ] Valider le chargement Pyodide et les dépendances dans la CI UI.
+- [x] Valider le chargement Pyodide et les dépendances dans la CI UI sur le SHA `698215510cebae4338af99d80d8df242ac32b2c9`.
+
+## 5.1 Cycle de vie et persistance navigateur
+
+- [x] Rendre la fermeture de `P2PHostRuntime` idempotente et purger les clients.
+- [x] Retourner `host_closed`/503 après fermeture.
+- [x] Vérifier le cycle de vie par tests unitaires et CI complète sur `698215510cebae4338af99d80d8df242ac32b2c9`.
+- [x] Ajouter un chemin SQLite fichier-backed avec journal `DELETE` et synchronisation `FULL`, tout en conservant `:memory:` par défaut.
+- [x] Monter IDBFS dans le SharedWorker, restaurer IndexedDB avant l'ouverture de SQLite et synchroniser après les mutations validées.
+- [x] Refuser les requêtes lorsque la synchronisation durable échoue, en passant le runtime en état dégradé.
+- [ ] Valider le nouveau test de redémarrage Pyodide/IDBFS dans la CI et confirmer les limites de crash/quota/navigateurs.
 
 ## 6. Deux clients locaux avant WebRTC
 
@@ -57,8 +67,8 @@ La première famille extraite est l'avancement de l'aventure via `tutorial.advan
 - [x] Créer et rejoindre une session avec une invitation.
 - [x] Démarrer le duel et envoyer une attaque depuis le premier client.
 - [x] Vérifier que les deux clients observent la même révision et les mêmes joueurs.
-- [ ] Obtenir le succès CI du test Pyodide à deux clients.
-- [ ] Ajouter ensuite les tests de déconnexion/reconnexion et de fermeture de l'hôte.
+- [x] Obtenir le succès CI du test Pyodide à deux clients sur le SHA `698215510cebae4338af99d80d8df242ac32b2c9`.
+- [x] Ajouter les tests de déconnexion/reconnexion et de fermeture de l'hôte.
 
 Ce prototype valide deux clients locaux connectés à un hôte partagé dans un même navigateur. Il ne valide ni une connexion réseau entre machines, ni l'élection d'un hôte, ni la réplication P2P.
 
@@ -74,4 +84,4 @@ Ce prototype valide deux clients locaux connectés à un hôte partagé dans un 
 
 ## État de validation
 
-Les cases décrivent les changements présents dans le code, pas leur réussite en CI. Les validations de la révision courante sont suivies dans GitHub Actions et doivent toutes être terminées avant de considérer cette phase validée.
+Les cases décrivent les changements présents dans le code, pas leur réussite en CI. La CI complète était verte sur `698215510cebae4338af99d80d8df242ac32b2c9`. Le prototype IDBFS et son test de redémarrage sont ajoutés ensuite ; ils ne sont pas déclarés validés avant la réussite de la CI du nouveau SHA.
