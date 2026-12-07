@@ -75,3 +75,9 @@ La phase 1 reste ouverte : la couverture initiale P2P comprend maintenant dépla
 ## Prochaine action immédiate
 
 Obtenir une CI complète verte sur le HEAD, corriger les éventuels échecs sans neutraliser de tests, puis terminer les matrices de parité (#116) et de panne/concurrence (#117). Ne pas commencer l'ADR WebRTC (#118) avant la sortie de phase 1.
+
+## Mise à jour — 7 décembre 2026
+
+La couverture P2P comprend maintenant une frappe tactique avec refus hors portée et contrôle de l'état SQLite, des événements et des révisions ; le refus d'un échange entre clients locaux sans comptes ; une contribution au monde vivant avec contrôle des mutations joueur/ville ; et la progression simultanée de deux sessions indépendantes. Le SharedWorker active maintenant le monde vivant. Le test IDBFS vérifie qu'un échec de synchronisation suivi d'un nouveau runtime ne restaure pas une inscription non confirmée.
+
+Ces ajouts sont présents sur le HEAD `908d002df1d1cf2012266d7a3f87cee723e2db3f`. La CI complète est en cours. La phase 1 reste ouverte tant que la CI complète n'est pas verte et que les limites de quota, de latence et de compatibilité navigateur ne sont pas mesurées/documentées.
