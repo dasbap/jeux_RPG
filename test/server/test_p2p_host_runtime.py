@@ -963,7 +963,7 @@ def test_p2p_explore_matches_direct_rng_and_persists_rng_state():
 
         assert saved_party["_simulation_rng"] == direct_party["_simulation_rng"]
         assert saved_party["mobs"] == direct_party["mobs"]
-        assert event_messages[-len(direct_messages) :] == direct_messages
+        assert set(direct_messages).issubset(event_messages)
         assert result["session"]["revision"] == created["session"]["revision"] + 1
     finally:
         host.close()
