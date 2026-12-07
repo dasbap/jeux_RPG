@@ -229,6 +229,13 @@ class GameService(AccountMixin, LivingWorldMixin):
         if persistent and rng.state != initial_state:
             party["_simulation_rng"] = rng.export_state()
 
+    def _apply_simulation_transition(
+        self, transition, rng, persistent_rng, initial_rng_state
+    ):
+        party = transition.state.data["party"]
+        self._save_session_random(party, rng, persistent_rng, initial_rng_state)
+        return party, list(transition.messages)
+
     def tick(self, session_id=None, prepare_views=True, active_players=None):
         with self._transaction():
             previous_game_time = self._last_game
@@ -289,10 +296,8 @@ class GameService(AccountMixin, LivingWorldMixin):
                             rng,
                         ),
                     )
-                    party = transition.state.data["party"]
-                    messages = list(transition.messages)
-                    self._save_session_random(
-                        party, rng, persistent_rng, initial_rng_state
+                    party, messages = self._apply_simulation_transition(
+                        transition, rng, persistent_rng, initial_rng_state
                     )
                     guard_patrols.commit(
                         self, party, guard_context, row["session_id"], now
@@ -1479,9 +1484,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             TickContext(state.tick, now, 0.0, rng),
             GameError,
         )
-        party = transition.state.data["party"]
-        messages = list(transition.messages)
-        self._save_session_random(party, rng, persistent_rng, initial_rng_state)
+        party, messages = self._apply_simulation_transition(
+            transition, rng, persistent_rng, initial_rng_state
+        )
         if merchant_state is not None:
             ledger = party.pop("_merchant_ledger")
             if ledger != merchant_state.get("fixed_merchants", {}):
