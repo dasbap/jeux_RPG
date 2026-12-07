@@ -7,12 +7,12 @@ import time
 import pytest
 
 from jeuxRPG.multiplayer import carrying, forge, tutorial
-from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
 )
 from jeuxRPG.multiplayer.service import GameError
+from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
 
 
 def test_host_runtime_close_is_idempotent():
