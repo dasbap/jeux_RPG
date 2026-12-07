@@ -217,13 +217,11 @@ function sharedWorker() {
   restartedPython.runPython("host.close()");
 
   worker.failNextSync();
-  const failedWrite = await first.send("command", {
-    request_id: "local-host-sync-failure",
-    action: "leave",
-    params: {
-      session_id: sessionId,
-      revision: afterFirst.body.revision,
-    },
+  const third = worker.connect();
+  const failedWrite = await third.send("register", {
+    client_id: "local-client-3",
+    name: "Joueur local 3",
+    class_name: "Knight",
   });
   assert.equal(failedWrite.status, 503);
   assert.equal(failedWrite.body.error, "persistence_unavailable");
