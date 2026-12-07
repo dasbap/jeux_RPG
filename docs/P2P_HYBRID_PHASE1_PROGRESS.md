@@ -40,8 +40,8 @@ La première famille extraite est l'avancement de l'aventure via `tutorial.advan
 - [x] Comparaison de l'état complet, des messages et de l'état RNG.
 - [x] Refus des ticks non monotones et des horloges qui reculent.
 - [x] Tests P2P du cycle duel, de l'idempotence, du conflit de request_id et du refus d'un client non authentifié.
-- [x] Tests P2P des commandes de déplacement et d'inventaire avec vérification de l'état SQLite.
-- [ ] Ajouter les scénarios de parité manquants pour combat tactique, artisanat/équipement et économie.
+- [x] Tests P2P des commandes de déplacement, d'inventaire et d'achat/vente avec vérification de l'état SQLite.
+- [ ] Ajouter les scénarios de parité manquants pour combat tactique, artisanat/équipement, échanges entre comptes et économie du monde vivant.
 - [ ] Comparer les résultats autoritaires, événements, révisions, RNG et effets persistés pour chaque famille.
 - [ ] Obtenir une CI complète verte sur le SHA final de cette phase.
 
