@@ -538,7 +538,6 @@ def test_host_runtime_replay_of_a_concurrent_request_has_one_effect():
         host.close()
 
 
-
 def test_corrupt_session_storage_does_not_block_another_session():
     host = P2PHostRuntime()
     try:
