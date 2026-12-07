@@ -16,11 +16,12 @@ Cette phase prépare un moteur de simulation indépendant du transport. Elle ne 
 
 ## 2. Adaptation de GameService
 
-- [x] `GameService.command` construit un `Command` après authentification et conserve l'idempotence existante.
+- [x] `GameService.command` authentifie et valide la commande avant de construire un `Command`.
+- [x] `GameService` délègue l'exécution des commandes d'aventure à `SimulationEngine.execute_command`.
 - [x] `GameService.tick` passe par `SimulationEngine` et un `TickContext`.
 - [x] Les événements de session passent par des objets `Event`.
 - [x] Le runtime historique conserve ses transactions et son ordre d'exécution.
-- [ ] Valider tous les chemins de commande et les sessions multi-joueurs dans la CI.
+- [ ] Valider tous les chemins de commande et les sessions multi-joueurs dans la CI complète.
 
 ## 3. Extraction progressive de SQLite
 
@@ -33,55 +34,70 @@ Cette phase prépare un moteur de simulation indépendant du transport. Elle ne 
 
 La première famille extraite est l'avancement de l'aventure via `tutorial.advance`. Les patrouilles de gardes restent coordonnées par l'adaptateur de service car elles ont des effets sur le monde persistant.
 
-## 4. Équivalence avec l'ancien moteur
+## 4. Équivalence et parité des commandes
 
-- [x] Ajouter un test de caractérisation comparant l'ancien appel direct à `tutorial.advance` et le nouveau `SimulationEngine`.
-- [x] Comparer l'état complet, les messages et l'état RNG.
-- [x] Vérifier le refus des ticks non monotones et des horloges qui reculent.
-- [ ] Obtenir le succès CI du test de parité sur le SHA courant.
-- [ ] Étendre les fixtures de parité aux commandes de déplacement, combat, inventaire et économie.
+- [x] Test de caractérisation comparant l'ancien appel direct à `tutorial.advance` et le nouveau `SimulationEngine`.
+- [x] Comparaison de l'état complet, des messages et de l'état RNG.
+- [x] Refus des ticks non monotones et des horloges qui reculent.
+- [x] Tests P2P du cycle duel, de l'idempotence, du conflit de request_id et du refus d'un client non authentifié.
+- [x] Tests P2P des commandes de déplacement et d'inventaire avec vérification de l'état SQLite.
+- [ ] Ajouter les scénarios de parité manquants pour combat tactique, artisanat/équipement et économie.
+- [ ] Comparer les résultats autoritaires, événements, révisions, RNG et effets persistés pour chaque famille.
+- [ ] Obtenir une CI complète verte sur le SHA final de cette phase.
 
 ## 5. Runtime hôte Pyodide
 
-- [x] Ajouter `P2PHostRuntime`, isolé dans une base SQLite en mémoire.
-- [x] Conserver les jetons d'authentification dans le runtime hôte ; ils ne sont pas renvoyés aux clients locaux.
+- [x] Ajouter `P2PHostRuntime`, isolé dans une base SQLite.
+- [x] Conserver les jetons d'authentification internes dans le runtime hôte ; ils ne sont pas renvoyés aux clients locaux.
 - [x] Ajouter un SharedWorker Pyodide utilisant l'archive du moteur existante.
 - [x] Sérialiser les mutations reçues des ports clients sur une file unique.
 - [x] Ajouter la route statique du worker et sa politique CSP.
-- [x] Valider le chargement Pyodide et les dépendances dans la CI UI sur le SHA `698215510cebae4338af99d80d8df242ac32b2c9`.
+- [x] Deux clients locaux partagent une session et voient les mêmes révisions et événements.
+- [x] La reconnexion sur un nouveau port est couverte.
+- [x] Fermeture idempotente et erreurs contrôlées après fermeture.
 
-## 5.1 Cycle de vie et persistance navigateur
+## 5.1 Persistance navigateur et reprise durable
 
-- [x] Rendre la fermeture de `P2PHostRuntime` idempotente et purger les clients.
-- [x] Retourner `host_closed`/503 après fermeture.
-- [x] Vérifier le cycle de vie par tests unitaires et CI complète sur `698215510cebae4338af99d80d8df242ac32b2c9`.
-- [x] Ajouter un chemin SQLite fichier-backed avec journal `DELETE` et synchronisation `FULL`, tout en conservant `:memory:` par défaut.
+- [x] SQLite fichier-backed avec journal `DELETE` et synchronisation `FULL` ; `:memory:` reste le défaut.
 - [x] Monter IDBFS dans le SharedWorker, restaurer IndexedDB avant l'ouverture de SQLite et synchroniser après les mutations validées.
 - [x] Refuser les requêtes lorsque la synchronisation durable échoue, en passant le runtime en état dégradé.
-- [ ] Valider le nouveau test de redémarrage Pyodide/IDBFS dans la CI et confirmer les limites de crash/quota/navigateurs.
+- [x] Persister l'identifiant client, le joueur associé, l'empreinte SHA-256 du jeton de reprise, son expiration et son état de révocation.
+- [x] Révoquer les jetons et les renouveler à chaque reprise.
+- [x] Remplacer le jeton interne du joueur après reprise ; il n'est jamais communiqué au navigateur.
+- [x] Ajouter les tests de jeton invalide, expiré, révoqué et réutilisé après rotation.
+- [x] Étendre le test SharedWorker pour reprendre une session après création d'un nouveau runtime Pyodide et restauration IDBFS.
+- [ ] Valider la CI complète sur le SHA final.
+- [ ] Tester une interruption brutale pendant `syncfs` et une base SQLite incomplète.
+- [ ] Mesurer quotas, latence, migrations et compatibilité des navigateurs cibles (Chromium, Firefox et Safari).
+- [ ] Documenter les limites transactionnelles de la synchronisation IDBFS.
+
+Le jeton de reprise a une durée de validité de 30 jours. Il est stocké sous forme d'empreinte, renouvelé lors d'une reprise réussie et invalidé par rotation ou révocation.
 
 ## 6. Deux clients locaux avant WebRTC
 
-- [x] Ajouter un test Node qui ouvre deux ports sur le même SharedWorker.
-- [x] Enregistrer deux joueurs distincts.
-- [x] Créer et rejoindre une session avec une invitation.
-- [x] Démarrer le duel et envoyer une attaque depuis le premier client.
-- [x] Vérifier que les deux clients observent la même révision et les mêmes joueurs.
-- [x] Obtenir le succès CI du test Pyodide à deux clients sur le SHA `698215510cebae4338af99d80d8df242ac32b2c9`.
-- [x] Ajouter les tests de déconnexion/reconnexion et de fermeture de l'hôte.
+- [x] Deux ports clients sur un même SharedWorker.
+- [x] Deux joueurs distincts, création et adhésion à une session.
+- [x] Démarrage, commande de jeu et état partagé.
+- [x] Reconnexion sur un nouveau port avec un jeton de reprise aléatoire de 256 bits.
+- [x] Reprise après redémarrage complet du worker et création d'un nouveau runtime Pyodide.
+- [x] Refus d'un jeton invalide et refus de réutilisation d'un ancien jeton après rotation.
+- [x] Échec de synchronisation simulé : le worker refuse ensuite les requêtes.
+- [ ] Tester plusieurs sessions indépendantes, les commandes réellement concurrentes et l'isolation d'une panne.
+- [ ] Tester corruption, interruption de stockage et récupération explicite.
 
-Ce prototype valide deux clients locaux connectés à un hôte partagé dans un même navigateur. Il ne valide ni une connexion réseau entre machines, ni l'élection d'un hôte, ni la réplication P2P.
+Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dans un même navigateur. Il ne valide ni une connexion réseau entre machines, ni l'élection d'un hôte, ni la réplication P2P.
 
 ## Invariants conservés
 
 - Les clients envoient des intentions ; ils ne valident pas les règles métier.
 - L'authentification, les permissions et la validation restent dans `GameService`.
-- Le snapshot `jeux-rpg-simulation` v1 reste `backend_only` ; il n'est pas exposé aux clients.
+- Le snapshot `jeux-rpg-simulation` v1 reste `backend_only) ; il n'est pas exposé aux clients.
 - Le runtime D1 conserve ses transactions et son fencing.
 - Aucun test n'est ignoré, neutralisé ou transformé en succès artificiel.
 - Les tests Tk Windows restent bloquants tant que l'environnement Tcl/Tk Windows ne fournit pas `init.tcl`.
 - Le déploiement Vercel de production reste manuel (`workflow_dispatch`).
+- La PR #112 reste ouverte et non fusionnée.
 
 ## État de validation
 
-Les cases décrivent les changements présents dans le code, pas leur réussite en CI. La CI complète était verte sur `698215510cebae4338af99d80d8df242ac32b2c9`. Le prototype IDBFS et son test de redémarrage sont ajoutés ensuite ; ils ne sont pas déclarés validés avant la réussite de la CI du nouveau SHA.
+Les cases décrivent les tests et changements ajoutés, pas leur réussite en CI. Les tests de reprise durable et de parité P2P viennent d'être ajoutés après le dernier SHA dont la CI était verte. Une erreur Ruff d'ordre des imports détectée sur le premier commit de cette série a été corrigée ; la validation CI du HEAD actuel reste à obtenir. La phase 1 ne doit pas être déclarée terminée avant une CI complète verte et la fermeture des critères encore ouverts ci-dessus.
