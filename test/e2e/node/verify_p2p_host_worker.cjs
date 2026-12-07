@@ -219,8 +219,11 @@ function sharedWorker() {
   worker.failNextSync();
   const failedWrite = await first.send("command", {
     request_id: "local-host-sync-failure",
-    action: "create",
-    params: {},
+    action: "leave",
+    params: {
+      session_id: sessionId,
+      revision: afterFirst.body.revision,
+    },
   });
   assert.equal(failedWrite.status, 503);
   assert.equal(failedWrite.body.error, "persistence_unavailable");
