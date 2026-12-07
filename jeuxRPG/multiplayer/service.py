@@ -271,12 +271,12 @@ class GameService(AccountMixin, LivingWorldMixin):
         for row in rows:
             with self._transaction():
                 now = self._now()
-                state = self.simulation_store.load_state(
-                    row["session_id"], game_time=now
-                )
-                if state is None:
-                    continue
                 try:
+                    state = self.simulation_store.load_state(
+                        row["session_id"], game_time=now
+                    )
+                    if state is None:
+                        continue
                     party = state.data["party"]
                     before = json.dumps(party, sort_keys=True)
                     from . import guard_patrols
