@@ -359,7 +359,6 @@ def test_host_runtime_executes_movement_and_inventory_commands():
         host.close()
 
 
-
 def test_host_runtime_serializes_simultaneous_commands_without_lost_updates():
     host = P2PHostRuntime()
     try:
