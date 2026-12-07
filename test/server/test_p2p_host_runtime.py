@@ -783,7 +783,10 @@ def test_p2p_living_world_help_updates_shared_world_and_player_atomically():
         town = saved_world["towns"][town_id]
 
         assert saved_party["gold"][player_id] == 90
-        assert saved_party["autosave_checkpoint"] == party.get("autosave_checkpoint", 0) + 1
+        assert (
+            saved_party["autosave_checkpoint"]
+            == party.get("autosave_checkpoint", 0) + 1
+        )
         assert town["food"] == 5
         assert town["wood"] == 3
         assert result["session"]["revision"] == created["session"]["revision"] + 1
@@ -804,14 +807,20 @@ def test_p2p_living_world_help_updates_shared_world_and_player_atomically():
                 },
             )
         assert rejected.value.code == "invalid_world_action"
-        assert json.loads(
-            host.db.execute(
-                "SELECT data FROM tutorials WHERE session_id=?",
-                (session_id,),
-            ).fetchone()["data"]
-        ) == before_party
+        assert (
+            json.loads(
+                host.db.execute(
+                    "SELECT data FROM tutorials WHERE session_id=?",
+                    (session_id,),
+                ).fetchone()["data"]
+            )
+            == before_party
+        )
         assert life.load(1, 0) == before_world
-        assert host.state("living-client", session_id)["revision"] == result["session"]["revision"]
+        assert (
+            host.state("living-client", session_id)["revision"]
+            == result["session"]["revision"]
+        )
     finally:
         host.close()
 
@@ -849,7 +858,9 @@ def test_p2p_independent_sessions_progress_concurrently_without_cross_updates():
                     "revision": joined["session"]["revision"],
                 },
             )
-            sessions.append((owner, started["session"]["id"], started["session"]["revision"]))
+            sessions.append(
+                (owner, started["session"]["id"], started["session"]["revision"])
+            )
 
         barrier = threading.Barrier(2)
 
@@ -864,12 +875,16 @@ def test_p2p_independent_sessions_progress_concurrently_without_cross_updates():
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
             results = [
-                executor.submit(progress, owner, session_id, revision, f"parallel-hit-{index}")
+                executor.submit(
+                    progress, owner, session_id, revision, f"parallel-hit-{index}"
+                )
                 for index, (owner, session_id, revision) in enumerate(sessions)
             ]
             completed = [future.result() for future in results]
 
-        for (owner, session_id, revision), result in zip(sessions, completed, strict=True):
+        for (owner, session_id, revision), result in zip(
+            sessions, completed, strict=True
+        ):
             current = host.state(owner, session_id)
             assert result["session"]["revision"] == revision + 1
             assert current["revision"] == revision + 1
