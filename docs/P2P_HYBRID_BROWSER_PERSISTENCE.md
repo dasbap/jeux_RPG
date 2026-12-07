@@ -60,8 +60,9 @@ Si IDBFS ne satisfait pas les exigences de durabilité ou de performance, compar
 
 ## Critères de validation
 
-- [x] Un test crée un premier runtime Pyodide, synchronise IDBFS, détruit ce runtime puis crée un second runtime et relit la session SQLite.
-- [ ] Le test doit passer dans la CI avant de considérer la persistance validée.
+- [x] Le test `verify_p2p_host_worker.cjs` exécute des commandes via le SharedWorker, crée un nouveau contexte worker/Pyodide puis relit la révision de session depuis la base restaurée.
+- [x] Le test couvre également un échec de `syncfs(false)` et vérifie que le worker refuse ensuite les requêtes.
+- [ ] La CI complète doit valider ces scénarios avant de considérer la persistance comme terminée.
 - [ ] Une interruption simulée pendant la synchronisation ne produit pas de base partiellement acceptée.
 - [ ] Les migrations sont exécutées avant l'ouverture aux clients.
 - [ ] Les erreurs/quota de stockage sont visibles et bloquent les mutations non durables.
