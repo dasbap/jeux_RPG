@@ -82,8 +82,9 @@ Le jeton de reprise a une durée de validité de 30 jours. Il est stocké sous f
 - [x] Reprise après redémarrage complet du worker et création d'un nouveau runtime Pyodide.
 - [x] Refus d'un jeton invalide et refus de réutilisation d'un ancien jeton après rotation.
 - [x] Échec de synchronisation simulé : le worker refuse ensuite les requêtes.
-- [ ] Tester plusieurs sessions indépendantes, les commandes réellement concurrentes et l'isolation d'une panne.
-- [ ] Tester corruption, interruption de stockage et récupération explicite.
+- [x] Ajouter les tests de commandes simultanées dans un duel et de rejeu concurrent d'un même request_id.
+- [ ] Tester plusieurs sessions indépendantes et l'isolation d'une panne ou d'une corruption.
+- [ ] Tester interruption de stockage et récupération explicite.
 
 Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dans un même navigateur. Il ne valide ni une connexion réseau entre machines, ni l'élection d'un hôte, ni la réplication P2P.
 
@@ -100,4 +101,4 @@ Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dan
 
 ## État de validation
 
-Les cases décrivent les tests et changements ajoutés, pas leur réussite en CI. Les tests de reprise durable et de parité P2P viennent d'être ajoutés après le dernier SHA dont la CI était verte. Une erreur Ruff d'ordre des imports détectée sur le premier commit de cette série a été corrigée ; la validation CI du HEAD actuel reste à obtenir. La phase 1 ne doit pas être déclarée terminée avant une CI complète verte et la fermeture des critères encore ouverts ci-dessus.
+Les cases décrivent les tests et changements ajoutés, pas leur réussite en CI. Les tests de reprise durable, de parité initiale et de concurrence P2P viennent d'être ajoutés après le dernier SHA dont la CI était verte. Une erreur Ruff d'ordre des imports détectée sur le premier commit de cette série a été corrigée ; la validation CI du HEAD actuel reste à obtenir. La phase 1 ne doit pas être déclarée terminée avant une CI complète verte et la fermeture des critères encore ouverts ci-dessus.
