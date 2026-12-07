@@ -5,7 +5,7 @@ import sqlite3
 import time
 
 from .local_state import PresenceRegistry
-from .service import GameError, GameService, digest
+from .service import digest, GameError, GameService
 
 
 RESUME_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
