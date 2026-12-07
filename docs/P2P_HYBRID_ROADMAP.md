@@ -68,9 +68,9 @@ Les estimations sont des charges de travail indicatives, pas des dates calendair
 
 ## État de la phase 1 au 7 décembre 2026
 
-La tâche 1.1 (#113) est clôturée. Les tests de reprise après redémarrage complet et de rotation des jetons sont maintenant ajoutés dans le code, ainsi que des tests P2P de commandes de duel, déplacement et inventaire. Ils ne sont pas déclarés validés tant que la CI complète n'a pas passé le HEAD courant.
+La tâche 1.1 (#113) est clôturée. Les tests de reprise après redémarrage complet et de rotation des jetons sont maintenant ajoutés, ainsi que des tests P2P de duel, déplacement, inventaire, économie PNJ, artisanat et équipement. Un test vérifie aussi qu'une session corrompue ne bloque pas la lecture d'une autre session. La première CI a révélé deux assertions de test erronées, corrigées sur le HEAD `267270bc1ec45fada00670b6ae146597b26c2764`. Une nouvelle CI complète est en cours sur les modifications suivantes ; aucun test n'a été désactivé.
 
-La phase 1 reste ouverte : la parité de l'artisanat/équipement et de l'économie doit être complétée ; les tests de concurrence, de sessions isolées, de corruption et d'interruption pendant la synchronisation sont encore requis. Le choix IDBFS reste provisoire tant que les quotas et navigateurs cibles n'ont pas été testés.
+La phase 1 reste ouverte : la couverture initiale P2P comprend maintenant déplacement, inventaire, achat/vente, artisanat et équipement, ainsi qu'un test d'isolation après corruption d'une session. Restent les scénarios tactiques, les échanges entre comptes, l'économie du monde vivant, la comparaison systématique des événements/RNG/effets persistés, les tests multi-sessions concurrentes et l'interruption pendant la synchronisation. Le choix IDBFS reste provisoire tant que les quotas et navigateurs cibles n'ont pas été testés.
 
 ## Prochaine action immédiate
 
