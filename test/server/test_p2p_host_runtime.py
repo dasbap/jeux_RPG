@@ -365,9 +365,7 @@ def test_host_runtime_executes_movement_inventory_economy_and_equipment_commands
         party["position"] = "forge"
         party["battle"] = None
         party["transit"] = None
-        party["inventory"][player_id] = {
-            item: 10000 for item in recipe["cost"]
-        }
+        party["inventory"][player_id] = dict.fromkeys(recipe["cost"], 10000)
         host.db.execute(
             "UPDATE tutorials SET data=? WHERE session_id=?",
             (json.dumps(party), session_id),
