@@ -285,7 +285,10 @@ def test_host_runtime_executes_movement_inventory_economy_and_equipment_commands
         )
         assert moved["session"]["tutorial"]["moving"]
         assert moved["session"]["tutorial"]["transit"]["destination"] == "rosee_brume"
-        assert moved["session"]["tutorial"]["travel_destination_name"] == "Brume"
+        assert (
+            moved["session"]["tutorial"]["travel_destination_name"]
+            == "Route des Deux Villages"
+        )
 
         discarded = host.command(
             "adventure-client",
