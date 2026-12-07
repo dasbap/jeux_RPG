@@ -19,6 +19,14 @@ function sharedWorker() {
   const pending = new Map();
   const context = {
     Uint8Array,
+    crypto: {
+      sequence: 0,
+      getRandomValues(bytes) {
+        this.sequence += 1;
+        bytes.fill(this.sequence);
+        return bytes;
+      },
+    },
     onconnect: null,
     Promise,
     JSON,
@@ -95,6 +103,8 @@ function sharedWorker() {
   assert.equal(registeredFirst.body.player.name, "Joueur local 1");
   assert.equal("token" in registeredFirst.body, false);
   assert.equal(registeredSecond.body.player.name, "Joueur local 2");
+  assert.match(registeredFirst.body.resume_token, /^[0-9a-f]{64}$/);
+  assert.match(registeredSecond.body.resume_token, /^[0-9a-f]{64}$/);
 
   const created = await first.send("command", {
     request_id: "local-host-create",
@@ -136,7 +146,21 @@ function sharedWorker() {
   });
   assert.equal(attacked.status, 200);
 
-  const afterFirst = await first.send("state", {session_id: sessionId});
+  const reconnectedFirst = worker.connect();
+  const resumed = await reconnectedFirst.send("resume", {
+    client_id: "local-client-1",
+    resume_token: registeredFirst.body.resume_token,
+    session_id: sessionId,
+  });
+  assert.equal(resumed.status, 200);
+  assert.equal(resumed.body.state.revision, attacked.body.session.revision);
+  const invalidResume = await worker.connect().send("resume", {
+    client_id: "local-client-1",
+    resume_token: "0".repeat(64),
+    session_id: sessionId,
+  });
+  assert.equal(invalidResume.status, 401);
+  const afterFirst = await reconnectedFirst.send("state", {session_id: sessionId});
   const afterSecond = await second.send("state", {session_id: sessionId});
   assert.equal(afterFirst.body.revision, afterSecond.body.revision);
   const sharedPlayers = session => session.players.map(player => ({
