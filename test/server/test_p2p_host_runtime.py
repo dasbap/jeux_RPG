@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from jeuxRPG.multiplayer import carrying, forge, tactics, tutorial
+from jeuxRPG.multiplayer import carrying, forge, tutorial
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
