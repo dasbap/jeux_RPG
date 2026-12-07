@@ -252,6 +252,7 @@ function sharedWorker() {
   const recoveredPython = await recoveredWorker.getRuntime();
   recoveredPython.globals.set("failed_client_id", "local-client-3");
   const failedRegistration = JSON.parse(recoveredPython.runPython([
+    "import json",
     "row = host.db.execute('SELECT 1 FROM p2p_clients WHERE client_id=?', (failed_client_id,)).fetchone()",
     "json.dumps({'persisted': row is not None})",
   ].join("\n")).toString());
