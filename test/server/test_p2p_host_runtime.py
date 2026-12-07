@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from jeuxRPG.multiplayer import carrying, forge
+from jeuxRPG.multiplayer import carrying, forge, tactics, tutorial
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
@@ -579,5 +579,101 @@ def test_corrupt_session_storage_does_not_block_another_session():
         assert failed["body"]["error"] == "host_storage_unavailable"
         assert restored["status"] == 200
         assert restored["body"]["id"] == healthy_id
+    finally:
+        host.close()
+
+
+
+def test_host_runtime_preserves_tactical_strike_range_damage_events_and_persistence():
+    host = P2PHostRuntime()
+    try:
+        registered = host.register(
+            "tactical-client",
+            "Combattant P2P",
+            "Knight",
+            "7" * 64,
+        )
+        player_id = registered["player"]["id"]
+        created = host.command(
+            "tactical-client",
+            "tactical-tutorial",
+            "tutorial",
+            {},
+        )
+        session_id = created["session"]["id"]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        now = host.service.clock.now()
+        tutorial.spawn(party, now, lambda: 0.5, [], origin="explore")
+        party["battle"]["players"][player_id].update(
+            position=[1, 6],
+            hidden=False,
+        )
+        party["mobs"][0]["position"] = [9, 4]
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+
+        revision = created["session"]["revision"]
+        before = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        with pytest.raises(GameError) as out_of_range:
+            host.command(
+                "tactical-client",
+                "tactical-strike-out-of-range",
+                "strike",
+                {
+                    "session_id": session_id,
+                    "revision": revision,
+                    "target": "mob",
+                },
+            )
+        assert out_of_range.value.code == "out_of_range"
+        unchanged = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert unchanged == before
+        assert host.state("tactical-client", session_id)["revision"] == revision
+
+        party["battle"]["players"][player_id].update(position=[9, 5], hidden=False)
+        party["mobs"][0]["position"] = [9, 4]
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        mob_hp = party["mobs"][0]["stats"]["hp"]["current"]
+        struck = host.command(
+            "tactical-client",
+            "tactical-strike-in-range",
+            "strike",
+            {
+                "session_id": session_id,
+                "revision": revision,
+                "target": "mob",
+            },
+        )
+        saved = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert saved["mobs"][0]["stats"]["hp"]["current"] < mob_hp
+        assert struck["session"]["revision"] == revision + 1
+        assert struck["session"]["events"][-1]["event_type"] == "message"
+        assert "attaque" in struck["session"]["events"][-1]["message"].lower()
+        assert host.state("tactical-client", session_id)["revision"] == revision + 1
     finally:
         host.close()
