@@ -2,6 +2,7 @@
 
 let runtimePromise;
 let queue = Promise.resolve();
+let persistenceDegraded = false;
 const clients = new WeakMap();
 
 function createResumeToken() {
@@ -14,11 +15,17 @@ async function initialize() {
   const python = await loadPyodide({
     indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/",
   });
+  const dataDirectory = "/p2p-data";
+  if (!python.FS.analyzePath(dataDirectory).exists) python.FS.mkdir(dataDirectory);
+  python.FS.mount(python.FS.filesystems.IDBFS, {}, dataDirectory);
+  await new Promise((resolve, reject) => {
+    python.FS.syncfs(true, error => error ? reject(error) : resolve());
+  });
   const response = await fetch("/solo-engine.zip");
   if (!response.ok) throw new Error("Archive du moteur P2P indisponible.");
   python.unpackArchive(await response.arrayBuffer(), "zip", {extractDir: "/engine"});
   python.runPython(
-    "import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\nhost = P2PHostRuntime()",
+    "import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\nhost = P2PHostRuntime(database_path='/p2p-data/host.sqlite3')",
   );
   return python;
 }
@@ -58,8 +65,41 @@ async function dispatch(port, message) {
       ...(message.type === "register" || message.type === "resume" ? {client_id: clientId || payload.client_id} : {client_id: clientId}),
     };
     const python = await runtime();
+    if (persistenceDegraded) {
+      port.postMessage({
+        id,
+        result: {
+          status: 503,
+          body: {
+            error: "persistence_unavailable",
+            message: "Le stockage local n'est plus fiable ; redémarrez l'hôte.",
+          },
+        },
+      });
+      return;
+    }
     python.globals.set("p2p_host_request", JSON.stringify(request));
     const result = JSON.parse(python.runPython("host.handle(p2p_host_request)"));
+    if (result.status === 200 && (message.type === "register" || message.type === "command")) {
+      try {
+        await new Promise((resolve, reject) => {
+          python.FS.syncfs(false, error => error ? reject(error) : resolve());
+        });
+      } catch {
+        persistenceDegraded = true;
+        port.postMessage({
+          id,
+          result: {
+            status: 503,
+            body: {
+              error: "persistence_unavailable",
+              message: "La commande n'a pas pu être confirmée durablement.",
+            },
+          },
+        });
+        return;
+      }
+    }
     if (message.type === "register" && result.status === 200) {
       clientId = payload.client_id;
       clients.set(port, clientId);
