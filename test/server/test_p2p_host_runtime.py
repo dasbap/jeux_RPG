@@ -48,3 +48,31 @@ def test_host_runtime_handles_requests_before_close():
         assert closed["body"]["error"] == "host_closed"
     finally:
         host.close()
+
+
+
+def test_host_runtime_reopens_file_backed_database(tmp_path):
+    database_path = tmp_path / "p2p-host.sqlite3"
+    host = P2PHostRuntime(database_path=str(database_path))
+
+    host.register(
+        "persistent-client",
+        "Joueur persistant",
+        "Knight",
+        "b" * 64,
+    )
+    created = host.command("persistent-client", "persistent-create", "create", {})
+    session_id = created["session"]["id"]
+    revision = created["session"]["revision"]
+    host.close()
+
+    restored = P2PHostRuntime(database_path=str(database_path))
+    try:
+        row = restored.db.execute(
+            "SELECT revision FROM sessions WHERE id=?",
+            (session_id,),
+        ).fetchone()
+        assert row is not None
+        assert row["revision"] == revision
+    finally:
+        restored.close()
