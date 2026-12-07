@@ -677,6 +677,7 @@ def test_host_runtime_p2p_strike_range_damage_and_persistence():
     finally:
         host.close()
 
+
 class P2PClock:
     def __init__(self, value=0):
         self.value = value
@@ -720,6 +721,7 @@ def test_p2p_trade_between_local_clients_is_explicitly_forbidden():
         assert host.state("trade-first", session_id)["revision"] == revision
     finally:
         host.close()
+
 
 def test_p2p_living_world_help_updates_shared_world_and_player_atomically():
     host = P2PHostRuntime(clock=P2PClock(), living_world=True)
@@ -893,4 +895,3 @@ def test_p2p_independent_sessions_progress_concurrently_without_cross_updates():
         assert sessions[0][1] != sessions[1][1]
     finally:
         host.close()
-
