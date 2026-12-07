@@ -4,6 +4,11 @@ let runtimePromise;
 let queue = Promise.resolve();
 const clients = new WeakMap();
 
+function createResumeToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+}
+
 async function initialize() {
   const {loadPyodide} = await import("https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.mjs");
   const python = await loadPyodide({
@@ -33,21 +38,34 @@ async function dispatch(port, message) {
       ? message.payload
       : {};
     let clientId = clients.get(port);
+    let resumeToken;
     if (message.type === "register") {
       if (clientId) throw new Error("Ce client local est déjà enregistré.");
+      resumeToken = createResumeToken();
+    } else if (message.type === "resume") {
+      if (clientId) throw new Error("Ce client local est déjà enregistré.");
+      if (typeof payload.client_id !== "string" || typeof payload.resume_token !== "string") {
+        throw new Error("Identifiants de reprise invalides.");
+      }
+      clientId = payload.client_id;
     } else if (!clientId) {
-      throw new Error("Enregistrez le client local avant de jouer.");
+      throw new Error("Enregistrez ou reprenez le client local avant de jouer.");
     }
     const request = {
       ...payload,
       type: message.type,
-      ...(message.type === "register" ? {} : {client_id: clientId}),
+      ...(message.type === "register" ? {resume_token: resumeToken} : {}),
+      ...(message.type === "register" || message.type === "resume" ? {client_id: clientId || payload.client_id} : {client_id: clientId}),
     };
     const python = await runtime();
     python.globals.set("p2p_host_request", JSON.stringify(request));
     const result = JSON.parse(python.runPython("host.handle(p2p_host_request)"));
     if (message.type === "register" && result.status === 200) {
       clientId = payload.client_id;
+      clients.set(port, clientId);
+      result.body.resume_token = resumeToken;
+    }
+    if (message.type === "resume" && result.status === 200) {
       clients.set(port, clientId);
     }
     port.postMessage({id, result});
