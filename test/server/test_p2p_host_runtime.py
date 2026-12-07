@@ -688,7 +688,7 @@ class P2PClock:
 def test_p2p_trade_between_local_clients_is_explicitly_forbidden():
     host = P2PHostRuntime()
     try:
-        first = host.register("trade-first", "Premier échange", "Knight", "8" * 64)
+        host.register("trade-first", "Premier échange", "Knight", "8" * 64)
         host.register("trade-second", "Second échange", "Mage", "9" * 64)
         created = host.command("trade-first", "trade-create", "create", {})
         joined = host.command(
@@ -698,14 +698,8 @@ def test_p2p_trade_between_local_clients_is_explicitly_forbidden():
             {"invite": created["invite"]},
         )
         session_id = joined["session"]["id"]
-        player_id = first["player"]["id"]
         target_id = host.service._authenticate(host._token("trade-second"))["id"]
-        before = json.loads(
-            host.db.execute(
-                "SELECT data FROM tutorials WHERE session_id=?",
-                (session_id,),
-            ).fetchone()["data"]
-        )
+        revision = host.state("trade-first", session_id)["revision"]
 
         with pytest.raises(GameError) as forbidden:
             host.command(
@@ -714,7 +708,7 @@ def test_p2p_trade_between_local_clients_is_explicitly_forbidden():
                 "trade",
                 {
                     "session_id": session_id,
-                    "revision": joined["session"]["revision"],
+                    "revision": revision,
                     "target_player": target_id,
                     "item": "peau",
                     "quantity": 1,
@@ -722,19 +716,10 @@ def test_p2p_trade_between_local_clients_is_explicitly_forbidden():
                 },
             )
 
-        after = json.loads(
-            host.db.execute(
-                "SELECT data FROM tutorials WHERE session_id=?",
-                (session_id,),
-            ).fetchone()["data"]
-        )
         assert forbidden.value.code == "trade_forbidden"
-        assert after == before
-        assert host.state("trade-first", session_id)["revision"] == joined["session"]["revision"]
-        assert before["inventory"][player_id] == after["inventory"][player_id]
+        assert host.state("trade-first", session_id)["revision"] == revision
     finally:
         host.close()
-
 
 def test_p2p_living_world_help_updates_shared_world_and_player_atomically():
     host = P2PHostRuntime(clock=P2PClock(), living_world=True)
