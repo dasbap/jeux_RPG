@@ -160,21 +160,7 @@ function sharedWorker() {
   });
   assert.equal(attacked.status, 200);
 
-  const reconnectedFirst = worker.connect();
-  const resumed = await reconnectedFirst.send("resume", {
-    client_id: "local-client-1",
-    resume_token: registeredFirst.body.resume_token,
-    session_id: sessionId,
-  });
-  assert.equal(resumed.status, 200);
-  assert.equal(resumed.body.state.revision, attacked.body.session.revision);
-  const invalidResume = await worker.connect().send("resume", {
-    client_id: "local-client-1",
-    resume_token: "0".repeat(64),
-    session_id: sessionId,
-  });
-  assert.equal(invalidResume.status, 401);
-  const afterFirst = await reconnectedFirst.send("state", {session_id: sessionId});
+  const afterFirst = await first.send("state", {session_id: sessionId});
   const afterSecond = await second.send("state", {session_id: sessionId});
   assert.equal(afterFirst.body.revision, afterSecond.body.revision);
   const sharedPlayers = session => session.players.map(player => ({
@@ -195,6 +181,23 @@ function sharedWorker() {
   assert.equal(latestEvent.tick, afterSecond.body.revision);
   assert(latestEvent.sequence > 0);
 
+  const reconnectedFirst = worker.connect();
+  const resumed = await reconnectedFirst.send("resume", {
+    client_id: "local-client-1",
+    resume_token: registeredFirst.body.resume_token,
+    session_id: sessionId,
+  });
+  assert.equal(resumed.status, 200);
+  assert.equal(resumed.body.state.revision, attacked.body.session.revision);
+  assert.match(resumed.body.resume_token, /^[0-9a-f]{64}$/);
+  assert.notEqual(resumed.body.resume_token, registeredFirst.body.resume_token);
+  const invalidResume = await worker.connect().send("resume", {
+    client_id: "local-client-1",
+    resume_token: "0".repeat(64),
+    session_id: sessionId,
+  });
+  assert.equal(invalidResume.status, 401);
+
   await assert.rejects(
     first.send("register", {
       client_id: "local-client-1-again",
@@ -214,6 +217,22 @@ function sharedWorker() {
   ].join("\n")).toString());
   assert.equal(persisted.found, true);
   assert.equal(persisted.revision, attacked.body.session.revision);
+
+  const restartedClient = restartedWorker.connect();
+  const resumedAfterRestart = await restartedClient.send("resume", {
+    client_id: "local-client-1",
+    resume_token: resumed.body.resume_token,
+    session_id: sessionId,
+  });
+  assert.equal(resumedAfterRestart.status, 200);
+  assert.equal(resumedAfterRestart.body.state.revision, attacked.body.session.revision);
+  assert.notEqual(resumedAfterRestart.body.resume_token, resumed.body.resume_token);
+  const reusedAfterRotation = await restartedWorker.connect().send("resume", {
+    client_id: "local-client-1",
+    resume_token: resumed.body.resume_token,
+    session_id: sessionId,
+  });
+  assert.equal(reusedAfterRotation.status, 401);
   restartedPython.runPython("host.close()");
 
   worker.failNextSync();
