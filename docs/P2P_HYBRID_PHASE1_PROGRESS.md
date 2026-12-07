@@ -104,3 +104,11 @@ Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dan
 ## État de validation
 
 Les cases décrivent les tests et changements ajoutés, pas leur réussite en CI. Les tests de reprise durable, de parité initiale (déplacement, inventaire, achat/vente, artisanat et équipement), de concurrence P2P et d'isolation après corruption viennent d'être ajoutés. La première CI a révélé deux assertions de test incorrectes, corrigées sur le HEAD `267270bc1ec45fada00670b6ae146597b26c2764` : le trajet stocke l'identifiant de route `rosee_brume` et `state` renvoie directement le snapshot. La nouvelle CI complète est en cours ; aucun test n'a été ignoré ou neutralisé. La phase 1 ne doit pas être déclarée terminée avant une CI complète verte et la fermeture des critères encore ouverts ci-dessus.
+
+## Mise à jour — 7 décembre 2026, couverture complémentaire
+
+Le test P2P de combat tactique vérifie maintenant le refus hors portée sans mutation SQLite, puis les dégâts, l'événement et la révision après une frappe valide. La matrice P2P inclut aussi le refus explicite d'un échange entre deux clients locaux non associés à des comptes, et une contribution au monde vivant qui vérifie en une commande la dépense du joueur, les réserves de la ville, le checkpoint, l'événement et la révision. Le SharedWorker du navigateur active désormais le monde vivant.
+
+Un test supplémentaire fait progresser deux sessions indépendantes en parallèle. Le parcours IDBFS simule un échec de synchronisation, redémarre un runtime Pyodide distinct et vérifie que l'inscription non confirmée n'a pas été persistée. Ces scénarios sont ajoutés sur le HEAD `908d002df1d1cf2012266d7a3f87cee723e2db3f` ; la CI complète est en cours. Aucun test n'a été ignoré ou neutralisé.
+
+Restent à valider avant clôture : CI complète verte sur un même SHA, couverture nominale/refusée plus systématique des commandes, mesure des quotas/latences IDBFS et compatibilité navigateur au-delà du test Node/Pyodide.
