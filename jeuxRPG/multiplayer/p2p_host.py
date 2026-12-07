@@ -206,6 +206,14 @@ class P2PHostRuntime:
                 "status": error.status,
                 "body": {"error": error.code, "message": str(error)},
             }
+        except (sqlite3.DatabaseError, json.JSONDecodeError):
+            response = {
+                "status": 503,
+                "body": {
+                    "error": "host_storage_unavailable",
+                    "message": "Les données de l'hôte local sont illisibles.",
+                },
+            }
         return json.dumps(response, ensure_ascii=False)
 
     def close(self):
