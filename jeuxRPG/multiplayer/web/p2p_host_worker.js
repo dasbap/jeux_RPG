@@ -10,6 +10,12 @@ function createResumeToken() {
   return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
 }
 
+async function synchronize(python) {
+  await new Promise((resolve, reject) => {
+    python.FS.syncfs(false, error => error ? reject(error) : resolve());
+  });
+}
+
 async function initialize() {
   const {loadPyodide} = await import("https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.mjs");
   const python = await loadPyodide({
@@ -55,6 +61,7 @@ async function dispatch(port, message) {
         throw new Error("Identifiants de reprise invalides.");
       }
       clientId = payload.client_id;
+      resumeToken = createResumeToken();
     } else if (!clientId) {
       throw new Error("Enregistrez ou reprenez le client local avant de jouer.");
     }
@@ -62,6 +69,7 @@ async function dispatch(port, message) {
       ...payload,
       type: message.type,
       ...(message.type === "register" ? {resume_token: resumeToken} : {}),
+      ...(message.type === "resume" ? {next_resume_token: resumeToken} : {}),
       ...(message.type === "register" || message.type === "resume" ? {client_id: clientId || payload.client_id} : {client_id: clientId}),
     };
     const python = await runtime();
@@ -80,11 +88,9 @@ async function dispatch(port, message) {
     }
     python.globals.set("p2p_host_request", JSON.stringify(request));
     const result = JSON.parse(python.runPython("host.handle(p2p_host_request)"));
-    if (result.status === 200 && (message.type === "register" || message.type === "command")) {
+    if (result.status === 200 && ["register", "resume", "command"].includes(message.type)) {
       try {
-        await new Promise((resolve, reject) => {
-          python.FS.syncfs(false, error => error ? reject(error) : resolve());
-        });
+        await synchronize(python);
       } catch {
         persistenceDegraded = true;
         port.postMessage({
