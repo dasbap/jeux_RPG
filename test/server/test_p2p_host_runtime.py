@@ -303,6 +303,7 @@ def test_host_runtime_executes_movement_and_inventory_commands():
         assert saved["inventory"][player_id]["peau"] == 1
         assert discarded["session"]["revision"] == moved["session"]["revision"] + 1
 
+        party = saved
         party["position"] = "forge"
         party["transit"] = None
         party["journey"] = []
