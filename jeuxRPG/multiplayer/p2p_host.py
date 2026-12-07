@@ -52,7 +52,9 @@ class P2PHostRuntime:
 
     def resume(self, client_id, resume_token, session_id=None):
         if not isinstance(client_id, str) or not 1 <= len(client_id) <= 128:
-            raise GameError("unauthorized", "Identifiant de reprise local invalide.", 401)
+            raise GameError(
+                "unauthorized", "Identifiant de reprise local invalide.", 401
+            )
         if (
             not isinstance(resume_token, str)
             or len(resume_token) != 64
