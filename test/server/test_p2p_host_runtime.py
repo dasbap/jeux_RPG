@@ -1,5 +1,6 @@
 import json
 import time
+import uuid
 
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
@@ -178,5 +179,131 @@ def test_resume_rejects_malformed_or_unchanged_rotation_token():
                 )
             )
             assert response["status"] == 401
+    finally:
+        host.close()
+
+
+
+def test_host_runtime_preserves_duel_replay_and_authorization_invariants():
+    host = P2PHostRuntime()
+    try:
+        host.register("duel-first", "Premier joueur", "Knight", "a" * 64)
+        host.register("duel-second", "Second joueur", "Mage", "b" * 64)
+        created = host.command("duel-first", "p2p-create-01", "create", {})
+        joined = host.command(
+            "duel-second",
+            "p2p-join-0001",
+            "join",
+            {"invite": created["invite"]},
+        )
+        session_id = joined["session"]["id"]
+        started = host.command(
+            "duel-first",
+            "p2p-start-001",
+            "start",
+            {
+                "session_id": session_id,
+                "revision": joined["session"]["revision"],
+            },
+        )
+        revision = started["session"]["revision"]
+        params = {"session_id": session_id, "revision": revision}
+        first = host.command("duel-first", "p2p-attack-01", "attack", params)
+        replay = host.command("duel-first", "p2p-attack-01", "attack", params)
+
+        assert replay == first
+        assert first["session"]["revision"] == revision + 1
+
+        try:
+            host.command("duel-first", "p2p-attack-01", "leave", params)
+        except Exception as error:
+            assert getattr(error, "code", None) == "request_conflict"
+        else:
+            raise AssertionError("Une réutilisation conflictuelle doit être refusée.")
+
+        try:
+            host.command(
+                "unknown-client",
+                "p2p-attack-02",
+                "attack",
+                {
+                    "session_id": session_id,
+                    "revision": first["session"]["revision"],
+                },
+            )
+        except Exception as error:
+            assert getattr(error, "status", None) == 401
+        else:
+            raise AssertionError("Un client inconnu ne doit pas commander la session.")
+
+        latest = host.state("duel-second", session_id)
+        assert latest["revision"] == first["session"]["revision"]
+        assert latest["events"][-1]["event_type"] == "message"
+    finally:
+        host.close()
+
+
+def test_host_runtime_executes_movement_and_inventory_commands():
+    host = P2PHostRuntime()
+    try:
+        registered = host.register(
+            "adventure-client",
+            "Aventurier P2P",
+            "Knight",
+            "c" * 64,
+        )
+        player_id = registered["player"]["id"]
+        created = host.command("adventure-client", "p2p-tutorial-01", "tutorial", {})
+        session_id = created["session"]["id"]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        party.update(
+            step="travel",
+            position="rosee",
+            quest="completed",
+            visited=["clearing", "rosee", "lisiere"],
+        )
+        party["inventory"][player_id]["peau"] = 2
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+
+        moved = host.command(
+            "adventure-client",
+            "p2p-move-0001",
+            "move",
+            {
+                "session_id": session_id,
+                "revision": created["session"]["revision"],
+                "destination": "brume",
+            },
+        )
+        assert moved["session"]["tutorial"]["moving"]
+        assert moved["session"]["tutorial"]["transit"]["destination"] == "brume"
+
+        discarded = host.command(
+            "adventure-client",
+            "p2p-discard-01",
+            "discard",
+            {
+                "session_id": session_id,
+                "revision": moved["session"]["revision"],
+                "item": "peau",
+                "quantity": 1,
+            },
+        )
+        saved = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert saved["inventory"][player_id]["peau"] == 1
+        assert discarded["session"]["revision"] == moved["session"]["revision"] + 1
     finally:
         host.close()
