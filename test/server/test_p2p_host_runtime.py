@@ -1,4 +1,5 @@
 import concurrent.futures
+import copy
 import json
 import threading
 import time
@@ -6,6 +7,7 @@ import time
 import pytest
 
 from jeuxRPG.multiplayer import carrying, forge, tutorial
+from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
@@ -895,3 +897,74 @@ def test_p2p_independent_sessions_progress_concurrently_without_cross_updates():
         assert sessions[0][1] != sessions[1][1]
     finally:
         host.close()
+
+def test_p2p_explore_matches_direct_rng_and_persists_rng_state():
+    host = P2PHostRuntime(clock=P2PClock())
+    try:
+        registered = host.register(
+            "rng-client",
+            "Explorateur déterministe",
+            "Knight",
+            "f" * 64,
+        )
+        player_id = registered["player"]["id"]
+        created = host.command("rng-client", "rng-tutorial", "tutorial", {})
+        session_id = created["session"]["id"]
+        row = host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        party = json.loads(row["data"])
+        party.update(
+            position="clearing",
+            battle=None,
+            mobs=[],
+            transit=None,
+            journey=[],
+        )
+        initial_rng = SimulationRNG.from_state(None, "p2p-rng-parity").export_state()
+        party["_simulation_rng"] = initial_rng
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+
+        direct_party = copy.deepcopy(party)
+        direct_rng = SimulationRNG.from_state(initial_rng, session_id)
+        direct_messages, _ = tutorial.execute(
+            direct_party,
+            player_id,
+            "explore",
+            {},
+            0,
+            GameError,
+            direct_rng,
+        )
+        direct_party["_simulation_rng"] = direct_rng.export_state()
+
+        result = host.command(
+            "rng-client",
+            "rng-explore",
+            "explore",
+            {
+                "session_id": session_id,
+                "revision": created["session"]["revision"],
+            },
+        )
+        saved_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        event_messages = [
+            event["message"] for event in result["session"]["events"]
+        ]
+
+        assert saved_party["_simulation_rng"] == direct_party["_simulation_rng"]
+        assert saved_party["mobs"] == direct_party["mobs"]
+        assert event_messages[-len(direct_messages) :] == direct_messages
+        assert result["session"]["revision"] == created["session"]["revision"] + 1
+    finally:
+        host.close()
+
