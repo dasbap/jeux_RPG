@@ -31,7 +31,7 @@ async function initialize() {
   if (!response.ok) throw new Error("Archive du moteur P2P indisponible.");
   python.unpackArchive(await response.arrayBuffer(), "zip", {extractDir: "/engine"});
   python.runPython(
-    "import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\nhost = P2PHostRuntime(database_path='/p2p-data/host.sqlite3')",
+    "import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\nhost = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True)",
   );
   return python;
 }
