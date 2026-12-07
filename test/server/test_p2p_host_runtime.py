@@ -676,3 +676,221 @@ def test_host_runtime_p2p_strike_range_damage_and_persistence():
         assert host.state("tactical-client", session_id)["revision"] == revision + 1
     finally:
         host.close()
+
+class P2PClock:
+    def __init__(self, value=0):
+        self.value = value
+
+    def now(self):
+        return self.value
+
+
+def test_p2p_trade_between_local_clients_is_explicitly_forbidden():
+    host = P2PHostRuntime()
+    try:
+        first = host.register("trade-first", "Premier échange", "Knight", "8" * 64)
+        host.register("trade-second", "Second échange", "Mage", "9" * 64)
+        created = host.command("trade-first", "trade-create", "create", {})
+        joined = host.command(
+            "trade-second",
+            "trade-join",
+            "join",
+            {"invite": created["invite"]},
+        )
+        session_id = joined["session"]["id"]
+        player_id = first["player"]["id"]
+        target_id = host.service._authenticate(host._token("trade-second"))["id"]
+        before = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+
+        with pytest.raises(GameError) as forbidden:
+            host.command(
+                "trade-first",
+                "trade-local-accounts-forbidden",
+                "trade",
+                {
+                    "session_id": session_id,
+                    "revision": joined["session"]["revision"],
+                    "target_player": target_id,
+                    "item": "peau",
+                    "quantity": 1,
+                    "gold": 0,
+                },
+            )
+
+        after = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert forbidden.value.code == "trade_forbidden"
+        assert after == before
+        assert host.state("trade-first", session_id)["revision"] == joined["session"]["revision"]
+        assert before["inventory"][player_id] == after["inventory"][player_id]
+    finally:
+        host.close()
+
+
+def test_p2p_living_world_help_updates_shared_world_and_player_atomically():
+    host = P2PHostRuntime(clock=P2PClock(), living_world=True)
+    try:
+        registered = host.register(
+            "living-client",
+            "Aventurier du monde",
+            "Knight",
+            "a" * 64,
+        )
+        player_id = registered["player"]["id"]
+        created = host.command("living-client", "living-tutorial", "tutorial", {})
+        session_id = created["session"]["id"]
+        life = host.service.world_life
+        town_id = sorted(life.simulation.catalog["towns"])[0]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        party.update(
+            position=town_id,
+            battle=None,
+            mobs=[],
+            mob=None,
+            transit=None,
+            journey=[],
+            field_mode=False,
+        )
+        party.pop("field_map", None)
+        party["gold"][player_id] = 100
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        state = life.advance(1, 0)
+        state["towns"][town_id]["food"] = 0
+        state["towns"][town_id]["wood"] = 0
+        with host.service._transaction():
+            life.save(1, state)
+
+        result = host.command(
+            "living-client",
+            "living-help-supply",
+            "world_help",
+            {
+                "session_id": session_id,
+                "revision": created["session"]["revision"],
+                "town": town_id,
+                "kind": "supply",
+            },
+        )
+        saved_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        saved_world = life.load(1, 0)
+        town = saved_world["towns"][town_id]
+
+        assert saved_party["gold"][player_id] == 90
+        assert saved_party["autosave_checkpoint"] == party.get("autosave_checkpoint", 0) + 1
+        assert town["food"] == 5
+        assert town["wood"] == 3
+        assert result["session"]["revision"] == created["session"]["revision"] + 1
+        assert result["session"]["events"][-1]["event_type"] == "message"
+
+        before_party = saved_party
+        before_world = saved_world
+        with pytest.raises(GameError) as rejected:
+            host.command(
+                "living-client",
+                "living-help-invalid",
+                "world_help",
+                {
+                    "session_id": session_id,
+                    "revision": result["session"]["revision"],
+                    "town": town_id,
+                    "kind": "unknown",
+                },
+            )
+        assert rejected.value.code == "invalid_world_action"
+        assert json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        ) == before_party
+        assert life.load(1, 0) == before_world
+        assert host.state("living-client", session_id)["revision"] == result["session"]["revision"]
+    finally:
+        host.close()
+
+
+def test_p2p_independent_sessions_progress_concurrently_without_cross_updates():
+    host = P2PHostRuntime()
+    try:
+        clients = (
+            ("session-a-owner", "A1", "b"),
+            ("session-a-guest", "A2", "c"),
+            ("session-b-owner", "B1", "d"),
+            ("session-b-guest", "B2", "e"),
+        )
+        for client_id, name, token in clients:
+            host.register(client_id, name, "Knight", token * 64)
+
+        sessions = []
+        for owner, guest, suffix in (
+            ("session-a-owner", "session-a-guest", "a"),
+            ("session-b-owner", "session-b-guest", "b"),
+        ):
+            created = host.command(owner, f"parallel-{suffix}-create", "create", {})
+            joined = host.command(
+                guest,
+                f"parallel-{suffix}-join",
+                "join",
+                {"invite": created["invite"]},
+            )
+            started = host.command(
+                owner,
+                f"parallel-{suffix}-start",
+                "start",
+                {
+                    "session_id": joined["session"]["id"],
+                    "revision": joined["session"]["revision"],
+                },
+            )
+            sessions.append((owner, started["session"]["id"], started["session"]["revision"]))
+
+        barrier = threading.Barrier(2)
+
+        def progress(client_id, session_id, revision, request_id):
+            barrier.wait()
+            return host.command(
+                client_id,
+                request_id,
+                "attack",
+                {"session_id": session_id, "revision": revision},
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            results = [
+                executor.submit(progress, owner, session_id, revision, f"parallel-hit-{index}")
+                for index, (owner, session_id, revision) in enumerate(sessions)
+            ]
+            completed = [future.result() for future in results]
+
+        for (owner, session_id, revision), result in zip(sessions, completed, strict=True):
+            current = host.state(owner, session_id)
+            assert result["session"]["revision"] == revision + 1
+            assert current["revision"] == revision + 1
+            assert any(event["event_type"] == "message" for event in current["events"])
+
+        assert sessions[0][1] != sessions[1][1]
+    finally:
+        host.close()
+
