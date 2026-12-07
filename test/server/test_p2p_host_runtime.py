@@ -364,20 +364,35 @@ def test_host_runtime_serializes_simultaneous_commands_without_lost_updates():
 def test_host_runtime_replay_of_a_concurrent_request_has_one_effect():
     host = P2PHostRuntime()
     try:
-        host.register("replay-client", "Joueur idempotent", "Knight", "3" * 64)
-        created = host.command("replay-client", "replay-create", "create", {})
-        session_id = created["session"]["id"]
-        revision = created["session"]["revision"]
+        host.register("replay-first", "Premier idempotent", "Knight", "3" * 64)
+        host.register("replay-second", "Second idempotent", "Mage", "4" * 64)
+        created = host.command("replay-first", "replay-create", "create", {})
+        joined = host.command(
+            "replay-second",
+            "replay-join",
+            "join",
+            {"invite": created["invite"]},
+        )
+        session_id = joined["session"]["id"]
+        started = host.command(
+            "replay-first",
+            "replay-start",
+            "start",
+            {"session_id": session_id, "revision": joined["session"]["revision"]},
+        )
+        params = {
+            "session_id": session_id,
+            "revision": started["session"]["revision"],
+        }
         barrier = threading.Barrier(2)
-        params = {"session_id": session_id, "revision": revision}
 
         def issue():
             barrier.wait()
             return host.command(
-                "replay-client",
+                "replay-first",
                 "replay-command-1",
-                "tutorial",
-                {},
+                "attack",
+                params,
             )
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
