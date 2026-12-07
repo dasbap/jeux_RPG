@@ -23,7 +23,7 @@ Les estimations sont des charges de travail indicatives, pas des dates calendair
 
 | Ordre | Sujet | Estimation | Dépendance | Suivi |
 |---|---|---:|---|---|
-| 1 | Cycle de vie de l'hôte local | 0,5–1 j | Aucune | <b>Terminé</b> — [Issue #113](https://github.com/dasbap/jeux_RPG/issues/113) |
+| 1 | Cycle de vie de l'hôte local | 0,5–1 j | Aucune | **Terminé** — [Issue #113](https://github.com/dasbap/jeux_RPG/issues/113) |
 | 2 | Étude et prototype de persistance navigateur | 2–4 j | #113 | **En validation CI** — [Issue #114](https://github.com/dasbap/jeux_RPG/issues/114) |
 | 3 | Reprise durable et rotation des jetons | 2–3 j | #114 | [Issue #115](https://github.com/dasbap/jeux_RPG/issues/115) |
 | 4 | Parité des commandes métier | 2–4 j | #113, progression possible en parallèle de #114 | [Issue #116](https://github.com/dasbap/jeux_RPG/issues/116) |
