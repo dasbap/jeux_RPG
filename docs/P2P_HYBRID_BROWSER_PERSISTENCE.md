@@ -1,6 +1,6 @@
 # Étude — persistance navigateur du runtime P2P
 
-État : prototype IDBFS implémenté dans `rpg/p2p-hybrid-audit`, validation CI en cours.  
+État : prototype IDBFS et reprise durable implémentés dans `rpg/p2p-hybrid-audit`, validation CI du HEAD actuel en attente.  
 Date : 7 décembre 2026  
 Runtime : Pyodide 314.0.7 dans un SharedWorker ; SQLite Python fichier-backed sous `/p2p-data/host.sqlite3`.
 
@@ -34,6 +34,8 @@ Limites et vérifications encore nécessaires :
 
 La documentation Pyodide précise que `syncfs()` est nécessaire pour pousser les changements vers IndexedDB. Une écriture SQLite en mémoire seule ne constitue donc pas une preuve de durabilité.
 
+La reprise durable utilise la table `p2p_clients` dans la même base SQLite : identifiant client, identifiant joueur, empreinte SHA-256 du jeton, expiration et révocation. Le jeton brut n'est jamais stocké. Après validation, la reprise remplace le hash d'authentification interne du joueur et fait tourner le jeton de reprise ; le nouveau jeton n'est renvoyé qu'après la synchronisation IDBFS. La durée de validité est de 30 jours.
+
 ## Alternatives examinées
 
 ### OPFS via l'API File System Access
@@ -61,7 +63,8 @@ Si IDBFS ne satisfait pas les exigences de durabilité ou de performance, compar
 ## Critères de validation
 
 - [x] Le test `verify_p2p_host_worker.cjs` exécute des commandes via le SharedWorker, crée un nouveau contexte worker/Pyodide puis relit la révision de session depuis la base restaurée.
-- [x] Le test couvre également un échec de `syncfs(false)` et vérifie que le worker refuse ensuite les requêtes.
+- [x] Le test reprend également le client après le redémarrage, renouvelle le jeton et refuse sa réutilisation.
+- [x] Le test couvre un échec de `syncfs(false)` et vérifie que le worker refuse ensuite les requêtes.
 - [ ] La CI complète doit valider ces scénarios avant de considérer la persistance comme terminée.
 - [ ] Une interruption simulée pendant la synchronisation ne produit pas de base partiellement acceptée.
 - [ ] Les migrations sont exécutées avant l'ouverture aux clients.
@@ -73,3 +76,8 @@ Si IDBFS ne satisfait pas les exigences de durabilité ou de performance, compar
 
 - [Pyodide — Accessing Files Quick Reference](https://pyodide.org/en/stable/usage/accessing-files.html)
 - [MDN — Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
+
+
+## Portée de la preuve actuelle
+
+Le test Node utilise Pyodide réel et `fake-indexeddb` pour simuler la persistance IndexedDB entre deux contextes Pyodide indépendants. Il prouve le cycle de restauration et la reprise authentifiée au niveau du worker, mais ne remplace pas un test navigateur réel. Les scénarios de quota, mode privé, effacement des données du site, interruption pendant `syncfs` et compatibilité Firefox/Safari restent ouverts. Tant que ces contrôles ne sont pas exécutés, IDBFS demeure un choix de prototype et non une garantie de stockage durable universelle.
