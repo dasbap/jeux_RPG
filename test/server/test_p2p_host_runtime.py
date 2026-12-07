@@ -284,7 +284,8 @@ def test_host_runtime_executes_movement_inventory_economy_and_equipment_commands
             },
         )
         assert moved["session"]["tutorial"]["moving"]
-        assert moved["session"]["tutorial"]["transit"]["destination"] == "brume"
+        assert moved["session"]["tutorial"]["transit"]["destination"] == "rosee_brume"
+        assert moved["session"]["tutorial"]["travel_destination_name"] == "Brume"
 
         discarded = host.command(
             "adventure-client",
@@ -574,6 +575,6 @@ def test_corrupt_session_storage_does_not_block_another_session():
         assert failed["status"] == 503
         assert failed["body"]["error"] == "host_storage_unavailable"
         assert restored["status"] == 200
-        assert restored["body"]["session"]["id"] == healthy_id
+        assert restored["body"]["id"] == healthy_id
     finally:
         host.close()
