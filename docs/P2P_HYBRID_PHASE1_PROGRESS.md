@@ -92,7 +92,7 @@ Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dan
 
 - Les clients envoient des intentions ; ils ne valident pas les règles métier.
 - L'authentification, les permissions et la validation restent dans `GameService`.
-- Le snapshot `jeux-rpg-simulation` v1 reste `backend_only) ; il n'est pas exposé aux clients.
+- Le snapshot `jeux-rpg-simulation` v1 reste `backend_only` ; il n'est pas exposé aux clients.
 - Le runtime D1 conserve ses transactions et son fencing.
 - Aucun test n'est ignoré, neutralisé ou transformé en succès artificiel.
 - Les tests Tk Windows restent bloquants tant que l'environnement Tcl/Tk Windows ne fournit pas `init.tcl`.
