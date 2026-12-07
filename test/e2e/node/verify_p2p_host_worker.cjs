@@ -247,6 +247,16 @@ function sharedWorker() {
   const blockedRead = await second.send("state", {session_id: sessionId});
   assert.equal(blockedRead.status, 503);
   assert.equal(blockedRead.body.error, "persistence_unavailable");
+
+  const recoveredWorker = sharedWorker();
+  const recoveredPython = await recoveredWorker.getRuntime();
+  recoveredPython.globals.set("failed_client_id", "local-client-3");
+  const failedRegistration = JSON.parse(recoveredPython.runPython([
+    "row = host.db.execute('SELECT 1 FROM p2p_clients WHERE client_id=?', (failed_client_id,)).fetchone()",
+    "json.dumps({'persisted': row is not None})",
+  ].join("\\n")).toString());
+  assert.equal(failedRegistration.persisted, false);
+  recoveredPython.runPython("host.close()");
 })().catch(error => {
   process.exitCode = 1;
   process.stderr.write(String(error.stack || error) + "\n");
