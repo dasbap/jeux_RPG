@@ -150,6 +150,7 @@ function sharedWorker() {
   const before = await second.send("state", {session_id: sessionId});
   assert.equal(before.status, 200);
   assert.equal(before.body.players.length, 2);
+  assert.equal(typeof before.body.tutorial.living_world, "object");
   const attacked = await first.send("command", {
     request_id: "local-host-attack",
     action: "attack",
