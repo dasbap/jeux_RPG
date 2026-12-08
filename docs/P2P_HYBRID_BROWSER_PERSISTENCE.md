@@ -94,3 +94,9 @@ Le test Node utilise Pyodide réel et `fake-indexeddb` pour simuler la persistan
 Le scénario navigateur réel couvre deux pages et deux joueurs sur le même SharedWorker. Il vérifie l'état partagé, les événements, la fermeture des ports, le redémarrage du worker et la reprise durable des deux clients avec rotation de leurs jetons. Il est exécuté par Playwright sous Chromium et Firefox. Les latences de création et de reprise ainsi que les estimations de stockage IndexedDB sont émises dans les logs du job UI.
 
 Le test ne simule pas encore l'épuisement réel du quota du navigateur, une fermeture brutale au milieu d'une écriture SQLite, ni les migrations depuis plusieurs versions historiques. Safari n'est pas encore validé. Ces points restent des limites explicites du prototype.
+
+## Mise à jour — 8 décembre 2026, couverture WebKit
+
+Le parcours Playwright de persistance du SharedWorker est maintenant configuré pour Chromium, Firefox et WebKit. Pour chaque moteur, il utilise deux pages clientes, crée et rejoint une session, vérifie les événements et la révision partagés, ferme les ports, redémarre le worker et reprend les deux identités avec rotation des jetons. Il relève aussi `navigator.storage.estimate()` et, lorsque disponible, `navigator.storage.persisted()`.
+
+WebKit constitue une vérification du moteur de rendu WebKit en CI Linux. Ce n'est pas une certification Safari sur macOS ou iOS. Le test ne force pas l'épuisement réel du quota : l'erreur `QuotaExceededError` reste injectée dans le test Node/Pyodide.
