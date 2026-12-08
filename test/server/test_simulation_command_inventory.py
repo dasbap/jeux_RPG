@@ -115,16 +115,48 @@ def test_p2p_host_authenticates_every_declared_command_before_execution():
         if isinstance(target, ast.Name)
     }
     allowed = assignments["allowed"]
-    actions = [ast.literal_eval(key) for key in allowed.keys]
+    actions = {
+        ast.literal_eval(key): {
+            ast.literal_eval(item)
+            for item in value.elts
+        }
+        if isinstance(value, ast.Set)
+        else set()
+        for key, value in zip(allowed.keys, allowed.values, strict=True)
+    }
+    integer_parameters = {
+        "revision",
+        "encounter",
+        "x",
+        "y",
+        "quantity",
+        "gold",
+        "unit_price",
+        "expected_cost",
+    }
+    boolean_parameters = {"field_mode"}
+    sequence_parameters = {"path", "paths", "units"}
     host = P2PHostRuntime()
     try:
-        for index, action in enumerate(actions):
+        for index, (action, names) in enumerate(actions.items()):
+            params = {
+                name: (
+                    1
+                    if name in integer_parameters
+                    else False
+                    if name in boolean_parameters
+                    else []
+                    if name in sequence_parameters
+                    else "authentication-probe"
+                )
+                for name in names
+            }
             with pytest.raises(GameError) as unauthorized:
                 host.command(
                     "unregistered-client",
                     f"auth-gate-{index:02d}",
                     action,
-                    {},
+                    params,
                 )
             assert unauthorized.value.code == "unauthorized"
             assert unauthorized.value.status == 401
