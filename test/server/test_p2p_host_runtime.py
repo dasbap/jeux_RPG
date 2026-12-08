@@ -1344,3 +1344,80 @@ def test_host_handle_revokes_client_and_persists_revocation():
         assert resume["status"] == 401
     finally:
         host.close()
+
+
+def test_p2p_host_loads_multiple_shared_sessions_concurrently():
+    host = P2PHostRuntime()
+    pair_count = 6
+    try:
+        for index in range(pair_count * 2):
+            host.register(
+                f"load-client-{index:02d}",
+                f"Client charge {index:02d}",
+                "Knight" if index % 2 == 0 else "Mage",
+                f"{index + 1:064x}",
+            )
+
+        def create_session(pair):
+            client_id = f"load-client-{pair * 2:02d}"
+            return host.command(
+                client_id,
+                f"load-create-{pair:02d}",
+                "create",
+                {},
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=pair_count) as pool:
+            created = list(pool.map(create_session, range(pair_count)))
+
+        def join_session(pair):
+            return host.command(
+                f"load-client-{pair * 2 + 1:02d}",
+                f"load-join-{pair:02d}",
+                "join",
+                {"invite": created[pair]["invite"]},
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=pair_count) as pool:
+            joined = list(pool.map(join_session, range(pair_count)))
+
+        def start_session(pair):
+            return host.command(
+                f"load-client-{pair * 2:02d}",
+                f"load-start-{pair:02d}",
+                "start",
+                {
+                    "session_id": joined[pair]["session"]["id"],
+                    "revision": joined[pair]["session"]["revision"],
+                },
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=pair_count) as pool:
+            started = list(pool.map(start_session, range(pair_count)))
+
+        def attack_session(pair):
+            return host.command(
+                f"load-client-{pair * 2 + 1:02d}",
+                f"load-attack-{pair:02d}",
+                "attack",
+                {
+                    "session_id": started[pair]["session"]["id"],
+                    "revision": started[pair]["session"]["revision"],
+                },
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=pair_count) as pool:
+            attacked = list(pool.map(attack_session, range(pair_count)))
+
+        session_ids = [result["session"]["id"] for result in attacked]
+        assert len(set(session_ids)) == pair_count
+        for result in attacked:
+            session_id = result["session"]["id"]
+            state = host.state(
+                f"load-client-{session_ids.index(session_id) * 2:02d}",
+                session_id,
+            )
+            assert state["revision"] == result["session"]["revision"]
+            assert state["events"]
+    finally:
+        host.close()
