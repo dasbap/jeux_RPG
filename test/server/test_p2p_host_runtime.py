@@ -1015,7 +1015,11 @@ def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
         with host.service._transaction():
             life.save(1, state)
 
-        offer = life.view(state, 0, town_id)["merchant"]["stock"][0]
+        offer = next(
+            value
+            for value in life.view(state, 0, town_id)["merchant"]["stock"]
+            if value["sell_price"] > 0
+        )
         item = offer["id"]
         revision = created["session"]["revision"]
         before = life.load(1, 0)
