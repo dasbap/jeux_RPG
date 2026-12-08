@@ -3,6 +3,7 @@
 let runtimePromise;
 let queue = Promise.resolve();
 let persistenceDegraded = false;
+let hostUnavailable = false;
 const clients = new WeakMap();
 
 function createResumeToken() {
@@ -24,9 +25,14 @@ async function initialize() {
   const dataDirectory = "/p2p-data";
   if (!python.FS.analyzePath(dataDirectory).exists) python.FS.mkdir(dataDirectory);
   python.FS.mount(python.FS.filesystems.IDBFS, {}, dataDirectory);
-  await new Promise((resolve, reject) => {
-    python.FS.syncfs(true, error => error ? reject(error) : resolve());
-  });
+  try {
+    await new Promise((resolve, reject) => {
+      python.FS.syncfs(true, error => error ? reject(error) : resolve());
+    });
+  } catch {
+    persistenceDegraded = true;
+    throw new Error("Le stockage persistant de l'hôte local est indisponible.");
+  }
   const response = await fetch("/solo-engine.zip");
   if (!response.ok) throw new Error("Archive du moteur P2P indisponible.");
   python.unpackArchive(await response.arrayBuffer(), "zip", {extractDir: "/engine"});
@@ -37,7 +43,12 @@ async function initialize() {
 }
 
 function runtime() {
-  if (!runtimePromise) runtimePromise = initialize();
+  if (!runtimePromise) {
+    runtimePromise = initialize().catch(error => {
+      hostUnavailable = true;
+      throw error;
+    });
+  }
   return runtimePromise;
 }
 
@@ -119,7 +130,22 @@ async function dispatch(port, message) {
     }
     port.postMessage({id, result});
   } catch (error) {
-    port.postMessage({id, error: String(error.message || error)});
+    if (hostUnavailable) {
+      port.postMessage({
+        id,
+        result: {
+          status: 503,
+          body: {
+            error: persistenceDegraded ? "persistence_unavailable" : "host_unavailable",
+            message: persistenceDegraded
+              ? "Le stockage persistant de l'hôte local est indisponible."
+              : "L'hôte local n'a pas pu démarrer.",
+          },
+        },
+      });
+    } else {
+      port.postMessage({id, error: String(error.message || error)});
+    }
   }
 }
 
