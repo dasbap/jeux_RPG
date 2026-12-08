@@ -245,6 +245,15 @@ function sharedWorker() {
     session_id: sessionId,
   });
   assert.equal(reusedAfterRotation.status, 401);
+  const revoked = await restartedClient.send("revoke");
+  assert.equal(revoked.status, 200);
+  assert.equal(revoked.body.revoked, true);
+  const rejectedAfterRevocation = await sharedWorker().connect().send("resume", {
+    client_id: "local-client-1",
+    resume_token: resumedAfterRestart.body.resume_token,
+    session_id: sessionId,
+  });
+  assert.equal(rejectedAfterRevocation.status, 401);
   restartedPython.runPython("host.close()");
 
   worker.failNextSync();
