@@ -1289,7 +1289,6 @@ def test_revoke_invalidates_internal_runtime_authentication():
         host.close()
 
 
-
 def test_host_handle_revokes_client_and_persists_revocation():
     host = P2PHostRuntime()
     try:
