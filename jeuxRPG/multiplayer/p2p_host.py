@@ -150,10 +150,19 @@ class P2PHostRuntime:
 
     def revoke(self, client_id):
         with self.service._transaction():
-            self.db.execute(
-                "UPDATE p2p_clients SET revoked=1 WHERE client_id=?",
+            client = self.db.execute(
+                "SELECT player_id FROM p2p_clients WHERE client_id=?",
                 (client_id,),
-            )
+            ).fetchone()
+            if client is not None:
+                self.db.execute(
+                    "UPDATE players SET token_hash=? WHERE id=?",
+                    (digest(secrets.token_urlsafe(32)), client["player_id"]),
+                )
+                self.db.execute(
+                    "UPDATE p2p_clients SET revoked=1 WHERE client_id=?",
+                    (client_id,),
+                )
         self.clients.pop(client_id, None)
 
     def command(self, client_id, request_id, action, params):
