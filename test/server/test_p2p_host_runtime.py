@@ -1268,7 +1268,6 @@ def test_corrupt_file_backed_host_database_is_rejected_without_reset(tmp_path):
     assert database_path.read_bytes() == original
 
 
-
 def test_revoke_invalidates_internal_runtime_authentication():
     host = P2PHostRuntime()
     try:
