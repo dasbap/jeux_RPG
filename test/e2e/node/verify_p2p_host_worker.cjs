@@ -22,6 +22,7 @@ function sharedWorker() {
   const pending = new Map();
   let failNextSync = false;
   let failAfterSync = false;
+  let failPopulateSync = false;
   const context = {
     Uint8Array,
     crypto: {
@@ -43,6 +44,11 @@ function sharedWorker() {
       const python = await loadPyodide();
       const syncfs = python.FS.syncfs.bind(python.FS);
       python.FS.syncfs = (populate, callback) => {
+        if (failPopulateSync && populate) {
+          failPopulateSync = false;
+          callback(new Error("Échec de restauration IndexedDB simulé."));
+          return;
+        }
         if (failNextSync && !populate) {
           failNextSync = false;
           callback(new Error("Échec IndexedDB simulé."));
@@ -104,6 +110,7 @@ function sharedWorker() {
     getRuntime: () => context.runtime(),
     failNextSync: () => { failNextSync = true; },
     failAfterSync: () => { failAfterSync = true; },
+    failPopulateSync: () => { failPopulateSync = true; },
   };
 }
 
@@ -323,6 +330,21 @@ function sharedWorker() {
   ));
   assert.equal(sessionsAfterRetry, sessionsBeforeRetry);
   resumedPython.runPython("host.close()");
+
+  const startupFailureWorker = sharedWorker();
+  startupFailureWorker.failPopulateSync();
+  const startupFailure = await startupFailureWorker.connect().send("register", {
+    client_id: "startup-storage-failure",
+    name: "Stockage indisponible",
+    class_name: "Knight",
+  });
+  assert.equal(startupFailure.status, 503);
+  assert.equal(startupFailure.body.error, "persistence_unavailable");
+  const blockedStartup = await startupFailureWorker.connect().send("state", {
+    session_id: sessionId,
+  });
+  assert.equal(blockedStartup.status, 503);
+  assert.equal(blockedStartup.body.error, "persistence_unavailable");
 })().catch(error => {
   process.exitCode = 1;
   process.stderr.write(String(error.stack || error) + "\n");
