@@ -1063,7 +1063,10 @@ def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
         assert bought_party["gold"][player_id] == 1000 - offer["unit_price"]
         assert bought_world["merchant"]["stock"][item] == 4
         assert bought_world["merchant"]["gold"] == 200 + offer["unit_price"]
-        assert bought_party["autosave_checkpoint"] == party.get("autosave_checkpoint", 0) + 1
+        assert (
+            bought_party["autosave_checkpoint"]
+            == party.get("autosave_checkpoint", 0) + 1
+        )
         assert bought["session"]["revision"] == revision + 1
         assert bought["session"]["events"][-1]["event_type"] == "message"
 
@@ -1115,14 +1118,20 @@ def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
                 },
             )
         assert missing_stock.value.code == "invalid_world_trade"
-        assert json.loads(
-            host.db.execute(
-                "SELECT data FROM tutorials WHERE session_id=?",
-                (session_id,),
-            ).fetchone()["data"]
-        ) == before_party
+        assert (
+            json.loads(
+                host.db.execute(
+                    "SELECT data FROM tutorials WHERE session_id=?",
+                    (session_id,),
+                ).fetchone()["data"]
+            )
+            == before_party
+        )
         assert life.load(1, 0) == before_world
-        assert host.state("caravan-client", session_id)["revision"] == sold["session"]["revision"]
+        assert (
+            host.state("caravan-client", session_id)["revision"]
+            == sold["session"]["revision"]
+        )
     finally:
         host.close()
 
