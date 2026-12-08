@@ -22,7 +22,7 @@ const engineArchive = execFileSync(
 );
 
 const server = http.createServer((request, response) => {
-  if (request.url === "/p2p_host_worker.js") {
+  if (request.url.startsWith("/p2p_host_worker.js")) {
     response.writeHead(200, {
       "Content-Type": "text/javascript; charset=utf-8",
       "Content-Security-Policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.7/full/; worker-src 'self'; base-uri 'none'",
@@ -39,10 +39,10 @@ const server = http.createServer((request, response) => {
   response.end("<!doctype html><meta charset=utf-8><title>P2P host test</title>");
 });
 
-async function connect(page, origin) {
+async function connect(page, origin, runtimeId) {
   await page.goto(origin);
   await page.evaluate(() => {
-    const shared = new SharedWorker("/p2p_host_worker.js");
+    const shared = new SharedWorker(`/p2p_host_worker.js?runtime=${runtimeId}`);
     const port = shared.port;
     const pending = new Map();
     let sequence = 0;
@@ -79,7 +79,7 @@ async function send(page, type, payload) {
   try {
     const context = await browser.newContext();
     const firstPage = await context.newPage();
-    await connect(firstPage, origin);
+    await connect(firstPage, origin, "first");
     const registered = await send(firstPage, "register", {
       client_id: "browser-p2p-client",
       name: "Client navigateur",
@@ -99,7 +99,7 @@ async function send(page, type, payload) {
     await firstPage.close();
 
     const restartedPage = await context.newPage();
-    await connect(restartedPage, origin);
+    await connect(restartedPage, origin, "restarted");
     const resumed = await send(restartedPage, "resume", {
       client_id: "browser-p2p-client",
       resume_token: resumeToken,
