@@ -23,6 +23,7 @@ function sharedWorker() {
   let failNextSync = false;
   let failAfterSync = false;
   let failPopulateSync = false;
+  let failNextQuotaSync = false;
   const context = {
     Uint8Array,
     crypto: {
@@ -47,6 +48,11 @@ function sharedWorker() {
         if (failPopulateSync && populate) {
           failPopulateSync = false;
           callback(new Error("Échec de restauration IndexedDB simulé."));
+          return;
+        }
+        if (failNextQuotaSync && !populate) {
+          failNextQuotaSync = false;
+          callback(Object.assign(new Error("Quota IndexedDB dépassé."), {name: "QuotaExceededError"}));
           return;
         }
         if (failNextSync && !populate) {
@@ -109,6 +115,7 @@ function sharedWorker() {
     connect,
     getRuntime: () => context.runtime(),
     failNextSync: () => { failNextSync = true; },
+    failNextQuotaSync: () => { failNextQuotaSync = true; },
     failAfterSync: () => { failAfterSync = true; },
     failPopulateSync: () => { failPopulateSync = true; },
   };
@@ -330,6 +337,23 @@ function sharedWorker() {
   ));
   assert.equal(sessionsAfterRetry, sessionsBeforeRetry);
   resumedPython.runPython("host.close()");
+
+  const quotaWorker = sharedWorker();
+  quotaWorker.failNextQuotaSync();
+  const quotaResponse = await quotaWorker.connect().send("register", {
+    client_id: "quota-exhausted-client",
+    name: "Quota épuisé",
+    class_name: "Knight",
+  });
+  assert.equal(quotaResponse.status, 503);
+  assert.equal(quotaResponse.body.error, "storage_quota_exceeded");
+  const blockedByQuota = await quotaWorker.connect().send("register", {
+    client_id: "quota-still-exhausted-client",
+    name: "Quota toujours épuisé",
+    class_name: "Knight",
+  });
+  assert.equal(blockedByQuota.status, 503);
+  assert.equal(blockedByQuota.body.error, "storage_quota_exceeded");
 
   const startupFailureWorker = sharedWorker();
   startupFailureWorker.failPopulateSync();
