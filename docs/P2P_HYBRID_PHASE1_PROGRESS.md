@@ -85,8 +85,8 @@ Le jeton de reprise a une durée de validité de 30 jours. Il est stocké sous f
 - [x] Échec de synchronisation simulé : le worker refuse ensuite les requêtes.
 - [x] Ajouter les tests de commandes simultanées dans un duel et de rejeu concurrent d'un même request_id.
 - [x] Tester l'isolation d'une corruption JSON dans une session face à la lecture d'une autre session indépendante.
-- [ ] Tester la progression concurrente de plusieurs sessions indépendantes.
-- [ ] Tester interruption de stockage et récupération explicite.
+- [x] Tester la progression concurrente de plusieurs sessions indépendantes.
+- [x] Tester l'interruption de synchronisation, la reprise après redémarrage et le rejeu idempotent après accusé perdu.
 
 Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dans un même navigateur. Il ne valide ni une connexion réseau entre machines, ni l'élection d'un hôte, ni la réplication P2P.
 
@@ -103,7 +103,7 @@ Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dan
 
 ## État de validation
 
-Les cases décrivent les tests et changements ajoutés, pas leur réussite en CI. Les tests de reprise durable, de parité initiale (déplacement, inventaire, achat/vente, artisanat et équipement), de concurrence P2P et d'isolation après corruption viennent d'être ajoutés. La première CI a révélé deux assertions de test incorrectes, corrigées sur le HEAD `267270bc1ec45fada00670b6ae146597b26c2764` : le trajet stocke l'identifiant de route `rosee_brume` et `state` renvoie directement le snapshot. La nouvelle CI complète est en cours ; aucun test n'a été ignoré ou neutralisé. La phase 1 ne doit pas être déclarée terminée avant une CI complète verte et la fermeture des critères encore ouverts ci-dessus.
+Les cases décrivent les tests et changements ajoutés, pas leur réussite en CI. Les tests de reprise durable, de parité métier, de concurrence multi-sessions, de corruption isolée et de récupération après accusé de synchronisation perdu sont présents. Un test de concurrence supplémentaire garantit qu'un identifiant client local ne peut être enregistré qu'une seule fois et que le rejet est atomique. Le test navigateur utilise maintenant deux pages clientes réelles dans Chromium et Firefox, vérifie les mutations partagées, ferme les deux ports, redémarre le worker puis reprend les deux clients. Les latences de création/reprise et les estimations de quota/usage sont journalisées. La CI complète du nouveau HEAD reste à valider ; aucun test n'a été ignoré ou neutralisé. Restent notamment les mesures de quotas sous pression, Safari, l'interruption au milieu d'une écriture SQLite et la preuve de migrations transactionnelles.
 
 ## Mise à jour — 7 décembre 2026, couverture complémentaire
 
@@ -112,3 +112,12 @@ Le test P2P de combat tactique vérifie maintenant le refus hors portée sans mu
 Un test supplémentaire fait progresser deux sessions indépendantes en parallèle. Le parcours IDBFS simule un échec de synchronisation, redémarre un runtime Pyodide distinct et vérifie que l'inscription non confirmée n'a pas été persistée. Ces scénarios sont ajoutés sur le HEAD `908d002df1d1cf2012266d7a3f87cee723e2db3f` ; la CI complète est en cours. Aucun test n'a été ignoré ou neutralisé.
 
 Restent à valider avant clôture : CI complète verte sur un même SHA, couverture nominale/refusée plus systématique des commandes, mesure des quotas/latences IDBFS et compatibilité navigateur au-delà du test Node/Pyodide.
+
+
+## Mise à jour — 8 décembre 2026, robustesse et navigateur réel
+
+L'enregistrement d'un client P2P vérifie maintenant l'unicité de son identifiant à l'intérieur de la transaction SQLite. Un test concurrent vérifie qu'une seule inscription est validée, que l'autre reçoit un refus métier et qu'aucun joueur orphelin n'est créé. Un autre test vérifie qu'une base fichier-backed corrompue est rejetée sans être réinitialisée ni écrasée.
+
+Le test navigateur P2P a été étendu : deux pages réelles partagent un même SharedWorker, créent et rejoignent une session, exécutent une commande et observent la même révision. Après fermeture des deux ports et création d'un nouveau SharedWorker, les deux clients reprennent leur session avec rotation de jeton. Le parcours est lancé sous Chromium et Firefox. Les durées de création/reprise et les estimations de quota/usage sont émises dans les logs CI.
+
+Ces changements sont implémentés sur le HEAD courant. Ils ne valent pas validation avant la fin de la CI complète. Les quotas sous pression, Safari, l'interruption au milieu d'une écriture SQLite et les migrations transactionnelles restent des critères ouverts.
