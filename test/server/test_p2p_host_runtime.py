@@ -975,7 +975,7 @@ def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
             "caravan-client",
             "Marchand P2P",
             "Knight",
-            "g" * 64,
+            "1" * 64,
         )
         player_id = registered["player"]["id"]
         created = host.command("caravan-client", "caravan-tutorial", "tutorial", {})
