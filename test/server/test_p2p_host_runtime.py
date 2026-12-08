@@ -1266,3 +1266,25 @@ def test_corrupt_file_backed_host_database_is_rejected_without_reset(tmp_path):
         P2PHostRuntime(database_path=str(database_path))
 
     assert database_path.read_bytes() == original
+
+
+
+def test_revoke_invalidates_internal_runtime_authentication():
+    host = P2PHostRuntime()
+    try:
+        host.register("revoke-client", "Client révoqué", "Knight", "b" * 64)
+        internal_token = host._token("revoke-client")
+
+        host.revoke("revoke-client")
+
+        with pytest.raises(GameError) as rejected:
+            host.service._authenticate(internal_token)
+
+        assert rejected.value.code == "unauthorized"
+        row = host.db.execute(
+            "SELECT revoked FROM p2p_clients WHERE client_id=?",
+            ("revoke-client",),
+        ).fetchone()
+        assert row["revoked"] == 1
+    finally:
+        host.close()
