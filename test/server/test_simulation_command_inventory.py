@@ -116,10 +116,7 @@ def test_p2p_host_authenticates_every_declared_command_before_execution():
     }
     allowed = assignments["allowed"]
     actions = {
-        ast.literal_eval(key): {
-            ast.literal_eval(item)
-            for item in value.elts
-        }
+        ast.literal_eval(key): {ast.literal_eval(item) for item in value.elts}
         if isinstance(value, ast.Set)
         else set()
         for key, value in zip(allowed.keys, allowed.values, strict=True)
