@@ -72,6 +72,12 @@ Si IDBFS ne satisfait pas les exigences de durabilité ou de performance, compar
 - [x] Les tests Playwright couvrent Chromium et Firefox, y compris deux clients simultanés et leur reprise après redémarrage. Safari reste non vérifié.
 - [x] La synchronisation est exécutée dans le SharedWorker, hors du thread UI ; les latences de création et de reprise ainsi que l'estimation quota/usage sont journalisées par le test navigateur.
 
+## Traitement des erreurs de quota — 8 décembre 2026
+
+Le SharedWorker identifie désormais `QuotaExceededError` lors de la synchronisation IDBFS et retourne le code `storage_quota_exceeded`, distinct d'une indisponibilité générique. Il ne confirme pas la mutation et bloque les requêtes suivantes dans le runtime dégradé. Le test Node/Pyodide injecte cette erreur et vérifie que le code précis est conservé sur les requêtes suivantes.
+
+Cette simulation valide le traitement de l'erreur, pas le comportement du navigateur lorsqu'un quota réel est atteint. Une validation réelle reste nécessaire pour les quotas, le mode privé et l'éviction.
+
 ## Sources complémentaires
 
 - [Pyodide — Accessing Files Quick Reference](https://pyodide.org/en/stable/usage/accessing-files.html)
