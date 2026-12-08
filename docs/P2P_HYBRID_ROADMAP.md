@@ -88,3 +88,9 @@ Ces ajouts sont présents sur le HEAD `908d002df1d1cf2012266d7a3f87cee723e2db3f`
 Le P2P refuse désormais atomiquement les inscriptions concurrentes portant le même identifiant client. Le test navigateur exerce deux clients simultanés, vérifie les mutations et événements partagés, puis redémarre le worker et reprend les deux identités. Chromium et Firefox sont ciblés ; les latences et estimations de stockage sont journalisées. Un test protège également une base hôte corrompue contre une réinitialisation silencieuse.
 
 La phase 1 reste ouverte tant que la CI complète du HEAD n'est pas verte et que les limites restantes (quota sous pression, Safari, interruption au milieu d'une écriture SQLite, migrations transactionnelles et parité exhaustive des commandes) ne sont pas traitées ou explicitement bornées.
+
+## Mise à jour — 8 décembre 2026, couverture additionnelle avant validation
+
+Le workflow CI ajoute désormais le parcours de persistance SharedWorker sous WebKit en plus de Chromium et Firefox. Un scénario de charge déterministe couvre six sessions indépendantes et douze clients avec créations, adhésions, démarrages et attaques concurrentes. L'inventaire d'authentification construit des paramètres valides pour chaque commande avant de vérifier le refus des clients non enregistrés.
+
+Ces ajouts sont du code et des scénarios de validation, pas des résultats de test. La phase 1 ne sera déclarée terminée qu'après exécution complète de la CI sur un SHA unique et traitement de tout échec sans neutralisation de tests. Safari natif, les quotas réellement épuisés et l'interruption physique au milieu d'une écriture SQLite restent des limites explicites.
