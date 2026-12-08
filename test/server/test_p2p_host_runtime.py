@@ -1018,7 +1018,7 @@ def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
 
         offer = next(
             value
-            for value in life.view(state, 0, town_id)["merchant"]["stock"]
+            for value in life.simulation.view(state, 0, town_id)["merchant"]["stock"]
             if value["sell_price"] > 0
         )
         item = offer["id"]
@@ -1071,7 +1071,7 @@ def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
         assert bought["session"]["revision"] == revision + 1
         assert bought["session"]["events"][-1]["event_type"] == "message"
 
-        bought_offer = life.view(bought_world, 0, town_id)["merchant"]["stock"]
+        bought_offer = life.simulation.view(bought_world, 0, town_id)["merchant"]["stock"]
         sell_offer = next(value for value in bought_offer if value["id"] == item)
         sold = host.command(
             "caravan-client",
