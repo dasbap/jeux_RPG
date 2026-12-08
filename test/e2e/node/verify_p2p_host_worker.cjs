@@ -15,6 +15,8 @@ const archive = execFileSync(
   ],
 );
 
+let cryptoSequence = 0;
+
 function sharedWorker() {
   let nextId = 0;
   const pending = new Map();
@@ -23,10 +25,9 @@ function sharedWorker() {
   const context = {
     Uint8Array,
     crypto: {
-      sequence: 0,
       getRandomValues(bytes) {
-        this.sequence += 1;
-        bytes.fill(this.sequence);
+        cryptoSequence += 1;
+        bytes.fill(cryptoSequence);
         return bytes;
       },
     },
