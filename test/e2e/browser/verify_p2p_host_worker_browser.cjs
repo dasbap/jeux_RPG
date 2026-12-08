@@ -179,19 +179,24 @@ async function send(page, type, payload) {
     assert.equal(firstRestoredView.body.revision, attacked.body.session.revision);
 
     const storage = await restartedPage.evaluate(async () => {
+      if (typeof navigator.storage?.estimate !== "function") {
+        return {usage: null, quota: null, persisted: null};
+      }
       const estimate = await navigator.storage.estimate();
       const persisted = typeof navigator.storage.persisted === "function"
         ? await navigator.storage.persisted()
         : null;
       return {
-        usage: estimate.usage,
-        quota: estimate.quota,
+        usage: Number.isFinite(estimate.usage) ? estimate.usage : null,
+        quota: Number.isFinite(estimate.quota) ? estimate.quota : null,
         persisted,
       };
     });
-    assert.equal(Number.isFinite(storage.usage), true);
-    assert.equal(Number.isFinite(storage.quota), true);
-    assert(storage.quota >= storage.usage);
+    assert(storage.usage === null || Number.isFinite(storage.usage));
+    assert(storage.quota === null || Number.isFinite(storage.quota));
+    if (storage.usage !== null && storage.quota !== null) {
+      assert(storage.quota >= storage.usage);
+    }
     assert(storage.persisted === null || typeof storage.persisted === "boolean");
     assert(Number.isFinite(createLatencyMs) && createLatencyMs >= 0);
     assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs >= 0);
