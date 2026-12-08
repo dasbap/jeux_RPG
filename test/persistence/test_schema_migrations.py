@@ -82,3 +82,35 @@ def test_simulation_event_migration_backfills_session_sequences():
         assert initialize(connection) == 4
     finally:
         connection.close()
+
+
+def test_failed_migration_rolls_back_schema_changes_and_version(tmp_path, monkeypatch):
+    from jeuxRPG.multiplayer import schema
+
+    migration = tmp_path / "0001_initial.sql"
+    migration.write_text(
+        "CREATE TABLE migration_probe (id INTEGER PRIMARY KEY);\\n"
+        "INVALID MIGRATION STATEMENT;\\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(schema, "MIGRATIONS", tmp_path)
+    connection = sqlite3.connect(":memory:")
+    try:
+        try:
+            initialize(connection)
+        except sqlite3.OperationalError as error:
+            assert "syntax" in str(error).lower()
+        else:
+            raise AssertionError("Une migration invalide doit échouer.")
+
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert "migration_probe" not in tables
+        assert current_version(connection) == 0
+        assert connection.in_transaction is False
+    finally:
+        connection.close()
