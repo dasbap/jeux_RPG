@@ -4,10 +4,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const {execFileSync} = require("node:child_process");
-const {chromium, firefox} = require("../../../.ui-test/node_modules/playwright");
+const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/playwright");
 
 const browserName = process.env.PLAYWRIGHT_BROWSER || "chromium";
-const browserType = {chromium, firefox}[browserName];
+const browserType = {chromium, firefox, webkit}[browserName];
 if (!browserType) throw new Error("Navigateur Playwright non pris en charge.");
 
 const workerSource = fs.readFileSync(
@@ -180,14 +180,19 @@ async function send(page, type, payload) {
 
     const storage = await restartedPage.evaluate(async () => {
       const estimate = await navigator.storage.estimate();
+      const persisted = typeof navigator.storage.persisted === "function"
+        ? await navigator.storage.persisted()
+        : null;
       return {
         usage: estimate.usage,
         quota: estimate.quota,
+        persisted,
       };
     });
     assert.equal(Number.isFinite(storage.usage), true);
     assert.equal(Number.isFinite(storage.quota), true);
     assert(storage.quota >= storage.usage);
+    assert(storage.persisted === null || typeof storage.persisted === "boolean");
     assert(Number.isFinite(createLatencyMs) && createLatencyMs >= 0);
     assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs >= 0);
     process.stdout.write(JSON.stringify({
