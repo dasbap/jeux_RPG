@@ -120,8 +120,10 @@ async function dispatch(port, message) {
           result: {
             status: 503,
             body: {
-              error: "persistence_unavailable",
-              message: "La commande n'a pas pu être confirmée durablement.",
+              error: persistenceFailureCode,
+              message: persistenceFailureCode === "storage_quota_exceeded"
+                ? "Le quota de stockage du navigateur est épuisé ; la commande n'a pas été confirmée durablement."
+                : "La commande n'a pas pu être confirmée durablement.",
             },
           },
         });
