@@ -1,6 +1,7 @@
 import concurrent.futures
 import copy
 import json
+import sqlite3
 import threading
 import time
 
@@ -1254,3 +1255,15 @@ def test_duplicate_client_registration_is_rejected_atomically():
         )
     finally:
         host.close()
+
+
+
+def test_corrupt_file_backed_host_database_is_rejected_without_reset(tmp_path):
+    database_path = tmp_path / "corrupt-host.sqlite3"
+    original = b"not-a-valid-sqlite-database"
+    database_path.write_bytes(original)
+
+    with pytest.raises(sqlite3.DatabaseError):
+        P2PHostRuntime(database_path=str(database_path))
+
+    assert database_path.read_bytes() == original
