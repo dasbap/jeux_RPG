@@ -1135,4 +1135,3 @@ def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
         )
     finally:
         host.close()
-
