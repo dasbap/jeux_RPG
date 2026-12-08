@@ -1212,3 +1212,45 @@ def test_p2p_host_handles_parallel_independent_session_load():
             assert session_id not in other_ids
     finally:
         host.close()
+
+
+
+def test_duplicate_client_registration_is_rejected_atomically():
+    host = P2PHostRuntime()
+    barrier = threading.Barrier(2)
+    try:
+        def register():
+            barrier.wait()
+            try:
+                result = host.register(
+                    "same-client-id",
+                    "Client concurrent",
+                    "Knight",
+                    "a" * 64,
+                )
+                return ("registered", result)
+            except GameError as error:
+                return ("rejected", error.code)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            results = list(executor.map(lambda _: register(), range(2)))
+
+        assert sorted(result[0] for result in results) == ["registered", "rejected"]
+        assert [result[1] for result in results if result[0] == "rejected"] == [
+            "invalid_client"
+        ]
+        assert (
+            host.db.execute(
+                "SELECT COUNT(*) FROM p2p_clients WHERE client_id=?",
+                ("same-client-id",),
+            ).fetchone()[0]
+            == 1
+        )
+        assert (
+            host.db.execute(
+                "SELECT COUNT(*) FROM players WHERE scope='local'"
+            ).fetchone()[0]
+            == 1
+        )
+    finally:
+        host.close()
