@@ -1215,7 +1215,6 @@ def test_p2p_host_handles_parallel_independent_session_load():
         host.close()
 
 
-
 def test_duplicate_client_registration_is_rejected_atomically():
     host = P2PHostRuntime()
     barrier = threading.Barrier(2)
@@ -1255,7 +1254,6 @@ def test_duplicate_client_registration_is_rejected_atomically():
         )
     finally:
         host.close()
-
 
 
 def test_corrupt_file_backed_host_database_is_rejected_without_reset(tmp_path):
