@@ -24,10 +24,10 @@ Les estimations sont des charges de travail indicatives, pas des dates calendair
 | Ordre | Sujet | Estimation | Dépendance | Suivi |
 |---|---|---:|---|---|
 | 1 | Cycle de vie de l'hôte local | 0,5–1 j | Aucune | **Terminé** — [Issue #113](https://github.com/dasbap/jeux_RPG/issues/113) |
-| 2 | Étude et prototype de persistance navigateur | 2–4 j | #113 | **Prototype présent, validation partielle** — [Issue #114](https://github.com/dasbap/jeux_RPG/issues/114) |
-| 3 | Reprise durable et rotation des jetons | 2–3 j | #114 | **Implémentation ajoutée, CI en attente** — [Issue #115](https://github.com/dasbap/jeux_RPG/issues/115) |
-| 4 | Parité des commandes métier | 2–4 j | #113, progression possible en parallèle de #114 | **Couverture initiale ajoutée, matrice incomplète** — [Issue #116](https://github.com/dasbap/jeux_RPG/issues/116) |
-| 5 | Pannes, concurrence et reprise | 2–3 j | #114, #115, #116 | **À faire** — [Issue #117](https://github.com/dasbap/jeux_RPG/issues/117) |
+| 2 | Étude et prototype de persistance navigateur | 2–4 j | #113 | **Prototype et tests Chromium/Firefox présents, validation quota/migrations partielle** — [Issue #114](https://github.com/dasbap/jeux_RPG/issues/114) |
+| 3 | Reprise durable et rotation des jetons | 2–3 j | #114 | **Implémentation et scénarios de reprise présents, CI du HEAD à confirmer** — [Issue #115](https://github.com/dasbap/jeux_RPG/issues/115) |
+| 4 | Parité des commandes métier | 2–4 j | #113, progression possible en parallèle de #114 | **Couverture des familles principales ajoutée, matrice de parité complète à valider** — [Issue #116](https://github.com/dasbap/jeux_RPG/issues/116) |
+| 5 | Pannes, concurrence et reprise | 2–3 j | #114, #115, #116 | **Concurrence, corruption isolée et récupération testées ; quota/crash/charge à compléter** — [Issue #117](https://github.com/dasbap/jeux_RPG/issues/117) |
 | 6 | ADR WebRTC et modèle d'autorité | 2–3 j | #114 à #117 | **Différé après la phase 1** — [Issue #118](https://github.com/dasbap/jeux_RPG/issues/118) |
 
 ## Jalons et critères de passage
@@ -81,3 +81,10 @@ Obtenir une CI complète verte sur le HEAD, corriger les éventuels échecs sans
 La couverture P2P comprend maintenant une frappe tactique avec refus hors portée et contrôle de l'état SQLite, des événements et des révisions ; le refus d'un échange entre clients locaux sans comptes ; une contribution au monde vivant avec contrôle des mutations joueur/ville ; et la progression simultanée de deux sessions indépendantes. Le SharedWorker active maintenant le monde vivant. Le test IDBFS vérifie qu'un échec de synchronisation suivi d'un nouveau runtime ne restaure pas une inscription non confirmée.
 
 Ces ajouts sont présents sur le HEAD `908d002df1d1cf2012266d7a3f87cee723e2db3f`. La CI complète est en cours. La phase 1 reste ouverte tant que la CI complète n'est pas verte et que les limites de quota, de latence et de compatibilité navigateur ne sont pas mesurées/documentées.
+
+
+## Mise à jour — 8 décembre 2026
+
+Le P2P refuse désormais atomiquement les inscriptions concurrentes portant le même identifiant client. Le test navigateur exerce deux clients simultanés, vérifie les mutations et événements partagés, puis redémarre le worker et reprend les deux identités. Chromium et Firefox sont ciblés ; les latences et estimations de stockage sont journalisées. Un test protège également une base hôte corrompue contre une réinitialisation silencieuse.
+
+La phase 1 reste ouverte tant que la CI complète du HEAD n'est pas verte et que les limites restantes (quota sous pression, Safari, interruption au milieu d'une écriture SQLite, migrations transactionnelles et parité exhaustive des commandes) ne sont pas traitées ou explicitement bornées.
