@@ -105,7 +105,6 @@ def test_phase_0_matrix_covers_every_command_and_declared_parameter():
         assert f"`{action}`" in mutation_matrix
 
 
-
 def test_p2p_host_authenticates_every_declared_command_before_execution():
     method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
     assignments = {
