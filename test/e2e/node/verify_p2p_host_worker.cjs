@@ -298,13 +298,16 @@ function sharedWorker() {
   const sessionsBeforeRetry = Number(resumedPython.runPython(
     "host.db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]",
   ));
+  const committedSessionId = String(resumedPython.runPython(
+    "host.db.execute('SELECT id FROM sessions ORDER BY created DESC LIMIT 1').fetchone()[0]",
+  ));
   const retriedCreate = await resumedClient.send("command", {
     request_id: "ambiguous-create-session",
     action: "create",
     params: {},
   });
   assert.equal(retriedCreate.status, 200);
-  assert.equal(retriedCreate.body.session.id, interruptedAcknowledgement.body?.session?.id);
+  assert.equal(retriedCreate.body.session.id, committedSessionId);
   const sessionsAfterRetry = Number(resumedPython.runPython(
     "host.db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]",
   ));
