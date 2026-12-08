@@ -1137,3 +1137,78 @@ def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
         )
     finally:
         host.close()
+
+
+def test_p2p_host_handles_parallel_independent_session_load():
+    host = P2PHostRuntime()
+    try:
+        sessions = []
+        for index in range(4):
+            owner = f"load-owner-{index}"
+            guest = f"load-guest-{index}"
+            host.register(owner, f"Joueur A{index}", "Knight", str(index + 1) * 64)
+            host.register(guest, f"Joueur B{index}", "Mage", str(index + 5) * 64)
+            created = host.command(owner, f"load-create-{index}", "create", {})
+            joined = host.command(
+                guest,
+                f"load-join-{index}",
+                "join",
+                {"invite": created["invite"]},
+            )
+            started = host.command(
+                owner,
+                f"load-start-{index}",
+                "start",
+                {
+                    "session_id": joined["session"]["id"],
+                    "revision": joined["session"]["revision"],
+                },
+            )
+            sessions.append(
+                (owner, joined["session"]["id"], started["session"]["revision"])
+            )
+
+        barrier = threading.Barrier(len(sessions))
+
+        def execute(index, session):
+            owner, session_id, revision = session
+            barrier.wait()
+            return host.command(
+                owner,
+                f"load-attack-{index}",
+                "attack",
+                {"session_id": session_id, "revision": revision},
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=len(sessions)
+        ) as executor:
+            results = list(
+                executor.map(
+                    lambda item: execute(*item),
+                    enumerate(sessions),
+                )
+            )
+
+        for index, ((owner, session_id, revision), result) in enumerate(
+            zip(sessions, results, strict=True)
+        ):
+            state = host.state(owner, session_id)
+            assert result["session"]["revision"] == revision + 1
+            assert state["revision"] == revision + 1
+            assert any(
+                event["event_type"] == "message"
+                for event in state["events"]
+            )
+            assert host.db.execute(
+                "SELECT revision FROM sessions WHERE id=?",
+                (session_id,),
+            ).fetchone()["revision"] == revision + 1
+            other_ids = {
+                other_session_id
+                for other_index, (_, other_session_id, _) in enumerate(sessions)
+                if other_index != index
+            }
+            assert session_id not in other_ids
+    finally:
+        host.close()
