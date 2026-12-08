@@ -89,6 +89,7 @@ jobs:
       - run: node test/e2e/node/verify_p2p_host_worker.cjs
       - run: node test/e2e/browser/verify_p2p_host_worker_browser.cjs
       - run: PLAYWRIGHT_BROWSER=firefox node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+      - run: PLAYWRIGHT_BROWSER=webkit node test/e2e/browser/verify_p2p_host_worker_browser.cjs
       - run: node test/e2e/ui/verify_solo_menu.cjs
       - run: node test/e2e/ui/verify_solo_resume.cjs
       - name: Verifier les trajectoires et animations de combat
