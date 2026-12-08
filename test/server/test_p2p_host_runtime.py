@@ -1219,6 +1219,7 @@ def test_duplicate_client_registration_is_rejected_atomically():
     host = P2PHostRuntime()
     barrier = threading.Barrier(2)
     try:
+
         def register():
             barrier.wait()
             try:
