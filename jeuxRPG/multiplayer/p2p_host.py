@@ -207,6 +207,9 @@ class P2PHostRuntime:
                 )
             elif request_type == "state":
                 body = self.state(client_id, request.get("session_id"))
+            elif request_type == "revoke":
+                self.revoke(client_id)
+                body = {"revoked": True}
             else:
                 raise GameError("invalid_request", "Type de requête locale inconnu.")
             response = {"status": 200, "body": body}
