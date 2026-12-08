@@ -58,18 +58,18 @@ class P2PHostRuntime:
         return client["token"]
 
     def register(self, client_id, name, class_name, resume_token):
-        if (
-            not isinstance(client_id, str)
-            or not 1 <= len(client_id) <= 128
-            or self.db.execute(
-                "SELECT 1 FROM p2p_clients WHERE client_id=?", (client_id,)
-            ).fetchone()
-        ):
+        if not isinstance(client_id, str) or not 1 <= len(client_id) <= 128:
             raise GameError("invalid_client", "Identifiant de client local invalide.")
         if not self._valid_token(resume_token):
             raise GameError("invalid_client", "Jeton de reprise local invalide.")
         now = time.time()
         with self.service._transaction():
+            if self.db.execute(
+                "SELECT 1 FROM p2p_clients WHERE client_id=?", (client_id,)
+            ).fetchone():
+                raise GameError(
+                    "invalid_client", "Identifiant de client local déjà utilisé."
+                )
             result = self.service.register(name, class_name)
             self.db.execute(
                 """
