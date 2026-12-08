@@ -86,11 +86,13 @@ async function send(page, type, payload) {
       class_name: "Knight",
     });
     assert.equal(registered.status, 200);
+    const createStarted = performance.now();
     const created = await send(firstPage, "command", {
       request_id: "browser-p2p-create",
       action: "create",
       params: {},
     });
+    const createLatencyMs = performance.now() - createStarted;
     assert.equal(created.status, 200);
     const sessionId = created.body.session.id;
     const revision = created.body.session.revision;
@@ -100,17 +102,36 @@ async function send(page, type, payload) {
 
     const restartedPage = await context.newPage();
     await connect(restartedPage, origin, "restarted");
+    const resumeStarted = performance.now();
     const resumed = await send(restartedPage, "resume", {
       client_id: "browser-p2p-client",
       resume_token: resumeToken,
       session_id: sessionId,
     });
+    const resumeLatencyMs = performance.now() - resumeStarted;
     assert.equal(resumed.status, 200);
     assert.equal(resumed.body.state.revision, revision);
     assert.notEqual(resumed.body.resume_token, resumeToken);
     const state = await send(restartedPage, "state", {session_id: sessionId});
     assert.equal(state.status, 200);
     assert.equal(state.body.revision, revision);
+    const storage = await restartedPage.evaluate(async () => {
+      const estimate = await navigator.storage.estimate();
+      return {
+        usage: estimate.usage,
+        quota: estimate.quota,
+      };
+    });
+    assert.equal(Number.isFinite(storage.usage), true);
+    assert.equal(Number.isFinite(storage.quota), true);
+    assert(storage.quota >= storage.usage);
+    process.stdout.write(JSON.stringify({
+      browser: browserName,
+      createLatencyMs: Number(createLatencyMs.toFixed(2)),
+      resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
+      storageUsageBytes: storage.usage,
+      storageQuotaBytes: storage.quota,
+    }) + "\\n");
     await context.close();
   } finally {
     await browser.close();
