@@ -3,12 +3,19 @@
 let runtimePromise;
 let queue = Promise.resolve();
 let persistenceDegraded = false;
+let persistenceFailureCode = "persistence_unavailable";
 let hostUnavailable = false;
 const clients = new WeakMap();
 
 function createResumeToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+}
+
+function persistenceErrorCode(error) {
+  return error?.name === "QuotaExceededError"
+    ? "storage_quota_exceeded"
+    : "persistence_unavailable";
 }
 
 async function synchronize(python) {
@@ -29,8 +36,9 @@ async function initialize() {
     await new Promise((resolve, reject) => {
       python.FS.syncfs(true, error => error ? reject(error) : resolve());
     });
-  } catch {
+  } catch (error) {
     persistenceDegraded = true;
+    persistenceFailureCode = persistenceErrorCode(error);
     throw new Error("Le stockage persistant de l'hôte local est indisponible.");
   }
   const response = await fetch("/solo-engine.zip");
@@ -90,8 +98,10 @@ async function dispatch(port, message) {
         result: {
           status: 503,
           body: {
-            error: "persistence_unavailable",
-            message: "Le stockage local n'est plus fiable ; redémarrez l'hôte.",
+            error: persistenceFailureCode,
+            message: persistenceFailureCode === "storage_quota_exceeded"
+              ? "Le quota de stockage du navigateur est épuisé. Libérez de l'espace avant de redémarrer l'hôte."
+              : "Le stockage local n'est plus fiable ; redémarrez l'hôte.",
           },
         },
       });
@@ -102,8 +112,9 @@ async function dispatch(port, message) {
     if (result.status === 200 && ["register", "resume", "command", "revoke"].includes(message.type)) {
       try {
         await synchronize(python);
-      } catch {
+      } catch (error) {
         persistenceDegraded = true;
+        persistenceFailureCode = persistenceErrorCode(error);
         port.postMessage({
           id,
           result: {
@@ -136,7 +147,7 @@ async function dispatch(port, message) {
         result: {
           status: 503,
           body: {
-            error: persistenceDegraded ? "persistence_unavailable" : "host_unavailable",
+            error: persistenceDegraded ? persistenceFailureCode : "host_unavailable",
             message: persistenceDegraded
               ? "Le stockage persistant de l'hôte local est indisponible."
               : "L'hôte local n'a pas pu démarrer.",
