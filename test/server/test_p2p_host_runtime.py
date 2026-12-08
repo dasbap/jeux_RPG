@@ -1196,14 +1196,14 @@ def test_p2p_host_handles_parallel_independent_session_load():
             state = host.state(owner, session_id)
             assert result["session"]["revision"] == revision + 1
             assert state["revision"] == revision + 1
-            assert any(
-                event["event_type"] == "message"
-                for event in state["events"]
+            assert any(event["event_type"] == "message" for event in state["events"])
+            assert (
+                host.db.execute(
+                    "SELECT revision FROM sessions WHERE id=?",
+                    (session_id,),
+                ).fetchone()["revision"]
+                == revision + 1
             )
-            assert host.db.execute(
-                "SELECT revision FROM sessions WHERE id=?",
-                (session_id,),
-            ).fetchone()["revision"] == revision + 1
             other_ids = {
                 other_session_id
                 for other_index, (_, other_session_id, _) in enumerate(sessions)
