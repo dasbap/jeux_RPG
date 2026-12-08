@@ -12,7 +12,7 @@ from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
 )
-from jeuxRPG.multiplayer.service import GameError
+from jeuxRPG.multiplayer.service import GameError, digest
 from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
 
 
@@ -110,10 +110,12 @@ def test_resume_token_is_rotated_and_cannot_be_reused():
         resumed = host.resume("rotate-client", "d" * 64, "e" * 64)
 
         assert resumed["resume_token"] == "e" * 64
-        assert host.db.execute(
+        stored_hash = host.db.execute(
             "SELECT resume_token_hash FROM p2p_clients WHERE client_id=?",
             ("rotate-client",),
         ).fetchone()["resume_token_hash"]
+        assert stored_hash == digest("e" * 64)
+        assert stored_hash != "e" * 64
         response = json.loads(
             host.handle(
                 {
