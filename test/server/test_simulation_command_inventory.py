@@ -4,7 +4,10 @@ import re
 import textwrap
 from pathlib import Path
 
-from jeuxRPG.multiplayer.service import GameService
+import pytest
+
+from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
+from jeuxRPG.multiplayer.service import GameError, GameService
 
 
 def test_phase_0_matrix_covers_every_command_and_declared_parameter():
@@ -100,3 +103,31 @@ def test_phase_0_matrix_covers_every_command_and_declared_parameter():
             sorted(documented),
         )
         assert f"`{action}`" in mutation_matrix
+
+
+
+def test_p2p_host_authenticates_every_declared_command_before_execution():
+    method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
+    assignments = {
+        target.id: node.value
+        for node in ast.walk(method)
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    allowed = assignments["allowed"]
+    actions = [ast.literal_eval(key) for key in allowed.keys]
+    host = P2PHostRuntime()
+    try:
+        for index, action in enumerate(actions):
+            with pytest.raises(GameError) as unauthorized:
+                host.command(
+                    "unregistered-client",
+                    f"auth-gate-{index:02d}",
+                    action,
+                    {},
+                )
+            assert unauthorized.value.code == "unauthorized"
+            assert unauthorized.value.status == 401
+    finally:
+        host.close()
