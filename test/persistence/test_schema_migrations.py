@@ -89,8 +89,8 @@ def test_failed_migration_rolls_back_schema_changes_and_version(tmp_path, monkey
 
     migration = tmp_path / "0001_initial.sql"
     migration.write_text(
-        "CREATE TABLE migration_probe (id INTEGER PRIMARY KEY);\\n"
-        "INVALID MIGRATION STATEMENT;\\n",
+        "CREATE TABLE migration_probe (id INTEGER PRIMARY KEY);\n"
+        "INVALID MIGRATION STATEMENT;\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(schema, "MIGRATIONS", tmp_path)
