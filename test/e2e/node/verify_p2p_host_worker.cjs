@@ -19,6 +19,7 @@ function sharedWorker() {
   let nextId = 0;
   const pending = new Map();
   let failNextSync = false;
+  let failAfterSync = false;
   const context = {
     Uint8Array,
     crypto: {
@@ -44,6 +45,11 @@ function sharedWorker() {
         if (failNextSync && !populate) {
           failNextSync = false;
           callback(new Error("Échec IndexedDB simulé."));
+          return;
+        }
+        if (failAfterSync && !populate) {
+          failAfterSync = false;
+          syncfs(populate, error => callback(error || new Error("Accusé de synchronisation interrompu.")));
           return;
         }
         syncfs(populate, callback);
@@ -92,7 +98,12 @@ function sharedWorker() {
       },
     };
   }
-  return {connect, getRuntime: () => context.runtime(), failNextSync: () => { failNextSync = true; }};
+  return {
+    connect,
+    getRuntime: () => context.runtime(),
+    failNextSync: () => { failNextSync = true; },
+    failAfterSync: () => { failAfterSync = true; },
+  };
 }
 
 (async () => {
@@ -258,6 +269,47 @@ function sharedWorker() {
   ].join("\n")).toString());
   assert.equal(failedRegistration.persisted, false);
   recoveredPython.runPython("host.close()");
+
+  const ambiguousWorker = sharedWorker();
+  const ambiguousClient = ambiguousWorker.connect();
+  const ambiguousRegistration = await ambiguousClient.send("register", {
+    client_id: "ambiguous-client",
+    name: "Joueur après interruption",
+    class_name: "Knight",
+  });
+  assert.equal(ambiguousRegistration.status, 200);
+  ambiguousWorker.failAfterSync();
+  const interruptedAcknowledgement = await ambiguousClient.send("command", {
+    request_id: "ambiguous-create-session",
+    action: "create",
+    params: {},
+  });
+  assert.equal(interruptedAcknowledgement.status, 503);
+  assert.equal(interruptedAcknowledgement.body.error, "persistence_unavailable");
+
+  const resumedWorker = sharedWorker();
+  const resumedPython = await resumedWorker.getRuntime();
+  const resumedClient = resumedWorker.connect();
+  const resumedAfterInterruption = await resumedClient.send("resume", {
+    client_id: "ambiguous-client",
+    resume_token: ambiguousRegistration.body.resume_token,
+  });
+  assert.equal(resumedAfterInterruption.status, 200);
+  const sessionsBeforeRetry = Number(resumedPython.runPython(
+    "host.db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]",
+  ));
+  const retriedCreate = await resumedClient.send("command", {
+    request_id: "ambiguous-create-session",
+    action: "create",
+    params: {},
+  });
+  assert.equal(retriedCreate.status, 200);
+  assert.equal(retriedCreate.body.session.id, interruptedAcknowledgement.body?.session?.id);
+  const sessionsAfterRetry = Number(resumedPython.runPython(
+    "host.db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]",
+  ));
+  assert.equal(sessionsAfterRetry, sessionsBeforeRetry);
+  resumedPython.runPython("host.close()");
 })().catch(error => {
   process.exitCode = 1;
   process.stderr.write(String(error.stack || error) + "\n");
