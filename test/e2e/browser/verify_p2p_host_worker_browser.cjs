@@ -41,7 +41,7 @@ const server = http.createServer((request, response) => {
 
 async function connect(page, origin, runtimeId) {
   await page.goto(origin);
-  await page.evaluate(() => {
+  await page.evaluate(runtimeId => {
     const shared = new SharedWorker(`/p2p_host_worker.js?runtime=${runtimeId}`);
     const port = shared.port;
     const pending = new Map();
@@ -61,7 +61,7 @@ async function connect(page, origin, runtimeId) {
         port.postMessage({id, type, payload});
       });
     };
-  });
+  }, runtimeId);
 }
 
 async function send(page, type, payload) {
