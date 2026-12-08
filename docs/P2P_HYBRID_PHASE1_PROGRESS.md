@@ -101,6 +101,12 @@ Ce prototype valide plusieurs clients locaux connectés à un hôte partagé dan
 - Le déploiement Vercel de production reste manuel (`workflow_dispatch`).
 - La PR #112 reste ouverte et non fusionnée.
 
+## Validation complémentaire — 8 décembre 2026
+
+Le test des migrations de schéma couvre maintenant l'échec au milieu d'un script : une table créée avant l'instruction invalide doit être annulée, la version de schéma doit rester à zéro et la connexion doit sortir de toute transaction ouverte. Cela vérifie le rollback atomique du mécanisme SQLite existant.
+
+Le SharedWorker distingue désormais une erreur IndexedDB nommée `QuotaExceededError` des autres erreurs de persistance. Le client reçoit `storage_quota_exceeded` avec une explication exploitable ; le runtime reste en état dégradé et refuse les opérations suivantes. Le test Node/Pyodide injecte cette panne et vérifie le refus persistant. Ce test simule le signal d'épuisement du quota ; il ne remplace pas un test d'épuisement réel dans un navigateur.
+
 ## État de validation
 
 Les cases décrivent les tests et changements ajoutés, pas leur réussite en CI. Les tests de reprise durable, de parité métier, de concurrence multi-sessions, de corruption isolée et de récupération après accusé de synchronisation perdu sont présents. Un test de concurrence supplémentaire garantit qu'un identifiant client local ne peut être enregistré qu'une seule fois et que le rejet est atomique. Le test navigateur utilise maintenant deux pages clientes réelles dans Chromium et Firefox, vérifie les mutations partagées, ferme les deux ports, redémarre le worker puis reprend les deux clients. Les latences de création/reprise et les estimations de quota/usage sont journalisées. La CI complète du nouveau HEAD reste à valider ; aucun test n'a été ignoré ou neutralisé. Restent notamment les mesures de quotas sous pression, Safari, l'interruption au milieu d'une écriture SQLite et la preuve de migrations transactionnelles.
