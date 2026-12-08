@@ -966,3 +966,159 @@ def test_p2p_explore_matches_direct_rng_and_persists_rng_state():
         assert result["session"]["revision"] == created["session"]["revision"] + 1
     finally:
         host.close()
+
+def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
+    host = P2PHostRuntime(clock=P2PClock(), living_world=True)
+    try:
+        registered = host.register(
+            "caravan-client",
+            "Marchand P2P",
+            "Knight",
+            "g" * 64,
+        )
+        player_id = registered["player"]["id"]
+        created = host.command("caravan-client", "caravan-tutorial", "tutorial", {})
+        session_id = created["session"]["id"]
+        life = host.service.world_life
+        town_id = sorted(life.simulation.catalog["towns"])[0]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        party.update(
+            position=town_id,
+            battle=None,
+            mobs=[],
+            mob=None,
+            transit=None,
+            journey=[],
+            field_mode=False,
+        )
+        party.pop("field_map", None)
+        party["gold"][player_id] = 1000
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        state = life.advance(1, 0)
+        state["merchant"].update(
+            town=town_id,
+            destination=town_id,
+            phase="stationed",
+            since=0,
+            arrives_at=0,
+            stock=dict.fromkeys(life.simulation.catalog["goods"], 5),
+            gold=200,
+        )
+        with host.service._transaction():
+            life.save(1, state)
+
+        offer = life.view(state, 0, town_id)["merchant"]["stock"][0]
+        item = offer["id"]
+        revision = created["session"]["revision"]
+        before = life.load(1, 0)
+
+        with pytest.raises(GameError) as invalid_price:
+            host.command(
+                "caravan-client",
+                "caravan-invalid-price",
+                "world_buy",
+                {
+                    "session_id": session_id,
+                    "revision": revision,
+                    "item": item,
+                    "quantity": 1,
+                    "unit_price": offer["unit_price"] + 1,
+                },
+            )
+        assert invalid_price.value.code == "world_price_changed"
+        assert life.load(1, 0) == before
+
+        bought = host.command(
+            "caravan-client",
+            "caravan-buy",
+            "world_buy",
+            {
+                "session_id": session_id,
+                "revision": revision,
+                "item": item,
+                "quantity": 1,
+                "unit_price": offer["unit_price"],
+            },
+        )
+        bought_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        bought_world = life.load(1, 0)
+        assert bought_party["inventory"][player_id][item] == 1
+        assert bought_party["gold"][player_id] == 1000 - offer["unit_price"]
+        assert bought_world["merchant"]["stock"][item] == 4
+        assert bought_world["merchant"]["gold"] == 200 + offer["unit_price"]
+        assert bought_party["autosave_checkpoint"] == party.get("autosave_checkpoint", 0) + 1
+        assert bought["session"]["revision"] == revision + 1
+        assert bought["session"]["events"][-1]["event_type"] == "message"
+
+        bought_offer = life.view(bought_world, 0, town_id)["merchant"]["stock"]
+        sell_offer = next(value for value in bought_offer if value["id"] == item)
+        sold = host.command(
+            "caravan-client",
+            "caravan-sell",
+            "world_sell",
+            {
+                "session_id": session_id,
+                "revision": bought["session"]["revision"],
+                "item": item,
+                "quantity": 1,
+                "unit_price": sell_offer["sell_price"],
+            },
+        )
+        sold_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        sold_world = life.load(1, 0)
+        assert sold_party["inventory"][player_id][item] == 0
+        assert sold_party["gold"][player_id] == (
+            1000 - offer["unit_price"] + sell_offer["sell_price"]
+        )
+        assert sold_world["merchant"]["stock"][item] == 5
+        assert sold_world["merchant"]["gold"] == (
+            200 + offer["unit_price"] - sell_offer["sell_price"]
+        )
+        assert sold["session"]["revision"] == bought["session"]["revision"] + 1
+        assert sold["session"]["events"][-1]["event_type"] == "message"
+
+        before_party = sold_party
+        before_world = sold_world
+        with pytest.raises(GameError) as missing_stock:
+            host.command(
+                "caravan-client",
+                "caravan-buy-out-of-stock",
+                "world_buy",
+                {
+                    "session_id": session_id,
+                    "revision": sold["session"]["revision"],
+                    "item": item,
+                    "quantity": 11,
+                    "unit_price": offer["unit_price"],
+                },
+            )
+        assert missing_stock.value.code == "invalid_world_trade"
+        assert json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        ) == before_party
+        assert life.load(1, 0) == before_world
+        assert host.state("caravan-client", session_id)["revision"] == sold["session"]["revision"]
+    finally:
+        host.close()
+
