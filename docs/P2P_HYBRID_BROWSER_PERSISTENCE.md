@@ -62,15 +62,15 @@ Si IDBFS ne satisfait pas les exigences de durabilité ou de performance, compar
 
 ## Critères de validation
 
-- [x] Le test `verify_p2p_host_worker.cjs` exécute des commandes via le SharedWorker, crée un nouveau contexte worker/Pyodide puis relit la révision de session depuis la base restaurée.
+- [x] Le test `verify_p2p_host_worker.cjs` exécute des commandes via le SharedWorker, crée un nouveau contexte worker/Pyodide puis relit la révision de session depuis la base restaurée. Le test navigateur `verify_p2p_host_worker_browser.cjs` couvre désormais deux pages clientes réelles partageant un worker, puis la reprise des deux clients dans un nouveau worker.
 - [x] Le test reprend également le client après le redémarrage, renouvelle le jeton et refuse sa réutilisation.
 - [x] Le test couvre un échec de `syncfs(false)` et vérifie que le worker refuse ensuite les requêtes.
 - [ ] La CI complète doit valider ces scénarios avant de considérer la persistance comme terminée.
 - [ ] Une interruption simulée pendant la synchronisation ne produit pas de base partiellement acceptée.
 - [ ] Les migrations sont exécutées avant l'ouverture aux clients.
 - [ ] Les erreurs/quota de stockage sont visibles et bloquent les mutations non durables.
-- [ ] Les tests couvrent au minimum Chromium et Firefox ; Safari est vérifié ou explicitement déclaré non pris en charge.
-- [ ] La synchronisation ne bloque pas le thread UI et sa latence est mesurée.
+- [x] Les tests Playwright couvrent Chromium et Firefox, y compris deux clients simultanés et leur reprise après redémarrage. Safari reste non vérifié.
+- [x] La synchronisation est exécutée dans le SharedWorker, hors du thread UI ; les latences de création et de reprise ainsi que l'estimation quota/usage sont journalisées par le test navigateur.
 
 ## Sources complémentaires
 
@@ -81,3 +81,10 @@ Si IDBFS ne satisfait pas les exigences de durabilité ou de performance, compar
 ## Portée de la preuve actuelle
 
 Le test Node utilise Pyodide réel et `fake-indexeddb` pour simuler la persistance IndexedDB entre deux contextes Pyodide indépendants. Il prouve le cycle de restauration et la reprise authentifiée au niveau du worker, mais ne remplace pas un test navigateur réel. Les scénarios de quota, mode privé, effacement des données du site, interruption pendant `syncfs` et compatibilité Firefox/Safari restent ouverts. Tant que ces contrôles ne sont pas exécutés, IDBFS demeure un choix de prototype et non une garantie de stockage durable universelle.
+
+
+## Mise à jour — 8 décembre 2026
+
+Le scénario navigateur réel couvre deux pages et deux joueurs sur le même SharedWorker. Il vérifie l'état partagé, les événements, la fermeture des ports, le redémarrage du worker et la reprise durable des deux clients avec rotation de leurs jetons. Il est exécuté par Playwright sous Chromium et Firefox. Les latences de création et de reprise ainsi que les estimations de stockage IndexedDB sont émises dans les logs du job UI.
+
+Le test ne simule pas encore l'épuisement réel du quota du navigateur, une fermeture brutale au milieu d'une écriture SQLite, ni les migrations depuis plusieurs versions historiques. Safari n'est pas encore validé. Ces points restent des limites explicites du prototype.
