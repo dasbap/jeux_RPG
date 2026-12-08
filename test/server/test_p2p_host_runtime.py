@@ -967,6 +967,7 @@ def test_p2p_explore_matches_direct_rng_and_persists_rng_state():
     finally:
         host.close()
 
+
 def test_p2p_living_world_caravan_buy_sell_and_rejections_are_persisted():
     host = P2PHostRuntime(clock=P2PClock(), living_world=True)
     try:
