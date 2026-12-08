@@ -88,7 +88,7 @@ async function dispatch(port, message) {
     }
     python.globals.set("p2p_host_request", JSON.stringify(request));
     const result = JSON.parse(python.runPython("host.handle(p2p_host_request)"));
-    if (result.status === 200 && ["register", "resume", "command"].includes(message.type)) {
+    if (result.status === 200 && ["register", "resume", "command", "revoke"].includes(message.type)) {
       try {
         await synchronize(python);
       } catch {
@@ -113,6 +113,9 @@ async function dispatch(port, message) {
     }
     if (message.type === "resume" && result.status === 200) {
       clients.set(port, clientId);
+    }
+    if (message.type === "revoke" && result.status === 200) {
+      clients.delete(port);
     }
     port.postMessage({id, result});
   } catch (error) {
