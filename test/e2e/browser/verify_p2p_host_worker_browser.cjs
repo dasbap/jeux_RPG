@@ -79,13 +79,13 @@ async function send(page, type, payload) {
   try {
     const context = await browser.newContext();
     const firstPage = await context.newPage();
-    await connect(firstPage, origin, "first");
-    const registered = await send(firstPage, "register", {
-      client_id: "browser-p2p-client",
-      name: "Client navigateur",
+    await connect(firstPage, origin, "shared");
+    const registeredFirst = await send(firstPage, "register", {
+      client_id: "browser-p2p-client-1",
+      name: "Client navigateur 1",
       class_name: "Knight",
     });
-    assert.equal(registered.status, 200);
+    assert.equal(registeredFirst.status, 200);
     const createStarted = performance.now();
     const created = await send(firstPage, "command", {
       request_id: "browser-p2p-create",
@@ -95,26 +95,89 @@ async function send(page, type, payload) {
     const createLatencyMs = performance.now() - createStarted;
     assert.equal(created.status, 200);
     const sessionId = created.body.session.id;
-    const revision = created.body.session.revision;
-    const resumeToken = registered.body.resume_token;
+    const invite = created.body.invite;
+    const firstResumeToken = registeredFirst.body.resume_token;
+
+    const secondPage = await context.newPage();
+    await connect(secondPage, origin, "shared");
+    const registeredSecond = await send(secondPage, "register", {
+      client_id: "browser-p2p-client-2",
+      name: "Client navigateur 2",
+      class_name: "Mage",
+    });
+    assert.equal(registeredSecond.status, 200);
+    const joined = await send(secondPage, "command", {
+      request_id: "browser-p2p-join",
+      action: "join",
+      params: {invite},
+    });
+    assert.equal(joined.status, 200);
+    assert.equal(joined.body.session.id, sessionId);
+    assert.equal(joined.body.session.players.length, 2);
+
+    const started = await send(firstPage, "command", {
+      request_id: "browser-p2p-start",
+      action: "start",
+      params: {
+        session_id: sessionId,
+        revision: joined.body.session.revision,
+      },
+    });
+    assert.equal(started.status, 200);
+    const attacked = await send(secondPage, "command", {
+      request_id: "browser-p2p-attack",
+      action: "attack",
+      params: {
+        session_id: sessionId,
+        revision: started.body.session.revision,
+      },
+    });
+    assert.equal(attacked.status, 200);
+    const firstView = await send(firstPage, "state", {session_id: sessionId});
+    const secondView = await send(secondPage, "state", {session_id: sessionId});
+    assert.equal(firstView.status, 200);
+    assert.equal(secondView.status, 200);
+    assert.equal(firstView.body.revision, secondView.body.revision);
+    assert.equal(firstView.body.revision, attacked.body.session.revision);
+    assert(firstView.body.events.some(event => event.message.toLowerCase().includes("attaque")));
+
+    const secondResumeToken = registeredSecond.body.resume_token;
     await firstPage.evaluate(() => window.p2pPort.close());
+    await secondPage.evaluate(() => window.p2pPort.close());
     await firstPage.close();
+    await secondPage.close();
 
     const restartedPage = await context.newPage();
     await connect(restartedPage, origin, "restarted");
     const resumeStarted = performance.now();
-    const resumed = await send(restartedPage, "resume", {
-      client_id: "browser-p2p-client",
-      resume_token: resumeToken,
+    const resumedFirst = await send(restartedPage, "resume", {
+      client_id: "browser-p2p-client-1",
+      resume_token: firstResumeToken,
       session_id: sessionId,
     });
     const resumeLatencyMs = performance.now() - resumeStarted;
-    assert.equal(resumed.status, 200);
-    assert.equal(resumed.body.state.revision, revision);
-    assert.notEqual(resumed.body.resume_token, resumeToken);
-    const state = await send(restartedPage, "state", {session_id: sessionId});
-    assert.equal(state.status, 200);
-    assert.equal(state.body.revision, revision);
+    assert.equal(resumedFirst.status, 200);
+    assert.equal(resumedFirst.body.state.revision, attacked.body.session.revision);
+    assert.notEqual(resumedFirst.body.resume_token, firstResumeToken);
+
+    const restartedSecondPage = await context.newPage();
+    await connect(restartedSecondPage, origin, "restarted");
+    const resumedSecond = await send(restartedSecondPage, "resume", {
+      client_id: "browser-p2p-client-2",
+      resume_token: secondResumeToken,
+      session_id: sessionId,
+    });
+    assert.equal(resumedSecond.status, 200);
+    assert.equal(resumedSecond.body.state.revision, attacked.body.session.revision);
+    assert.notEqual(resumedSecond.body.resume_token, secondResumeToken);
+
+    const firstRestoredView = await send(restartedPage, "state", {session_id: sessionId});
+    const secondRestoredView = await send(restartedSecondPage, "state", {session_id: sessionId});
+    assert.equal(firstRestoredView.status, 200);
+    assert.equal(secondRestoredView.status, 200);
+    assert.equal(firstRestoredView.body.revision, secondRestoredView.body.revision);
+    assert.equal(firstRestoredView.body.revision, attacked.body.session.revision);
+
     const storage = await restartedPage.evaluate(async () => {
       const estimate = await navigator.storage.estimate();
       return {
@@ -125,8 +188,12 @@ async function send(page, type, payload) {
     assert.equal(Number.isFinite(storage.usage), true);
     assert.equal(Number.isFinite(storage.quota), true);
     assert(storage.quota >= storage.usage);
+    assert(Number.isFinite(createLatencyMs) && createLatencyMs >= 0);
+    assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs >= 0);
     process.stdout.write(JSON.stringify({
       browser: browserName,
+      clients: 2,
+      sharedRevision: firstRestoredView.body.revision,
       createLatencyMs: Number(createLatencyMs.toFixed(2)),
       resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
       storageUsageBytes: storage.usage,
