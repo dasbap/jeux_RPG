@@ -1287,3 +1287,59 @@ def test_revoke_invalidates_internal_runtime_authentication():
         assert row["revoked"] == 1
     finally:
         host.close()
+
+
+
+def test_host_handle_revokes_client_and_persists_revocation():
+    host = P2PHostRuntime()
+    try:
+        registered = json.loads(
+            host.handle(
+                {
+                    "type": "register",
+                    "client_id": "handle-revoke-client",
+                    "name": "Client à révoquer",
+                    "class_name": "Knight",
+                    "resume_token": "c" * 64,
+                }
+            )
+        )
+        assert registered["status"] == 200
+        internal_token = host._token("handle-revoke-client")
+
+        revoked = json.loads(
+            host.handle(
+                {
+                    "type": "revoke",
+                    "client_id": "handle-revoke-client",
+                }
+            )
+        )
+        assert revoked == {"status": 200, "body": {"revoked": True}}
+
+        state = json.loads(
+            host.handle(
+                {
+                    "type": "state",
+                    "client_id": "handle-revoke-client",
+                }
+            )
+        )
+        assert state["status"] == 401
+        with pytest.raises(GameError) as rejected:
+            host.service._authenticate(internal_token)
+        assert rejected.value.code == "unauthorized"
+
+        resume = json.loads(
+            host.handle(
+                {
+                    "type": "resume",
+                    "client_id": "handle-revoke-client",
+                    "resume_token": "c" * 64,
+                    "next_resume_token": "d" * 64,
+                }
+            )
+        )
+        assert resume["status"] == 401
+    finally:
+        host.close()
