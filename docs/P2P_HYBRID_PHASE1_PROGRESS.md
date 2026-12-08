@@ -127,3 +127,11 @@ L'enregistrement d'un client P2P vérifie maintenant l'unicité de son identifia
 Le test navigateur P2P a été étendu : deux pages réelles partagent un même SharedWorker, créent et rejoignent une session, exécutent une commande et observent la même révision. Après fermeture des deux ports et création d'un nouveau SharedWorker, les deux clients reprennent leur session avec rotation de jeton. Le parcours est lancé sous Chromium et Firefox. Les durées de création/reprise et les estimations de quota/usage sont émises dans les logs CI.
 
 Ces changements sont implémentés sur le HEAD courant. Ils ne valent pas validation avant la fin de la CI complète. Les quotas sous pression, Safari, l'interruption au milieu d'une écriture SQLite et les migrations transactionnelles restent des critères ouverts.
+
+## Mise à jour — 8 décembre 2026, couverture WebKit et charge multi-sessions
+
+Le test de persistance navigateur accepte maintenant Chromium, Firefox et WebKit. Le workflow installe WebKit et exécute le même parcours de deux clients, mutation partagée, fermeture du worker et reprise durable dans ce moteur. Le test relève également l'état de persistance exposé par StorageManager lorsqu'il est disponible. Cela ajoute une validation du moteur WebKit, sans prétendre remplacer une validation sur Safari macOS/iOS.
+
+Un scénario de charge déterministe ajoute six sessions de duel indépendantes, douze clients et des créations, adhésions, démarrages et attaques concurrentes. Chaque session doit conserver sa propre révision et ses événements. Le test d'authentification de l'inventaire construit maintenant des paramètres structurellement valides pour chaque commande avant de vérifier le refus 401 d'un client non enregistré.
+
+Ces scénarios sont ajoutés au code et au workflow ; ils n'ont pas encore été exécutés. Les critères de parité détaillée événements/RNG/effets persistés par chaque famille et la validation de quotas réellement épuisés restent à confirmer après exécution.
