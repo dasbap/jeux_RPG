@@ -131,7 +131,7 @@ async function send(page, type, payload) {
       resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
       storageUsageBytes: storage.usage,
       storageQuotaBytes: storage.quota,
-    }) + "\\n");
+    }) + "\n");
     await context.close();
   } finally {
     await browser.close();
