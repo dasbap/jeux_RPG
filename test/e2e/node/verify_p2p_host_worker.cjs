@@ -340,8 +340,10 @@ function sharedWorker() {
   });
   assert.equal(startupFailure.status, 503);
   assert.equal(startupFailure.body.error, "persistence_unavailable");
-  const blockedStartup = await startupFailureWorker.connect().send("state", {
-    session_id: sessionId,
+  const blockedStartup = await startupFailureWorker.connect().send("register", {
+    client_id: "startup-storage-failure-2",
+    name: "Stockage toujours indisponible",
+    class_name: "Knight",
   });
   assert.equal(blockedStartup.status, 503);
   assert.equal(blockedStartup.body.error, "persistence_unavailable");
