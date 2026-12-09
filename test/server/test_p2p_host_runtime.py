@@ -1643,9 +1643,7 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
             "target": party["mobs"][0]["combat_id"],
         }
         assert attacked["session"]["revision"] == revision + 1
-        assert attacked["session"]["events"][-1]["message"].startswith(
-            "Ordre attack"
-        )
+        assert attacked["session"]["events"][-1]["message"].startswith("Ordre attack")
 
         clock.value = max(clock.value, saved["ready"][player_id]) + 1
         held = host.command(
@@ -1672,8 +1670,6 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
             "target": None,
         }
         assert held["session"]["revision"] == attacked["session"]["revision"] + 1
-        assert held["session"]["events"][-1]["message"].startswith(
-            "Ordre hold"
-        )
+        assert held["session"]["events"][-1]["message"].startswith("Ordre hold")
     finally:
         host.close()
