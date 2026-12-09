@@ -114,3 +114,12 @@ La couche de simulation est désormais injectable depuis GameService et P2PHostR
 L'adaptateur SQLite garantit maintenant l'atomicité du snapshot et de la révision, ainsi que l'atomicité des lots d'événements. Les commandes tactiques move/attack/hold et unit_skill sont présentes dans le moteur ; les scénarios ajoutés couvrent les ordres valides, les refus et les effets persistés.
 
 Les tests ciblés correspondants sont ajoutés, mais la campagne de validation globale doit être exécutée après cette passe d'implémentation. Les issues #114, #116 et #117 restent ouvertes ; aucun résultat de CI ou de navigateur n'est anticipé. Aucun test n'est neutralisé. WebRTC (#118) reste différé.
+
+
+## Sortie d'implémentation de la phase 1 — 9 décembre 2026
+
+Les composants fonctionnels prévus pour la phase 1 sont implémentés : hôte local, stockage IDBFS, reprise durable, injection des règles de simulation, adaptateur SQLite transactionnel, commandes d'aventure et commandes tactiques existantes (déplacements, ordres d'unités, compétences), ainsi que les mécanismes de concurrence et de récupération après erreurs contrôlées. Les règles métier restent dans le service Python autoritaire ; le worker JavaScript ne les duplique pas.
+
+La capture D1/Turso a été corrigée pour ne pas écarter une session explicitement marquée dirty lorsque sa signature de progression est inchangée. Le test des patrouilles de garde avait détecté cette perte de lot durable.
+
+**Il ne reste que la validation** : exécuter la matrice exhaustive des commandes et refus, comparer systématiquement réponses, événements, RNG, révisions et données persistées, vérifier les scénarios de panne navigateur, puis obtenir une CI complète verte sur un même SHA. Les quotas réellement saturés, les coupures physiques arbitraires et Safari natif sont des validations d'environnement à documenter ; aucun résultat n'est présumé. Ne pas commencer la phase WebRTC (#118) avant la clôture validée de la phase 1.
