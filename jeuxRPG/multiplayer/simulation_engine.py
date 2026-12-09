@@ -1,6 +1,14 @@
+from copy import deepcopy
 from dataclasses import dataclass
+from typing import Protocol
 
 from .simulation_contracts import Command, SimulationState, TickContext
+
+
+class SimulationRules(Protocol):
+    def execute(self, party, player_id, action, params, now, error, random): ...
+
+    def advance(self, party, now, random): ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -10,11 +18,15 @@ class SimulationTransition:
 
 
 class SimulationEngine:
-    @staticmethod
-    def _tutorial():
-        from . import tutorial
+    def __init__(self, rules: SimulationRules | None = None):
+        self.rules = rules
 
-        return tutorial
+    def _rules(self):
+        if self.rules is None:
+            from . import tutorial
+
+            self.rules = tutorial
+        return self.rules
 
     @staticmethod
     def _validate_time(state, context):
@@ -30,7 +42,7 @@ class SimulationEngine:
 
     def _runtime(self, state, context):
         self._validate_time(state, context)
-        return self._party(state), self._tutorial()
+        return deepcopy(self._party(state)), self._rules()
 
     @staticmethod
     def _transition(state, context, party, messages, tick):
@@ -39,7 +51,7 @@ class SimulationEngine:
             revision=state.revision,
             tick=tick,
             game_time=context.game_time,
-            data={"party": party},
+            data={**deepcopy(dict(state.data)), "party": party},
         )
         return SimulationTransition(next_state, tuple(messages))
 
@@ -51,6 +63,8 @@ class SimulationEngine:
         error_type,
     ):
         party, tutorial = self._runtime(state, context)
+        if context.tick != state.tick:
+            raise ValueError("Le tick de commande doit correspondre à l'état courant")
         messages, _ = tutorial.execute(
             party,
             command.player_id,
@@ -67,6 +81,6 @@ class SimulationEngine:
             raise ValueError("Le tick de simulation doit progresser de un")
         self._validate_time(state, context)
         party = self._party(state)
-        tutorial = self._tutorial()
+        tutorial = self._rules()
         messages = tutorial.advance(party, context.game_time, context.random_source)
         return self._transition(state, context, party, messages, context.tick)
