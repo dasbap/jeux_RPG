@@ -1516,7 +1516,9 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         assert ordered["session"]["revision"] == controlled["session"]["revision"] + 1
         assert ordered["session"]["events"][-1]["message"].startswith("Ordre move")
 
-        energy_before = saved["characters"][player_id]["invocations"][0]["energies"][0]["current"]
+        energy_before = saved["characters"][player_id]["invocations"][0]["energies"][0][
+            "current"
+        ]
         skilled = host.command(
             "tactical-unit-client",
             "tactical-unit-skill",
@@ -1536,14 +1538,21 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
             ).fetchone()["data"]
         )
         skilled_unit = saved["battle"]["summons"][unit_id]
-        energy_after = saved["characters"][player_id]["invocations"][0]["energies"][0]["current"]
+        energy_after = saved["characters"][player_id]["invocations"][0]["energies"][0][
+            "current"
+        ]
         assert energy_after < energy_before
         assert skilled_unit["casting"]["skill_name"] == "Sword Slash"
         assert skilled_unit["order"] == {"type": "hold"}
         assert skilled_unit["route"] == []
         assert skilled["session"]["revision"] == ordered["session"]["revision"] + 1
-        assert skilled["session"]["events"][-1]["message"].startswith("Squelette commence")
-        assert host.state("tactical-unit-client", session_id)["revision"] == skilled["session"]["revision"]
+        assert skilled["session"]["events"][-1]["message"].startswith(
+            "Squelette commence"
+        )
+        assert (
+            host.state("tactical-unit-client", session_id)["revision"]
+            == skilled["session"]["revision"]
+        )
         assert saved.get("_simulation_rng") == initial_rng_state
         persisted_event = host.db.execute(
             """
