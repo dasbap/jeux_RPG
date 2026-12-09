@@ -94,3 +94,15 @@ La phase 1 reste ouverte tant que la CI complète du HEAD n'est pas verte et que
 Le workflow CI ajoute désormais le parcours de persistance SharedWorker sous WebKit en plus de Chromium et Firefox. Un scénario de charge déterministe couvre six sessions indépendantes et douze clients avec créations, adhésions, démarrages et attaques concurrentes. L'inventaire d'authentification construit des paramètres valides pour chaque commande avant de vérifier le refus des clients non enregistrés.
 
 Ces ajouts sont du code et des scénarios de validation, pas des résultats de test. La phase 1 ne sera déclarée terminée qu'après exécution complète de la CI sur un SHA unique et traitement de tout échec sans neutralisation de tests. Safari natif, les quotas réellement épuisés et l'interruption physique au milieu d'une écriture SQLite restent des limites explicites.
+
+
+## Mise à jour — 9 décembre 2026
+
+La CI complète est verte sur le commit `63e37bf889e3163babcb92bab14d54ff605a0a3e` : tests Python 3.11/3.12/3.13, Builder Windows, UI navigateur, D1 Worker, lint, packaging, dépendances Windows et benchmarks. Le test de rollback de migration a été corrigé puis validé sur ce SHA.
+
+L'issue #115 (reprise durable et rotation des jetons) est clôturée. Les issues #114, #116 et #117 restent ouvertes :
+- #114 : le test WebKit Linux ne remplace pas Safari natif et le quota réel du navigateur n'est pas épuisé artificiellement.
+- #116 : la parité nominale/refusée et les comparaisons systématiques événements/RNG/effets persistés doivent encore couvrir les familles métier restantes.
+- #117 : le test de charge six sessions/douze clients est désormais exécuté dans la CI verte ; les scénarios de panne physique et d'éviction réelle restent à borner.
+
+La phase 1 n'est pas déclarée terminée. L'ADR WebRTC (#118) reste différé.
