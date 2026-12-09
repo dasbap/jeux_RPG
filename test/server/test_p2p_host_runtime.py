@@ -1517,6 +1517,48 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         assert ordered_unit["route"] == [[8, 5]]
         assert ordered["session"]["revision"] == controlled["session"]["revision"] + 1
         assert ordered["session"]["events"][-1]["message"].startswith("Ordre move")
+        assert saved.get("_simulation_rng") == initial_rng_state
+
+        rejected_state = copy.deepcopy(saved)
+        rejected_revision = ordered["session"]["revision"]
+        with pytest.raises(GameError) as invalid_path:
+            host.command(
+                "tactical-unit-client",
+                "tactical-unit-invalid-move",
+                "unit_order",
+                {
+                    "session_id": session_id,
+                    "revision": rejected_revision,
+                    "units": [unit_id],
+                    "order": "move",
+                    "target": [8, 6],
+                    "paths": {unit_id: [[9, 6]]},
+                },
+            )
+        assert invalid_path.value.code == "invalid_path"
+        with pytest.raises(GameError) as invalid_hold:
+            host.command(
+                "tactical-unit-client",
+                "tactical-unit-invalid-hold",
+                "unit_order",
+                {
+                    "session_id": session_id,
+                    "revision": rejected_revision,
+                    "units": [unit_id],
+                    "order": "hold",
+                    "target": [8, 5],
+                    "paths": {},
+                },
+            )
+        assert invalid_hold.value.code == "invalid_order"
+        unchanged = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert unchanged == rejected_state
+        assert host.state("tactical-unit-client", session_id)["revision"] == rejected_revision
 
         energy_before = saved["characters"][player_id]["invocations"][0]["energies"][0][
             "current"
@@ -1652,6 +1694,22 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         }
         assert attacked["session"]["revision"] == revision + 1
         assert attacked["session"]["events"][-1]["message"].startswith("Ordre attack")
+        assert saved.get("_simulation_rng") == initial_rng_state
+        attack_event = host.db.execute(
+            """
+            SELECT game_time, message, sequence, event_type
+            FROM events
+            WHERE session_id=?
+            ORDER BY sequence DESC
+            LIMIT 1
+            """,
+            (session_id,),
+        ).fetchone()
+        assert attack_event is not None
+        assert attack_event["message"] == attacked["session"]["events"][-1]["message"]
+        assert attack_event["sequence"] == attacked["session"]["events"][-1]["sequence"]
+        assert attack_event["event_type"] == attacked["session"]["events"][-1]["event_type"]
+        assert attack_event["game_time"] == attacked["session"]["events"][-1]["game_time"]
 
         clock.value = max(clock.value, saved["ready"][player_id]) + 1
         held = host.command(
@@ -1679,5 +1737,21 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         }
         assert held["session"]["revision"] == attacked["session"]["revision"] + 1
         assert held["session"]["events"][-1]["message"].startswith("Ordre hold")
+        assert saved.get("_simulation_rng") == initial_rng_state
+        hold_event = host.db.execute(
+            """
+            SELECT game_time, message, sequence, event_type
+            FROM events
+            WHERE session_id=?
+            ORDER BY sequence DESC
+            LIMIT 1
+            """,
+            (session_id,),
+        ).fetchone()
+        assert hold_event is not None
+        assert hold_event["message"] == held["session"]["events"][-1]["message"]
+        assert hold_event["sequence"] == held["session"]["events"][-1]["sequence"]
+        assert hold_event["event_type"] == held["session"]["events"][-1]["event_type"]
+        assert hold_event["game_time"] == held["session"]["events"][-1]["game_time"]
     finally:
         host.close()
