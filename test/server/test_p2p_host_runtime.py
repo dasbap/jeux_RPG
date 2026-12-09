@@ -1549,7 +1549,7 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         assert skilled_unit["route"] == []
         assert skilled["session"]["revision"] == ordered["session"]["revision"] + 1
         assert skilled["session"]["events"][-1]["message"].startswith(
-            "Squelette commence"
+            "Squelette of Commandant P2P n°1 commence"
         )
         assert (
             host.state("tactical-unit-client", session_id)["revision"]
