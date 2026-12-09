@@ -1573,7 +1573,14 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         assert persisted_event["event_type"] == returned_event["event_type"]
         assert persisted_event["game_time"] == returned_event["game_time"]
 
-        before_rejected = copy.deepcopy(saved)
+        party = copy.deepcopy(saved)
+        party["mobs"][0]["position"] = [0, 0]
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        clock.value += 2
+        before_rejected = copy.deepcopy(party)
         revision = skilled["session"]["revision"]
         with pytest.raises(GameError) as out_of_range:
             host.command(
