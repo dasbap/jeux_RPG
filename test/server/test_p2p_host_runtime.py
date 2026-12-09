@@ -124,7 +124,12 @@ def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
         )
         connection.execute(
             "INSERT INTO receipts VALUES (?, ?, ?, ?)",
-            ("legacy-player", "legacy-request", "legacy-fingerprint", '{"legacy":true}'),
+            (
+                "legacy-player",
+                "legacy-request",
+                "legacy-fingerprint",
+                '{"legacy":true}',
+            ),
         )
         connection.commit()
     finally:
