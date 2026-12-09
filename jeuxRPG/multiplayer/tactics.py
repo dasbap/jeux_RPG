@@ -983,7 +983,7 @@ def control(party, player, action, params, now, error):
                 else duration
             )
     if order != "move":
-        party["ready"][player] = now + progression.ACTION_SECONDS * progression.RATIO
+        schedule_action(party, player, now)
     return [f"Ordre {order} transmis à {len(ids)} allié(s)."]
 
 
