@@ -324,15 +324,25 @@ class RuntimeStore:
                     old[key] = row
             self.durable[table] = list(old.values())
         dirty_sessions = set(self.service.dirty_sessions) if dirty_only else None
+        checkpoint_sessions = set(self.service.checkpoint_sessions)
         updates = self.session_signatures(dirty_sessions)
         self.service.dirty_sessions.clear()
+        self.service.checkpoint_sessions.clear()
         signatures = {**self.signatures, **updates} if dirty_only else updates
         for session_id, signature in signatures.items():
-            if self.signatures.get(session_id) == signature and (
-                dirty_sessions is None or session_id not in dirty_sessions
+            signature_changed = self.signatures.get(session_id) != signature
+            if not signature_changed and (
+                (dirty_sessions is None or session_id not in dirty_sessions)
+                and session_id not in checkpoint_sessions
             ):
                 continue
             for table in ("sessions", "members", "tutorials", "events"):
+                if (
+                    table == "tutorials"
+                    and not signature_changed
+                    and session_id not in checkpoint_sessions
+                ):
+                    continue
                 old = {
                     tuple(row[key] for key in KEYS[table]): row
                     for row in self.durable[table]
