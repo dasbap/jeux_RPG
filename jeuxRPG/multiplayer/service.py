@@ -86,6 +86,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         world_seed="jeux-rpg-living-world-v1",
         compact_receipts=False,
         allow_unlisted_world_catalog=False,
+        simulation_rules=None,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -142,7 +143,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         if initialize_schema:
             initialize(self.db)
         self._initialize_clock(clock)
-        self.simulation_engine = SimulationEngine()
+        self.simulation_engine = SimulationEngine(simulation_rules)
         self.simulation_store = SQLiteSimulationStore(self.db)
         self.world_life = None
         enabled = (
