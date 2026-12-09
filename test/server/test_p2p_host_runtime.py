@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from jeuxRPG.multiplayer import carrying, forge, tutorial
+from jeuxRPG.multiplayer import carrying, forge, tactics, tutorial
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
@@ -1419,5 +1419,154 @@ def test_p2p_host_loads_multiple_shared_sessions_concurrently():
             )
             assert state["revision"] == result["session"]["revision"]
             assert state["events"]
+    finally:
+        host.close()
+
+
+def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
+    clock = P2PClock()
+    host = P2PHostRuntime(clock=clock)
+    try:
+        registered = host.register(
+            "tactical-unit-client",
+            "Commandant P2P",
+            "Necromancien",
+            "a" * 64,
+        )
+        player_id = registered["player"]["id"]
+        created = host.command(
+            "tactical-unit-client",
+            "tactical-unit-tutorial",
+            "tutorial",
+            {},
+        )
+        session_id = created["session"]["id"]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        tutorial.spawn(party, 0, lambda: 0.5, [], origin="explore")
+        tutorial.execute(
+            party,
+            player_id,
+            "skill",
+            {"skill_name": "Low Skull", "target": player_id},
+            0,
+            GameError,
+            lambda: 0.5,
+        )
+        tactics.complete_casts(party, 6, lambda: 0.5)
+        tactics.sync_summons(party, 6)
+        unit_id, unit = next(iter(party["battle"]["summons"].items()))
+        unit["position"] = [9, 5]
+        party["battle"]["players"][player_id]["position"] = [0, 9]
+        party["mobs"][0]["position"] = [9, 4]
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        clock.value = 6
+
+        controlled = host.command(
+            "tactical-unit-client",
+            "tactical-unit-control",
+            "control_units",
+            {
+                "session_id": session_id,
+                "revision": created["session"]["revision"],
+                "units": [unit_id],
+            },
+        )
+        saved = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        controlled_unit = saved["battle"]["summons"][unit_id]
+        assert controlled_unit["controlled"] is True
+        assert controlled["session"]["revision"] == created["session"]["revision"] + 1
+        assert controlled["session"]["events"][-1]["event_type"] == "message"
+
+        ordered = host.command(
+            "tactical-unit-client",
+            "tactical-unit-move-order",
+            "unit_order",
+            {
+                "session_id": session_id,
+                "revision": controlled["session"]["revision"],
+                "units": [unit_id],
+                "order": "move",
+                "target": [8, 5],
+                "paths": {unit_id: [[8, 5]]},
+            },
+        )
+        saved = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        ordered_unit = saved["battle"]["summons"][unit_id]
+        assert ordered_unit["order"] == {"type": "move", "target": [8, 5]}
+        assert ordered_unit["route"] == [[8, 5]]
+        assert ordered["session"]["revision"] == controlled["session"]["revision"] + 1
+        assert ordered["session"]["events"][-1]["message"].startswith("Ordre move")
+
+        energy_before = saved["characters"][player_id]["invocations"][0]["energies"][0]["current"]
+        skilled = host.command(
+            "tactical-unit-client",
+            "tactical-unit-skill",
+            "unit_skill",
+            {
+                "session_id": session_id,
+                "revision": ordered["session"]["revision"],
+                "units": [unit_id],
+                "skill_name": "Sword Slash",
+                "target": "mob",
+            },
+        )
+        saved = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        skilled_unit = saved["battle"]["summons"][unit_id]
+        energy_after = saved["characters"][player_id]["invocations"][0]["energies"][0]["current"]
+        assert energy_after < energy_before
+        assert skilled_unit["casting"]["skill_name"] == "Sword Slash"
+        assert skilled_unit["order"] == {"type": "hold"}
+        assert skilled_unit["route"] == []
+        assert skilled["session"]["revision"] == ordered["session"]["revision"] + 1
+        assert skilled["session"]["events"][-1]["message"].startswith("Squelette commence")
+        assert host.state("tactical-unit-client", session_id)["revision"] == skilled["session"]["revision"]
+
+        before_rejected = copy.deepcopy(saved)
+        revision = skilled["session"]["revision"]
+        with pytest.raises(GameError) as out_of_range:
+            host.command(
+                "tactical-unit-client",
+                "tactical-unit-skill-out-of-range",
+                "unit_skill",
+                {
+                    "session_id": session_id,
+                    "revision": revision,
+                    "units": [unit_id],
+                    "skill_name": "Sword Slash",
+                    "target": "mob",
+                },
+            )
+        assert out_of_range.value.code in {"skill_unavailable", "out_of_range"}
+        after_rejected = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert after_rejected == before_rejected
+        assert host.state("tactical-unit-client", session_id)["revision"] == revision
     finally:
         host.close()
