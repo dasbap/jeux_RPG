@@ -1672,6 +1672,31 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
             "UPDATE tutorials SET data=? WHERE session_id=?",
             (json.dumps(party), session_id),
         )
+        clock.value = max(clock.value, party["ready"][player_id]) + 1
+        before_invalid_attack = copy.deepcopy(party)
+        with pytest.raises(GameError) as invisible_target:
+            host.command(
+                "tactical-unit-client",
+                "tactical-unit-invalid-attack-order",
+                "unit_order",
+                {
+                    "session_id": session_id,
+                    "revision": revision,
+                    "units": [unit_id],
+                    "order": "attack",
+                    "target": "missing-combat-id",
+                    "paths": {},
+                },
+            )
+        assert invisible_target.value.code == "invisible_target"
+        unchanged = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert unchanged == before_invalid_attack
+        assert host.state("tactical-unit-client", session_id)["revision"] == revision
         attacked = host.command(
             "tactical-unit-client",
             "tactical-unit-attack-order",
