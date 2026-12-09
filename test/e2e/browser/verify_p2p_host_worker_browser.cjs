@@ -264,7 +264,12 @@ async function send(page, type, payload) {
     }) + "\n");
   } finally {
     await context.close();
-    fs.rmSync(userDataDir, {recursive: true, force: true});
+    fs.rmSync(userDataDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 250,
+    });
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));
   }
