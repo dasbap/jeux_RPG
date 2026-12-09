@@ -107,6 +107,7 @@ def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
     connection = sqlite3.connect(database_path)
     try:
         initial_migration = schema.MIGRATIONS / "0001_initial.sql"
+        assert schema.current_version(connection) == 0
         connection.executescript(initial_migration.read_text(encoding="utf-8"))
         connection.execute("UPDATE schema_version SET version=1 WHERE id=1")
         connection.execute(
