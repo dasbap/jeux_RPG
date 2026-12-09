@@ -159,6 +159,7 @@ L'implémentation de la couche de simulation a été renforcée avant la campagn
 
 - SimulationEngine accepte maintenant un port de règles injecté. Le moteur n'impose plus tutorial comme dépendance unique ; l'adaptateur historique reste le défaut pour préserver le comportement actuel.
 - GameService et P2PHostRuntime exposent cette injection sans déplacer l'authentification ni les contrôles d'autorisation hors du service.
+- Les commandes d'aventure enregistrent maintenant leur transition par SQLiteSimulationStore ; le service ne réécrit plus directement le snapshot et la révision sur ce chemin.
 - Les commandes et ticks travaillent sur une copie de l'état métier. Une transition ne modifie donc pas l'objet d'entrée et conserve les métadonnées de simulation hors du groupe.
 - Les commandes doivent utiliser le tick courant ; les ticks d'avancement doivent progresser exactement d'une unité et l'horloge ne peut pas reculer.
 - SQLiteSimulationStore.save_state encadre désormais l'écriture du snapshot et l'incrément de révision dans une transaction ou un savepoint atomique. Une erreur sur la seconde écriture annule la première.
