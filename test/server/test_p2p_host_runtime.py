@@ -147,7 +147,10 @@ def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
             "SELECT fingerprint, response FROM receipts WHERE player_id=? AND request_id=?",
             ("legacy-player", "legacy-request"),
         ).fetchone()
-        assert tuple(receipt) == ("legacy-fingerprint", '{"legacy":true}')
+        assert tuple(receipt) == (
+            "legacy-fingerprint",
+            '{"legacy":true}',
+        )
         assert host.db.execute(
             "SELECT COUNT(*) FROM receipt_expiry WHERE player_id=? AND request_id=?",
             ("legacy-player", "legacy-request"),
