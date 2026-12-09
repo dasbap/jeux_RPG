@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const {execFileSync} = require("node:child_process");
 require("../../../.solo-test/node_modules/fake-indexeddb/auto");
+const {IDBDatabase} = require("../../../.solo-test/node_modules/fake-indexeddb");
 const {loadPyodide} = require("../../../.solo-test/node_modules/pyodide/pyodide.js");
 
 const archive = execFileSync(
@@ -16,6 +17,26 @@ const archive = execFileSync(
 );
 
 let cryptoSequence = 0;
+let abortNextWriteTransaction = false;
+const originalTransaction = IDBDatabase.prototype.transaction;
+IDBDatabase.prototype.transaction = function(...args) {
+  const transaction = originalTransaction.apply(this, args);
+  if (abortNextWriteTransaction && args[1] === "readwrite") {
+    abortNextWriteTransaction = false;
+    const originalObjectStore = transaction.objectStore.bind(transaction);
+    transaction.objectStore = name => {
+      const store = originalObjectStore(name);
+      const originalPut = store.put.bind(store);
+      store.put = (...values) => {
+        const request = originalPut(...values);
+        transaction.abort();
+        return request;
+      };
+      return store;
+    };
+  }
+  return transaction;
+};
 
 function sharedWorker() {
   let nextId = 0;
@@ -115,6 +136,7 @@ function sharedWorker() {
     connect,
     getRuntime: () => context.runtime(),
     failNextSync: () => { failNextSync = true; },
+    abortDuringSync: () => { abortNextWriteTransaction = true; },
     failNextQuotaSync: () => { failNextQuotaSync = true; },
     failAfterSync: () => { failAfterSync = true; },
     failPopulateSync: () => { failPopulateSync = true; },
@@ -354,6 +376,51 @@ function sharedWorker() {
   });
   assert.equal(blockedByQuota.status, 503);
   assert.equal(blockedByQuota.body.error, "storage_quota_exceeded");
+
+  const interruptedSyncWorker = sharedWorker();
+  const interruptedSyncClient = interruptedSyncWorker.connect();
+  const interruptedSyncRegistration = await interruptedSyncClient.send("register", {
+    client_id: "interrupted-sync-client",
+    name: "Joueur synchronisation interrompue",
+    class_name: "Knight",
+  });
+  assert.equal(interruptedSyncRegistration.status, 200);
+  interruptedSyncWorker.abortDuringSync();
+  const interruptedSyncMutation = await interruptedSyncClient.send("command", {
+    request_id: "interrupted-sync-create",
+    action: "create",
+    params: {},
+  });
+  assert.equal(interruptedSyncMutation.status, 503);
+  assert.equal(interruptedSyncMutation.body.error, "persistence_unavailable");
+
+  const restoredAfterInterruptedSync = sharedWorker();
+  const restoredAfterInterruptedSyncPython = await restoredAfterInterruptedSync.getRuntime();
+  assert.equal(
+    Number(restoredAfterInterruptedSyncPython.runPython(
+      "host.db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]",
+    )),
+    0,
+  );
+  const resumedInterruptedSyncClient = restoredAfterInterruptedSync.connect();
+  const resumedInterruptedSync = await resumedInterruptedSyncClient.send("resume", {
+    client_id: "interrupted-sync-client",
+    resume_token: interruptedSyncRegistration.body.resume_token,
+  });
+  assert.equal(resumedInterruptedSync.status, 200);
+  const retriedInterruptedSync = await resumedInterruptedSyncClient.send("command", {
+    request_id: "interrupted-sync-create",
+    action: "create",
+    params: {},
+  });
+  assert.equal(retriedInterruptedSync.status, 200);
+  assert.equal(
+    Number(restoredAfterInterruptedSyncPython.runPython(
+      "host.db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]",
+    )),
+    1,
+  );
+  restoredAfterInterruptedSyncPython.runPython("host.close()");
 
   const startupFailureWorker = sharedWorker();
   startupFailureWorker.failPopulateSync();
