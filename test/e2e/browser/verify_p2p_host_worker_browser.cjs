@@ -2,6 +2,8 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const http = require("node:http");
 const {execFileSync} = require("node:child_process");
 const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/playwright");
@@ -98,9 +100,12 @@ async function send(page, type, payload) {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   const origin = `http://127.0.0.1:${address.port}/`;
-  const browser = await browserType.launch({headless: true, timeout: 30000});
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "jeux-rpg-p2p-browser-"));
+  let context = await browserType.launchPersistentContext(userDataDir, {
+    headless: true,
+    timeout: 30000,
+  });
   try {
-    const context = await browser.newContext();
     context.setDefaultTimeout(30000);
     const firstPage = await context.newPage();
     await connect(firstPage, origin, "shared");
@@ -171,6 +176,12 @@ async function send(page, type, payload) {
     await firstPage.close();
     await secondPage.close();
 
+    await context.close();
+    context = await browserType.launchPersistentContext(userDataDir, {
+      headless: true,
+      timeout: 30000,
+    });
+    context.setDefaultTimeout(30000);
     const restartedPage = await context.newPage();
     await connect(restartedPage, origin, "restarted");
     const resumeStarted = performance.now();
@@ -251,9 +262,9 @@ async function send(page, type, payload) {
       storageQuotaBytes: storage.quota,
       storagePersistenceGranted: storage.persisted,
     }) + "\n");
-    await context.close();
   } finally {
-    await browser.close();
+    await context.close();
+    fs.rmSync(userDataDir, {recursive: true, force: true});
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));
   }
