@@ -138,7 +138,9 @@ def test_p2p_battle_move_persists_the_authoritative_route_and_event():
             result["session"]["events"][-1]["tick"],
             result["session"]["events"][-1]["event_type"],
         )
-        assert host.state("phase1-tactical-client", session_id)["revision"] == revision + 1
+        assert (
+            host.state("phase1-tactical-client", session_id)["revision"] == revision + 1
+        )
     finally:
         host.close()
 
@@ -373,7 +375,9 @@ def test_p2p_tactical_movement_commands_have_nominal_persisted_effects(action):
         moved_unit = saved["battle"]["players"][player_id]
 
         assert result["session"]["revision"] == revision + 1
-        assert host.state("phase1-tactical-client", session_id)["revision"] == revision + 1
+        assert (
+            host.state("phase1-tactical-client", session_id)["revision"] == revision + 1
+        )
         if action == "move_axis":
             assert moved_unit["free_motion"] is True
             assert moved_unit["motion_axis"] == [1, 0]
