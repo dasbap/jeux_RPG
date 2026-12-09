@@ -81,13 +81,15 @@ def test_concurrent_simulation_writes_use_revision_compare_and_swap(tmp_path):
         assert [outcome[0] for outcome in outcomes].count("saved") == 1
         assert [outcome[0] for outcome in outcomes].count("rejected") == 1
 
-        row = connections[0].execute(
-            "SELECT revision FROM sessions WHERE id='session-1'"
-        ).fetchone()
+        row = (
+            connections[0]
+            .execute("SELECT revision FROM sessions WHERE id='session-1'")
+            .fetchone()
+        )
         persisted = json.loads(
-            connections[0].execute(
-                "SELECT data FROM tutorials WHERE session_id='session-1'"
-            ).fetchone()["data"]
+            connections[0]
+            .execute("SELECT data FROM tutorials WHERE session_id='session-1'")
+            .fetchone()["data"]
         )
         assert row["revision"] == 5
         assert persisted["writer"] in {"writer-0", "writer-1"}
