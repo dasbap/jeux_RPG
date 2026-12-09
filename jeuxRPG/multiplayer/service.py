@@ -121,6 +121,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         self.rallies = {}
         self.location_cache = {}
         self.dirty_sessions = set()
+        self.checkpoint_sessions = set()
         self.realm_count = max(
             1, min(3, int(os.environ.get("RPG_RUNTIME_REALMS", "1")))
         )
@@ -316,6 +317,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 if json.dumps(party, sort_keys=True) != before:
                     saved_state = self.simulation_store.save_state(transition.state)
                     self.dirty_sessions.add(row["session_id"])
+                    self.checkpoint_sessions.add(row["session_id"])
                     for message in messages:
                         self._event(row["session_id"], now, message)
                 else:
