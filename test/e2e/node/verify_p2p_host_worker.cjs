@@ -360,23 +360,6 @@ function sharedWorker() {
   assert.equal(sessionsAfterRetry, sessionsBeforeRetry);
   resumedPython.runPython("host.close()");
 
-  const quotaWorker = sharedWorker();
-  quotaWorker.failNextQuotaSync();
-  const quotaResponse = await quotaWorker.connect().send("register", {
-    client_id: "quota-exhausted-client",
-    name: "Quota épuisé",
-    class_name: "Knight",
-  });
-  assert.equal(quotaResponse.status, 503);
-  assert.equal(quotaResponse.body.error, "storage_quota_exceeded");
-  const blockedByQuota = await quotaWorker.connect().send("register", {
-    client_id: "quota-still-exhausted-client",
-    name: "Quota toujours épuisé",
-    class_name: "Knight",
-  });
-  assert.equal(blockedByQuota.status, 503);
-  assert.equal(blockedByQuota.body.error, "storage_quota_exceeded");
-
   const interruptedSyncWorker = sharedWorker();
   const interruptedSyncClient = interruptedSyncWorker.connect();
   const interruptedSyncRegistration = await interruptedSyncClient.send("register", {
@@ -421,6 +404,23 @@ function sharedWorker() {
     1,
   );
   restoredAfterInterruptedSyncPython.runPython("host.close()");
+
+  const quotaWorker = sharedWorker();
+  quotaWorker.failNextQuotaSync();
+  const quotaResponse = await quotaWorker.connect().send("register", {
+    client_id: "quota-exhausted-client",
+    name: "Quota épuisé",
+    class_name: "Knight",
+  });
+  assert.equal(quotaResponse.status, 503);
+  assert.equal(quotaResponse.body.error, "storage_quota_exceeded");
+  const blockedByQuota = await quotaWorker.connect().send("register", {
+    client_id: "quota-still-exhausted-client",
+    name: "Quota toujours épuisé",
+    class_name: "Knight",
+  });
+  assert.equal(blockedByQuota.status, 503);
+  assert.equal(blockedByQuota.body.error, "storage_quota_exceeded");
 
   const startupFailureWorker = sharedWorker();
   startupFailureWorker.failPopulateSync();
