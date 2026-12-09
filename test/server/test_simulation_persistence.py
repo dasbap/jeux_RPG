@@ -1,4 +1,9 @@
+import json
+
+import pytest
+
 from jeuxRPG.multiplayer.service import GameService
+from jeuxRPG.multiplayer.simulation_contracts import Event
 
 
 class FakeClock:
@@ -93,5 +98,108 @@ def test_sqlite_simulation_store_rejects_a_stale_revision(tmp_path):
                 assert "périmé" in str(error)
             else:
                 raise AssertionError("Une révision périmée doit être refusée")
+    finally:
+        service.close()
+
+
+
+def test_simulation_state_save_rolls_back_if_revision_update_fails(tmp_path):
+    clock = FakeClock()
+    service = GameService(
+        tmp_path / "simulation-atomic.sqlite3",
+        clock=clock,
+        log_directory=tmp_path,
+    )
+    try:
+        player = service.register("P2P atomic", "Knight")
+        result = service.command(
+            player["token"],
+            "p2p-atomic-001",
+            "tutorial",
+            field_mode=True,
+        )
+        session_id = result["session"]["id"]
+        state = service.simulation_store.load_state(session_id, game_time=clock.now())
+        original = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        state.data["party"]["_atomic_probe"] = True
+        service.db.execute(
+            """
+            CREATE TRIGGER reject_simulation_revision
+            BEFORE UPDATE OF revision ON sessions
+            BEGIN
+                SELECT RAISE(ABORT, 'forced revision failure');
+            END
+            """
+        )
+
+        with pytest.raises(Exception, match="forced revision failure"):
+            service.simulation_store.save_state(state)
+
+        restored = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        assert restored == original
+        assert service.simulation_store.load_state(
+            session_id, game_time=clock.now()
+        ).revision == state.revision
+    finally:
+        service.close()
+
+
+def test_simulation_event_batch_is_atomic_when_a_later_event_is_invalid(tmp_path):
+    clock = FakeClock()
+    service = GameService(
+        tmp_path / "simulation-events-atomic.sqlite3",
+        clock=clock,
+        log_directory=tmp_path,
+    )
+    try:
+        player = service.register("P2P events", "Knight")
+        result = service.command(
+            player["token"],
+            "p2p-events-001",
+            "tutorial",
+            field_mode=True,
+        )
+        session_id = result["session"]["id"]
+        previous = service.db.execute(
+            "SELECT COALESCE(MAX(sequence), 0) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        before = service.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        events = (
+            Event(
+                f"{session_id}:{previous + 1}",
+                session_id,
+                previous + 1,
+                result["session"]["revision"],
+                "message",
+                {"game_time": clock.now(), "message": "first"},
+            ),
+            Event(
+                f"{session_id}:{previous + 2}",
+                session_id,
+                previous + 3,
+                result["session"]["revision"],
+                "message",
+                {"game_time": clock.now(), "message": "invalid sequence"},
+            ),
+        )
+
+        with pytest.raises(ValueError, match="Séquence"):
+            service.simulation_store.append_events(session_id, events)
+
+        after = service.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        assert after == before
     finally:
         service.close()
