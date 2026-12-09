@@ -151,13 +151,15 @@ def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
             "legacy-fingerprint",
             '{"legacy":true}',
         )
-        assert host.db.execute(
+        expiry_count = host.db.execute(
             "SELECT COUNT(*) FROM receipt_expiry WHERE player_id=? AND request_id=?",
             ("legacy-player", "legacy-request"),
-        ).fetchone()[0] == 1
-        assert host.db.execute(
+        ).fetchone()[0]
+        assert expiry_count == 1
+        p2p_clients_table = host.db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_clients'"
-        ).fetchone() is not None
+        ).fetchone()
+        assert p2p_clients_table is not None
         columns = {
             row["name"] for row in host.db.execute("PRAGMA table_info(events)")
         }
