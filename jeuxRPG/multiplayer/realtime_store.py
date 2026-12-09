@@ -323,13 +323,15 @@ class RuntimeStore:
                     self.pending[(table, key)] = row
                     old[key] = row
             self.durable[table] = list(old.values())
-        updates = self.session_signatures(
-            self.service.dirty_sessions if dirty_only else None
-        )
+        dirty_sessions = set(self.service.dirty_sessions) if dirty_only else None
+        updates = self.session_signatures(dirty_sessions)
         self.service.dirty_sessions.clear()
         signatures = {**self.signatures, **updates} if dirty_only else updates
         for session_id, signature in signatures.items():
-            if self.signatures.get(session_id) == signature:
+            if (
+                self.signatures.get(session_id) == signature
+                and (dirty_sessions is None or session_id not in dirty_sessions)
+            ):
                 continue
             for table in ("sessions", "members", "tutorials", "events"):
                 old = {
