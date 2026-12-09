@@ -364,7 +364,7 @@ function sharedWorker() {
   const interruptedSyncClient = interruptedSyncWorker.connect();
   const interruptedSyncRegistration = await interruptedSyncClient.send("register", {
     client_id: "interrupted-sync-client",
-    name: "Joueur synchronisation interrompue",
+    name: "Joueur sync interrompue",
     class_name: "Knight",
   });
   assert.equal(interruptedSyncRegistration.status, 200);
