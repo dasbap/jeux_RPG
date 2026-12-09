@@ -152,3 +152,17 @@ Le test de rollback de migration qui avait échoué sur le commit précédent a 
 L'issue #115 (reprise durable et rotation des jetons) est clôturée après validation de ses critères.
 
 La phase 1 reste ouverte. Les points non validés sont la matrice exhaustive de parité métier (notamment commandes tactiques et comparaisons systématiques événements/RNG/effets persistés) et les limites de persistance navigateur (quota réellement épuisé, Safari natif, interruption physique pendant une écriture). Aucun test n'a été supprimé, ignoré ou neutralisé.
+
+## Mise à jour — 9 décembre 2026, finalisation de l'architecture de simulation
+
+L'implémentation de la couche de simulation a été renforcée avant la campagne de validation :
+
+- SimulationEngine accepte maintenant un port de règles injecté. Le moteur n'impose plus tutorial comme dépendance unique ; l'adaptateur historique reste le défaut pour préserver le comportement actuel.
+- GameService et P2PHostRuntime exposent cette injection sans déplacer l'authentification ni les contrôles d'autorisation hors du service.
+- Les commandes et ticks travaillent sur une copie de l'état métier. Une transition ne modifie donc pas l'objet d'entrée et conserve les métadonnées de simulation hors du groupe.
+- Les commandes doivent utiliser le tick courant ; les ticks d'avancement doivent progresser exactement d'une unité et l'horloge ne peut pas reculer.
+- SQLiteSimulationStore.save_state encadre désormais l'écriture du snapshot et l'incrément de révision dans une transaction ou un savepoint atomique. Une erreur sur la seconde écriture annule la première.
+- append_events valide et écrit un lot d'événements dans une seule transaction, avec séquence strictement croissante, horloge finie et rollback intégral en cas d'événement invalide.
+- Des tests ciblés ont été ajoutés pour l'injection des règles, l'isolation des états d'entrée, le tick des commandes, le rollback d'une sauvegarde et l'atomicité d'un lot d'événements.
+
+Ces changements complètent l'architecture et les mécanismes de persistance ; ils ne constituent pas encore une validation. La campagne de tests doit être exécutée sur le HEAD final avant de clôturer les issues #114, #116 et #117. Les limites physiques de navigateur (quota réellement épuisé, Safari natif, coupure pendant syncfs) restent des validations environnementales, pas des critères à déclarer réussis par simulation logicielle.
