@@ -66,7 +66,7 @@ class SQLiteSimulationStore:
                 SET data=?
                 WHERE session_id=? AND EXISTS (
                     SELECT 1 FROM sessions
-                    WHERE id=? AND revision=? AND state='running'
+                    WHERE id=? AND revision=? AND state IN ('running', 'finished')
                 )
                 """,
                 (
@@ -82,7 +82,7 @@ class SQLiteSimulationStore:
                 """
                 UPDATE sessions
                 SET revision=revision+1, state='running'
-                WHERE id=? AND revision=? AND state='running'
+                WHERE id=? AND revision=? AND state IN ('running', 'finished')
                 """,
                 (state.session_id, state.revision),
             )
