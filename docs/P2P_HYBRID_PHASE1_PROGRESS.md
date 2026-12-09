@@ -135,3 +135,20 @@ Le test de persistance navigateur accepte maintenant Chromium, Firefox et WebKit
 Un scénario de charge déterministe ajoute six sessions de duel indépendantes, douze clients et des créations, adhésions, démarrages et attaques concurrentes. Chaque session doit conserver sa propre révision et ses événements. Le test d'authentification de l'inventaire construit maintenant des paramètres structurellement valides pour chaque commande avant de vérifier le refus 401 d'un client non enregistré.
 
 Ces scénarios sont ajoutés au code et au workflow ; ils n'ont pas encore été exécutés. Les critères de parité détaillée événements/RNG/effets persistés par chaque famille et la validation de quotas réellement épuisés restent à confirmer après exécution.
+
+
+## Validation CI complète — 9 décembre 2026
+
+Le commit `63e37bf889e3163babcb92bab14d54ff605a0a3e` passe l'ensemble des workflows de validation sur un SHA unique :
+- Tests du moteur et du POC : Python 3.11, 3.12 et 3.13, Builder Windows et UI navigateur.
+- D1 Worker.
+- Lint et syntaxe.
+- Installation et lancement.
+- Client Windows.
+- Performance du moteur.
+
+Le test de rollback de migration qui avait échoué sur le commit précédent a été corrigé : le script SQL temporaire utilise désormais de véritables retours à la ligne, et l'instruction invalide provoque bien l'échec attendu. La CI complète confirme le rollback atomique.
+
+L'issue #115 (reprise durable et rotation des jetons) est clôturée après validation de ses critères.
+
+La phase 1 reste ouverte. Les points non validés sont la matrice exhaustive de parité métier (notamment commandes tactiques et comparaisons systématiques événements/RNG/effets persistés) et les limites de persistance navigateur (quota réellement épuisé, Safari natif, interruption physique pendant une écriture). Aucun test n'a été supprimé, ignoré ou neutralisé.
