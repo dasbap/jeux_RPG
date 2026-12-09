@@ -90,7 +90,11 @@ def test_concurrent_simulation_writes_use_revision_compare_and_swap(tmp_path):
             ).fetchone()["data"]
         )
         assert row["revision"] == 5
-        assert persisted["party"]["writer"] in {"writer-0", "writer-1"}
+        assert persisted["writer"] in {"writer-0", "writer-1"}
+
+        loaded = stores[0].load_state("session-1", game_time=10.0)
+        assert loaded.revision == 5
+        assert loaded.data["party"]["writer"] == persisted["writer"]
     finally:
         for connection in connections:
             connection.close()
