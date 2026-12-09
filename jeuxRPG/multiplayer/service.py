@@ -1521,14 +1521,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 if party.get("environment", {}).get("enabled"):
                     vision["visible_cells"] = battle.get("visible_cells", [])
         self.record_party_locations(party)
-        self.db.execute(
-            "UPDATE tutorials SET data=? WHERE session_id=?",
-            (json.dumps(party), session["id"]),
-        )
-        self.db.execute(
-            "UPDATE sessions SET revision=revision+1, state=? WHERE id=?",
-            ("running", session["id"]),
-        )
+        self.simulation_store.save_state(transition.state)
         for message in messages:
             self._event(session["id"], now, message)
         result = {
