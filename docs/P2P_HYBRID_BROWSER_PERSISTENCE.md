@@ -100,3 +100,10 @@ Le test ne simule pas encore l'épuisement réel du quota du navigateur, une fer
 Le parcours Playwright de persistance du SharedWorker est maintenant configuré pour Chromium, Firefox et WebKit. Pour chaque moteur, il utilise deux pages clientes, crée et rejoint une session, vérifie les événements et la révision partagés, ferme les ports, redémarre le worker et reprend les deux identités avec rotation des jetons. Il relève aussi `navigator.storage.estimate()` et, lorsque disponible, `navigator.storage.persisted()`.
 
 WebKit constitue une vérification du moteur de rendu WebKit en CI Linux. Ce n'est pas une certification Safari sur macOS ou iOS. Le test ne force pas l'épuisement réel du quota : l'erreur `QuotaExceededError` reste injectée dans le test Node/Pyodide.
+
+
+## Sortie d'implémentation — 9 décembre 2026
+
+L'adaptateur IDBFS, le cycle d'ouverture/restauration, la synchronisation après mutation, la reprise durable, la rotation des jetons, les erreurs de stockage et le passage en mode dégradé sont implémentés. Le parcours de deux clients et de reprise après redémarrage est exécuté par les tests navigateur Chromium, Firefox et WebKit de la CI.
+
+Il ne reste que les validations complémentaires : campagne complète sur le HEAD final, vérification des scénarios de quota et d'interruption, migrations sur des bases historiques et validation Safari natif si cet environnement est disponible. L'épuisement réel du quota et la coupure physique arbitraire ne doivent pas être annoncés comme prouvés par les simulations d'erreur.
