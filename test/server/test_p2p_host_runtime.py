@@ -1613,5 +1613,67 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         )
         assert after_rejected == before_rejected
         assert host.state("tactical-unit-client", session_id)["revision"] == revision
+
+        party["mobs"][0]["position"] = [9, 4]
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        attacked = host.command(
+            "tactical-unit-client",
+            "tactical-unit-attack-order",
+            "unit_order",
+            {
+                "session_id": session_id,
+                "revision": revision,
+                "units": [unit_id],
+                "order": "attack",
+                "target": party["mobs"][0]["combat_id"],
+                "paths": {},
+            },
+        )
+        saved = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert saved["battle"]["summons"][unit_id]["order"] == {
+            "type": "attack",
+            "target": party["mobs"][0]["combat_id"],
+        }
+        assert attacked["session"]["revision"] == revision + 1
+        assert attacked["session"]["events"][-1]["message"].startswith(
+            "Ordre attack"
+        )
+
+        clock.value = max(clock.value, saved["ready"][player_id]) + 1
+        held = host.command(
+            "tactical-unit-client",
+            "tactical-unit-hold-order",
+            "unit_order",
+            {
+                "session_id": session_id,
+                "revision": attacked["session"]["revision"],
+                "units": [unit_id],
+                "order": "hold",
+                "target": None,
+                "paths": {},
+            },
+        )
+        saved = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert saved["battle"]["summons"][unit_id]["order"] == {
+            "type": "hold",
+            "target": None,
+        }
+        assert held["session"]["revision"] == attacked["session"]["revision"] + 1
+        assert held["session"]["events"][-1]["message"].startswith(
+            "Ordre hold"
+        )
     finally:
         host.close()
