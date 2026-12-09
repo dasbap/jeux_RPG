@@ -102,7 +102,6 @@ def test_sqlite_simulation_store_rejects_a_stale_revision(tmp_path):
         service.close()
 
 
-
 def test_simulation_state_save_rolls_back_if_revision_update_fails(tmp_path):
     clock = FakeClock()
     service = GameService(
@@ -143,9 +142,12 @@ def test_simulation_state_save_rolls_back_if_revision_update_fails(tmp_path):
             (session_id,),
         ).fetchone()["data"]
         assert restored == original
-        assert service.simulation_store.load_state(
-            session_id, game_time=clock.now()
-        ).revision == state.revision
+        assert (
+            service.simulation_store.load_state(
+                session_id, game_time=clock.now()
+            ).revision
+            == state.revision
+        )
     finally:
         service.close()
 
