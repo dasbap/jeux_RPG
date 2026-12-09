@@ -16,9 +16,7 @@ def test_world_map_catalogue_projects_only_authored_towns():
     catalog = build_catalog(seed="town-seed-regression")
 
     expected = {
-        key
-        for key, definition in catalog["maps"].items()
-        if definition["town"]
+        key for key, definition in catalog["maps"].items() if definition["town"]
     }
 
     assert set(catalog["towns"]) == expected
