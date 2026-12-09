@@ -80,7 +80,7 @@ class SimulationEngine:
         if context.tick != state.tick + 1:
             raise ValueError("Le tick de simulation doit progresser de un")
         self._validate_time(state, context)
-        party = self._party(state)
+        party = deepcopy(self._party(state))
         tutorial = self._rules()
         messages = tutorial.advance(party, context.game_time, context.random_source)
         return self._transition(state, context, party, messages, context.tick)
