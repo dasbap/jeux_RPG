@@ -1558,7 +1558,10 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
             ).fetchone()["data"]
         )
         assert unchanged == rejected_state
-        assert host.state("tactical-unit-client", session_id)["revision"] == rejected_revision
+        assert (
+            host.state("tactical-unit-client", session_id)["revision"]
+            == rejected_revision
+        )
 
         energy_before = saved["characters"][player_id]["invocations"][0]["energies"][0][
             "current"
@@ -1708,8 +1711,13 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         assert attack_event is not None
         assert attack_event["message"] == attacked["session"]["events"][-1]["message"]
         assert attack_event["sequence"] == attacked["session"]["events"][-1]["sequence"]
-        assert attack_event["event_type"] == attacked["session"]["events"][-1]["event_type"]
-        assert attack_event["game_time"] == attacked["session"]["events"][-1]["game_time"]
+        assert (
+            attack_event["event_type"]
+            == attacked["session"]["events"][-1]["event_type"]
+        )
+        assert (
+            attack_event["game_time"] == attacked["session"]["events"][-1]["game_time"]
+        )
 
         clock.value = max(clock.value, saved["ready"][player_id]) + 1
         held = host.command(
