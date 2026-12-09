@@ -1614,6 +1614,14 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         assert after_rejected == before_rejected
         assert host.state("tactical-unit-client", session_id)["revision"] == revision
 
+        host.service.tick(session_id=session_id, prepare_views=False)
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        revision = host.state("tactical-unit-client", session_id)["revision"]
         party["mobs"][0]["position"] = [9, 4]
         host.db.execute(
             "UPDATE tutorials SET data=? WHERE session_id=?",
