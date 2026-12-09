@@ -8,6 +8,7 @@ import time
 import pytest
 
 from jeuxRPG.multiplayer import carrying, forge, tactics, tutorial
+from jeuxRPG.multiplayer import schema
 from jeuxRPG.multiplayer.p2p_host import (
     RESUME_TOKEN_TTL_SECONDS,
     P2PHostRuntime,
@@ -100,6 +101,62 @@ def test_host_runtime_reopens_file_backed_database(tmp_path):
         assert restored.state("persistent-client", session_id)["revision"] == revision
     finally:
         restored.close()
+
+
+def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
+    database_path = tmp_path / "p2p-host-historical.sqlite3"
+    connection = sqlite3.connect(database_path)
+    try:
+        initial_migration = schema.MIGRATIONS / "0001_initial.sql"
+        connection.executescript(initial_migration.read_text(encoding="utf-8"))
+        connection.execute("UPDATE schema_version SET version=1 WHERE id=1")
+        connection.execute(
+            "INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "legacy-player",
+                digest("legacy-internal-token"),
+                "local",
+                None,
+                "Joueur historique",
+                "Knight",
+                100,
+                10,
+            ),
+        )
+        connection.execute(
+            "INSERT INTO receipts VALUES (?, ?, ?, ?)",
+            ("legacy-player", "legacy-request", "legacy-fingerprint", '{"legacy":true}'),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    host = P2PHostRuntime(database_path=str(database_path))
+    try:
+        assert schema.current_version(host.db) == 4
+        player = host.db.execute(
+            "SELECT name, class_name, hp, damage FROM players WHERE id=?",
+            ("legacy-player",),
+        ).fetchone()
+        assert tuple(player) == ("Joueur historique", "Knight", 100, 10)
+        receipt = host.db.execute(
+            "SELECT fingerprint, response FROM receipts WHERE player_id=? AND request_id=?",
+            ("legacy-player", "legacy-request"),
+        ).fetchone()
+        assert tuple(receipt) == ("legacy-fingerprint", '{"legacy":true}')
+        assert host.db.execute(
+            "SELECT COUNT(*) FROM receipt_expiry WHERE player_id=? AND request_id=?",
+            ("legacy-player", "legacy-request"),
+        ).fetchone()[0] == 1
+        assert host.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_clients'"
+        ).fetchone() is not None
+        columns = {
+            row["name"] for row in host.db.execute("PRAGMA table_info(events)")
+        }
+        assert {"sequence", "tick", "event_type"} <= columns
+    finally:
+        host.close()
 
 
 def test_resume_token_is_rotated_and_cannot_be_reused():
