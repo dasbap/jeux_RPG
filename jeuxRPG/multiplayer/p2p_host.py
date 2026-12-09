@@ -11,7 +11,13 @@ RESUME_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
 
 
 class P2PHostRuntime:
-    def __init__(self, clock=None, database_path=":memory:", living_world=False):
+    def __init__(
+        self,
+        clock=None,
+        database_path=":memory:",
+        living_world=False,
+        simulation_rules=None,
+    ):
         self.db = sqlite3.connect(
             database_path,
             isolation_level=None,
@@ -27,6 +33,7 @@ class P2PHostRuntime:
             log_directory="-",
             presence_registry=PresenceRegistry(),
             living_world=living_world,
+            simulation_rules=simulation_rules,
         )
         self.db.execute(
             """
