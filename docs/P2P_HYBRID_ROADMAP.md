@@ -106,3 +106,11 @@ L'issue #115 (reprise durable et rotation des jetons) est clôturée. Les issues
 - #117 : le test de charge six sessions/douze clients est désormais exécuté dans la CI verte ; les scénarios de panne physique et d'éviction réelle restent à borner.
 
 La phase 1 n'est pas déclarée terminée. L'ADR WebRTC (#118) reste différé.
+
+## Mise à jour — 9 décembre 2026, fin de l'implémentation avant campagne de tests
+
+La couche de simulation est désormais injectable depuis GameService et P2PHostRuntime, tout en conservant tutorial comme adaptateur de règles historique par défaut. Les transitions isolent leur état d'entrée, conservent les métadonnées et appliquent des règles strictes de progression des ticks. Les commandes d'aventure passent par SQLiteSimulationStore au lieu de réécrire directement l'état et la révision.
+
+L'adaptateur SQLite garantit maintenant l'atomicité du snapshot et de la révision, ainsi que l'atomicité des lots d'événements. Les commandes tactiques move/attack/hold et unit_skill sont présentes dans le moteur ; les scénarios ajoutés couvrent les ordres valides, les refus et les effets persistés.
+
+Les tests ciblés correspondants sont ajoutés, mais la campagne de validation globale doit être exécutée après cette passe d'implémentation. Les issues #114, #116 et #117 restent ouvertes ; aucun résultat de CI ou de navigateur n'est anticipé. Aucun test n'est neutralisé. WebRTC (#118) reste différé.
