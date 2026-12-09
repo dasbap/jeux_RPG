@@ -186,10 +186,18 @@ async function send(page, type, payload) {
       const persisted = typeof navigator.storage.persisted === "function"
         ? await navigator.storage.persisted()
         : null;
+      const persistenceRequested = typeof navigator.storage.persist === "function"
+        ? await navigator.storage.persist()
+        : null;
+      const persistedAfterRequest = typeof navigator.storage.persisted === "function"
+        ? await navigator.storage.persisted()
+        : null;
       return {
         usage: Number.isFinite(estimate.usage) ? estimate.usage : null,
         quota: Number.isFinite(estimate.quota) ? estimate.quota : null,
         persisted,
+        persistenceRequested,
+        persistedAfterRequest,
       };
     });
     assert(storage.usage === null || Number.isFinite(storage.usage));
@@ -198,6 +206,9 @@ async function send(page, type, payload) {
       assert(storage.quota >= storage.usage);
     }
     assert(storage.persisted === null || typeof storage.persisted === "boolean");
+    assert(storage.persistenceRequested === null || typeof storage.persistenceRequested === "boolean");
+    assert(storage.persistedAfterRequest === null || typeof storage.persistedAfterRequest === "boolean");
+    if (storage.persistenceRequested === true) assert.equal(storage.persistedAfterRequest, true);
     assert(Number.isFinite(createLatencyMs) && createLatencyMs >= 0);
     assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs >= 0);
     process.stdout.write(JSON.stringify({
@@ -208,6 +219,7 @@ async function send(page, type, payload) {
       resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
       storageUsageBytes: storage.usage,
       storageQuotaBytes: storage.quota,
+      storagePersistenceGranted: storage.persistedAfterRequest,
     }) + "\n");
     await context.close();
   } finally {
