@@ -1,4 +1,6 @@
 import json
+import math
+from contextlib import contextmanager
 
 from .simulation_contracts import Event, SimulationState
 
@@ -6,6 +8,25 @@ from .simulation_contracts import Event, SimulationState
 class SQLiteSimulationStore:
     def __init__(self, connection):
         self.connection = connection
+
+    @contextmanager
+    def _atomic(self):
+        nested = self.connection.in_transaction
+        self.connection.execute(
+            "SAVEPOINT simulation_store" if nested else "BEGIN IMMEDIATE"
+        )
+        try:
+            yield
+            self.connection.execute(
+                "RELEASE SAVEPOINT simulation_store" if nested else "COMMIT"
+            )
+        except BaseException:
+            if nested:
+                self.connection.execute("ROLLBACK TO SAVEPOINT simulation_store")
+                self.connection.execute("RELEASE SAVEPOINT simulation_store")
+            else:
+                self.connection.execute("ROLLBACK")
+            raise
 
     def load_state(self, session_id, game_time=None):
         row = self.connection.execute(
@@ -37,34 +58,36 @@ class SQLiteSimulationStore:
         party = state.data.get("party")
         if not isinstance(party, dict):
             raise ValueError("État de groupe de simulation invalide")
-        cursor = self.connection.execute(
-            """
-            UPDATE tutorials
-            SET data=?
-            WHERE session_id=? AND EXISTS (
-                SELECT 1 FROM sessions
-                WHERE id=? AND revision=? AND state='running'
+        encoded = json.dumps(party, allow_nan=False, separators=(",", ":"))
+        with self._atomic():
+            cursor = self.connection.execute(
+                """
+                UPDATE tutorials
+                SET data=?
+                WHERE session_id=? AND EXISTS (
+                    SELECT 1 FROM sessions
+                    WHERE id=? AND revision=? AND state='running'
+                )
+                """,
+                (
+                    encoded,
+                    state.session_id,
+                    state.session_id,
+                    state.revision,
+                ),
             )
-            """,
-            (
-                json.dumps(party),
-                state.session_id,
-                state.session_id,
-                state.revision,
-            ),
-        )
-        if cursor.rowcount != 1:
-            raise RuntimeError("État de simulation périmé ou session inactive")
-        cursor = self.connection.execute(
-            """
-            UPDATE sessions
-            SET revision=revision+1, state='running'
-            WHERE id=? AND revision=? AND state='running'
-            """,
-            (state.session_id, state.revision),
-        )
-        if cursor.rowcount != 1:
-            raise RuntimeError("Révision de simulation concurrente")
+            if cursor.rowcount != 1:
+                raise RuntimeError("État de simulation périmé ou session inactive")
+            cursor = self.connection.execute(
+                """
+                UPDATE sessions
+                SET revision=revision+1, state='running'
+                WHERE id=? AND revision=? AND state='running'
+                """,
+                (state.session_id, state.revision),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError("Révision de simulation concurrente")
         return SimulationState(
             session_id=state.session_id,
             revision=state.revision + 1,
@@ -74,44 +97,50 @@ class SQLiteSimulationStore:
         )
 
     def append_events(self, session_id, events):
-        for event in events:
-            if not isinstance(event, Event) or event.session_id != session_id:
-                raise ValueError("Événement de simulation invalide")
-            payload = event.payload
-            game_time = payload.get("game_time")
-            message = payload.get("message")
-            if (
-                type(game_time) not in (int, float)
-                or not isinstance(message, str)
-                or not message
-            ):
-                raise ValueError("Charge utile d'événement invalide")
+        events = tuple(events)
+        if not events:
+            return
+        with self._atomic():
             previous = self.connection.execute(
                 "SELECT COALESCE(MAX(sequence), 0) FROM events WHERE session_id=?",
                 (session_id,),
             ).fetchone()[0]
-            if event.sequence != previous + 1:
-                raise ValueError("Séquence d'événement non monotone")
+            for event in events:
+                if not isinstance(event, Event) or event.session_id != session_id:
+                    raise ValueError("Événement de simulation invalide")
+                payload = event.payload
+                game_time = payload.get("game_time")
+                message = payload.get("message")
+                if (
+                    type(game_time) not in (int, float)
+                    or not math.isfinite(game_time)
+                    or not isinstance(message, str)
+                    or not message
+                ):
+                    raise ValueError("Charge utile d'événement invalide")
+                if event.sequence != previous + 1:
+                    raise ValueError("Séquence d'événement non monotone")
+                self.connection.execute(
+                    "INSERT INTO events(session_id, game_time, message, sequence, tick, event_type) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        session_id,
+                        game_time,
+                        message,
+                        event.sequence,
+                        event.tick,
+                        event.event_type,
+                    ),
+                )
+                previous = event.sequence
             self.connection.execute(
-                "INSERT INTO events(session_id, game_time, message, sequence, tick, event_type) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    session_id,
-                    game_time,
-                    message,
-                    event.sequence,
-                    event.tick,
-                    event.event_type,
-                ),
+                """
+                DELETE FROM events
+                WHERE session_id=? AND id NOT IN (
+                    SELECT id FROM events
+                    WHERE session_id=?
+                    ORDER BY id DESC LIMIT 100
+                )
+                """,
+                (session_id, session_id),
             )
-        self.connection.execute(
-            """
-            DELETE FROM events
-            WHERE session_id=? AND id NOT IN (
-                SELECT id FROM events
-                WHERE session_id=?
-                ORDER BY id DESC LIMIT 100
-            )
-            """,
-            (session_id, session_id),
-        )
