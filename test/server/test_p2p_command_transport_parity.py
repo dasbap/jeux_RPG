@@ -55,8 +55,6 @@ def test_p2p_transport_preserves_service_command_rejections(action):
             service_error.value.status,
             str(service_error.value),
         )
-        assert host.db.execute(
-            "SELECT COUNT(*) FROM receipts"
-        ).fetchone()[0] == 0
+        assert host.db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0] == 0
     finally:
         host.close()
