@@ -368,6 +368,10 @@ function sharedWorker() {
     class_name: "Knight",
   });
   assert.equal(interruptedSyncRegistration.status, 200);
+  const interruptedSyncPython = await interruptedSyncWorker.getRuntime();
+  const sessionsBeforeInterruptedSync = Number(interruptedSyncPython.runPython(
+    "host.db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]",
+  ));
   interruptedSyncWorker.abortDuringSync();
   const interruptedSyncMutation = await interruptedSyncClient.send("command", {
     request_id: "interrupted-sync-create",
@@ -383,7 +387,7 @@ function sharedWorker() {
     Number(restoredAfterInterruptedSyncPython.runPython(
       "host.db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]",
     )),
-    0,
+    sessionsBeforeInterruptedSync,
   );
   const resumedInterruptedSyncClient = restoredAfterInterruptedSync.connect();
   const resumedInterruptedSync = await resumedInterruptedSyncClient.send("resume", {
@@ -401,7 +405,7 @@ function sharedWorker() {
     Number(restoredAfterInterruptedSyncPython.runPython(
       "host.db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]",
     )),
-    1,
+    sessionsBeforeInterruptedSync + 1,
   );
   restoredAfterInterruptedSyncPython.runPython("host.close()");
 
