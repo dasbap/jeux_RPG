@@ -73,3 +73,58 @@ def test_extracted_engine_rejects_a_missing_party():
             state,
             TickContext(1, 0.1, 0.1, lambda: 0.5),
         )
+
+
+class DeterministicRules:
+    def execute(self, party, player_id, action, params, now, error, random):
+        party["counter"] = party.get("counter", 0) + 1
+        party["last_command"] = [player_id, action, params, now, random()]
+        return ["command applied"], False
+
+    def advance(self, party, now, random):
+        party["counter"] = party.get("counter", 0) + 1
+        party["last_tick"] = [now, random()]
+        return ["tick applied"]
+
+
+def test_engine_injects_rules_and_keeps_input_state_isolated():
+    original = {"party": {"counter": 0}, "metadata": {"owner": "host"}}
+    state = SimulationState("isolated-session", 2, 2, 4.0, original)
+    engine = SimulationEngine(DeterministicRules())
+
+    transition = engine.advance(
+        state,
+        TickContext(3, 5.0, 1.0, lambda: 0.25),
+    )
+
+    assert original == {"party": {"counter": 0}, "metadata": {"owner": "host"}}
+    assert transition.state.data["party"]["counter"] == 1
+    assert transition.state.data["metadata"] == {"owner": "host"}
+    assert transition.messages == ("tick applied",)
+
+
+def test_engine_command_uses_injected_rules_and_rejects_mismatched_tick():
+    from jeuxRPG.multiplayer.simulation_contracts import Command
+
+    original = {"party": {"counter": 0}}
+    state = SimulationState("command-session", 2, 2, 4.0, original)
+    engine = SimulationEngine(DeterministicRules())
+
+    transition = engine.execute_command(
+        state,
+        Command("cmd-1", "player-1", "interact", {"target": "npc"}),
+        TickContext(2, 4.0, 0.0, lambda: 0.5),
+        ValueError,
+    )
+
+    assert original["party"]["counter"] == 0
+    assert transition.state.data["party"]["counter"] == 1
+    assert transition.messages == ("command applied",)
+
+    with pytest.raises(ValueError, match="tick de commande"):
+        engine.execute_command(
+            state,
+            Command("cmd-2", "player-1", "interact", {}),
+            TickContext(3, 4.0, 0.0, lambda: 0.5),
+            ValueError,
+        )
