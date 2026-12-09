@@ -57,7 +57,22 @@ async function connect(page, origin, runtimeId) {
     window.p2pSend = (type, payload = {}) => {
       const id = ++sequence;
       return new Promise(resolve => {
-        pending.set(id, {resolve});
+        const timeout = setTimeout(() => {
+          pending.delete(id);
+          resolve({
+            status: 504,
+            body: {
+              error: "worker_timeout",
+              message: `L'hôte P2P n'a pas répondu à la requête ${type} après 120 secondes.`,
+            },
+          });
+        }, 120000);
+        pending.set(id, {
+          resolve: result => {
+            clearTimeout(timeout);
+            resolve(result);
+          },
+        });
         port.postMessage({id, type, payload});
       });
     };
@@ -65,19 +80,25 @@ async function connect(page, origin, runtimeId) {
 }
 
 async function send(page, type, payload) {
-  return page.evaluate(
+  const started = Date.now();
+  const result = await page.evaluate(
     ({messageType, messagePayload}) => window.p2pSend(messageType, messagePayload),
     {messageType: type, messagePayload: payload},
   );
+  process.stdout.write(`P2P browser: ${type} terminé en ${Date.now() - started} ms (HTTP ${result.status}).\\n`);
+  if (result.status === 504) throw new Error(result.body.message);
+  if (result.error) throw new Error(result.error);
+  return result;
 }
 
 (async () => {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   const origin = `http://127.0.0.1:${address.port}/`;
-  const browser = await browserType.launch({headless: true});
+  const browser = await browserType.launch({headless: true, timeout: 30000});
   try {
     const context = await browser.newContext();
+    context.setDefaultTimeout(30000);
     const firstPage = await context.newPage();
     await connect(firstPage, origin, "shared");
     const registeredFirst = await send(firstPage, "register", {
@@ -224,6 +245,7 @@ async function send(page, type, payload) {
     await context.close();
   } finally {
     await browser.close();
+    server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));
   }
 })().catch(error => {
