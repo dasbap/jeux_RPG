@@ -231,7 +231,7 @@ async function send(page, type, payload) {
         ? await within(navigator.storage.persist(), "persist")
         : null;
       const persistedAfterRequest = typeof navigator.storage.persisted === "function"
-        ? await within(navigator.storage.persisted(), "persisted");
+        ? await within(navigator.storage.persisted(), "persisted")
         : null;
       return {
         usage: Number.isFinite(estimate.usage) ? estimate.usage : null,
