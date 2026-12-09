@@ -47,9 +47,7 @@ def test_historical_database_migrates_without_losing_p2p_recovery_data(
         for version in range(2, historical_version + 1):
             path = next(schema.MIGRATIONS.glob(f"{version:04d}_*.sql"))
             connection.executescript(path.read_text(encoding="utf-8"))
-            connection.execute(
-                "UPDATE schema_version SET version=?", (version,)
-            )
+            connection.execute("UPDATE schema_version SET version=?", (version,))
             connection.commit()
 
         assert schema.initialize(connection) == 4
@@ -63,9 +61,12 @@ def test_historical_database_migrates_without_losing_p2p_recovery_data(
         assert connection.execute(
             "SELECT message, sequence, tick, event_type FROM events WHERE session_id='session-1'"
         ).fetchone() == ("Événement historique", 1, 0, "message")
-        assert connection.execute(
-            "SELECT COUNT(*) FROM receipt_expiry WHERE request_id='request-0001'"
-        ).fetchone()[0] == 1
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM receipt_expiry WHERE request_id='request-0001'"
+            ).fetchone()[0]
+            == 1
+        )
         assert schema.initialize(connection) == 4
     finally:
         connection.close()
