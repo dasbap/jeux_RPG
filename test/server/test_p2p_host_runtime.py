@@ -160,9 +160,7 @@ def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_clients'"
         ).fetchone()
         assert p2p_clients_table is not None
-        columns = {
-            row["name"] for row in host.db.execute("PRAGMA table_info(events)")
-        }
+        columns = {row["name"] for row in host.db.execute("PRAGMA table_info(events)")}
         assert {"sequence", "tick", "event_type"} <= columns
     finally:
         host.close()
