@@ -1576,12 +1576,15 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         party = copy.deepcopy(saved)
         party["mobs"][0]["position"] = [0, 0]
         unit_state = party["battle"]["summons"][unit_id]
-        clock.value = max(
-            clock.value,
-            party["ready"][player_id],
-            unit_state.get("skill_ready", {}).get("Sword Slash", 0),
-            (unit_state.get("casting") or {}).get("ends_at", 0),
-        ) + 1
+        clock.value = (
+            max(
+                clock.value,
+                party["ready"][player_id],
+                unit_state.get("skill_ready", {}).get("Sword Slash", 0),
+                (unit_state.get("casting") or {}).get("ends_at", 0),
+            )
+            + 1
+        )
         host.db.execute(
             "UPDATE tutorials SET data=? WHERE session_id=?",
             (json.dumps(party), session_id),
