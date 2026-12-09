@@ -1460,6 +1460,7 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         tactics.complete_casts(party, 6, lambda: 0.5)
         tactics.sync_summons(party, 6)
         unit_id, unit = next(iter(party["battle"]["summons"].items()))
+        initial_rng_state = copy.deepcopy(party.get("_simulation_rng"))
         unit["position"] = [9, 5]
         party["battle"]["players"][player_id]["position"] = [0, 9]
         party["mobs"][0]["position"] = [9, 4]
@@ -1543,6 +1544,23 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         assert skilled["session"]["revision"] == ordered["session"]["revision"] + 1
         assert skilled["session"]["events"][-1]["message"].startswith("Squelette commence")
         assert host.state("tactical-unit-client", session_id)["revision"] == skilled["session"]["revision"]
+        assert saved.get("_simulation_rng") == initial_rng_state
+        persisted_event = host.db.execute(
+            """
+            SELECT game_time, message, sequence, event_type
+            FROM events
+            WHERE session_id=?
+            ORDER BY sequence DESC
+            LIMIT 1
+            """,
+            (session_id,),
+        ).fetchone()
+        returned_event = skilled["session"]["events"][-1]
+        assert persisted_event is not None
+        assert persisted_event["message"] == returned_event["message"]
+        assert persisted_event["sequence"] == returned_event["sequence"]
+        assert persisted_event["event_type"] == returned_event["event_type"]
+        assert persisted_event["game_time"] == returned_event["game_time"]
 
         before_rejected = copy.deepcopy(saved)
         revision = skilled["session"]["revision"]
