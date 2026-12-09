@@ -1459,6 +1459,8 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         )
         tactics.complete_casts(party, 6, lambda: 0.5)
         tactics.sync_summons(party, 6)
+        for energy in party["characters"][player_id]["energies"]:
+            energy["current"] = energy["max"]
         unit_id, unit = next(iter(party["battle"]["summons"].items()))
         initial_rng_state = copy.deepcopy(party.get("_simulation_rng"))
         unit["position"] = [9, 5]
