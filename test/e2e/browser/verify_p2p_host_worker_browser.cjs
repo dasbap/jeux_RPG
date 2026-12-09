@@ -50,7 +50,10 @@ async function connect(page, origin, runtimeId) {
       const task = pending.get(data.id);
       if (!task) return;
       pending.delete(data.id);
-      task.resolve(data.result);
+      task.resolve(data.result || {
+        status: 500,
+        error: data.error || "worker_error",
+      });
     });
     port.start();
     window.p2pPort = port;
