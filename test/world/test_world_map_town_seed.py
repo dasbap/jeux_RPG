@@ -52,4 +52,4 @@ def test_world_map_seed_identity_is_persisted_without_mutating_authored_data():
     assert first["seed"] == "world-alpha"
     assert second["seed"] == "world-beta"
     assert first["maps"] == second["maps"]
-    assert world.WORLD_MAP_DATA == authored
+    assert authored == world.WORLD_MAP_DATA
