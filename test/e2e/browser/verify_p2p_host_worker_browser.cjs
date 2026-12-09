@@ -202,19 +202,36 @@ async function send(page, type, payload) {
     assert.equal(firstRestoredView.body.revision, secondRestoredView.body.revision);
     assert.equal(firstRestoredView.body.revision, attacked.body.session.revision);
 
+    process.stdout.write("P2P browser: validation du stockage navigateur.\\n");
     const storage = await restartedPage.evaluate(async () => {
+      const within = async (operation, label) => {
+        let timeout;
+        try {
+          return await Promise.race([
+            operation,
+            new Promise((_, reject) => {
+              timeout = setTimeout(
+                () => reject(new Error(`navigator.storage.${label} n'a pas répondu après 10 secondes.`)),
+                10000,
+              );
+            }),
+          ]);
+        } finally {
+          clearTimeout(timeout);
+        }
+      };
       if (typeof navigator.storage?.estimate !== "function") {
         return {usage: null, quota: null, persisted: null};
       }
-      const estimate = await navigator.storage.estimate();
+      const estimate = await within(navigator.storage.estimate(), "estimate");
       const persisted = typeof navigator.storage.persisted === "function"
-        ? await navigator.storage.persisted()
+        ? await within(navigator.storage.persisted(), "persisted")
         : null;
       const persistenceRequested = typeof navigator.storage.persist === "function"
-        ? await navigator.storage.persist()
+        ? await within(navigator.storage.persist(), "persist")
         : null;
       const persistedAfterRequest = typeof navigator.storage.persisted === "function"
-        ? await navigator.storage.persisted()
+        ? await within(navigator.storage.persisted(), "persisted");
         : null;
       return {
         usage: Number.isFinite(estimate.usage) ? estimate.usage : null,
