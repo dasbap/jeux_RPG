@@ -167,3 +167,12 @@ L'implémentation de la couche de simulation a été renforcée avant la campagn
 - Des tests ciblés ont été ajoutés pour l'injection des règles, l'isolation des états d'entrée, le tick des commandes, le rollback d'une sauvegarde et l'atomicité d'un lot d'événements.
 
 Ces changements complètent l'architecture et les mécanismes de persistance ; ils ne constituent pas encore une validation. La campagne de tests doit être exécutée sur le HEAD final avant de clôturer les issues #114, #116 et #117. Les limites physiques de navigateur (quota réellement épuisé, Safari natif, coupure pendant syncfs) restent des validations environnementales, pas des critères à déclarer réussis par simulation logicielle.
+
+
+## État de sortie d'implémentation — 9 décembre 2026
+
+L'implémentation fonctionnelle de la phase 1 est considérée comme achevée sur la branche : contrats et moteur de simulation injectables, persistance SQLite atomique, runtime hôte local et SharedWorker IDBFS, reprise durable avec rotation/révocation des jetons, commandes métier déléguées au service autoritaire existant, commandes tactiques de déplacement, ordres d'unités et compétences, ainsi que mécanismes de concurrence et de panne contrôlée.
+
+La dernière CI a révélé une régression dans `RuntimeStore.capture` : une session explicitement marquée dirty pouvait être ignorée si sa signature de progression restait identique. La capture force maintenant la persistance des tables de session pour toute session explicitement dirty. Le test de patrouille qui avait révélé le problème sert de régression.
+
+**Reste avant clôture : uniquement la campagne de validation et ses éventuelles corrections** : matrice nominale/refusée complète par commande, comparaison résultats/événements/RNG/révisions/effets persistés, scénarios navigateur de quota et de coupure, tests de panne/concurrence, puis CI complète verte sur un même SHA. Les limites matérielles non simulables (quota réellement saturé, Safari natif, coupure physique arbitraire) devront être rapportées comme limites de validation, pas comme fonctionnalités implémentées ni comme tests réussis. Aucun test n'est neutralisé. La PR #112 reste ouverte et non fusionnée.
