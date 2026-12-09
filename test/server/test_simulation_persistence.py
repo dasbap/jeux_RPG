@@ -1,4 +1,4 @@
-import json
+import sqlite3
 
 import pytest
 
@@ -135,7 +135,7 @@ def test_simulation_state_save_rolls_back_if_revision_update_fails(tmp_path):
             """
         )
 
-        with pytest.raises(Exception, match="forced revision failure"):
+        with pytest.raises(sqlite3.IntegrityError, match="forced revision failure"):
             service.simulation_store.save_state(state)
 
         restored = service.db.execute(
