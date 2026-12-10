@@ -88,7 +88,7 @@ async function send(page, type, payload) {
     ({messageType, messagePayload}) => window.p2pSend(messageType, messagePayload),
     {messageType: type, messagePayload: payload},
   );
-  process.stdout.write(`P2P browser: ${type} terminé en ${Date.now() - started} ms (HTTP ${result.status}).\\n`);
+  process.stdout.write(`P2P browser: ${type} terminé en ${Date.now() - started} ms (HTTP ${result.status})${result.status >= 400 ? ` ${JSON.stringify(result.body || result.error)}` : ""}.\\n`);
   if (result.status === 504) throw new Error(result.body.message);
   if (result.error) throw new Error(result.error);
   return result;
