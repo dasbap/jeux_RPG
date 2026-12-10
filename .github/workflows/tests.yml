@@ -129,7 +129,7 @@ jobs:
           path: |
             coverage.json
             coverage.xml
-  ui:
+  ui-suites:
     needs: init
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -231,3 +231,13 @@ jobs:
             .data/inn-*.png
             .data/coach-*.png
           if-no-files-found: ignore
+  ui:
+    name: ui
+    needs: ui-suites
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier les cinq suites UI
+        env:
+          SUITES_RESULT: ${{ needs.ui-suites.result }}
+        run: test "$SUITES_RESULT" = success
