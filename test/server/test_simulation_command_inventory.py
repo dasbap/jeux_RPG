@@ -241,7 +241,7 @@ def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
                 "params": params,
             }
 
-        assert len(received) == len(allowed)
+        assert len(received) == len(allowed.keys)
         assert [entry["action"] for entry in received] == [
             ast.literal_eval(key) for key in allowed.keys
         ]
