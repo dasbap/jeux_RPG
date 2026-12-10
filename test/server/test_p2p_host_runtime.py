@@ -1537,7 +1537,12 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         )
         clock.value = 6
 
-        before_invalid_control = copy.deepcopy(party)
+        before_invalid_control = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
         with pytest.raises(GameError) as unknown_unit:
             host.command(
                 "tactical-unit-client",
