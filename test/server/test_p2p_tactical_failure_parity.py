@@ -113,7 +113,7 @@ def test_p2p_tactical_rejections_match_direct_simulation_without_side_effects(
         )
     assert direct_error.value.code == error_code
     if direct_persistent:
-        assert direct_rng.export_state() == direct_initial
+        assert direct_rng.state == direct_initial
 
     with pytest.raises(GameError) as p2p_error:
         host.command(
