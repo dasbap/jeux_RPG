@@ -248,6 +248,7 @@ def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
     finally:
         host.close()
 
+
 def test_phase_0_mutation_matrix_maps_every_command_to_handler_state_and_tests():
     method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
     assignments = {
