@@ -1970,3 +1970,92 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         assert hold_event["game_time"] == held["session"]["events"][-1]["game_time"]
     finally:
         host.close()
+
+
+def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
+    host = P2PHostRuntime()
+    try:
+        host.register("storage-owner", "Propriétaire", "Knight", "a" * 64)
+        host.register("storage-guest", "Invité", "Mage", "b" * 64)
+        created = host.command("storage-owner", "storage-create-01", "create", {})
+        joined = host.command(
+            "storage-guest",
+            "storage-join-01",
+            "join",
+            {"invite": created["invite"]},
+        )
+        session_id = joined["session"]["id"]
+        revision = joined["session"]["revision"]
+        before_events = host.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        owner_id = host.db.execute(
+            "SELECT player_id FROM p2p_clients WHERE client_id=?",
+            ("storage-owner",),
+        ).fetchone()["player_id"]
+
+        host.db.execute(
+            f"""
+            CREATE TRIGGER reject_p2p_start_event
+            BEFORE INSERT ON events
+            WHEN NEW.session_id = '{session_id}'
+            BEGIN
+                SELECT RAISE(ABORT, 'injected P2P storage failure');
+            END
+            """
+        )
+        failed = json.loads(
+            host.handle(
+                {
+                    "type": "command",
+                    "client_id": "storage-owner",
+                    "request_id": "storage-start-01",
+                    "action": "start",
+                    "params": {"session_id": session_id, "revision": revision},
+                }
+            )
+        )
+        assert failed["status"] == 503
+        assert failed["body"]["error"] == "host_storage_unavailable"
+
+        session = host.db.execute(
+            "SELECT state, revision FROM sessions WHERE id=?",
+            (session_id,),
+        ).fetchone()
+        assert tuple(session) == ("lobby", revision)
+        assert host.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0] == before_events
+        assert host.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+            (owner_id, "storage-start-01"),
+        ).fetchone()[0] == 0
+
+        host.db.execute("DROP TRIGGER reject_p2p_start_event")
+        retried = json.loads(
+            host.handle(
+                {
+                    "type": "command",
+                    "client_id": "storage-owner",
+                    "request_id": "storage-start-01",
+                    "action": "start",
+                    "params": {"session_id": session_id, "revision": revision},
+                }
+            )
+        )
+        assert retried["status"] == 200
+        assert retried["body"]["session"]["state"] == "running"
+        assert retried["body"]["session"]["revision"] == revision + 1
+        assert host.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+            (owner_id, "storage-start-01"),
+        ).fetchone()[0] == 1
+        assert host.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0] == before_events + 1
+    finally:
+        host.close()
+
