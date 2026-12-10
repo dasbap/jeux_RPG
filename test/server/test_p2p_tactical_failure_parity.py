@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 
 import pytest
 
@@ -175,18 +176,19 @@ def test_p2p_tactical_movement_success_matches_direct_service(
             **params,
         }
 
-        p2p = host.command(
-            "tactical-failure-client",
-            request_id,
-            action,
-            command_params,
-        )
-        authoritative = direct.service.command(
-            direct.clients["tactical-failure-client"]["token"],
-            request_id,
-            action,
-            **command_params,
-        )
+        with patch("time.time", return_value=1_800_000_000):
+            p2p = host.command(
+                "tactical-failure-client",
+                request_id,
+                action,
+                command_params,
+            )
+            authoritative = direct.service.command(
+                direct.clients["tactical-failure-client"]["token"],
+                request_id,
+                action,
+                **command_params,
+            )
 
         assert p2p == authoritative
         assert p2p["session"]["revision"] == revision + 1
