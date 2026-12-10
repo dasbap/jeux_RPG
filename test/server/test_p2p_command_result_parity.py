@@ -3,6 +3,7 @@ import copy
 import inspect
 import random
 import textwrap
+from unittest.mock import patch
 
 import pytest
 
@@ -102,17 +103,18 @@ def test_p2p_command_matches_direct_game_service_for_every_business_command(acti
 
         params = _parameters(action, actions[action], session_id, revision)
         request_id = f"parity-{action.replace('_', '-')}-0001"
-        p2p = _outcome(
-            lambda: host.command("parity-client", request_id, action, params)
-        )
-        authoritative = _outcome(
-            lambda: direct.service.command(
-                direct.clients["parity-client"]["token"],
-                request_id,
-                action,
-                **params,
+        with patch("time.time", return_value=1_800_000_000):
+            p2p = _outcome(
+                lambda: host.command("parity-client", request_id, action, params)
             )
-        )
+            authoritative = _outcome(
+                lambda: direct.service.command(
+                    direct.clients["parity-client"]["token"],
+                    request_id,
+                    action,
+                    **params,
+                )
+            )
 
         assert p2p == authoritative
         assert _database_dump(host.db) == _database_dump(direct.db)
