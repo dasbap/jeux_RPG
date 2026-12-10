@@ -74,6 +74,7 @@ def tactical_host(monkeypatch):
     ("action", "params", "error_code"),
     [
         ("walk", {"x": 20, "y": 20, "path": [[20, 20]]}, "invalid_path"),
+        ("battle_move", {"x": 20, "y": 20, "path": [[20, 20]]}, "invalid_path"),
         ("move_axis", {"x": 2, "y": 0}, "invalid_direction"),
         ("stop_move", {"position": [20, 20]}, "invalid_position"),
     ],
