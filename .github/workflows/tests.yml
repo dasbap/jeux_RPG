@@ -30,8 +30,23 @@ jobs:
       - name: Vérifier et configurer Tcl/Tk avant les tests graphiques
         shell: pwsh
         run: |
-          python -c "import os, pathlib, sys; root=pathlib.Path(sys.base_prefix) / 'tcl'; tcl=root / 'tcl8.6'; tk=root / 'tk8.6'; required=(tcl / 'init.tcl', tk / 'tk.tcl', tk / 'ttk' / 'spinbox.tcl'); missing=[str(path) for path in required if not path.is_file()]; assert not missing, 'Fichiers Tcl/Tk manquants: ' + ', '.join(missing); env=os.environ['GITHUB_ENV']; open(env, 'a', encoding='utf-8').write('TCL_LIBRARY=' + str(tcl) + '\\nTK_LIBRARY=' + str(tk) + '\\n'); print('TCL_LIBRARY=' + str(tcl)); print('TK_LIBRARY=' + str(tk))"
-          python -c "import tkinter as tk; root=tk.Tk(); root.withdraw(); root.update(); root.destroy(); print('Initialisation Tk validée')"
+          $pythonRoot = python -c "import sys; print(sys.base_prefix)"
+          $tcl = Join-Path $pythonRoot "tcl\tcl8.6"
+          $tk = Join-Path $pythonRoot "tcl\tk8.6"
+          $required = @(
+            (Join-Path $tcl "init.tcl"),
+            (Join-Path $tk "tk.tcl"),
+            (Join-Path $tk "ttk\spinbox.tcl")
+          )
+          $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+          if ($missing.Count -gt 0) {
+            throw "Fichiers Tcl/Tk manquants: $($missing -join ', ')"
+          }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "TCL_LIBRARY=$tcl" -Encoding utf8
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "TK_LIBRARY=$tk" -Encoding utf8
+          Write-Host "TCL_LIBRARY=$tcl"
+          Write-Host "TK_LIBRARY=$tk"
+          python -c "import os, tkinter as tk; print('TCL_LIBRARY=' + os.environ['TCL_LIBRARY']); print('TK_LIBRARY=' + os.environ['TK_LIBRARY']); root=tk.Tk(); root.withdraw(); root.update(); root.destroy(); print('Initialisation Tk validée')"
       - run: python -m pip install -c constraints.txt '.[test]'
       - run: python -m pytest test/assets/test_sprites.py test/builder/test_map_layout_editor.py test/server/test_controller_gameplay.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q
   init:
