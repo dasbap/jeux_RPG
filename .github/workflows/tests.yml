@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   d1-worker:
+    needs: init
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -18,6 +19,7 @@ jobs:
           node-version: '24'
       - run: node test/e2e/node/verify_d1_worker.mjs
   builder:
+    needs: init
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -128,6 +130,7 @@ jobs:
             coverage.json
             coverage.xml
   ui:
+    needs: init
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
