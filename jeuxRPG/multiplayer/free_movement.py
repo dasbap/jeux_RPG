@@ -192,14 +192,14 @@ def report_position(unit, preset, actor, position, now, error, sequence=None):
     ):
         raise error("overloaded", "La charge portée vous empêche de marcher.", 409)
     # A valid report is accepted exactly; there is no competing simulation.
+    solids = obstacles(preset)
+    if not fits(preset, position, solids):
+        raise error("invalid_position", "Déplacement bloqué par le terrain.", 409)
     trial = deepcopy(unit)
     position_budget(trial, now)
     distance = math.dist(unit["position"], position)
     if distance > trial["position_budget"] + 1e-7:
         raise error("movement_speed", "Vitesse maximale dépassée.", 409)
-    solids = obstacles(preset)
-    if not fits(preset, position, solids):
-        raise error("invalid_position", "Déplacement bloqué par le terrain.", 409)
     count = max(1, math.ceil(distance / 0.1))
     if not all(
         fits(
