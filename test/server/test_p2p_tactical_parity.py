@@ -101,9 +101,10 @@ def test_p2p_tactical_movement_matches_direct_simulation(action, params, monkeyp
             initial_rng_state,
         )
 
-        previous_events = len(
-            host.state("tactical-parity-client", session_id)["events"]
-        )
+        previous_events = host.db.execute(
+            "SELECT COALESCE(MAX(sequence), 0) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
         result = host.command(
             "tactical-parity-client",
             f"tactical-parity-{action}",
@@ -120,12 +121,16 @@ def test_p2p_tactical_movement_matches_direct_simulation(action, params, monkeyp
                 (session_id,),
             ).fetchone()["data"]
         )
-        new_events = result["session"]["events"][previous_events:]
+        new_events = host.db.execute(
+            "SELECT sequence, tick, event_type, game_time, message FROM events WHERE session_id=? AND sequence>? ORDER BY sequence",
+            (session_id, previous_events),
+        ).fetchall()
 
         expected_party["achievements"] = actual_party.get("achievements")
         assert actual_party == expected_party
         assert result["session"]["revision"] == created["session"]["revision"] + 1
         assert [event["message"] for event in new_events] == expected_messages
+        assert all(event["tick"] >= 0 and event["game_time"] == 0 for event in new_events)
         assert (
             host.state("tactical-parity-client", session_id)["revision"]
             == result["session"]["revision"]
