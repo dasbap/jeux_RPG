@@ -90,7 +90,7 @@ def test_p2p_tactical_rejections_match_direct_simulation_without_side_effects(
         ).fetchone()["data"]
     )
     before_events = host.db.execute(
-        "SELECT sequence, tick, event_type, payload FROM events WHERE session_id=? ORDER BY sequence",
+        "SELECT sequence, tick, event_type, game_time, message FROM events WHERE session_id=? ORDER BY sequence",
         (session_id,),
     ).fetchall()
     before_revision = host.db.execute(
@@ -136,7 +136,7 @@ def test_p2p_tactical_rejections_match_direct_simulation_without_side_effects(
         ).fetchone()["data"]
     )
     after_events = host.db.execute(
-        "SELECT sequence, tick, event_type, payload FROM events WHERE session_id=? ORDER BY sequence",
+        "SELECT sequence, tick, event_type, game_time, message FROM events WHERE session_id=? ORDER BY sequence",
         (session_id,),
     ).fetchall()
     after_revision = host.db.execute(
