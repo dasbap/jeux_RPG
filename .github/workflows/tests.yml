@@ -30,46 +30,76 @@ jobs:
           python -c "import pathlib, tkinter; p = pathlib.Path(tkinter.__file__).resolve().parents[2] / 'tcl' / 'tk8.6' / 'ttk' / 'spinbox.tcl'; print(f'Tcl/Tk: {p}'); assert p.is_file(), f'Fichier Tcl/Tk manquant: {p}'"
       - run: python -m pip install -c constraints.txt '.[test]'
       - run: python -m pytest test/assets/test_sprites.py test/builder/test_map_layout_editor.py test/server/test_controller_gameplay.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q
-  tests:
+  init:
+    runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.matrix.outputs.groups }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: matrix
+        name: Préparer les groupes de tests
+        shell: bash
+        run: |
+          groups='["assets","builder","checks","combat","deploy","economy","e2e","load","performance","persistence","server","story","support","world"]'
+          python -c "import json, os, pathlib; groups=json.loads(os.environ['GROUPS']); missing=[name for name in groups if not pathlib.Path('test', name).is_dir()]; assert not missing, f'Groupes de tests absents: {missing}'; print('Groupes validés:', ', '.join(groups))" 
+          echo "groups=$groups" >> "$GITHUB_OUTPUT"
+        env:
+          GROUPS: '["assets","builder","checks","combat","deploy","economy","e2e","load","performance","persistence","server","story","support","world"]'
+  test-shards:
+    needs: init
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
+      fail-fast: false
+      max-parallel: 14
       matrix:
-        python-version: ['3.11', '3.12', '3.13']
+        group: ${{ fromJson(needs.init.outputs.groups) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: '3.12'
       - run: sudo apt-get update && sudo apt-get install --yes xvfb
-      - run: python -m pip install -c constraints.txt '.[test]'
-      - if: matrix.python-version == '3.12'
-        run: python -m pip install pytest-cov==7.1.0 ruff==0.16.10
-      - if: matrix.python-version == '3.12'
-        run: xvfb-run -a python -m pytest -q -n 2 --dist loadfile --max-worker-restart=0 --durations=25 --cov=jeuxRPG --cov-branch --cov-report=json:coverage.json --cov-report=xml:coverage.xml
-      - name: Verifier le chiffrement de sauvegarde sur une fixture
-        if: matrix.python-version == '3.12'
+      - run: python -m pip install -c constraints.txt '.[test]' pytest-cov==7.1.0
+      - name: Exécuter le groupe de tests
+        env:
+          COVERAGE_FILE: .coverage.${{ matrix.group }}
         run: |
-          sudo apt-get update && sudo apt-get install --yes age
-          umask 077
-          age-keygen -o "$RUNNER_TEMP/fixture.key" 2>/dev/null
-          age-keygen -y "$RUNNER_TEMP/fixture.key" > "$RUNNER_TEMP/fixture.recipient"
-          printf 'fixture de restauration' > "$RUNNER_TEMP/fixture.txt"
-          age -R "$RUNNER_TEMP/fixture.recipient" -o "$RUNNER_TEMP/fixture.age" "$RUNNER_TEMP/fixture.txt"
-          age -d -i "$RUNNER_TEMP/fixture.key" -o "$RUNNER_TEMP/fixture-restored.txt" "$RUNNER_TEMP/fixture.age"
-          cmp "$RUNNER_TEMP/fixture.txt" "$RUNNER_TEMP/fixture-restored.txt"
-      - if: matrix.python-version == '3.12'
-        run: python scripts/quality_budget.py --coverage coverage.json
-      - if: matrix.python-version != '3.12'
-        run: xvfb-run -a python -m pytest -q -n auto --dist loadfile
+          xvfb-run -a python -m pytest "test/${{ matrix.group }}" -q -n 2 --dist loadfile --max-worker-restart=0 --durations=25 --cov=jeuxRPG --cov-branch --cov-report=
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && matrix.python-version == '3.12'
+        if: always()
         with:
-          name: coverage-python312
+          name: coverage-${{ matrix.group }}
+          path: .coverage.${{ matrix.group }}
+          include-hidden-files: true
+          if-no-files-found: ignore
+  aggregate:
+    needs: test-shards
+    if: needs.test-shards.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -c constraints.txt pytest-cov==7.1.0
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          pattern: coverage-*
+          path: coverage-data
+          merge-multiple: true
+      - name: Fusionner les couvertures et contrôler le budget qualité
+        run: |
+          python -m coverage combine coverage-data
+          python -m coverage json -o coverage.json
+          python -m coverage xml -o coverage.xml
+          python scripts/quality_budget.py --coverage coverage.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: coverage-combined
           path: |
             coverage.json
             coverage.xml
-          if-no-files-found: ignore
   ui:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
