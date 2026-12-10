@@ -134,7 +134,9 @@ def test_p2p_tactical_movement_matches_direct_simulation(action, params, monkeyp
             range(previous_events + 1, previous_events + len(new_events) + 1)
         )
         assert [event["message"] for event in new_events] == expected_messages
-        assert all(event["tick"] == result["session"]["revision"] for event in new_events)
+        assert all(
+            event["tick"] == result["session"]["revision"] for event in new_events
+        )
         assert all(event["event_type"] == "message" for event in new_events)
         assert all(event["game_time"] == 0 for event in new_events)
         returned_events = [
