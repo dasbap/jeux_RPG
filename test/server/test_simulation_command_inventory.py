@@ -159,3 +159,92 @@ def test_p2p_host_authenticates_every_declared_command_before_execution():
             assert unauthorized.value.status == 401
     finally:
         host.close()
+
+
+def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
+    monkeypatch,
+):
+    method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
+    assignments = {
+        target.id: node.value
+        for node in ast.walk(method)
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    allowed = assignments["allowed"]
+    tactical_actions = ast.literal_eval(assignments["tactical_actions"])
+    integer_parameters = {
+        "revision",
+        "encounter",
+        "x",
+        "y",
+        "quantity",
+        "gold",
+        "unit_price",
+        "expected_cost",
+    }
+    boolean_parameters = {"field_mode"}
+    sequence_parameters = {"path", "paths", "units"}
+    host = P2PHostRuntime()
+    host.clients["inventory-client"] = {"token": "internal-token"}
+    received = []
+
+    def capture(token, request_id, action, **params):
+        result = {
+            "token": token,
+            "request_id": request_id,
+            "action": action,
+            "params": params,
+        }
+        received.append(result)
+        return result
+
+    monkeypatch.setattr(host.service, "command", capture)
+    try:
+        for index, (key, value) in enumerate(
+            zip(allowed.keys, allowed.values, strict=True)
+        ):
+            action = ast.literal_eval(key)
+            names = (
+                {ast.literal_eval(item) for item in value.elts}
+                if isinstance(value, ast.Set)
+                else set()
+            )
+            if action in tactical_actions:
+                names.add("encounter")
+            params = {
+                name: (
+                    1
+                    if name in integer_parameters
+                    else False
+                    if name in boolean_parameters
+                    else {}
+                    if name == "paths"
+                    else []
+                    if name in sequence_parameters
+                    else "forwarding-probe"
+                )
+                for name in names
+            }
+            request_id = f"inventory-{index:02d}"
+            result = host.command(
+                "inventory-client",
+                request_id,
+                action,
+                params,
+            )
+            assert result == {
+                "token": "internal-token",
+                "request_id": request_id,
+                "action": action,
+                "params": params,
+            }
+
+        assert len(received) == len(allowed)
+        assert [entry["action"] for entry in received] == [
+            ast.literal_eval(key) for key in allowed.keys
+        ]
+    finally:
+        host.close()
+
