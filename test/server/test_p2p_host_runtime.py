@@ -2070,4 +2070,3 @@ def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
         )
     finally:
         host.close()
-
