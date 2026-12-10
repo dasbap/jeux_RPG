@@ -55,10 +55,7 @@ def _parameters(action, names, session_id, revision):
         "units": [],
         "world_context": "invalid-world-context",
     }
-    return {
-        name: values.get(name, f"invalid-{name}")
-        for name in names
-    }
+    return {name: values.get(name, f"invalid-{name}") for name in names}
 
 
 def _outcome(call):
