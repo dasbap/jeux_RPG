@@ -247,3 +247,48 @@ def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
         ]
     finally:
         host.close()
+
+def test_phase_0_mutation_matrix_maps_every_command_to_handler_state_and_tests():
+    method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
+    assignments = {
+        target.id: node.value
+        for node in ast.walk(method)
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    allowed = assignments["allowed"]
+    actions = {ast.literal_eval(key) for key in allowed.keys}
+
+    documentation = (
+        Path(__file__).resolve().parents[2] / "docs" / "P2P_HYBRID_AUDIT_CHECKLIST.md"
+    ).read_text(encoding="utf-8")
+    mutation_matrix = documentation.split(
+        "### B3. Mutations et dépendances métier", 1
+    )[1].split("## C.", 1)[0]
+
+    rows = []
+    for line in mutation_matrix.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) != 5 or cells[0].startswith("---"):
+            continue
+        if cells[0] == "Mutation / famille":
+            continue
+        rows.append(cells)
+
+    mapped_actions = {
+        action
+        for row in rows
+        for action in re.findall(r"\x60([^\x60]+)\x60", row[1])
+    }
+
+    assert mapped_actions == actions
+    assert rows
+    for family, covered, handlers, state, references in rows:
+        assert family
+        assert covered
+        assert handlers
+        assert state
+        assert references
