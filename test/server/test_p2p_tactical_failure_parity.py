@@ -96,12 +96,6 @@ def test_p2p_tactical_rejections_match_direct_simulation_without_side_effects(
         "SELECT revision FROM sessions WHERE id=?",
         (session_id,),
     ).fetchone()["revision"]
-    rng, persistent, initial_rng_state = host.service._session_random(
-        json.loads(json.dumps(party)),
-        session_id,
-    )
-    before_rng = rng.export_state() if persistent else None
-
     direct_party = json.loads(json.dumps(party))
     direct_rng, direct_persistent, direct_initial = host.service._session_random(
         direct_party,
