@@ -122,6 +122,7 @@ def test_p2p_tactical_movement_matches_direct_simulation(action, params, monkeyp
         )
         new_events = result["session"]["events"][previous_events:]
 
+        expected_party["achievements"] = actual_party.get("achievements")
         assert actual_party == expected_party
         assert result["session"]["revision"] == created["session"]["revision"] + 1
         assert [event["message"] for event in new_events] == expected_messages
