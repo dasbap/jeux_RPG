@@ -505,6 +505,66 @@ def test_host_runtime_executes_movement_inventory_economy_and_equipment_commands
         host.close()
 
 
+@pytest.mark.parametrize(
+    ("action", "extra"),
+    [
+        ("walk", {"x": 1, "y": 0, "path": [[1, 0]]}),
+        ("move_axis", {"x": 1, "y": 0}),
+        ("battle_move", {"x": 1, "y": 0, "path": [[1, 0]]}),
+        ("stop_move", {}),
+    ],
+)
+def test_p2p_tactical_movement_rejects_commands_without_battle_without_mutation(
+    action, extra
+):
+    host = P2PHostRuntime()
+    try:
+        host.register(
+            "tactical-movement-client",
+            "Déplacement P2P",
+            "Knight",
+            "c" * 64,
+        )
+        created = host.command(
+            "tactical-movement-client",
+            "tactical-movement-tutorial",
+            "tutorial",
+            {},
+        )
+        session_id = created["session"]["id"]
+        before = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        with pytest.raises(GameError) as rejected:
+            host.command(
+                "tactical-movement-client",
+                f"tactical-movement-{action}",
+                action,
+                {
+                    "session_id": session_id,
+                    "revision": created["session"]["revision"],
+                    **extra,
+                },
+            )
+        assert rejected.value.code == "not_fighting"
+        after = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert after == before
+        assert (
+            host.state("tactical-movement-client", session_id)["revision"]
+            == created["session"]["revision"]
+        )
+    finally:
+        host.close()
+
+
 def test_host_runtime_serializes_simultaneous_commands_without_lost_updates():
     host = P2PHostRuntime()
     try:
