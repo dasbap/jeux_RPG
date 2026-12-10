@@ -130,7 +130,9 @@ def test_p2p_tactical_movement_matches_direct_simulation(action, params, monkeyp
         assert actual_party == expected_party
         assert result["session"]["revision"] == created["session"]["revision"] + 1
         assert [event["message"] for event in new_events] == expected_messages
-        assert all(event["tick"] >= 0 and event["game_time"] == 0 for event in new_events)
+        assert all(
+            event["tick"] >= 0 and event["game_time"] == 0 for event in new_events
+        )
         assert (
             host.state("tactical-parity-client", session_id)["revision"]
             == result["session"]["revision"]
