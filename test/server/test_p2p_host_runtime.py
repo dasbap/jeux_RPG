@@ -1092,6 +1092,19 @@ def test_p2p_explore_matches_direct_rng_and_persists_rng_state():
         assert saved_party["mobs"] == direct_party["mobs"]
         assert set(direct_messages).issubset(event_messages)
         assert result["session"]["revision"] == created["session"]["revision"] + 1
+
+        committed = tuple(host.db.iterdump())
+        replayed = host.command(
+            "rng-client",
+            "rng-explore",
+            "explore",
+            {
+                "session_id": session_id,
+                "revision": created["session"]["revision"],
+            },
+        )
+        assert replayed == result
+        assert tuple(host.db.iterdump()) == committed
     finally:
         host.close()
 
