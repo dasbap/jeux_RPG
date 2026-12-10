@@ -1537,6 +1537,31 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         )
         clock.value = 6
 
+        before_invalid_control = copy.deepcopy(party)
+        with pytest.raises(GameError) as unknown_unit:
+            host.command(
+                "tactical-unit-client",
+                "tactical-unit-invalid-control",
+                "control_units",
+                {
+                    "session_id": session_id,
+                    "revision": created["session"]["revision"],
+                    "units": ["unknown-summon"],
+                },
+            )
+        assert unknown_unit.value.code == "forbidden_unit"
+        unchanged_control = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert unchanged_control == before_invalid_control
+        assert (
+            host.state("tactical-unit-client", session_id)["revision"]
+            == created["session"]["revision"]
+        )
+
         controlled = host.command(
             "tactical-unit-client",
             "tactical-unit-control",
@@ -1631,6 +1656,33 @@ def test_p2p_tactical_unit_control_orders_and_skills_persist_authoritatively():
         energy_before = saved["characters"][player_id]["invocations"][0]["energies"][0][
             "current"
         ]
+        before_unknown_skill = copy.deepcopy(saved)
+        with pytest.raises(GameError) as unknown_skill:
+            host.command(
+                "tactical-unit-client",
+                "tactical-unit-unknown-skill",
+                "unit_skill",
+                {
+                    "session_id": session_id,
+                    "revision": ordered["session"]["revision"],
+                    "units": [unit_id],
+                    "skill_name": "Unknown Skill",
+                    "target": "mob",
+                },
+            )
+        assert unknown_skill.value.code == "unknown_skill"
+        unchanged_skill = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert unchanged_skill == before_unknown_skill
+        assert (
+            host.state("tactical-unit-client", session_id)["revision"]
+            == ordered["session"]["revision"]
+        )
+
         skilled = host.command(
             "tactical-unit-client",
             "tactical-unit-skill",
