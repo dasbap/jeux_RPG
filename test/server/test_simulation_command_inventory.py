@@ -247,4 +247,3 @@ def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
         ]
     finally:
         host.close()
-
