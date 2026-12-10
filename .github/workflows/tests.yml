@@ -151,6 +151,8 @@ jobs:
       - run: npm audit --prefix .ui-test --audit-level=high
       - run: .ui-test/node_modules/.bin/playwright install --with-deps chromium firefox webkit
       - run: npm install --prefix .solo-test pyodide@314.0.7 fake-indexeddb@6.2.4
+      - run: python test/checks/audit_builder_content.py --output .data/builder-inventory.json
+      - run: python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
       - name: Tests runtime P2P et sauvegarde solo
         if: matrix.suite == 'p2p'
         run: |
@@ -185,8 +187,6 @@ jobs:
       - name: Préparer les fixtures et vérifier le monde
         if: matrix.suite == 'world'
         run: |
-          python test/checks/audit_builder_content.py --output .data/builder-inventory.json
-          python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
           python test/checks/audit_map_links.py --output .data/map-links.json
           python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
           node test/e2e/browser/preview_brume_coast.cjs .data/brume-coast-fixtures.json
