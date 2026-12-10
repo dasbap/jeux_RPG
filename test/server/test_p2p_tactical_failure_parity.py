@@ -147,3 +147,49 @@ def test_p2p_tactical_rejections_match_direct_simulation_without_side_effects(
     assert [tuple(row) for row in after_events] == [tuple(row) for row in before_events]
     assert after_revision == before_revision
     assert host.state("tactical-failure-client", session_id)["revision"] == revision
+
+
+@pytest.mark.parametrize(
+    ("action", "params"),
+    [
+        ("walk", {"x": 5, "y": 4, "path": [[5, 4]]}),
+        ("battle_move", {"x": 5, "y": 4, "path": [[5, 4]]}),
+        ("move_axis", {"x": 1, "y": 0}),
+        ("stop_move", {}),
+    ],
+)
+def test_p2p_tactical_movement_success_matches_direct_service(
+    tactical_host, action, params
+):
+    import copy
+
+    host, session_id, _, revision, _ = tactical_host
+    direct = P2PHostRuntime(clock=Clock())
+    try:
+        host.db.backup(direct.db)
+        direct.clients = copy.deepcopy(host.clients)
+        request_id = f"tactical-parity-{action}"
+        command_params = {
+            "session_id": session_id,
+            "revision": revision,
+            **params,
+        }
+
+        p2p = host.command(
+            "tactical-failure-client",
+            request_id,
+            action,
+            command_params,
+        )
+        authoritative = direct.service.command(
+            direct.clients["tactical-failure-client"]["token"],
+            request_id,
+            action,
+            **command_params,
+        )
+
+        assert p2p == authoritative
+        assert p2p["session"]["revision"] == revision + 1
+        assert tuple(host.db.iterdump()) == tuple(direct.db.iterdump())
+    finally:
+        direct.close()
