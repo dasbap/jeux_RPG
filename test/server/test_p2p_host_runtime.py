@@ -2024,14 +2024,20 @@ def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
             (session_id,),
         ).fetchone()
         assert tuple(session) == ("lobby", revision)
-        assert host.db.execute(
-            "SELECT COUNT(*) FROM events WHERE session_id=?",
-            (session_id,),
-        ).fetchone()[0] == before_events
-        assert host.db.execute(
-            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
-            (owner_id, "storage-start-01"),
-        ).fetchone()[0] == 0
+        assert (
+            host.db.execute(
+                "SELECT COUNT(*) FROM events WHERE session_id=?",
+                (session_id,),
+            ).fetchone()[0]
+            == before_events
+        )
+        assert (
+            host.db.execute(
+                "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+                (owner_id, "storage-start-01"),
+            ).fetchone()[0]
+            == 0
+        )
 
         host.db.execute("DROP TRIGGER reject_p2p_start_event")
         retried = json.loads(
@@ -2048,14 +2054,20 @@ def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
         assert retried["status"] == 200
         assert retried["body"]["session"]["state"] == "running"
         assert retried["body"]["session"]["revision"] == revision + 1
-        assert host.db.execute(
-            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
-            (owner_id, "storage-start-01"),
-        ).fetchone()[0] == 1
-        assert host.db.execute(
-            "SELECT COUNT(*) FROM events WHERE session_id=?",
-            (session_id,),
-        ).fetchone()[0] == before_events + 1
+        assert (
+            host.db.execute(
+                "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+                (owner_id, "storage-start-01"),
+            ).fetchone()[0]
+            == 1
+        )
+        assert (
+            host.db.execute(
+                "SELECT COUNT(*) FROM events WHERE session_id=?",
+                (session_id,),
+            ).fetchone()[0]
+            == before_events + 1
+        )
     finally:
         host.close()
 
