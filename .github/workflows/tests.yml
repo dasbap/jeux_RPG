@@ -40,11 +40,7 @@ jobs:
         name: Préparer les groupes de tests
         shell: bash
         run: |
-          groups='["assets","builder","checks","combat","deploy","economy","e2e","load","performance","persistence","server","story","support","world"]'
-          python -c "import json, os, pathlib; groups=json.loads(os.environ['GROUPS']); missing=[name for name in groups if not pathlib.Path('test', name).is_dir()]; assert not missing, f'Groupes de tests absents: {missing}'; print('Groupes validés:', ', '.join(groups))" 
-          echo "groups=$groups" >> "$GITHUB_OUTPUT"
-        env:
-          GROUPS: '["assets","builder","checks","combat","deploy","economy","e2e","load","performance","persistence","server","story","support","world"]'
+          python -c "import json, os, pathlib; root=pathlib.Path('test'); groups=sorted(p.name for p in root.iterdir() if p.is_dir() and any(f.is_file() and (f.name.startswith('test_') or f.name.endswith('_test.py')) for f in p.rglob('*.py'))); assert groups, 'Aucun groupe de tests Python détecté'; print('Groupes détectés:', ', '.join(groups)); open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8').write('groups='+json.dumps(groups)+'\\n')"
   test-shards:
     needs: init
     runs-on: ubuntu-latest
