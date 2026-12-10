@@ -1,6 +1,6 @@
 # Étude — persistance navigateur du runtime P2P
 
-État : prototype IDBFS et reprise durable implémentés dans `rpg/p2p-hybrid-audit`, validation CI du HEAD actuel en attente.  
+État : prototype IDBFS et reprise durable implémentés ; CI complète verte sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`.  
 Date : 7 décembre 2026  
 Runtime : Pyodide 314.0.7 dans un SharedWorker ; SQLite Python fichier-backed sous `/p2p-data/host.sqlite3`.
 
@@ -65,10 +65,10 @@ Si IDBFS ne satisfait pas les exigences de durabilité ou de performance, compar
 - [x] Le test `verify_p2p_host_worker.cjs` exécute des commandes via le SharedWorker, crée un nouveau contexte worker/Pyodide puis relit la révision de session depuis la base restaurée. Le test navigateur `verify_p2p_host_worker_browser.cjs` couvre désormais deux pages clientes réelles partageant un worker, puis la reprise des deux clients dans un nouveau worker.
 - [x] Le test reprend également le client après le redémarrage, renouvelle le jeton et refuse sa réutilisation.
 - [x] Le test couvre un échec de `syncfs(false)` et vérifie que le worker refuse ensuite les requêtes.
-- [ ] La CI complète doit valider ces scénarios avant de considérer la persistance comme terminée.
-- [ ] Une interruption simulée pendant la synchronisation ne produit pas de base partiellement acceptée.
-- [ ] Les migrations sont exécutées avant l'ouverture aux clients.
-- [ ] Les erreurs/quota de stockage sont visibles et bloquent les mutations non durables.
+- [x] La CI complète valide les scénarios automatisés sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`.
+- [x] Une interruption simulée pendant une transaction IndexedDB est refusée ; la restauration ne contient pas la mutation non durable et une reprise idempotente ajoute une seule session.
+- [x] Une base SQLite fichier-backed issue de la migration historique 0001 est migrée jusqu'à la version 4, en conservant joueurs, reçus et données attendues.
+- [x] Les erreurs de quota sont identifiées et bloquent les mutations non durables ; l'épuisement réel du quota navigateur reste à tester.
 - [x] Les tests Playwright couvrent Chromium et Firefox, y compris deux clients simultanés et leur reprise après redémarrage. Safari reste non vérifié.
 - [x] La synchronisation est exécutée dans le SharedWorker, hors du thread UI ; les latences de création et de reprise ainsi que l'estimation quota/usage sont journalisées par le test navigateur.
 
@@ -107,3 +107,8 @@ WebKit constitue une vérification du moteur de rendu WebKit en CI Linux. Ce n'e
 L'adaptateur IDBFS, le cycle d'ouverture/restauration, la synchronisation après mutation, la reprise durable, la rotation des jetons, les erreurs de stockage et le passage en mode dégradé sont implémentés. Le parcours de deux clients et de reprise après redémarrage est exécuté par les tests navigateur Chromium, Firefox et WebKit de la CI.
 
 Il ne reste que les validations complémentaires : campagne complète sur le HEAD final, vérification des scénarios de quota et d'interruption, migrations sur des bases historiques et validation Safari natif si cet environnement est disponible. L'épuisement réel du quota et la coupure physique arbitraire ne doivent pas être annoncés comme prouvés par les simulations d'erreur.
+
+
+## Validation CI — 10 décembre 2026
+
+La CI complète est verte sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`. Le test Node/Pyodide interrompt une transaction IndexedDB pendant `syncfs`, vérifie le refus de la mutation, restaure le stockage dans un nouveau runtime et confirme que la reprise idempotente ne crée qu'une seule session. Un test SQLite fichier-backed part d'une base historique en version 1 et vérifie la migration jusqu'à la version 4 avec conservation des données. Ces scénarios ne démontrent ni une saturation réelle du quota ni Safari natif.
