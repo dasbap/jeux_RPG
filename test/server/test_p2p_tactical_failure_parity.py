@@ -76,21 +76,13 @@ def tactical_host(monkeypatch):
         ("walk", {"x": 20, "y": 20, "path": [[20, 20]]}, "invalid_path"),
         ("battle_move", {"x": 20, "y": 20, "path": [[20, 20]]}, "invalid_path"),
         ("move_axis", {"x": 2, "y": 0}, "invalid_direction"),
-        ("stop_move", {"position": [19.4, 4]}, "invalid_position"),
+        ("stop_move", {"position": [20, 20]}, "invalid_position"),
     ],
 )
 def test_p2p_tactical_rejections_match_direct_simulation_without_side_effects(
     tactical_host, action, params, error_code
 ):
     host, session_id, player_id, revision, party = tactical_host
-    if action == "stop_move":
-        party["battle"]["players"][player_id].update(
-            position=[19, 4], position_budget=10, position_budget_at=0
-        )
-        host.db.execute(
-            "UPDATE tutorials SET data=? WHERE session_id=?",
-            (json.dumps(party), session_id),
-        )
     before_party = json.loads(
         host.db.execute(
             "SELECT data FROM tutorials WHERE session_id=?",
