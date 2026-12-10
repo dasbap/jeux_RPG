@@ -27,9 +27,11 @@ jobs:
         with:
           python-version: '3.12'
           check-latest: true
-      - name: Vérifier Tcl/Tk avant les tests graphiques
+      - name: Vérifier et configurer Tcl/Tk avant les tests graphiques
+        shell: pwsh
         run: |
-          python -c "import pathlib, tkinter; p = pathlib.Path(tkinter.__file__).resolve().parents[2] / 'tcl' / 'tk8.6' / 'ttk' / 'spinbox.tcl'; print(f'Tcl/Tk: {p}'); assert p.is_file(), f'Fichier Tcl/Tk manquant: {p}'"
+          python -c "import os, pathlib, sys; root=pathlib.Path(sys.base_prefix) / 'tcl'; tcl=root / 'tcl8.6'; tk=root / 'tk8.6'; required=(tcl / 'init.tcl', tk / 'tk.tcl', tk / 'ttk' / 'spinbox.tcl'); missing=[str(path) for path in required if not path.is_file()]; assert not missing, 'Fichiers Tcl/Tk manquants: ' + ', '.join(missing); env=os.environ['GITHUB_ENV']; open(env, 'a', encoding='utf-8').write('TCL_LIBRARY=' + str(tcl) + '\\nTK_LIBRARY=' + str(tk) + '\\n'); print('TCL_LIBRARY=' + str(tcl)); print('TK_LIBRARY=' + str(tk))"
+          python -c "import tkinter as tk; root=tk.Tk(); root.withdraw(); root.update(); root.destroy(); print('Initialisation Tk validée')"
       - run: python -m pip install -c constraints.txt '.[test]'
       - run: python -m pytest test/assets/test_sprites.py test/builder/test_map_layout_editor.py test/server/test_controller_gameplay.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q
   init:
