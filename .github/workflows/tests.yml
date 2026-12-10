@@ -133,6 +133,11 @@ jobs:
     needs: init
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        suite: [p2p, core, combat, world, persistence]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -146,70 +151,74 @@ jobs:
       - run: npm audit --prefix .ui-test --audit-level=high
       - run: .ui-test/node_modules/.bin/playwright install --with-deps chromium firefox webkit
       - run: npm install --prefix .solo-test pyodide@314.0.7 fake-indexeddb@6.2.4
-      - run: node test/e2e/node/verify_browser_solo.cjs
-      - run: node test/e2e/node/verify_p2p_host_worker.cjs
-      - name: Vérifier l'hôte P2P dans Chromium
-        timeout-minutes: 10
-        run: node test/e2e/browser/verify_p2p_host_worker_browser.cjs
-      - name: Vérifier l'hôte P2P dans Firefox
-        timeout-minutes: 10
-        run: PLAYWRIGHT_BROWSER=firefox node test/e2e/browser/verify_p2p_host_worker_browser.cjs
-      - name: Vérifier l'hôte P2P dans WebKit
-        timeout-minutes: 10
-        run: PLAYWRIGHT_BROWSER=webkit node test/e2e/browser/verify_p2p_host_worker_browser.cjs
-      - run: node test/e2e/ui/verify_solo_menu.cjs
-      - run: node test/e2e/ui/verify_solo_resume.cjs
-      - name: Verifier les trajectoires et animations de combat
-        run: node --test test/e2e/node/verify_scene3d.cjs test/e2e/node/verify_projectile_effects.cjs test/e2e/node/verify_motion_client.cjs test/e2e/node/verify_blender_runtime.cjs
-      - run: node test/e2e/browser/verify_projectile_browser.cjs
-      - run: node test/e2e/browser/verify_blender_browser.cjs
-      - run: node test/e2e/browser/audit_mob_visuals.cjs
-      - run: node --test test/e2e/ui/verify_keybindings.cjs
-      - run: node --test test/e2e/ui/verify_journal.cjs test/e2e/ui/verify_menu_options.cjs test/e2e/ui/verify_equipment_ui.cjs test/e2e/ui/verify_web_analytics.cjs
-      - run: python test/e2e/browser/verify_journal_browser.py
-      - run: node --test test/e2e/node/verify_audio.cjs test/e2e/node/verify_adaptive_guide.cjs
-      - run: python test/checks/audit_builder_content.py --output .data/builder-inventory.json
-      - run: python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
-      - run: node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json
-      - run: node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs test/e2e/ui/verify_coaches.cjs
-      - run: node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
-      - run: python test/checks/audit_map_links.py --output .data/map-links.json
-      - run: python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
-      - run: node test/e2e/browser/preview_brume_coast.cjs .data/brume-coast-fixtures.json
-      - run: python test/checks/verify_world_expansion.py --output .data/world-expansion-fixtures.json
-      - run: node test/e2e/browser/preview_brume_coast.cjs .data/world-expansion-fixtures.json .data/world-expansion-preview
-      - run: python test/checks/verify_brume_quests.py --output .data/brume-quests-fixtures.json
-      - run: node test/e2e/browser/verify_brume_quests_browser.cjs .data/brume-quests-fixtures.json
-      - run: node test/e2e/browser/verify_skin_browser.cjs .data/brume-quests-fixtures.json
-      - run: python test/checks/verify_day_night.py --output .data/day-night-fixtures.json
-      - run: node test/e2e/browser/verify_day_night_browser.cjs .data/day-night-fixtures.json
-      - run: python test/checks/verify_onboarding.py --output .data/onboarding-profiles.json
-      - run: node test/e2e/browser/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
-      - run: node test/e2e/browser/preview_zone_audio.cjs
-      - name: Verifier les erreurs de sauvegarde et de transport
-        run: node --test test/e2e/node/verify_solo_transport.cjs test/e2e/ui/verify_storage_fallback.cjs test/e2e/ui/verify_loading_characters.cjs test/e2e/ui/verify_mobile_exit.cjs desktop/test/close.test.cjs desktop/test/save_store.test.cjs
-      - run: node test/e2e/ui/verify_zone_exit.cjs
-      - run: node test/e2e/ui/verify_world_camera.cjs
-      - run: node test/e2e/browser/verify_solo_browser.cjs
-      - run: node test/e2e/node/verify_transport.cjs
-      - run: node test/e2e/node/verify_reconnect_endurance.cjs
-      - run: node test/e2e/node/verify_polling.cjs
-      - run: node test/e2e/node/verify_ui_retry.cjs
-      - run: node test/e2e/ui/verify_ui_mira.cjs
-      - run: node test/e2e/ui/verify_touch_controls.cjs
-      - run: node test/e2e/ui/verify_orientation.cjs
-      - run: node test/e2e/node/verify_map_navigation.cjs
-      - run: node test/e2e/ui/verify_endgame_ui.cjs
-      - run: node test/e2e/ui/verify_admin_ui.cjs
-      - name: Verifier le parcours auberge et sa persistance navigateur
-        run: python test/checks/verify_inns.py
-      - name: Verifier le paiement de diligence et sa persistance navigateur
-        run: python test/e2e/browser/verify_coaches_browser.py
-      - run: python test/checks/verify_http_ui.py
+      - name: Tests runtime P2P et sauvegarde solo
+        if: matrix.suite == 'p2p'
+        run: |
+          node test/e2e/node/verify_browser_solo.cjs
+          node test/e2e/node/verify_p2p_host_worker.cjs
+          node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+          PLAYWRIGHT_BROWSER=firefox node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+          PLAYWRIGHT_BROWSER=webkit node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+      - name: Tests interface principale et navigation
+        if: matrix.suite == 'core'
+        run: |
+          node test/e2e/ui/verify_solo_menu.cjs
+          node test/e2e/ui/verify_solo_resume.cjs
+          node --test test/e2e/ui/verify_keybindings.cjs
+          node --test test/e2e/ui/verify_journal.cjs test/e2e/ui/verify_menu_options.cjs test/e2e/ui/verify_equipment_ui.cjs test/e2e/ui/verify_web_analytics.cjs
+          python test/e2e/browser/verify_journal_browser.py
+          node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs test/e2e/ui/verify_coaches.cjs
+          node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json
+          node test/e2e/ui/verify_ui_mira.cjs
+          node test/e2e/ui/verify_touch_controls.cjs
+          node test/e2e/ui/verify_orientation.cjs
+          node test/e2e/ui/verify_endgame_ui.cjs
+          node test/e2e/ui/verify_admin_ui.cjs
+      - name: Tests combat, scènes et animations
+        if: matrix.suite == 'combat'
+        run: |
+          node --test test/e2e/node/verify_scene3d.cjs test/e2e/node/verify_projectile_effects.cjs test/e2e/node/verify_motion_client.cjs test/e2e/node/verify_blender_runtime.cjs
+          node test/e2e/browser/verify_projectile_browser.cjs
+          node test/e2e/browser/verify_blender_browser.cjs
+          node test/e2e/browser/audit_mob_visuals.cjs
+          node --test test/e2e/node/verify_audio.cjs test/e2e/node/verify_adaptive_guide.cjs
+      - name: Préparer les fixtures et vérifier le monde
+        if: matrix.suite == 'world'
+        run: |
+          python test/checks/audit_builder_content.py --output .data/builder-inventory.json
+          python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
+          python test/checks/audit_map_links.py --output .data/map-links.json
+          python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
+          node test/e2e/browser/preview_brume_coast.cjs .data/brume-coast-fixtures.json
+          python test/checks/verify_world_expansion.py --output .data/world-expansion-fixtures.json
+          node test/e2e/browser/preview_brume_coast.cjs .data/world-expansion-fixtures.json .data/world-expansion-preview
+          python test/checks/verify_brume_quests.py --output .data/brume-quests-fixtures.json
+          node test/e2e/browser/verify_brume_quests_browser.cjs .data/brume-quests-fixtures.json
+          node test/e2e/browser/verify_skin_browser.cjs .data/brume-quests-fixtures.json
+          python test/checks/verify_day_night.py --output .data/day-night-fixtures.json
+          node test/e2e/browser/verify_day_night_browser.cjs .data/day-night-fixtures.json
+          python test/checks/verify_onboarding.py --output .data/onboarding-profiles.json
+          node test/e2e/browser/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
+          node test/e2e/browser/preview_zone_audio.cjs
+      - name: Tests persistance, transport et parcours navigateur
+        if: matrix.suite == 'persistence'
+        run: |
+          node --test test/e2e/node/verify_solo_transport.cjs test/e2e/ui/verify_storage_fallback.cjs test/e2e/ui/verify_loading_characters.cjs test/e2e/ui/verify_mobile_exit.cjs desktop/test/close.test.cjs desktop/test/save_store.test.cjs
+          node test/e2e/ui/verify_zone_exit.cjs
+          node test/e2e/ui/verify_world_camera.cjs
+          node test/e2e/browser/verify_solo_browser.cjs
+          node test/e2e/node/verify_transport.cjs
+          node test/e2e/node/verify_reconnect_endurance.cjs
+          node test/e2e/node/verify_polling.cjs
+          node test/e2e/node/verify_ui_retry.cjs
+          python test/checks/verify_inns.py
+          python test/e2e/browser/verify_coaches_browser.py
+          python test/checks/verify_http_ui.py
+          node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
         env:
           RPG_VERIFY_HUD_LAYOUT: '1'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+        if: always() && matrix.suite == 'persistence'
         with:
           name: hud-captures
           path: |
