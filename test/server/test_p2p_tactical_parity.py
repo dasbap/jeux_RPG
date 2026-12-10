@@ -22,9 +22,7 @@ class Clock:
         ("stop_move", {}),
     ],
 )
-def test_p2p_tactical_movement_matches_direct_simulation(
-    action, params, monkeypatch
-):
+def test_p2p_tactical_movement_matches_direct_simulation(action, params, monkeypatch):
     preset = {
         "id": "p2p_parity",
         "name": "Arène P2P",
@@ -127,8 +125,9 @@ def test_p2p_tactical_movement_matches_direct_simulation(
         assert actual_party == expected_party
         assert result["session"]["revision"] == created["session"]["revision"] + 1
         assert [event["message"] for event in new_events] == expected_messages
-        assert host.state("tactical-parity-client", session_id)["revision"] == (
-            result["session"]["revision"]
+        assert (
+            host.state("tactical-parity-client", session_id)["revision"]
+            == result["session"]["revision"]
         )
     finally:
         host.close()
