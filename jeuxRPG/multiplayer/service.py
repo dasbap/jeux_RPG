@@ -239,6 +239,15 @@ class GameService(AccountMixin, LivingWorldMixin):
         return party, list(transition.messages)
 
     def tick(self, session_id=None, prepare_views=True, active_players=None):
+        candidates = self.tick_authoritative(
+            session_id=session_id,
+            active_players=active_players,
+        )
+        if prepare_views:
+            self.prepare_views(candidates)
+        return candidates
+
+    def tick_authoritative(self, session_id=None, active_players=None):
         with self._transaction():
             previous_game_time = self._last_game
             now = self._now()
@@ -314,12 +323,12 @@ class GameService(AccountMixin, LivingWorldMixin):
                     saved_state = state
                 self.record_party_locations(party)
                 revision = saved_state.revision
-                if prepare_views and self.world_life is None:
+                if self.world_life is None:
                     view_candidates.append((row["session_id"], party, revision, now))
             time.sleep(0)
-        self._prepare_views(view_candidates)
+        return tuple(view_candidates)
 
-    def _prepare_views(self, candidates):
+    def prepare_views(self, candidates):
         with self._lock:
             for session_id, party, revision, now in candidates:
                 for player_id in party["characters"]:
