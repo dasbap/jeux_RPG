@@ -138,11 +138,12 @@ La matrice précédente identifie les familles métier, mais ne suffit pas à lo
 
 | Module | Racines d'état mutées | Sous-objets explicitement modifiés |
 | --- | --- | --- |
-| `tutorial.py` | `characters`, `mobs`, `skill_ready`, `ready`, `effect_at`, `combat_step`, `position`, `autosave_checkpoint`, `visited`, `step`, `journey`, `field_now`, `transit`, `field_mode`, `fields`, `encounter_number`, `combat_size`, `seen_spawnpoints`, `training`, `rendezvous` | `characters[player]`, `skill_ready[player][skill]`, `effect_at[entity]`, `transit.*`, suppression de `rendezvous` |
+| `tutorial.py` | `rules_version`, `characters`, `mobs`, `skill_ready`, `ready`, `effect_at`, `combat_step`, `position`, `autosave_checkpoint`, `visited`, `step`, `journey`, `field_now`, `transit`, `field_mode`, `fields`, `encounter_number`, `combat_size`, `seen_spawnpoints`, `training`, `rendezvous` | `characters[player]`, `skill_ready[player][skill]`, `effect_at[entity]`, `transit.*`, suppression de `rendezvous` |
 | `fields.py` | `field_mode`, `fields`, `position`, `field_map`, `step`, `visited`, `encounter_number`, `training`, `mobs`, `battle`, `hp_regen`, `combat_step`, `linked_companions`, `seen_mobs`, `seen_spawnpoints`, `transit`, `field_return_from`, `field_return_entry`, `spawn_sequence` | `battle.players`, `battle.companions`, `battle.arrivals`, `battle.spawn_manifest`, `battle.initial_mobs`, `battle.awarded`, `hp_regen.*`, `fields[field_map]` |
 | `tactics.py` | `ready`, `battle`, `characters`, `control_credit`, `step`, `kills`, `zone_kills`, `fields`, `field_map` | `battle.players`, `battle.corpses`, `battle.*`, `control_credit[owner]`, `zone_kills[zone]`, `characters[player]` |
 | `bleeding.py` | `battle` | `battle.enemy_alerted` |
 | `guard_patrols.py` | `characters`, `autosave_checkpoint`, `battle`, `effect_at` | `battle.guard_patrol`, `battle.torches`, `characters[player]`, `effect_at[entity]` |
+| `forge.py` | `equipment`, `stored_equipment` | `equipment[player][slot]`, `stored_equipment[player][recipe]` | Migration et gestion des pièces équipées et stockées. |
 | `progression.py` | `hp_regen`, `mob`, `resource_at`, `regen_fraction`, `characters` | `hp_regen[entity]`, `regen_fraction[entity][resource]`, `characters[player]` |
 | `fatigue.py` | `fatigue`, `autosave_checkpoint`, `ready` | `fatigue[player]`, `ready[player]` |
 | `narrative.py` | `narrative_state`, `characters` | `narrative_state[player]`, `characters[player]` |
@@ -153,7 +154,7 @@ La matrice précédente identifie les familles métier, mais ne suffit pas à lo
 | `world.py` | `visited`, `seen_mobs`, `position` | listes `visited` et `seen_mobs` recalculées ; `position` réaffectée lors d'une transition |
 | `living_world.py` | aucune racine de `party` | mutation de l'agrégat monde séparé, géré par `LivingWorldMixin` |
 
-Cette table est un inventaire des racines d'état, pas une preuve d'exhaustivité des écritures indirectes par alias. Les frontières d'agrégats SQLite et les chemins imbriqués supplémentaires doivent rester vérifiés par les tests de mutation et de reprise ; aucun statut de clôture n'est déduit de cette table seule.
+Le contrôle AST du chemin atteignable depuis `tutorial.advance` suit les alias locaux simples, les sous-chemins imbriqués et les mutations via `append`, `update`, `setdefault` et `pop`, puis compare les racines détectées à cette matrice. Il ne résout pas encore les alias dynamiques, les mutations cachées derrière des méthodes d'objets non résolues ni les écritures interprocédurales qui changent de nom de paramètre. Les frontières d'agrégats SQLite et ces cas résiduels restent à vérifier ; aucun statut de clôture n'est déduit de cette table seule.
 
 **Limite de l'inventaire :** le modèle d'aventure est un agrégat JSON stocké dans `tutorials.data`. La liste ci-dessus suit les principaux chemins, mais chaque sous-module métier doit encore être parcouru pour identifier les champs mutés, l'aléatoire et les dépendances indirectes. Les tests cités sont des candidats existants, pas une preuve que chaque cas y est couvert.
 
