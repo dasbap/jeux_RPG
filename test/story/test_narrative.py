@@ -114,6 +114,34 @@ def test_long_topic_waits_for_availability_before_revealing_text_or_facts(story)
     assert "mira_rusk" not in narrative.state(p, "q")["facts"]
 
 
+def test_npc_reactions_only_use_facts_heard_by_the_same_player(story):
+    npc = content.DATA["narrative"]["npcs"]["mira"]
+    npc["topics"].append(
+        {
+            "id": "private_report",
+            "label": "Le rapport confidentiel",
+            "text": "Le passage nord est surveillé.",
+            "facts": ["north_passage_watched"],
+        }
+    )
+    npc["greetings"].append(
+        {
+            "requires_facts": ["north_passage_watched"],
+            "text": "Je vois que vous avez entendu mon rapport.",
+        }
+    )
+    p = party(("p", "q"))
+    baseline = narrative.greeting(p, "p", "mira")
+    assert narrative.greeting(p, "q", "mira") == baseline
+
+    read(p, "mira", "private_report")
+
+    assert "north_passage_watched" in narrative.state(p, "p")["facts"]
+    assert "north_passage_watched" not in narrative.state(p, "q")["facts"]
+    assert narrative.greeting(p, "p", "mira") == "Je vois que vous avez entendu mon rapport."
+    assert narrative.greeting(p, "q", "mira") == baseline
+
+
 def test_declining_a_long_topic_does_not_advance_the_story(story):
     content.DATA["narrative"]["npcs"]["mira"]["topics"].append(
         {
