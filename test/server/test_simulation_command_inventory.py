@@ -307,6 +307,7 @@ def test_phase_0_timer_inventory_tracks_authoritative_timer_fields():
         encoding="utf-8"
     )
     sources = {
+        "jeuxRPG/multiplayer/local_state.py": ("time.monotonic",),
         "jeuxRPG/multiplayer/service.py": (
             "deadline",
             "ready_at",
@@ -369,3 +370,43 @@ def test_phase_0_timer_inventory_tracks_authoritative_timer_fields():
     assert "temps mural" in inventory
     assert "secondes de jeu" in inventory
     assert "paused_at" in inventory
+
+def test_simulation_modules_do_not_import_global_entropy_or_wall_clocks():
+    root = Path(__file__).resolve().parents[2]
+    modules = (
+        "tutorial.py",
+        "tactics.py",
+        "fields.py",
+        "progression.py",
+        "fatigue.py",
+        "bleeding.py",
+        "mob_rules.py",
+        "guard_patrols.py",
+        "world.py",
+        "living_world.py",
+        "living_world_service.py",
+        "living_world_catalog.py",
+        "simulation_engine.py",
+        "simulation_contracts.py",
+        "simulation_rng.py",
+    )
+    forbidden = {"random", "secrets", "uuid", "time", "datetime"}
+
+    for module in modules:
+        source = (root / "jeuxRPG" / "multiplayer" / module).read_text(
+            encoding="utf-8"
+        )
+        tree = ast.parse(source)
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name.split(".", 1)[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module.split(".", 1)[0])
+        assert not imported & forbidden, (module, sorted(imported & forbidden))
+
+    rng_inventory = (root / "docs" / "P2P_HYBRID_RNG_INVENTORY.md").read_text(
+        encoding="utf-8"
+    )
+    assert "SimulationRNG" in rng_inventory
+    assert "secrets.token_urlsafe()" in rng_inventory
