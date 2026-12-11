@@ -239,21 +239,29 @@ class GameService(AccountMixin, LivingWorldMixin):
         return party, list(transition.messages)
 
     def tick(self, session_id=None, prepare_views=True, active_players=None):
+        tick_delta = self.prepare_tick()
         candidates = self.tick_authoritative(
             session_id=session_id,
             active_players=active_players,
+            tick_delta=tick_delta,
         )
         if prepare_views:
             self.prepare_views(candidates)
         return candidates
 
-    def tick_authoritative(self, session_id=None, active_players=None):
+    def prepare_tick(self):
         with self._transaction():
             previous_game_time = self._last_game
             now = self._now()
             tick_delta = max(0.0, now - previous_game_time)
             self._advance_world(now)
             self._expire(now)
+        return tick_delta
+
+    def tick_authoritative(
+        self, session_id=None, active_players=None, tick_delta=0.0
+    ):
+        with self._transaction():
             sessions = self.simulation_store.list_running_sessions(
                 session_id=session_id,
                 active_players=active_players,
