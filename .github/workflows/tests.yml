@@ -50,7 +50,14 @@ jobs:
           Write-Host "TK_LIBRARY=$env:TK_LIBRARY"
           python -c "import os, tkinter as tk; print('TCL_LIBRARY=' + os.environ['TCL_LIBRARY']); print('TK_LIBRARY=' + os.environ['TK_LIBRARY']); root=tk.Tk(); root.withdraw(); root.update(); root.destroy(); print('Initialisation Tk validée')"
       - run: python -m pip install -c constraints.txt '.[test]'
-      - run: python -m pytest test/assets/test_sprites.py test/builder/test_map_layout_editor.py test/server/test_controller_gameplay.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q
+      - name: Tests Windows hors contrôleur graphique
+        run: python -m pytest test/assets/test_sprites.py test/builder/test_map_layout_editor.py test/builder/test_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q
+      - name: Tests du contrôleur hors Tk
+        run: python -m pytest test/server/test_controller_gameplay.py -q -k "not graphical_controller_exposes_every_gameplay_catalog and not controller_large_form_scrolls_and_keeps_apply_visible"
+      - name: Test Tk du catalogue de gameplay
+        run: python -m pytest test/server/test_controller_gameplay.py::test_graphical_controller_exposes_every_gameplay_catalog -q
+      - name: Test Tk du formulaire long
+        run: python -m pytest test/server/test_controller_gameplay.py::test_controller_large_form_scrolls_and_keeps_apply_visible -q
   init:
     runs-on: ubuntu-latest
     outputs:
