@@ -2144,3 +2144,67 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
         assert "npc_notes" not in second_payload
     finally:
         host.close()
+
+def test_p2p_commands_cannot_mutate_another_session():
+    host = P2PHostRuntime()
+    try:
+        first = host.register("isolated-first", "Premier", "Knight", "a" * 64)
+        second = host.register("isolated-second", "Second", "Knight", "b" * 64)
+        first_session = host.command(
+            "isolated-first", "isolated-first-tutorial", "tutorial", {}
+        )["session"]
+        second_session = host.command(
+            "isolated-second", "isolated-second-tutorial", "tutorial", {}
+        )["session"]
+        assert first_session["id"] != second_session["id"]
+        first_id = first["player"]["id"]
+        second_id = second["player"]["id"]
+        for session, player_id, quantity in (
+            (first_session, first_id, 2),
+            (second_session, second_id, 7),
+        ):
+            party = json.loads(
+                host.db.execute(
+                    "SELECT data FROM tutorials WHERE session_id=?",
+                    (session["id"],),
+                ).fetchone()["data"]
+            )
+            party["inventory"][player_id]["peau"] = quantity
+            host.db.execute(
+                "UPDATE tutorials SET data=? WHERE session_id=?",
+                (json.dumps(party), session["id"]),
+            )
+
+        host.command(
+            "isolated-first",
+            "isolated-discard",
+            "discard",
+            {
+                "session_id": first_session["id"],
+                "revision": first_session["revision"],
+                "item": "peau",
+                "quantity": 1,
+            },
+        )
+
+        first_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (first_session["id"],),
+            ).fetchone()["data"]
+        )
+        second_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (second_session["id"],),
+            ).fetchone()["data"]
+        )
+        second_revision = host.db.execute(
+            "SELECT revision FROM sessions WHERE id=?",
+            (second_session["id"],),
+        ).fetchone()["revision"]
+        assert first_party["inventory"][first_id]["peau"] == 1
+        assert second_party["inventory"][second_id]["peau"] == 7
+        assert second_revision == second_session["revision"]
+    finally:
+        host.close()
