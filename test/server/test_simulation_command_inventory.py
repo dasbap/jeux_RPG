@@ -468,3 +468,58 @@ def test_state_projection_does_not_persist_view_only_mutations(tmp_path):
         assert after_revision == before_revision
     finally:
         service.close()
+
+def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
+    root = Path(__file__).resolve().parents[2]
+    documentation = (root / "docs" / "P2P_HYBRID_AUDIT_CHECKLIST.md").read_text(
+        encoding="utf-8"
+    )
+    section = documentation.split("### B3.1. Racines d'état mutées", 1)[1].split(
+        "**Limite de l'inventaire :**", 1
+    )[0]
+    expected = {
+        "tutorial.py": (
+            "characters", "mobs", "skill_ready", "ready", "effect_at",
+            "combat_step", "position", "autosave_checkpoint", "visited", "step",
+            "journey", "field_now", "transit", "field_mode", "fields",
+            "encounter_number", "combat_size", "seen_spawnpoints", "training",
+            "rendezvous",
+        ),
+        "fields.py": (
+            "field_mode", "fields", "position", "field_map", "step", "visited",
+            "encounter_number", "training", "mobs", "battle", "hp_regen",
+            "combat_step", "linked_companions", "seen_mobs", "seen_spawnpoints",
+            "transit", "field_return_from", "field_return_entry", "spawn_sequence",
+        ),
+        "tactics.py": (
+            "ready", "battle", "characters", "control_credit", "step", "kills",
+            "zone_kills", "fields", "field_map",
+        ),
+        "bleeding.py": ("battle",),
+        "guard_patrols.py": ("characters", "autosave_checkpoint", "battle", "effect_at"),
+        "progression.py": (
+            "hp_regen", "mob", "resource_at", "regen_fraction", "characters",
+        ),
+        "fatigue.py": ("fatigue", "autosave_checkpoint", "ready"),
+        "narrative.py": ("narrative_state", "characters"),
+        "npc_notes.py": ("npc_notes",),
+        "carrying.py": ("gold", "bags"),
+        "achievements.py": ("achievements", "battle", "characters"),
+        "day_night.py": ("environment",),
+        "world.py": ("visited", "seen_mobs", "position"),
+    }
+
+    for module, fields in expected.items():
+        row = next(
+            line for line in section.splitlines() if line.startswith(f"| `{module}` |")
+        )
+        source = (root / "jeuxRPG" / "multiplayer" / module).read_text(
+            encoding="utf-8"
+        )
+        for field in fields:
+            assert f"`{field}`" in row, (module, field)
+            pattern = (
+                rf'party(?:\s*\[\s*["\']{re.escape(field)}["\']\s*\]'
+                rf'|\s*\.\s*(?:get|setdefault|pop)\s*\(\s*["\']{re.escape(field)}["\'])'
+            )
+            assert re.search(pattern, source), (module, field)
