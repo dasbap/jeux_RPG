@@ -410,6 +410,7 @@ def test_simulation_modules_do_not_import_global_entropy_or_wall_clocks():
     assert "SimulationRNG" in rng_inventory
     assert "secrets.token_urlsafe()" in rng_inventory
 
+
 def test_state_projection_does_not_persist_view_only_mutations(tmp_path):
     service = GameService(
         tmp_path / "projection.sqlite3",
@@ -418,9 +419,9 @@ def test_state_projection_does_not_persist_view_only_mutations(tmp_path):
     )
     try:
         player = service.register("Projection", "Knight")
-        session = service.command(
-            player["token"], "projection-tutorial", "tutorial"
-        )["session"]
+        session = service.command(player["token"], "projection-tutorial", "tutorial")[
+            "session"
+        ]
         session_id = session["id"]
         before_party = service.db.execute(
             "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
