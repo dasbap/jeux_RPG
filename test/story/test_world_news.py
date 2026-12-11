@@ -84,7 +84,7 @@ def test_relay_keeps_rumours_as_rumours_and_does_not_upgrade_confidence():
     }
 
 
-def test_news_retention_deduplicates_by_id_and_orders_by_event_time():
+def test_news_retention_keeps_first_duplicate_and_orders_by_event_time():
     state = state_with_reports()
     older = report("older")
     older["at"] = 1
@@ -99,4 +99,5 @@ def test_news_retention_deduplicates_by_id_and_orders_by_event_time():
     retained = world_news.local_reports(state, "rosee", 2)
 
     assert [item["id"] for item in retained] == ["middle", "duplicate"]
-    assert retained[-1]["at"] == 4
+    assert retained[-1]["at"] == 3
+    assert retained[-1]["message"] == "Rapport duplicate"
