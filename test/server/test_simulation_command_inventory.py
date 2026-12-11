@@ -823,6 +823,7 @@ def advance(party):
     assert ("battle", "ready") in inventory.paths
     assert ("battle", "local_only") not in inventory.paths
 
+
 def test_reachable_tick_mutations_are_classified_in_the_b31_matrix():
     root = Path(__file__).resolve().parents[2]
     reachable, _ = _tick_reachable_functions(root)
