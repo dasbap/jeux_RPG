@@ -648,9 +648,7 @@ def _tick_resolve_class(call, module, aliases, classes):
         imported = aliases.get(function.id)
         if imported and imported[0] == "class":
             return imported[1], imported[2]
-    if isinstance(function, ast.Attribute) and isinstance(
-        function.value, ast.Name
-    ):
+    if isinstance(function, ast.Attribute) and isinstance(function.value, ast.Name):
         imported = aliases.get(function.value.id)
         if (
             imported
