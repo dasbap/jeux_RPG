@@ -2088,24 +2088,18 @@ def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
 def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
     host = P2PHostRuntime()
     try:
-        first = host.register(
-            "notebook-first", "Premier joueur", "Knight", "a" * 64
-        )
-        created = host.command(
-            "notebook-first", "notebook-create", "create", {}
-        )
-        second = host.register(
-            "notebook-second", "Second joueur", "Knight", "b" * 64
-        )
+        first = host.register("notebook-first", "Premier joueur", "Knight", "a" * 64)
+        created = host.command("notebook-first", "notebook-create", "create", {})
+        second = host.register("notebook-second", "Second joueur", "Knight", "b" * 64)
         host.command(
             "notebook-second",
             "notebook-join",
             "join",
             {"invite": created["invite"]},
         )
-        session = host.command(
-            "notebook-first", "notebook-start", "tutorial", {}
-        )["session"]
+        session = host.command("notebook-first", "notebook-start", "tutorial", {})[
+            "session"
+        ]
         session_id = session["id"]
         first_id = first["player"]["id"]
         second_id = second["player"]["id"]
@@ -2139,12 +2133,10 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
         second_payload = json.dumps(second_view, ensure_ascii=False)
 
         assert (
-            first_view["tutorial"]["npc_notebook"]["people"][0]["name"]
-            == "Mira privée"
+            first_view["tutorial"]["npc_notebook"]["people"][0]["name"] == "Mira privée"
         )
         assert (
-            second_view["tutorial"]["npc_notebook"]["people"][0]["name"]
-            == "Rusk privé"
+            second_view["tutorial"]["npc_notebook"]["people"][0]["name"] == "Rusk privé"
         )
         assert "Rusk privé" not in first_payload
         assert "Mira privée" not in second_payload
