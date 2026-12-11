@@ -1323,6 +1323,7 @@ def test_training_and_uncredited_kills_do_not_consume_experience_allowance():
     assert kill_experience.award(data, {"mob_id": "goblin"}, 50, False) == {}
     assert "kill_experience" not in data
 
+
 def test_combat_status_is_individual_and_excludes_dead_or_unpursued_players():
     data = party(count=2, mobs=2)
     first, second = data["mobs"]
