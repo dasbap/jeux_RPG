@@ -399,8 +399,8 @@ def test_reputation_is_personal_and_does_not_create_collective_faction_scores(
 ):
     data = deepcopy(content.DATA)
     data["quests"] = [
-        {"id": "alice-service", "npc": "mira", "renown": 5},
-        {"id": "bob-service", "npc": "rusk", "renown": 3},
+        {"id": "alice-service", "npc": "mira", "reward_renown": 5},
+        {"id": "bob-service", "npc": "rusk", "reward_renown": 3},
     ]
     monkeypatch.setattr(content, "DATA", data)
     party = {
