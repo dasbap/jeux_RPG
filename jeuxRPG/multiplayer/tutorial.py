@@ -452,6 +452,7 @@ def view(party, me, now, traveller=None):
                     "social_memory",
                     "kill_experience",
                     "_merchant_ledger",
+                    "_simulation_rng",
                     "bank_accounts",
                     "bank_permissions",
                     "bestiary_notes",
