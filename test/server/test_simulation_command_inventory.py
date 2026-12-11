@@ -352,7 +352,7 @@ def test_phase_0_timer_inventory_tracks_authoritative_timer_fields():
             "lease_until",
             "fallback_at",
         ),
-        "jeuxRPG/multiplayer/world.py": (
+        "jeuxRPG/multiplayer/living_world.py": (
             "queue",
             "arrives_at",
             "starts_at",
