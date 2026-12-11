@@ -19,6 +19,19 @@
 | `time.time()` | Époque de l'horloge et rétention des reçus idempotents. | Non : temps mural. |
 | `time.monotonic()` | Base de `GameClock` et limitation des logs locaux. | Non : durée monotone locale. |
 
+## Modules indirectement accessibles depuis le tick
+
+L'audit des imports interdits couvre aussi les helpers appelés indirectement pendant `tutorial.advance`, et pas uniquement les modules qui reçoivent explicitement le RNG :
+
+- `jeuxRPG/multiplayer/narrative.py`
+- `jeuxRPG/multiplayer/npc_notes.py`
+- `jeuxRPG/multiplayer/carrying.py`
+- `jeuxRPG/multiplayer/achievements.py`
+- `jeuxRPG/multiplayer/day_night.py`
+- `jeuxRPG/multiplayer/encounters.py`
+
+Ces modules rejoignent les chemins déjà inventoriés dans `tutorial.py`, `fields.py`, `tactics.py`, `bleeding.py`, `guard_patrols.py`, `mob_rules.py`, `progression.py`, `fatigue.py`, `world.py`, `living_world.py`, `living_world_service.py`, `living_world_catalog.py`, `simulation_engine.py`, `simulation_contracts.py` et `simulation_rng.py`. Le test vérifie l'absence d'import direct de sources globales d'entropie et d'horloges dans chacun de ces modules.
+
 ## Contrats de test
 
 - Deux instances initialisées avec le même identifiant de session produisent la même séquence.
