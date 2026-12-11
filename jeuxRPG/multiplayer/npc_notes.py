@@ -65,17 +65,19 @@ def hear(party, player, report):
         key: deepcopy(report.get(key, ""))
         for key in ("id", "name", "location", "affiliation")
     }
+    news = book.setdefault("news", {})
     for item in report.get("news", []):
         if (
             not isinstance(item, dict)
             or not isinstance(item.get("id"), str)
             or not item["id"]
+            or item["id"] in news
             or not isinstance(item.get("message"), str)
             or not item["message"].strip()
             or item.get("audience") != "public"
         ):
             continue
-        book.setdefault("news", {})[item["id"]] = {
+        news[item["id"]] = {
             key: deepcopy(item.get(key))
             for key in (
                 "id",
@@ -223,7 +225,11 @@ def view(party, player):
         "news": sorted(
             deepcopy(list(saved.get("news", {}).values())),
             key=lambda entry: (
-                entry.get("received_at") or entry.get("at") or 0,
+                entry.get("received_at")
+                if entry.get("received_at") is not None
+                else entry.get("at")
+                if entry.get("at") is not None
+                else 0,
                 entry["id"],
             ),
         ),

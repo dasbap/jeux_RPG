@@ -507,3 +507,70 @@ def test_received_news_is_personal_and_restores_with_its_provenance():
         }
     ]
     assert npc_notes.view(restored, "q")["news"] == []
+
+
+def test_news_receipts_are_idempotent_and_ordered_by_first_receipt():
+    party = {"characters": {"p": {}, "q": {}}}
+    npc_notes.hear(
+        party,
+        "p",
+        {
+            "id": "bard",
+            "name": "Barde",
+            "kind": "bard",
+            "news": [
+                {
+                    "id": "later",
+                    "message": "Une caravane arrive.",
+                    "source": "caravan",
+                    "confidence": "rumour",
+                    "at": 90,
+                    "received_at": 120,
+                    "audience": "public",
+                },
+                {
+                    "id": "earlier",
+                    "message": "La route est libre.",
+                    "source": "adventurer",
+                    "confidence": "confirmed",
+                    "at": 40,
+                    "received_at": 60,
+                    "audience": "public",
+                },
+            ],
+        },
+    )
+    npc_notes.hear(
+        party,
+        "p",
+        {
+            "id": "bard",
+            "name": "Barde",
+            "kind": "bard",
+            "news": [
+                {
+                    "id": "later",
+                    "message": "Contenu remplacé par un doublon tardif.",
+                    "source": "unknown",
+                    "confidence": "confirmed",
+                    "at": 90,
+                    "received_at": 150,
+                    "audience": "public",
+                }
+            ],
+        },
+    )
+
+    reports = npc_notes.view(party, "p")["news"]
+    assert [item["id"] for item in reports] == ["earlier", "later"]
+    assert reports[1] == {
+        "id": "later",
+        "message": "Une caravane arrive.",
+        "source": "caravan",
+        "confidence": "rumour",
+        "at": 90,
+        "received_at": 120,
+        "audience": "public",
+    }
+    assert npc_notes.view(party, "q")["news"] == []
+
