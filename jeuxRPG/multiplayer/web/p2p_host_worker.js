@@ -57,6 +57,15 @@ function startTicker(python) {
 }
 
 async function initialize() {
+  const archivePromise = fetch("/solo-engine.zip")
+    .then(async response => {
+      if (!response.ok) throw new Error("Archive du moteur P2P indisponible.");
+      return response.arrayBuffer();
+    })
+    .then(
+      buffer => ({buffer}),
+      error => ({error}),
+    );
   const {loadPyodide} = await import("https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.mjs");
   const python = await loadPyodide({
     indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/",
@@ -73,9 +82,9 @@ async function initialize() {
     persistenceFailureCode = persistenceErrorCode(error);
     throw new Error("Le stockage persistant de l'hôte local est indisponible.");
   }
-  const response = await fetch("/solo-engine.zip");
-  if (!response.ok) throw new Error("Archive du moteur P2P indisponible.");
-  python.unpackArchive(await response.arrayBuffer(), "zip", {extractDir: "/engine"});
+  const archive = await archivePromise;
+  if (archive.error) throw archive.error;
+  python.unpackArchive(archive.buffer, "zip", {extractDir: "/engine"});
   python.runPython(
     "import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\nhost = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True)",
   );
