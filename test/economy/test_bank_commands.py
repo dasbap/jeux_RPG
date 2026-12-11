@@ -60,7 +60,9 @@ def test_bank_command_rolls_back_state_revision_events_and_receipt_on_failure(
     bank_game, monkeypatch
 ):
     maps = deepcopy(fields.MAPS)
-    next(site for site in maps["rosee"]["sites"] if site["id"] == "forge")["bank"] = True
+    next(site for site in maps["rosee"]["sites"] if site["id"] == "forge")["bank"] = (
+        True
+    )
     monkeypatch.setattr(fields, "MAPS", maps)
     player = bank_game.register("BanquierRollback", "Knight")
     token, identity = player["token"], player["player"]["id"]
@@ -116,7 +118,10 @@ def test_bank_command_rolls_back_state_revision_events_and_receipt_on_failure(
     assert after_party == before_party
     assert after_revision == before_revision
     assert after_events == before_events
-    assert bank_game.db.execute(
-        "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
-        (identity, receipt),
-    ).fetchone()[0] == 0
+    assert (
+        bank_game.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+            (identity, receipt),
+        ).fetchone()[0]
+        == 0
+    )
