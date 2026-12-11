@@ -662,6 +662,8 @@ def _tick_reachable_functions(root):
                 if target and target[1] in functions.get(target[0], set()):
                     pending.append(target)
     return visited, reachable_modules
+
+
 def test_tick_call_graph_covers_transitive_python_helpers_and_rng_boundaries():
     root = Path(__file__).resolve().parents[2]
     functions, modules = _tick_reachable_functions(root)
