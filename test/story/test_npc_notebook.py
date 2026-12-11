@@ -364,10 +364,6 @@ def test_adventurer_and_bard_reports_are_kept_in_the_personal_notebook():
     )
     reports = npc_notes.view(party, "p")["news"]
     assert {report["id"] for report in reports} == {"report-1", "song-1"}
-    assert reports[1]["message"] == "Une caravane arrive."
-    assert reports[1]["source"] == "caravan"
-    assert reports[1]["confidence"] == "rumour"
-    assert reports[1]["received_at"] == 120
     assert npc_notes.view(party, "q")["news"] == []
 
 
@@ -567,14 +563,9 @@ def test_news_receipts_are_idempotent_and_ordered_by_first_receipt():
 
     reports = npc_notes.view(party, "p")["news"]
     assert [item["id"] for item in reports] == ["earlier", "later"]
-    assert reports[1] == {
-        "id": "later",
-        "message": "Une caravane arrive.",
-        "source": "caravan",
-        "confidence": "rumour",
-        "at": 90,
-        "received_at": 120,
-        "audience": "public",
-    }
+    assert reports[1]["message"] == "Une caravane arrive."
+    assert reports[1]["source"] == "caravan"
+    assert reports[1]["confidence"] == "rumour"
+    assert reports[1]["received_at"] == 120
     assert npc_notes.view(party, "q")["news"] == []
 

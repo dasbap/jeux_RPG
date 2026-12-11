@@ -718,7 +718,8 @@ def test_caravan_relay_filters_private_news(catalog):
     )
     assert world_news.local_reports(state, "b", 40) == delivered
 
-def test_publication_keeps_the_first_event_when_an_id_is_replayed(catalog):
+
+def test_publication_keeps_the_first_event_when_an_id_is_replayed():
     from jeuxRPG.multiplayer import world_news
 
     state = {"events": []}
