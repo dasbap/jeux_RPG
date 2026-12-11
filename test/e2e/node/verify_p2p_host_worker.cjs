@@ -45,6 +45,7 @@ function sharedWorker() {
   let failAfterSync = false;
   let failPopulateSync = false;
   let failNextQuotaSync = false;
+  const timers = [];
   const context = {
     Uint8Array,
     crypto: {
@@ -62,6 +63,10 @@ function sharedWorker() {
     String,
     WeakMap,
     Error,
+    setInterval(callback, delay) {
+      timers.push({callback, delay});
+      return timers.length;
+    },
     loadPyodide: async () => {
       const python = await loadPyodide();
       const syncfs = python.FS.syncfs.bind(python.FS);
@@ -135,6 +140,13 @@ function sharedWorker() {
   return {
     connect,
     getRuntime: () => context.runtime(),
+    async runScheduledTick() {
+      const timer = timers[0];
+      assert.ok(timer);
+      assert.equal(timer.delay, 200);
+      timer.callback();
+      await vm.runInContext("queue", context);
+    },
     failNextSync: () => { failNextSync = true; },
     abortDuringSync: () => { abortNextWriteTransaction = true; },
     failNextQuotaSync: () => { failNextQuotaSync = true; },
@@ -228,6 +240,30 @@ function sharedWorker() {
   assert.equal(latestEvent.event_type, "message");
   assert.equal(latestEvent.tick, afterSecond.body.revision);
   assert(latestEvent.sequence > 0);
+
+  const third = worker.connect();
+  const registeredThird = await third.send("register", {
+    client_id: "local-client-3",
+    name: "Joueur local 3",
+    class_name: "Knight",
+  });
+  assert.equal(registeredThird.status, 200);
+  const adventure = await third.send("command", {
+    request_id: "local-host-tutorial",
+    action: "tutorial",
+    params: {},
+  });
+  assert.equal(adventure.status, 200);
+  const tickPython = await worker.getRuntime();
+  tickPython.globals.set("tick_session_id", adventure.body.session.id);
+  const beforeTick = Number(tickPython.runPython(
+    "host.service.simulation_store.load_state(tick_session_id).tick",
+  ));
+  await worker.runScheduledTick();
+  const afterTick = Number(tickPython.runPython(
+    "host.service.simulation_store.load_state(tick_session_id).tick",
+  ));
+  assert.equal(afterTick, beforeTick + 1);
 
   const reconnectedFirst = worker.connect();
   const resumed = await reconnectedFirst.send("resume", {
