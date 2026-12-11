@@ -128,3 +128,45 @@ def test_engine_command_uses_injected_rules_and_rejects_mismatched_tick():
             TickContext(3, 4.0, 0.0, lambda: 0.5),
             ValueError,
         )
+
+
+def test_extracted_engine_replays_a_complete_tick_sequence():
+    first = SimulationState(
+        "sequence-session",
+        0,
+        0,
+        0.0,
+        {"party": battle_party()},
+    )
+    second = SimulationState(
+        "sequence-session",
+        0,
+        0,
+        0.0,
+        {"party": battle_party()},
+    )
+    first_rng = SimulationRNG.from_state(None, "sequence-session")
+    second_rng = SimulationRNG.from_state(None, "sequence-session")
+    first_engine = SimulationEngine()
+    second_engine = SimulationEngine()
+
+    for tick in range(1, 13):
+        first_transition = first_engine.advance(
+            first,
+            TickContext(tick, tick * 0.6, 0.6, first_rng),
+        )
+        second_transition = second_engine.advance(
+            second,
+            TickContext(tick, tick * 0.6, 0.6, second_rng),
+        )
+
+        assert canonical(first_transition.state.data) == canonical(
+            second_transition.state.data
+        )
+        assert first_transition.messages == second_transition.messages
+        assert first_rng.export_state() == second_rng.export_state()
+        first = first_transition.state
+        second = second_transition.state
+
+    assert first.tick == second.tick == 12
+    assert first.game_time == second.game_time == 7.2
