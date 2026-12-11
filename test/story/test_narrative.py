@@ -138,7 +138,10 @@ def test_npc_reactions_only_use_facts_heard_by_the_same_player(story):
 
     assert "north_passage_watched" in narrative.state(p, "p")["facts"]
     assert "north_passage_watched" not in narrative.state(p, "q")["facts"]
-    assert narrative.greeting(p, "p", "mira") == "Je vois que vous avez entendu mon rapport."
+    assert (
+        narrative.greeting(p, "p", "mira")
+        == "Je vois que vous avez entendu mon rapport."
+    )
     assert narrative.greeting(p, "q", "mira") == baseline
 
 
