@@ -815,6 +815,23 @@ def test_http_reuses_connection_and_closes_rejected_post(http_server):
         connection.close()
 
 
+def test_sqlite_simulation_store_filters_running_sessions(game):
+    import uuid
+
+    first = player(game)
+    second = player(game, "Bob")
+    first_session = game.command(first, uuid.uuid4().hex, "tutorial")["session"]["id"]
+    second_session = game.command(second, uuid.uuid4().hex, "tutorial")["session"]["id"]
+    store = game.simulation_store
+
+    assert set(store.list_running_sessions()) == {first_session, second_session}
+    assert store.list_running_sessions(session_id=first_session) == (first_session,)
+    assert store.list_running_sessions(active_players=[game.state(first)["player"]["id"]]) == (
+        first_session,
+    )
+    assert store.list_running_sessions(active_players=()) == ()
+
+
 def test_prepared_views_run_after_authoritative_tick_transaction(game, monkeypatch):
     import uuid
 
