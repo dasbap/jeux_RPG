@@ -262,7 +262,7 @@ def status_view(party, key, effects, now):
 
 
 def _players_view(party, result, now, viewer):
-    from . import carrying, catalogue, fatigue, religion, reputation
+    from . import carrying, catalogue, fatigue, mob_rules, religion, reputation
 
     players = []
     characters = {key: unpack(value) for key, value in party["characters"].items()}
@@ -280,6 +280,15 @@ def _players_view(party, result, now, viewer):
                 (party["skill_ready"].get(player_id, {}).get(name, 0) - now)
                 / progression.RATIO,
             )
+        in_combat = bool(
+            character.is_alive()
+            and any(
+                mob_rules.is_hostile(enemy)
+                and enemy.get("state") == "chase"
+                and enemy.get("target") == player_id
+                for enemy in party["mobs"]
+            )
+        )
         actionable = bool(
             party["mobs"]
             and character.is_alive()
@@ -290,6 +299,7 @@ def _players_view(party, result, now, viewer):
         players.append(
             {
                 "id": player_id,
+                "in_combat": in_combat,
                 "name": character.name,
                 "class_name": character.char_class,
                 "class_description": catalogue.class_profile(character.char_class)[

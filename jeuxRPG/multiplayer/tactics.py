@@ -1657,7 +1657,15 @@ def _resolve_mob_intent(
             else None
         )
         if mob["state"] == "search" and mob.get("search_until", now) <= now:
-            mob.update(state="patrol", last_known=None, search_until=None)
+            mob.update(
+                state="patrol",
+                target=None,
+                last_known=None,
+                search_until=None,
+                needs_call=False,
+                calling_until=None,
+                windup_until=None,
+            )
             destination = None
         if (
             mob["state"] == "search"

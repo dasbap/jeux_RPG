@@ -1322,3 +1322,25 @@ def test_training_and_uncredited_kills_do_not_consume_experience_allowance():
     data["training"] = False
     assert kill_experience.award(data, {"mob_id": "goblin"}, 50, False) == {}
     assert "kill_experience" not in data
+
+def test_combat_status_is_individual_and_excludes_dead_or_unpursued_players():
+    data = party(count=2, mobs=2)
+    first, second = data["mobs"]
+    first.update(state="chase", target="p0")
+    second.update(state="chase", target="p1")
+    viewed = tutorial.view(data, "p0", 0)
+    players = {player["id"]: player for player in viewed["players"]}
+    assert players["p0"]["in_combat"]
+    assert players["p1"]["in_combat"]
+
+    first.update(state="patrol", target=None, last_known=None)
+    viewed = tutorial.view(data, "p0", 0)
+    players = {player["id"]: player for player in viewed["players"]}
+    assert not players["p0"]["in_combat"]
+    assert players["p1"]["in_combat"]
+
+    data["characters"]["p1"]["stats"]["hp"]["current"] = 0
+    viewed = tutorial.view(data, "p0", 0)
+    players = {player["id"]: player for player in viewed["players"]}
+    assert not players["p1"]["in_combat"]
+

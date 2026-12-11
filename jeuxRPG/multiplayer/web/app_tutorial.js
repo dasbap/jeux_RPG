@@ -147,7 +147,8 @@ function renderGame(adventure, preserveBattle = false) {
   if (currentView === "bestiary") renderBestiary(adventure);
   if ($("craft-view").parentElement !== $("battle")) $("battle").append($("craft-view"));
   if ($("combat-view").firstElementChild !== $("fighters")) $("combat-view").prepend($("fighters"));
-  const fighting = Boolean(adventure.battle);
+  const me = adventure.players.find(player => player.id === session.me);
+  const fighting = Boolean(adventure.battle && me?.in_combat);
   if (fighting) {
     if ($("message").parentElement !== $("combat-action-panel")) $("combat-action-panel").prepend($("message"));
   } else if ($("message").parentElement === $("combat-action-panel")) $("registration").before($("message"));
@@ -208,7 +209,6 @@ function renderGame(adventure, preserveBattle = false) {
     viewContext = context;
   }
   touchMove.disabled = busy || !inspectedCell;
-  const me = adventure.players.find(player => player.id === session.me);
   globalThis.RPGAudio?.sync(adventure,session.me,gameMode);
   globalThis.RPGTutorialGuide?.update(adventure,session.me,gameMode);
   renderCoachStations(adventure);
