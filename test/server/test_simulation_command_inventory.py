@@ -760,9 +760,7 @@ def _tick_call_target(
         and value.value.id == "self"
         and class_context
     ):
-        instance_type = class_attributes.get(
-            (module, class_context, value.attr)
-        )
+        instance_type = class_attributes.get((module, class_context, value.attr))
         if instance_type:
             target_module, class_name = instance_type
             target = target_module, f"{class_name}.{call.func.attr}"
@@ -783,14 +781,10 @@ def _tick_project_index(root):
         trees[module] = tree
         functions[module], classes[module] = _tick_function_index(tree)
     aliases_by_module = {
-        module: _tick_import_aliases(
-            package, tree, trees, functions, classes
-        )
+        module: _tick_import_aliases(package, tree, trees, functions, classes)
         for module, tree in trees.items()
     }
-    class_attributes = _tick_class_attribute_types(
-        trees, aliases_by_module, classes
-    )
+    class_attributes = _tick_class_attribute_types(trees, aliases_by_module, classes)
     return package, trees, functions, classes, aliases_by_module, class_attributes
 
 
@@ -811,9 +805,7 @@ def _tick_reachable_functions(root):
         definition = functions[module][function]
         aliases = aliases_by_module[module]
         class_context = function.split(".", 1)[0] if "." in function else None
-        local_types = _tick_local_instance_types(
-            definition, module, aliases, classes
-        )
+        local_types = _tick_local_instance_types(definition, module, aliases, classes)
         for node in ast.walk(definition):
             if isinstance(node, ast.Call):
                 target = _tick_call_target(
@@ -875,11 +867,7 @@ def _tick_reachable_mutations(root):
                 *target_definition.args.posonlyargs,
                 *target_definition.args.args,
             ]
-            if (
-                "." in target[1]
-                and parameters
-                and parameters[0].arg in {"self", "cls"}
-            ):
+            if "." in target[1] and parameters and parameters[0].arg in {"self", "cls"}:
                 parameters = parameters[1:]
             next_roots = {
                 parameters[index].arg: path
@@ -887,11 +875,7 @@ def _tick_reachable_mutations(root):
                 if path is not None and index < len(parameters)
             }
             next_roots.update(
-                {
-                    name: path
-                    for name, path in keyword_paths.items()
-                    if path is not None
-                }
+                {name: path for name, path in keyword_paths.items() if path is not None}
             )
             if next_roots:
                 pending.append((target[0], target[1], next_roots))
@@ -1043,7 +1027,9 @@ class _PartyMutationInventory(ast.NodeVisitor):
         self.generic_visit(node)
 
 
-def test_tick_call_graph_resolves_imported_class_methods_and_parameter_aliases(tmp_path):
+def test_tick_call_graph_resolves_imported_class_methods_and_parameter_aliases(
+    tmp_path,
+):
     directory = tmp_path / "jeuxRPG" / "multiplayer"
     directory.mkdir(parents=True)
     (directory / "__init__.py").write_text("", encoding="utf-8")
@@ -1139,9 +1125,7 @@ def test_reachable_tick_mutations_are_classified_in_the_b31_matrix():
         if len(cells) >= 2 and cells[0].startswith("`"):
             documented.update(re.findall(r"`([^`]+)`", cells[1]))
 
-    discovered = {
-        item[0] for item in _tick_reachable_mutations(root) if item
-    }
+    discovered = {item[0] for item in _tick_reachable_mutations(root) if item}
 
     assert discovered
     assert discovered <= documented, sorted(discovered - documented)
