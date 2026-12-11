@@ -371,6 +371,7 @@ def test_phase_0_timer_inventory_tracks_authoritative_timer_fields():
     assert "secondes de jeu" in inventory
     assert "paused_at" in inventory
 
+
 def test_simulation_modules_do_not_import_global_entropy_or_wall_clocks():
     root = Path(__file__).resolve().parents[2]
     modules = (
