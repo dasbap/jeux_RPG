@@ -1343,4 +1343,3 @@ def test_combat_status_is_individual_and_excludes_dead_or_unpursued_players():
     viewed = tutorial.view(data, "p0", 0)
     players = {player["id"]: player for player in viewed["players"]}
     assert not players["p1"]["in_combat"]
-
