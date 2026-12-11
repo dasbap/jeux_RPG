@@ -4,7 +4,6 @@ import uuid
 from copy import deepcopy
 
 import pytest
-
 from test_tutorial import game  # noqa: F401
 
 from jeuxRPG.multiplayer import fields
@@ -50,6 +49,7 @@ def test_bank_deposit_is_authenticated_persisted_and_replay_safe(game, monkeypat
         next(actor for actor in view["players"] if actor["id"] == identity)["gold"]
         == 60
     )
+
 
 @pytest.fixture
 def bank_game(request):
