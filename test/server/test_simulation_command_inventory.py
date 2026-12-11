@@ -583,13 +583,17 @@ def _tick_import_aliases(package, tree, trees, functions):
                         None,
                     )
         elif isinstance(node, ast.ImportFrom):
-            base = f"{package}.{node.module}" if node.level and node.module else (
-                package if node.level else node.module or ""
+            base = (
+                f"{package}.{node.module}"
+                if node.level and node.module
+                else (package if node.level else node.module or "")
             )
             for item in node.names:
                 if item.name == "*":
                     continue
-                target_module = f"{base}.{item.name}" if node.level and not node.module else base
+                target_module = (
+                    f"{base}.{item.name}" if node.level and not node.module else base
+                )
                 if node.level and not node.module and target_module in trees:
                     aliases[item.asname or item.name] = ("module", target_module, None)
                 elif item.name in functions.get(base, set()):
@@ -612,10 +616,7 @@ def _tick_call_target(call, module, aliases, functions):
         imported = aliases.get(call.func.id)
         if imported and imported[0] == "function":
             return imported[1], imported[2]
-    if (
-        isinstance(call.func, ast.Attribute)
-        and isinstance(call.func.value, ast.Name)
-    ):
+    if isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name):
         imported = aliases.get(call.func.value.id)
         if imported and imported[0] == "module":
             return imported[1], call.func.attr
