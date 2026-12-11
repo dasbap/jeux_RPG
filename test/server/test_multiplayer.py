@@ -833,6 +833,45 @@ def test_sqlite_simulation_store_filters_running_sessions(game):
     assert store.list_running_sessions(active_players=()) == ()
 
 
+def test_sqlite_store_commits_transition_and_events_atomically(game):
+    import uuid
+
+    from jeuxRPG.multiplayer.simulation_contracts import SimulationState
+
+    token = player(game)
+    session_id = game.command(token, uuid.uuid4().hex, "tutorial")["session"]["id"]
+    store = game.simulation_store
+    state = store.load_state(session_id)
+    party = dict(state.data["party"])
+    party["persistence_probe"] = "committed"
+    transition = SimulationState(
+        session_id=state.session_id,
+        revision=state.revision,
+        tick=state.tick + 1,
+        game_time=state.game_time + 1,
+        data={"party": party},
+    )
+
+    with pytest.raises(ValueError, match="Charge utile d'événement invalide"):
+        store.save_transition(transition, ["valid event", None])
+
+    unchanged = store.load_state(session_id)
+    assert unchanged.revision == state.revision
+    assert "persistence_probe" not in unchanged.data["party"]
+    assert game.db.execute(
+        "SELECT COUNT(*) FROM events WHERE session_id=?", (session_id,)
+    ).fetchone()[0] == 0
+
+    saved = store.save_transition(transition, ["transition committed"])
+    assert saved.revision == state.revision + 1
+    assert store.load_state(session_id).data["party"]["persistence_probe"] == "committed"
+    event = game.db.execute(
+        "SELECT message, tick FROM events WHERE session_id=?", (session_id,)
+    ).fetchone()
+    assert event["message"] == "transition committed"
+    assert event["tick"] == saved.revision
+
+
 def test_authoritative_tick_does_not_run_lifecycle_maintenance(game, monkeypatch):
     import uuid
 
