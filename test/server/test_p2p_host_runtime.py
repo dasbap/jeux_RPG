@@ -2108,6 +2108,19 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
                 "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
             ).fetchone()["data"]
         )
+        party["bank_permissions"] = {
+            first_id: {"token": "private-bank-token-first"},
+            second_id: {"token": "private-bank-token-second"},
+        }
+        party["bank_accounts"] = {
+            first_id: {"funds": 17},
+            second_id: {"funds": 29},
+        }
+        party["_simulation_rng"] = {
+            "version": 1,
+            "algorithm": "splitmix64",
+            "state": 123,
+        }
         party["npc_notes"] = {
             first_id: {
                 "people": {"mira": {"id": "mira", "name": "Mira privée"}},
@@ -2142,6 +2155,10 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
         assert "Mira privée" not in second_payload
         assert "npc_notes" not in first_payload
         assert "npc_notes" not in second_payload
+        assert "private-bank-token-first" not in first_payload
+        assert "private-bank-token-second" not in second_payload
+        assert "splitmix64" not in first_payload
+        assert "splitmix64" not in second_payload
     finally:
         host.close()
 
