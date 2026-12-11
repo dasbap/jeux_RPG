@@ -143,7 +143,13 @@ La matrice précédente identifie les familles métier, mais ne suffit pas à lo
 | `tactics.py` | `ready`, `battle`, `characters`, `control_credit`, `step`, `kills`, `zone_kills`, `fields`, `field_map` | `battle.players`, `battle.corpses`, `battle.*`, `control_credit[owner]`, `zone_kills[zone]`, `characters[player]` |
 | `bleeding.py` | `battle` | `battle.enemy_alerted` |
 | `guard_patrols.py` | `characters`, `autosave_checkpoint`, `battle`, `effect_at` | `battle.guard_patrol`, `battle.torches`, `characters[player]`, `effect_at[entity]` |
-| `forge.py` | `equipment`, `stored_equipment` | `equipment[player][slot]`, `stored_equipment[player][recipe]` | Migration et gestion des pièces équipées et stockées. |
+| `forge.py` | `equipment`, `stored_equipment`, `equipment_set_bonuses`, `known_equipment` | `equipment[player][slot]`, `stored_equipment[player][recipe]`, `equipment_set_bonuses[player]`, `known_equipment[player]` | Migration, gestion et reconnaissance des pièces équipées et stockées. |
+| `bestiary_notes.py` | `bestiary_notes` | `bestiary_notes[player][species]` | Connaissances de bestiaire personnelles. |
+| `cartography.py` | `cartography` | `cartography[player]` | Cartes découvertes par joueur. |
+| `content.py` | `custom_quests`, `endgame` | `custom_quests[quest]`, `endgame[contract]` | Progression des quêtes et contrats de fin de jeu. |
+| `inns.py` | `inns` | `inns[player]` | État personnel des auberges et repos. |
+| `kill_experience.py` | `kill_experience` | `kill_experience[player][species]` | Plafond de récompense de combat par joueur et espèce. |
+| `spawn_cycles.py` | `spawn_timers` | `spawn_timers[field][spawnpoint]` | Échéances de réapparition des groupes. |
 | `progression.py` | `hp_regen`, `mob`, `resource_at`, `regen_fraction`, `characters` | `hp_regen[entity]`, `regen_fraction[entity][resource]`, `characters[player]` |
 | `fatigue.py` | `fatigue`, `autosave_checkpoint`, `ready` | `fatigue[player]`, `ready[player]` |
 | `narrative.py` | `narrative_state`, `characters` | `narrative_state[player]`, `characters[player]` |
