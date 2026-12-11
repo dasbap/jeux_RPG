@@ -154,7 +154,6 @@ class TestStorageSaveLoad:
         assert exp == 0
 
 
-
 class TestCharacterSavePayload:
     @pytest.fixture(autouse=True)
     def setup_temp_dir(self):
@@ -184,6 +183,7 @@ class TestCharacterSavePayload:
         assert loaded["char_class"] == "Mage"
         assert loaded["level"] == char.level
         assert loaded["exp"] == char.exp
+
 
 class TestNpcAndMobSaves:
     """Tests for NPC and Mob saves with level/exp."""
