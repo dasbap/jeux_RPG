@@ -394,9 +394,7 @@ def test_simulation_modules_do_not_import_global_entropy_or_wall_clocks():
     forbidden = {"random", "secrets", "uuid", "time", "datetime"}
 
     for module in modules:
-        source = (root / "jeuxRPG" / "multiplayer" / module).read_text(
-            encoding="utf-8"
-        )
+        source = (root / "jeuxRPG" / "multiplayer" / module).read_text(encoding="utf-8")
         tree = ast.parse(source)
         imported = set()
         for node in ast.walk(tree):
