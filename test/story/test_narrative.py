@@ -803,7 +803,9 @@ def test_each_authored_trust_milestone_requires_its_own_completed_quest(
     assert restored_quest["status"] == "completed"
     assert social_memory.recognition(restored, "p", quest["npc"])["trusted"]
 
-def test_personal_dialogue_knowledge_and_reactions_survive_restore_without_leaking(story):
+def test_personal_dialogue_knowledge_and_reactions_survive_restore_without_leaking(
+    story,
+):
     npc = content.DATA["narrative"]["npcs"]["mira"]
     npc["topics"].append(
         {
