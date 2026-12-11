@@ -619,17 +619,23 @@ def _tick_reachable_functions(root):
                         target_module,
                         None,
                     )
-                elif module_exists(target_module):
-                    aliases[item.asname or item.name] = (
-                        "module",
-                        target_module,
-                        None,
-                    )
                 elif item.name in functions.get(base, set()):
                     aliases[item.asname or item.name] = (
                         "function",
                         base,
                         item.name,
+                    )
+                elif module_exists(f"{base}.{item.name}"):
+                    aliases[item.asname or item.name] = (
+                        "module",
+                        f"{base}.{item.name}",
+                        None,
+                    )
+                elif module_exists(base):
+                    aliases[item.asname or item.name] = (
+                        "module",
+                        base,
+                        None,
                     )
         return aliases
 
@@ -652,7 +658,7 @@ def _tick_reachable_functions(root):
             and node.name == function
         )
         aliases = {}
-        for node in ast.walk(definition):
+        for node in ast.walk(tree):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 aliases.update(imports(module, node))
         for node in ast.walk(definition):
