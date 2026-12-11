@@ -347,6 +347,7 @@ def test_game_service_uses_persisted_session_rng_by_default(tmp_path):
         assert isinstance(rng, SimulationRNG)
         assert persistent is True
         assert initial_state == rng.state
+        rng()
 
         service._save_session_random(party, rng, persistent, initial_state)
         assert party["_simulation_rng"] == rng.export_state()
