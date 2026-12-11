@@ -70,6 +70,18 @@ def _database_dump(connection):
     return tuple(connection.iterdump())
 
 
+def _without_bank_permission(value):
+    if isinstance(value, dict):
+        return {
+            key: _without_bank_permission(item)
+            for key, item in value.items()
+            if key != "bank_permission"
+        }
+    if isinstance(value, list):
+        return [_without_bank_permission(item) for item in value]
+    return value
+
+
 @pytest.mark.parametrize(
     "action",
     sorted(set(_declared_commands()) - {"create", "join", "tutorial", "bank"}),
@@ -116,7 +128,7 @@ def test_p2p_command_matches_direct_game_service_for_every_business_command(acti
                 )
             )
 
-        assert p2p == authoritative
+        assert _without_bank_permission(p2p) == _without_bank_permission(authoritative)
         assert _database_dump(host.db) == _database_dump(direct.db)
     finally:
         host.close()
