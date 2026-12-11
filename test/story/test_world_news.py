@@ -83,6 +83,7 @@ def test_relay_keeps_rumours_as_rumours_and_does_not_upgrade_confidence():
         "rumour-1": "rumour",
     }
 
+
 def test_news_retention_deduplicates_by_id_and_orders_by_event_time():
     state = state_with_reports()
     older = report("older")
