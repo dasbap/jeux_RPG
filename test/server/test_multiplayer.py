@@ -1160,3 +1160,27 @@ def test_restart_archives_legacy_global_chat_and_never_replays_it(tmp_path):
         assert [row["message"] for row in logs] == ["Legacy", "Live"]
     finally:
         third.close()
+
+def test_authoritative_tick_uses_one_clock_sample_for_all_sessions(game, monkeypatch):
+    duel(game)
+    duel(game)
+    clock_samples = []
+    tick_times = []
+    original = game.simulation_engine.advance
+
+    def sample_clock():
+        value = float(len(clock_samples) + 100)
+        clock_samples.append(value)
+        return value
+
+    def capture_tick(state, context):
+        tick_times.append(context.game_time)
+        return original(state, context)
+
+    monkeypatch.setattr(game, "_now", sample_clock)
+    monkeypatch.setattr(game.simulation_engine, "advance", capture_tick)
+    game.tick_authoritative()
+
+    assert len(clock_samples) == 1
+    assert len(tick_times) == 2
+    assert tick_times == [clock_samples[0], clock_samples[0]]
