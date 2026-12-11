@@ -421,3 +421,89 @@ def test_reputation_is_personal_and_does_not_create_collective_faction_scores(
         "known_services": [{"quest": "bob-service", "npc": "rusk", "points": 3}],
     }
     assert "faction_reputation" not in party
+
+
+def test_hear_ignores_malformed_reports_and_keeps_only_received_public_news():
+    party = {"characters": {"p": {}, "q": {}}}
+    npc_notes.hear(party, "p", None)
+    npc_notes.hear(party, "p", {"name": "Rapport sans identifiant"})
+    npc_notes.hear(
+        party,
+        "p",
+        {
+            "id": "rusk",
+            "name": "Rusk",
+            "kind": "adventurer",
+            "news": [
+                {
+                    "id": "private",
+                    "message": "Information réservée.",
+                    "audience": "private",
+                },
+                {
+                    "id": "missing-message",
+                    "audience": "public",
+                },
+                {
+                    "id": "blank-message",
+                    "message": "   ",
+                    "audience": "public",
+                },
+                {
+                    "id": "public",
+                    "message": "La route est libre.",
+                    "source": "adventurer",
+                    "confidence": "reported",
+                    "at": 10,
+                    "received_at": 20,
+                    "audience": "public",
+                },
+            ],
+        },
+    )
+
+    assert [item["id"] for item in npc_notes.view(party, "p")["news"]] == ["public"]
+    assert npc_notes.view(party, "q")["news"] == []
+
+
+def test_received_news_is_personal_and_restores_with_its_provenance():
+    from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
+
+    party = {"characters": {"p": {}, "q": {}}}
+    npc_notes.hear(
+        party,
+        "p",
+        {
+            "id": "bard",
+            "name": "Barde",
+            "kind": "bard",
+            "news": [
+                {
+                    "id": "report",
+                    "message": "Une caravane a atteint Brume.",
+                    "source": "caravan",
+                    "confidence": "rumour",
+                    "at": 10,
+                    "received_at": 25,
+                    "audience": "public",
+                }
+            ],
+        },
+    )
+    restored = decode_snapshot(
+        encode_snapshot("news-session", 2, 30.0, {"party": party}),
+        expected_session_id="news-session",
+    )["state"]["party"]
+
+    assert npc_notes.view(restored, "p")["news"] == [
+        {
+            "id": "report",
+            "message": "Une caravane a atteint Brume.",
+            "source": "caravan",
+            "confidence": "rumour",
+            "at": 10,
+            "received_at": 25,
+            "audience": "public",
+        }
+    ]
+    assert npc_notes.view(restored, "q")["news"] == []

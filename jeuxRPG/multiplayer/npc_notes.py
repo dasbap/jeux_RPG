@@ -52,6 +52,13 @@ def known_factions(party, player):
 
 
 def hear(party, player, report):
+    if (
+        not isinstance(report, dict)
+        or not isinstance(report.get("id"), str)
+        or not report["id"]
+        or report.get("kind", "adventurer") not in ("adventurer", "bard")
+    ):
+        return
     book = _book(party, player, True)
     group = "bards" if report.get("kind") == "bard" else "adventurers"
     book.setdefault(group, {})[report["id"]] = {
@@ -61,8 +68,10 @@ def hear(party, player, report):
     for item in report.get("news", []):
         if (
             not isinstance(item, dict)
-            or not item.get("id")
-            or not item.get("message")
+            or not isinstance(item.get("id"), str)
+            or not item["id"]
+            or not isinstance(item.get("message"), str)
+            or not item["message"].strip()
             or item.get("audience") != "public"
         ):
             continue

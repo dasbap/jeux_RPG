@@ -730,3 +730,65 @@ def test_trust_milestone_submitted_by_another_player_stays_personal(story):
     visit(p, "mira", "q")
     submitting_player_greeting = narrative.state(p, "q")["conversation"]["text"]
     assert "compter sur vous" in submitting_player_greeting
+
+
+@pytest.mark.parametrize(
+    "quest_id",
+    [
+        "mira_hunt_1",
+        "trois_silences",
+        "prix_outil",
+        "rusk_temoin",
+        "ceux_qu_on_garde",
+        "accord_vivants",
+    ],
+)
+def test_each_authored_trust_milestone_requires_its_own_completed_quest(
+    story, quest_id
+):
+    from jeuxRPG.multiplayer import social_memory
+
+    p = party()
+    quest = next(item for item in content.DATA["quests"] if item["id"] == quest_id)
+    personal = narrative.state(p, "p")
+    for prerequisite in quest.get("requirements", {}).get("quests", []):
+        personal["quests"][prerequisite] = {"status": "completed", "progress": 1}
+    p["characters"]["p"]["level"] = 20
+    p["_merchant_ledger"] = {quest["npc"]: {"gold": 100000, "stock": {}}}
+
+    accept(p, quest["npc"], quest_id)
+
+    if quest["kind"] == "kill":
+        fields.enter(p, "hunt", [2, 20], 0)
+        for _ in range(quest["count"]):
+            content.quest_event(
+                p,
+                "kill",
+                quest["target"],
+                quest["zone"],
+                player="p",
+            )
+    else:
+        topics = content.DATA["narrative"]["npcs"][quest["npc"]]["topics"]
+        for index, objective in enumerate(quest["objectives"]):
+            topic_id = f"test_trust_{quest_id}_{index}"
+            topics.append(
+                {
+                    "id": topic_id,
+                    "label": "Écouter le témoignage",
+                    "text": "Le témoignage est maintenant connu.",
+                    "facts": [objective],
+                }
+            )
+            read(p, quest["npc"], topic_id)
+
+    assert (
+        narrative.progress(p, "p", quest, personal["quests"][quest_id])
+        == quest["count"]
+    )
+    assert not social_memory.recognition(p, "p", quest["npc"])["trusted"]
+
+    claim(p, quest["npc"], quest_id)
+
+    assert personal["quests"][quest_id]["status"] == "completed"
+    assert social_memory.recognition(p, "p", quest["npc"])["trusted"]
