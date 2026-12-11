@@ -391,6 +391,12 @@ def test_simulation_modules_do_not_import_global_entropy_or_wall_clocks():
         "simulation_engine.py",
         "simulation_contracts.py",
         "simulation_rng.py",
+        "narrative.py",
+        "npc_notes.py",
+        "carrying.py",
+        "achievements.py",
+        "day_night.py",
+        "encounters.py",
     )
     forbidden = {"random", "secrets", "uuid", "time", "datetime"}
 
@@ -410,6 +416,8 @@ def test_simulation_modules_do_not_import_global_entropy_or_wall_clocks():
     )
     assert "SimulationRNG" in rng_inventory
     assert "secrets.token_urlsafe()" in rng_inventory
+    for module in modules:
+        assert f"jeuxRPG/multiplayer/{module}" in rng_inventory, module
 
 
 def test_state_projection_does_not_persist_view_only_mutations(tmp_path):
