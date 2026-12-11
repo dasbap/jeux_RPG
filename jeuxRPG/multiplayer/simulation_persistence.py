@@ -118,6 +118,28 @@ class SQLiteSimulationStore:
             data=state.data,
         )
 
+    def save_transition(self, state, messages):
+        messages = tuple(messages)
+        with self._atomic():
+            saved_state = self.save_state(state)
+            previous = self.connection.execute(
+                "SELECT COALESCE(MAX(sequence), 0) FROM events WHERE session_id=?",
+                (state.session_id,),
+            ).fetchone()[0]
+            events = tuple(
+                Event(
+                    event_id=f"{state.session_id}:{previous + index}",
+                    session_id=state.session_id,
+                    sequence=previous + index,
+                    tick=saved_state.revision,
+                    event_type="message",
+                    payload={"game_time": state.game_time, "message": message},
+                )
+                for index, message in enumerate(messages, 1)
+            )
+            self.append_events(state.session_id, events)
+        return saved_state
+
     def append_events(self, session_id, events):
         events = tuple(events)
         if not events:
