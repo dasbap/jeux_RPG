@@ -32,6 +32,17 @@ def percentile(values, fraction):
     return ordered[index]
 
 
+def simulation_entity_count(party):
+    battle = party.get("battle") or {}
+    guards = (battle.get("guard_patrol") or {}).get("members", {})
+    return (
+        len(party.get("characters", {}))
+        + len(party.get("mobs", []))
+        + len(battle.get("summons", {}))
+        + len(guards)
+    )
+
+
 def measure_runtime_restore(sessions, ticks):
     wall_times = []
     cpu_times = []
@@ -194,6 +205,10 @@ def measure(players, ticks):
         player_index += size
         session_index += 1
 
+    entities_per_session = [
+        simulation_entity_count(session["party"]) for session in parties
+    ]
+    entities_total = sum(entities_per_session)
     durations = []
     cpu_times = []
     for index in range(ticks):
@@ -256,11 +271,25 @@ def measure(players, ticks):
         "players_total": players,
         "sessions": len(parties),
         "max_players_per_session": max_party_size,
+        "simulation_entities_total": entities_total,
+        "simulation_entities_per_session": entities_per_session,
         "ticks": ticks,
         "server_tick_wall_ms_p50": round(statistics.median(durations) * 1000, 4),
         "server_tick_wall_ms_p95": round(percentile(durations, 0.95) * 1000, 4),
         "server_tick_cpu_ms_p50": round(statistics.median(cpu_times) * 1000, 4),
         "server_tick_cpu_ms_p95": round(percentile(cpu_times, 0.95) * 1000, 4),
+        "server_tick_cpu_ms_per_session_p50": round(
+            statistics.median(cpu_times) * 1000 / len(parties), 4
+        ),
+        "server_tick_cpu_ms_per_session_p95": round(
+            percentile(cpu_times, 0.95) * 1000 / len(parties), 4
+        ),
+        "server_tick_cpu_ms_per_entity_p50": round(
+            statistics.median(cpu_times) * 1000 / entities_total, 6
+        ),
+        "server_tick_cpu_ms_per_entity_p95": round(
+            percentile(cpu_times, 0.95) * 1000 / entities_total, 6
+        ),
         "state_json_bytes_total": sum(len(state.encode("utf-8")) for state in states),
         "snapshot_json_bytes_total": sum(snapshot_sizes),
         "snapshot_json_bytes_per_session_avg": round(
