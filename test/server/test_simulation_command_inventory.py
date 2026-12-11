@@ -570,14 +570,65 @@ def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
             assert re.search(pattern, source), (module, field)
 
 
+def _tick_import_aliases(package, tree, trees, functions):
+    aliases = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for item in node.names:
+                target = item.name
+                if target in trees:
+                    aliases[item.asname or item.name.split(".")[-1]] = (
+                        "module",
+                        target,
+                        None,
+                    )
+        elif isinstance(node, ast.ImportFrom):
+            base = f"{package}.{node.module}" if node.level and node.module else (
+                package if node.level else node.module or ""
+            )
+            for item in node.names:
+                if item.name == "*":
+                    continue
+                target_module = f"{base}.{item.name}" if node.level and not node.module else base
+                if target_module in trees:
+                    aliases[item.asname or item.name] = ("module", target_module, None)
+                elif item.name in functions.get(base, set()):
+                    aliases[item.asname or item.name] = ("function", base, item.name)
+                elif f"{base}.{item.name}" in trees:
+                    aliases[item.asname or item.name] = (
+                        "module",
+                        f"{base}.{item.name}",
+                        None,
+                    )
+                elif base in trees:
+                    aliases[item.asname or item.name] = ("module", base, None)
+    return aliases
+
+
+def _tick_call_target(call, module, aliases, functions):
+    if isinstance(call.func, ast.Name):
+        if call.func.id in functions.get(module, set()):
+            return module, call.func.id
+        imported = aliases.get(call.func.id)
+        if imported and imported[0] == "function":
+            return imported[1], imported[2]
+    if (
+        isinstance(call.func, ast.Attribute)
+        and isinstance(call.func.value, ast.Name)
+    ):
+        imported = aliases.get(call.func.value.id)
+        if imported and imported[0] == "module":
+            return imported[1], call.func.attr
+    return None
+
+
 def _tick_reachable_functions(root):
     package = "jeuxRPG.multiplayer"
     directory = root / "jeuxRPG" / "multiplayer"
     trees = {}
     functions = {}
     for path in directory.rglob("*.py"):
-        relative = path.relative_to(root).with_suffix("")
-        module = ".".join(relative.parts)
+        module = ".".join(path.relative_to(root).with_suffix("").parts)
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         trees[module] = tree
         functions[module] = {
@@ -586,61 +637,7 @@ def _tick_reachable_functions(root):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
 
-    def module_exists(name):
-        return name in trees
-
-    def imports(module, node):
-        aliases = {}
-        if isinstance(node, ast.Import):
-            for item in node.names:
-                target = item.name
-                if module_exists(target):
-                    aliases[item.asname or item.name.split(".")[-1]] = (
-                        "module",
-                        target,
-                        None,
-                    )
-        elif isinstance(node, ast.ImportFrom):
-            if node.level:
-                base = package
-                if node.module:
-                    base = f"{base}.{node.module}"
-            else:
-                base = node.module or ""
-            for item in node.names:
-                if item.name == "*":
-                    continue
-                target_module = (
-                    f"{base}.{item.name}" if node.level and not node.module else base
-                )
-                if node.level and not node.module and module_exists(target_module):
-                    aliases[item.asname or item.name] = (
-                        "module",
-                        target_module,
-                        None,
-                    )
-                elif item.name in functions.get(base, set()):
-                    aliases[item.asname or item.name] = (
-                        "function",
-                        base,
-                        item.name,
-                    )
-                elif module_exists(f"{base}.{item.name}"):
-                    aliases[item.asname or item.name] = (
-                        "module",
-                        f"{base}.{item.name}",
-                        None,
-                    )
-                elif module_exists(base):
-                    aliases[item.asname or item.name] = (
-                        "module",
-                        base,
-                        None,
-                    )
-        return aliases
-
-    root_module = f"{package}.tutorial"
-    pending = [(root_module, "advance")]
+    pending = [(f"{package}.tutorial", "advance")]
     visited = set()
     reachable_modules = set()
     while pending:
@@ -657,33 +654,13 @@ def _tick_reachable_functions(root):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and node.name == function
         )
-        aliases = {}
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
-                aliases.update(imports(module, node))
+        aliases = _tick_import_aliases(package, tree, trees, functions)
         for node in ast.walk(definition):
-            if not isinstance(node, ast.Call):
-                continue
-            target = None
-            if isinstance(node.func, ast.Name):
-                if node.func.id in functions.get(module, set()):
-                    target = (module, node.func.id)
-                else:
-                    imported = aliases.get(node.func.id)
-                    if imported and imported[0] == "function":
-                        target = (imported[1], imported[2])
-            elif (
-                isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Name)
-            ):
-                imported = aliases.get(node.func.value.id)
-                if imported and imported[0] == "module":
-                    target = (imported[1], node.func.attr)
-            if target and target[1] in functions.get(target[0], set()):
-                pending.append(target)
+            if isinstance(node, ast.Call):
+                target = _tick_call_target(node, module, aliases, functions)
+                if target and target[1] in functions.get(target[0], set()):
+                    pending.append(target)
     return visited, reachable_modules
-
-
 def test_tick_call_graph_covers_transitive_python_helpers_and_rng_boundaries():
     root = Path(__file__).resolve().parents[2]
     functions, modules = _tick_reachable_functions(root)
