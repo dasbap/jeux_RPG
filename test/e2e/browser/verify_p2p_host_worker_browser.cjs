@@ -15,7 +15,8 @@ const workerSource = fs.readFileSync(
   "utf8",
 )
   .replace(
-    'const tickStarted = performance.now();\n        python.runPython("import time\\n__p2p_tick_cpu_started = time.process_time()\\nhost.service.tick(prepare_views=False)\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000");\n        try {\n          await synchronize(python);\n          globalThis.__p2pTickSequence = (globalThis.__p2pTickSequence || 0) + 1;\n          globalThis.__p2pLastTickMetrics = {sequence: globalThis.__p2pTickSequence, tickAndSyncMs: performance.now() - tickStarted, tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms"))};'
+    'python.runPython("host.service.tick(prepare_views=False)");\n        try {\n          await synchronize(python);',
+    'const tickStarted = performance.now();\n        python.runPython("import time\\n__p2p_tick_cpu_started = time.process_time()\\nhost.service.tick(prepare_views=False)\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000");\n        try {\n          await synchronize(python);\n          globalThis.__p2pTickSequence = (globalThis.__p2pTickSequence || 0) + 1;\n          globalThis.__p2pLastTickMetrics = {sequence: globalThis.__p2pTickSequence, tickAndSyncMs: performance.now() - tickStarted, tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms"))};',
   )
   .replace(
     "    const python = await runtime();\n    if (persistenceDegraded)",
