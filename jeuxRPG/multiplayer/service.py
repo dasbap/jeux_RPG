@@ -320,11 +320,11 @@ class GameService(AccountMixin, LivingWorldMixin):
                     continue
                 self._tick_errors.pop(row["session_id"], None)
                 if json.dumps(party, sort_keys=True) != before:
-                    saved_state = self.simulation_store.save_state(transition.state)
+                    saved_state = self.simulation_store.save_transition(
+                        transition.state, messages
+                    )
                     self.dirty_sessions.add(row["session_id"])
                     self.checkpoint_sessions.add(row["session_id"])
-                    for message in messages:
-                        self._event(row["session_id"], now, message)
                 else:
                     saved_state = state
                 self.record_party_locations(party)
