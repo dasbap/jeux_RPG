@@ -822,3 +822,47 @@ def advance(party):
 
     assert ("battle", "ready") in inventory.paths
     assert ("battle", "local_only") not in inventory.paths
+
+def test_reachable_tick_mutations_are_classified_in_the_b31_matrix():
+    root = Path(__file__).resolve().parents[2]
+    reachable, _ = _tick_reachable_functions(root)
+    documentation = (root / "docs" / "P2P_HYBRID_AUDIT_CHECKLIST.md").read_text(
+        encoding="utf-8"
+    )
+    section = documentation.split("### B3.1. Racines d'état mutées", 1)[1].split(
+        "**Limite de l'inventaire :**", 1
+    )[0]
+    documented = set()
+    for line in section.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) >= 2 and cells[0].startswith("`"):
+            documented.update(re.findall(r"`([^`]+)`", cells[1]))
+
+    discovered = set()
+    for module, function in reachable:
+        path = root.joinpath(*module.split(".")).with_suffix(".py")
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        definition = next(
+            node
+            for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == function
+        )
+        arguments = {
+            argument.arg
+            for argument in (
+                *definition.args.posonlyargs,
+                *definition.args.args,
+                *definition.args.kwonlyargs,
+            )
+        }
+        if "party" not in arguments:
+            continue
+        inventory = _PartyMutationInventory()
+        inventory.visit(definition)
+        discovered.update(item[0] for item in inventory.paths if item)
+
+    assert discovered
+    assert discovered <= documented, sorted(discovered - documented)
