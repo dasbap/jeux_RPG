@@ -851,6 +851,9 @@ def test_sqlite_store_commits_transition_and_events_atomically(game):
         game_time=state.game_time + 1,
         data={"party": party},
     )
+    before_events = game.db.execute(
+        "SELECT COUNT(*) FROM events WHERE session_id=?", (session_id,)
+    ).fetchone()[0]
 
     with pytest.raises(ValueError, match="Charge utile d'événement invalide"):
         store.save_transition(transition, ["valid event", None])
@@ -860,13 +863,14 @@ def test_sqlite_store_commits_transition_and_events_atomically(game):
     assert "persistence_probe" not in unchanged.data["party"]
     assert game.db.execute(
         "SELECT COUNT(*) FROM events WHERE session_id=?", (session_id,)
-    ).fetchone()[0] == 0
+    ).fetchone()[0] == before_events
 
     saved = store.save_transition(transition, ["transition committed"])
     assert saved.revision == state.revision + 1
     assert store.load_state(session_id).data["party"]["persistence_probe"] == "committed"
     event = game.db.execute(
-        "SELECT message, tick FROM events WHERE session_id=?", (session_id,)
+        "SELECT message, tick FROM events WHERE session_id=? AND message=?",
+        (session_id, "transition committed"),
     ).fetchone()
     assert event["message"] == "transition committed"
     assert event["tick"] == saved.revision
