@@ -329,9 +329,9 @@ function sharedWorker() {
   restartedPython.runPython("host.close()");
 
   worker.failNextSync();
-  const third = worker.connect();
-  const failedWrite = await third.send("register", {
-    client_id: "local-client-3",
+  const failedSyncClient = worker.connect();
+  const failedWrite = await failedSyncClient.send("register", {
+    client_id: "local-client-failed-sync",
     name: "Joueur local 3",
     class_name: "Knight",
   });
@@ -343,7 +343,7 @@ function sharedWorker() {
 
   const recoveredWorker = sharedWorker();
   const recoveredPython = await recoveredWorker.getRuntime();
-  recoveredPython.globals.set("failed_client_id", "local-client-3");
+  recoveredPython.globals.set("failed_client_id", "local-client-failed-sync");
   const failedRegistration = JSON.parse(recoveredPython.runPython([
     "import json",
     "row = host.db.execute('SELECT 1 FROM p2p_clients WHERE client_id=?', (failed_client_id,)).fetchone()",
