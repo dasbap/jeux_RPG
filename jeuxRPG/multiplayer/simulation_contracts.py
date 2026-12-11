@@ -98,6 +98,12 @@ class TickContext:
 
 
 class PersistencePort(Protocol):
+    def list_running_sessions(
+        self,
+        session_id: str | None = None,
+        active_players: Sequence[str] | None = None,
+    ) -> Sequence[str]: ...
+
     def load_state(
         self, session_id: str, game_time: float | None = None
     ) -> SimulationState | None: ...
