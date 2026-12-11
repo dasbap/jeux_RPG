@@ -541,7 +541,9 @@ def test_ticker_logs_failure_keeps_http_alive_and_retries(
         calls.append(True)
         if len(calls) == 1:
             raise RuntimeError("simulation-test-failure")
-        return original()
+        candidates = original()
+        succeeded.set()
+        return candidates
 
     monkeypatch.setattr(game, "tick_authoritative", flaky_tick)
     assert succeeded.wait(3)
