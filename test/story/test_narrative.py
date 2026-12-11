@@ -673,3 +673,28 @@ def test_npc_greeting_recognizes_only_the_returning_character(story):
     assert second["text"].startswith("Nous nous sommes déjà rencontrés.")
     visit(p, "mira", "q")
     assert not narrative.view(p, "q")["conversation"]["recognition"]["recognized"]
+
+def test_trust_milestone_submitted_by_another_player_stays_personal(story):
+    from jeuxRPG.multiplayer import social_memory
+
+    p = party(("p", "q"))
+    accept(p, "mira", "mira_hunt_1", "q")
+    fields.enter(p, "hunt", [2, 20], 0)
+    for _ in range(4):
+        content.quest_event(p, "kill", "goblin", "zone_lisiere", player="q")
+
+    assert narrative.journal(p, "q")[0]["status"] == "ready"
+    claim(p, "mira", "mira_hunt_1", "q")
+
+    assert social_memory.recognition(p, "q", "mira")["trusted"]
+    assert not social_memory.recognition(p, "p", "mira")["trusted"]
+    assert narrative.journal(p, "p") == []
+
+    visit(p, "mira", "p")
+    other_player_greeting = narrative.state(p, "p")["conversation"]["text"]
+    assert "compter sur vous" not in other_player_greeting
+    assert "souviens de votre aide" not in other_player_greeting
+
+    visit(p, "mira", "q")
+    submitting_player_greeting = narrative.state(p, "q")["conversation"]["text"]
+    assert "compter sur vous" in submitting_player_greeting
