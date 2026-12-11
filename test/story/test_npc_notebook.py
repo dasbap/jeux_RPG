@@ -568,4 +568,3 @@ def test_news_receipts_are_idempotent_and_ordered_by_first_receipt():
     assert reports[1]["confidence"] == "rumour"
     assert reports[1]["received_at"] == 120
     assert npc_notes.view(party, "q")["news"] == []
-

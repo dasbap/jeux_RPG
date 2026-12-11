@@ -753,4 +753,3 @@ def test_publication_keeps_the_first_event_when_an_id_is_replayed():
     assert first["message"] == "Le pont est fermé."
     assert replay["message"] == "Le pont est ouvert."
     assert world_news.local_reports(state, "a", 20) == [first]
-
