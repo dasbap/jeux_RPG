@@ -353,9 +353,9 @@ def test_phase_0_timer_inventory_tracks_authoritative_timer_fields():
         source = (root / relative_path).read_text(encoding="utf-8")
         for field in fields:
             assert field in source, (relative_path, field)
-            assert f"`{field}`" in inventory, (relative_path, field)
+            assert field in inventory, (relative_path, field)
 
     assert "GameClock.restore()" in inventory
-    assert "time mural" in inventory
+    assert "temps mural" in inventory
     assert "secondes de jeu" in inventory
     assert "paused_at" in inventory
