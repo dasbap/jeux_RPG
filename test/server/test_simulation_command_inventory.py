@@ -264,9 +264,9 @@ def test_phase_0_mutation_matrix_maps_every_command_to_handler_state_and_tests()
     documentation = (
         Path(__file__).resolve().parents[2] / "docs" / "P2P_HYBRID_AUDIT_CHECKLIST.md"
     ).read_text(encoding="utf-8")
-    mutation_matrix = documentation.split(
-        "### B3. Mutations et dépendances métier", 1
-    )[1].split("## C.", 1)[0]
+    mutation_matrix = documentation.split("### B3. Mutations et dépendances métier", 1)[
+        1
+    ].split("## C.", 1)[0]
 
     rows = []
     for line in mutation_matrix.splitlines():
