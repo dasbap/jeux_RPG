@@ -270,6 +270,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 for key, value in self._view_errors.items()
                 if key[0] in active
             }
+        view_candidates = []
         for row in rows:
             with self._transaction():
                 now = self._now()
@@ -324,32 +325,36 @@ class GameService(AccountMixin, LivingWorldMixin):
                     saved_state = state
                 self.record_party_locations(party)
                 revision = saved_state.revision
-                if not prepare_views or self.world_life is not None:
-                    continue
-                for player_id in party["characters"]:
-                    key = (row["session_id"], player_id)
-                    try:
-                        view = tutorial.view(party, player_id, now)
-                    except Exception:
-                        self._prepared_views.pop(key, None)
-                        if time.monotonic() - self._view_errors.get(key, -60) >= 60:
-                            logging.getLogger(__name__).exception(
-                                "Préparation de vue interrompue pour la session %s ; les autres vues restent actives.",
-                                row["session_id"],
-                            )
-                            self._view_errors[key] = time.monotonic()
-                        continue
-                    self._view_errors.pop(key, None)
-                    view["world_context"] = world_context(party)
-                    self._prepared_views[key] = (
-                        revision,
-                        now,
-                        json.dumps(view, ensure_ascii=False, separators=(",", ":")),
-                    )
-                    self._prepared_views.move_to_end(key)
-                while len(self._prepared_views) > 256:
-                    self._prepared_views.popitem(last=False)
+                if prepare_views and self.world_life is None:
+                    view_candidates.append((row["session_id"], party, revision, now))
             time.sleep(0)
+        self._prepare_views(view_candidates)
+
+    def _prepare_views(self, candidates):
+        for session_id, party, revision, now in candidates:
+            for player_id in party["characters"]:
+                key = (session_id, player_id)
+                try:
+                    view = tutorial.view(party, player_id, now)
+                except Exception:
+                    self._prepared_views.pop(key, None)
+                    if time.monotonic() - self._view_errors.get(key, -60) >= 60:
+                        logging.getLogger(__name__).exception(
+                            "Préparation de vue interrompue pour la session %s ; les autres vues restent actives.",
+                            session_id,
+                        )
+                        self._view_errors[key] = time.monotonic()
+                    continue
+                self._view_errors.pop(key, None)
+                view["world_context"] = world_context(party)
+                self._prepared_views[key] = (
+                    revision,
+                    now,
+                    json.dumps(view, ensure_ascii=False, separators=(",", ":")),
+                )
+                self._prepared_views.move_to_end(key)
+            while len(self._prepared_views) > 256:
+                self._prepared_views.popitem(last=False)
 
     @contextmanager
     def _transaction(self):
