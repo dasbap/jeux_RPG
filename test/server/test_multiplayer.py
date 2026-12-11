@@ -537,11 +537,11 @@ def test_ticker_logs_failure_keeps_http_alive_and_retries(
     original = game.tick_authoritative
     calls = []
 
-    def flaky_tick():
+    def flaky_tick(tick_delta=0.0):
         calls.append(True)
         if len(calls) == 1:
             raise RuntimeError("simulation-test-failure")
-        candidates = original()
+        candidates = original(tick_delta=tick_delta)
         succeeded.set()
         return candidates
 
@@ -831,6 +831,32 @@ def test_sqlite_simulation_store_filters_running_sessions(game):
         first_session,
     )
     assert store.list_running_sessions(active_players=()) == ()
+
+
+def test_authoritative_tick_does_not_run_lifecycle_maintenance(game, monkeypatch):
+    import uuid
+
+    token = player(game)
+    game.command(token, uuid.uuid4().hex, "tutorial")
+    calls = []
+    original_advance = game._advance_world
+    original_expire = game._expire
+
+    def track_advance(now):
+        calls.append("world")
+        return original_advance(now)
+
+    def track_expire(now):
+        calls.append("expire")
+        return original_expire(now)
+
+    monkeypatch.setattr(game, "_advance_world", track_advance)
+    monkeypatch.setattr(game, "_expire", track_expire)
+    game.tick_authoritative()
+
+    assert calls == []
+    game.prepare_tick()
+    assert calls == ["world", "expire"]
 
 
 def test_authoritative_tick_does_not_prepare_views(game, monkeypatch):
