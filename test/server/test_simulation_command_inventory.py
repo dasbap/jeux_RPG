@@ -247,7 +247,9 @@ def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
             }
 
         expected_actions = [
-            ast.literal_eval(key) for key in allowed.keys if ast.literal_eval(key) != "bank"
+            ast.literal_eval(key)
+            for key in allowed.keys
+            if ast.literal_eval(key) != "bank"
         ]
         assert len(received) == len(expected_actions)
         assert [entry["action"] for entry in received] == expected_actions
