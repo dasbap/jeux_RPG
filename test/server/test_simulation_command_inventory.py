@@ -558,9 +558,7 @@ def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
 
     for module, fields in expected.items():
         row = next(
-            line
-            for line in section.splitlines()
-            if line.startswith(f"| `{module}` |")
+            line for line in section.splitlines() if line.startswith(f"| `{module}` |")
         )
         source = (root / "jeuxRPG" / "multiplayer" / module).read_text(encoding="utf-8")
         for field in fields:
