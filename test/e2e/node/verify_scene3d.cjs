@@ -15,6 +15,18 @@ test("a first visible wall reveals the whole roof silhouette without exposing ac
  assert(shown.data.length>hidden.data.length+300);assert(shown.data.some((v,i)=>i%6===1&&v>1.5));
 });
 
+test("large 3D buildings render when any footprint cell is explored or enters the camera",()=>{
+ const api=setup(),item={kind:"asset:forge",position:[6,6],footprint:[[-3,-3],[-2,-3],[-1,-3],[0,-3],[1,-3],[2,-3],[-3,-2],[-2,-2],[-1,-2],[0,-2],[1,-2],[2,-2],[-3,-1],[-2,-1],[-1,-1],[0,-1],[1,-1],[2,-1],[-3,0],[-2,0],[-1,0],[0,0],[1,0],[2,0],[-3,1],[-2,1],[-1,1],[0,1],[1,1],[2,1],[-3,2],[-2,2],[-1,2],[0,2],[1,2],[2,2]]};
+ const map={width:14,height:14,biome:"village",cover:[],decorations:[item]},camera={x:2,z:2,radiusX:2,radiusZ:2};
+ const hidden=new api.Mesh(),visible=new api.Mesh();
+ api.scenery(hidden,map,new Set(),camera);
+ api.scenery(visible,map,new Set(["3,3"]),camera);
+ assert(visible.data.length>hidden.data.length);
+ const pixels=api.visibilityPixels(map,new Set(["3,3"]));
+ for(const [dx,dz] of item.footprint)assert.equal(pixels[(6+dz)*map.width+6+dx],255);
+ assert.equal(pixels[6*map.width+6],0);
+ assert.equal(pixels[0],0);
+});
 test("torch flames animate, remain finite and carried lights follow displayed guards",()=>{
  const api=setup(),first=new api.Mesh(),second=new api.Mesh();api.torchFlame(first,[2,1,3],1);api.torchFlame(second,[2,1,3],1.2);assert(first.data.length>0&&first.data.every(Number.isFinite));assert.notDeepEqual(first.data,second.data);
  const battle={light_sources:[{id:"guard-light",kind:"torch",carrier:"guard",position:[1,1],radius:4}]},items=[{id:"guard",display:[2.3,4.5]}];

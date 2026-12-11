@@ -101,6 +101,13 @@
   function roofSeen(cells,seen,walls){
     return !seen||cells.some(([x,z])=>seen.has(`${x},${z}`)||[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>{const key=`${x+dx},${z+dz}`;return walls.has(key)&&seen.has(key);}));
   }
+  function decorationFootprint(item){
+    const [x,z]=item.position;
+    if(item.kind.startsWith("asset:")&&Array.isArray(item.footprint)&&item.footprint.length){
+      return item.footprint.map(([dx,dz])=>[x+dx,z+dz]);
+    }
+    return [[x,z]];
+  }
   function scenery(mesh,map,seen,camera){
     const theme=environment(map);
     const radiusX=camera.radiusX??camera.span*.65+5,radiusZ=camera.radiusZ??camera.span*.65+5;
@@ -135,19 +142,15 @@
         mesh.quad(a,b,[b[0],-.55,b[2]],[a[0],-.55,a[2]],rgb("#655d49"),.8);
       }
     }
-    const decorations=new Set((map.decorations||[]).flatMap(d=>{
-      if(!d.kind.startsWith("asset:"))return [d.position.join()];
-      const [x,z]=d.position;
-      return [d.position.join(),...(d.footprint||[[0,0]]).map(([dx,dz])=>`${x+dx},${z+dz}`)];
-    }));
+    const decorations=new Set((map.decorations||[]).flatMap(item=>decorationFootprint(item).map(([x,z])=>`${x},${z}`)));
     const walls=new Set((map.decorations||[]).filter(d=>d.kind==="wall").map(d=>d.position.join()));
     for(const cells of roofGroups(map)){
       const xs=cells.map(p=>p[0]),zs=cells.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;
       if(visible(x,z)&&roofSeen(cells,seen,walls))building(mesh,x,z,Math.max(...xs)-Math.min(...xs)+1,Math.max(...zs)-Math.min(...zs)+1);
     }
     for(const item of map.decorations||[]){
-      const [x,z]=item.position;
-      if(item.kind==="roof"||!visible(x,z)||seen&&!seen.has(item.position.join()))continue;
+      const [x,z]=item.position,cells=decorationFootprint(item);
+      if(item.kind==="roof"||!cells.some(([cx,cz])=>visible(cx,cz))||seen&&!cells.some(([cx,cz])=>seen.has(`${cx},${cz}`)))continue;
       if (item.kind.startsWith("asset:")) {
         const rendered = globalThis.RPGModels3D?.scenery(
           mesh, item.kind.slice(6), x, z, {
@@ -242,6 +245,10 @@
     // actor selection still uses the original authoritative visibility set.
     for(const item of map.decorations||[])if(["house","roof","tree","lighthouse"].includes(item.kind)&&vision.has(item.position.join())){
       const [x,y]=item.position;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)show(x+dx,y+dy);
+    }
+    for(const item of map.decorations||[])if(item.kind.startsWith("asset:")){
+      const cells=decorationFootprint(item);
+      if(cells.some(([x,y])=>vision.has(`${x},${y}`)))for(const [x,y] of cells)show(x,y);
     }
     return pixels;
   }
