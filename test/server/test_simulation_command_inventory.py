@@ -843,9 +843,7 @@ def _tick_reachable_mutations(root):
         definition = functions[module][function]
         aliases = aliases_by_module[module]
         class_context = function.split(".", 1)[0] if "." in function else None
-        local_types = _tick_local_instance_types(
-            definition, module, aliases, classes
-        )
+        local_types = _tick_local_instance_types(definition, module, aliases, classes)
         inventory = _PartyMutationInventory(root_parameters)
         inventory.visit(definition)
         mutations.update(inventory.paths)
