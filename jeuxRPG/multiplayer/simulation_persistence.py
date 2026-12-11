@@ -28,6 +28,28 @@ class SQLiteSimulationStore:
                 self.connection.execute("ROLLBACK")
             raise
 
+    def list_running_sessions(self, session_id=None, active_players=None):
+        query = (
+            "SELECT t.session_id FROM tutorials t "
+            "JOIN sessions s ON s.id=t.session_id WHERE s.state='running'"
+        )
+        parameters = []
+        if session_id is not None:
+            query += " AND s.id=?"
+            parameters.append(session_id)
+        if active_players is not None:
+            identifiers = tuple(active_players)
+            if not identifiers:
+                return ()
+            query += (
+                " AND s.id IN (SELECT session_id FROM members WHERE player_id IN ("
+                + ",".join("?" for _ in identifiers)
+                + "))"
+            )
+            parameters.extend(identifiers)
+        rows = self.connection.execute(query, parameters).fetchall()
+        return tuple(row["session_id"] for row in rows)
+
     def load_state(self, session_id, game_time=None):
         row = self.connection.execute(
             """
