@@ -322,7 +322,8 @@ def test_phase_0_timer_inventory_tracks_authoritative_timer_fields():
         "jeuxRPG/multiplayer/fields.py": (
             "saved_at",
             "arrive_at",
-            "spawn_timers",
+            "spawn_manifest",
+            "spawn_sequence",
         ),
         "jeuxRPG/multiplayer/progression.py": (
             "hp_regen",
