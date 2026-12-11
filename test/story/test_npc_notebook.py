@@ -364,6 +364,10 @@ def test_adventurer_and_bard_reports_are_kept_in_the_personal_notebook():
     )
     reports = npc_notes.view(party, "p")["news"]
     assert {report["id"] for report in reports} == {"report-1", "song-1"}
+    assert reports[1]["message"] == "Une caravane arrive."
+    assert reports[1]["source"] == "caravan"
+    assert reports[1]["confidence"] == "rumour"
+    assert reports[1]["received_at"] == 120
     assert npc_notes.view(party, "q")["news"] == []
 
 

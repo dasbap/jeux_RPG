@@ -6,7 +6,9 @@ REPORT_CONFIDENCE = ("observed", "reported", "rumour")
 
 
 def _recent(reports, limit):
-    unique = {report["id"]: report for report in reports}
+    unique = {}
+    for report in reports:
+        unique.setdefault(report["id"], report)
     return sorted(unique.values(), key=lambda item: (item["at"], item["id"]))[-limit:]
 
 

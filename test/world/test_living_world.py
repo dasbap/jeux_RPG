@@ -717,3 +717,39 @@ def test_caravan_relay_filters_private_news(catalog):
         item["id"] in {"private-quest", "team-report"} for item in state["news"]["b"]
     )
     assert world_news.local_reports(state, "b", 40) == delivered
+
+def test_publication_keeps_the_first_event_when_an_id_is_replayed(catalog):
+    from jeuxRPG.multiplayer import world_news
+
+    state = {"events": []}
+    first = world_news.publish(
+        state,
+        "a",
+        {
+            "id": "same-event",
+            "at": 10,
+            "town": "a",
+            "message": "Le pont est fermé.",
+            "source": "world",
+            "confidence": "observed",
+            "audience": "public",
+        },
+    )
+    replay = world_news.publish(
+        state,
+        "a",
+        {
+            "id": "same-event",
+            "at": 12,
+            "town": "a",
+            "message": "Le pont est ouvert.",
+            "source": "bard",
+            "confidence": "rumour",
+            "audience": "public",
+        },
+    )
+
+    assert first["message"] == "Le pont est fermé."
+    assert replay["message"] == "Le pont est ouvert."
+    assert world_news.local_reports(state, "a", 20) == [first]
+
