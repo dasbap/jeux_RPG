@@ -136,6 +136,11 @@ def test_p2p_host_authenticates_every_declared_command_before_execution():
     host = P2PHostRuntime()
     try:
         for index, (action, names) in enumerate(actions.items()):
+            if action == "bank":
+                with pytest.raises(GameError) as forbidden:
+                    host.command("inventory-client", f"auth-bank-{index}", action, {})
+                assert forbidden.value.code == "server_authority_required"
+                continue
             params = {
                 name: (
                     1
@@ -241,10 +246,11 @@ def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
                 "params": params,
             }
 
-        assert len(received) == len(allowed.keys)
-        assert [entry["action"] for entry in received] == [
-            ast.literal_eval(key) for key in allowed.keys
+        expected_actions = [
+            ast.literal_eval(key) for key in allowed.keys if ast.literal_eval(key) != "bank"
         ]
+        assert len(received) == len(expected_actions)
+        assert [entry["action"] for entry in received] == expected_actions
     finally:
         host.close()
 
