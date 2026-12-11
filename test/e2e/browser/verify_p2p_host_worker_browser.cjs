@@ -12,7 +12,16 @@ if (!browserType) throw new Error("Navigateur Playwright non pris en charge.");
 
 const workerSource = fs.readFileSync(
   "jeuxRPG/multiplayer/web/p2p_host_worker.js",
-);
+  "utf8",
+)
+  .replace(
+    'python.runPython("host.service.tick(prepare_views=False)");\n        try {\n          await synchronize(python);',
+    'python.runPython("import time\\n__p2p_tick_cpu_started = time.process_time()\\nhost.service.tick(prepare_views=False)\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000");\n        const tickStarted = performance.now();\n        try {\n          await synchronize(python);\n          globalThis.__p2pLastTickMetrics = {tickAndSyncMs: performance.now() - tickStarted, tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms"))};',
+  )
+  .replace(
+    "    const python = await runtime();\n    if (persistenceDegraded)",
+    '    const python = await runtime();\n    if (message.type === "metrics") {\n      port.postMessage({id, result: {status: 200, body: globalThis.__p2pLastTickMetrics || null}});\n      return;\n    }\n    if (persistenceDegraded)',
+  );
 const engineArchive = execFileSync(
   process.env.PYTHON || "python",
   [
@@ -165,6 +174,21 @@ async function send(page, type, payload) {
     assert.equal(firstView.body.revision, attacked.body.session.revision);
     assert(firstView.body.events.some(event => event.message.toLowerCase().includes("attaque")));
 
+    const tickSamples = [];
+    const metricsDeadline = Date.now() + 10000;
+    while (tickSamples.length < 12 && Date.now() < metricsDeadline) {
+      const measured = await send(firstPage, "metrics", {});
+      if (measured.status === 200 && measured.body) tickSamples.push(measured.body);
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    assert.equal(tickSamples.length, 12, "Le ticker P2P doit produire 12 mesures en 10 secondes.");
+    const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs).sort((a, b) => a - b);
+    const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs).sort((a, b) => a - b);
+    const tickWallP95Ms = tickWallTimes[Math.min(tickWallTimes.length - 1, Math.round((tickWallTimes.length - 1) * 0.95))];
+    const tickCpuP95Ms = tickCpuTimes[Math.min(tickCpuTimes.length - 1, Math.round((tickCpuTimes.length - 1) * 0.95))];
+    assert(tickWallP95Ms < 200, `Le tick + IDBFS p95 (${tickWallP95Ms.toFixed(2)} ms) dépasse la cadence de 200 ms.`);
+    assert(tickCpuP95Ms < 100, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
+
     const secondResumeToken = registeredSecond.body.resume_token;
     await firstPage.evaluate(() => window.p2pPort.close());
     await secondPage.evaluate(() => window.p2pPort.close());
@@ -247,6 +271,8 @@ async function send(page, type, payload) {
       sharedRevision: firstRestoredView.body.revision,
       createLatencyMs: Number(createLatencyMs.toFixed(2)),
       resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
+      tickAndSyncP95Ms: Number(tickWallP95Ms.toFixed(2)),
+      tickCpuP95Ms: Number(tickCpuP95Ms.toFixed(2)),
       storageUsageBytes: storage.usage,
       storageQuotaBytes: storage.quota,
       storagePersistenceGranted: storage.persisted,
