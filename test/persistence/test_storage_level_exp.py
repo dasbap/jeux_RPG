@@ -5,6 +5,7 @@ Tests for bot/game/storage.py - Player save/load with level and exp.
 import shutil
 import tempfile
 
+import pytest
 
 from jeuxRPG._class.character import Character
 from jeuxRPG._core.save import SaveCategory, SaveManager
