@@ -802,3 +802,57 @@ def test_each_authored_trust_milestone_requires_its_own_completed_quest(
     )
     assert restored_quest["status"] == "completed"
     assert social_memory.recognition(restored, "p", quest["npc"])["trusted"]
+
+def test_personal_dialogue_knowledge_and_reactions_survive_restore_without_leaking(story):
+    npc = content.DATA["narrative"]["npcs"]["mira"]
+    npc["topics"].append(
+        {
+            "id": "private_report",
+            "label": "Le rapport confidentiel",
+            "text": "Le passage nord est surveillé.",
+            "facts": ["north_passage_watched"],
+        }
+    )
+    npc["greetings"].append(
+        {
+            "requires_facts": ["north_passage_watched"],
+            "text": "Je vois que vous avez entendu mon rapport.",
+        }
+    )
+    p = party(("p", "q"))
+    baseline = narrative.greeting(p, "q", "mira")
+
+    read(p, "mira", "private_report")
+    restored = json.loads(json.dumps(p))
+
+    assert narrative.greeting(restored, "p", "mira") == (
+        "Je vois que vous avez entendu mon rapport."
+    )
+    assert narrative.greeting(restored, "q", "mira") == baseline
+    assert "north_passage_watched" in narrative.state(restored, "p")["facts"]
+    assert "north_passage_watched" not in narrative.state(restored, "q")["facts"]
+
+
+def test_dialogue_projects_personal_faction_discovery_after_restore(story):
+    from jeuxRPG.multiplayer import npc_notes
+
+    p = party(("p", "q"))
+    guild_records = next(
+        site
+        for site in fields.MAPS["rosee"]["sites"]
+        if site["id"] == "guild_records_rosee"
+    )
+    npc_notes.remember(p, "p", guild_records, "rosee", "Rosée")
+    visit(p, "mira")
+
+    restored = json.loads(json.dumps(p))
+    relations = narrative.view(restored, "p")["conversation"]["faction_relations"]
+
+    assert relations == [
+        {
+            "faction": "Guilde des aventuriers de Rosée",
+            "relation": "neutral",
+        }
+    ]
+    assert narrative.view(restored, "q")["conversation"] is None
+
