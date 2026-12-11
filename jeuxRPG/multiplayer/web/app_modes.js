@@ -202,7 +202,7 @@ $("solo-save-file")?.addEventListener("change", async event => {
 });
 async function resetSolo() {
   if (busy) return;
-  if (prompt("Cette action efface tous les personnages, le monde et les copies locales de restauration. Tapez EFFACER pour confirmer.") !== "EFFACER") return;
+  if (!confirm("Effacer définitivement tous les personnages solo, le monde et les copies locales de restauration ?")) return;
   if (gameMode === "solo" && soloTransport?.connected) {
     await replaceSoloSave(() => soloTransport.resetSave(), "Sauvegarde solo effacée. Créez un personnage.");
   } else {

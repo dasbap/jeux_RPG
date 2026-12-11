@@ -80,6 +80,17 @@ async function stored(operation) {
   assert.equal((await third.send("request",{path:"/api/account/me"})).body.characters.length,1);
   await third.send("restore");
   assert.equal((await third.send("request",{path:"/api/account/me"})).body.characters.length,2,"Reading the imported roster must not erase the previous save");
+  const rosterBeforeDelete = await third.send("request", {path:"/api/account/me"});
+  const selectedBeforeDelete = rosterBeforeDelete.body.selected;
+  const otherCharacter = rosterBeforeDelete.body.characters.find(character => character.id !== selectedBeforeDelete);
+  assert(otherCharacter, "Two solo characters must be independently removable");
+  const afterOtherDelete = await third.send("request", {path:"/api/account/character", body:{action:"delete", player_id:otherCharacter.id}});
+  assert.equal(afterOtherDelete.body.characters.length, 1);
+  assert.equal(afterOtherDelete.body.selected, selectedBeforeDelete);
+  assert.equal(afterOtherDelete.body.token, rosterBeforeDelete.body.token);
+  const afterSelectedDelete = await third.send("request", {path:"/api/account/character", body:{action:"delete", player_id:selectedBeforeDelete}});
+  assert.equal(afterSelectedDelete.body.characters.length, 0);
+  assert.equal(afterSelectedDelete.body.token, "");
   const valid = await third.send("export");
   const bloated=execFileSync(process.env.PYTHON||"python",["-c","import sys,sqlite3; db=sqlite3.connect(':memory:',isolation_level=None); db.deserialize(sys.stdin.buffer.read()); db.execute('CREATE TABLE obsolete_cache(data BLOB)'); db.execute('INSERT INTO obsolete_cache VALUES(zeroblob(35651584))'); db.execute('DROP TABLE obsolete_cache'); sys.stdout.buffer.write(db.serialize())"],{input:Buffer.from(valid),maxBuffer:64*1024*1024});
   assert(bloated.byteLength>32*1024*1024);
