@@ -79,6 +79,8 @@ def _without_bank_permission(value):
         }
     if isinstance(value, list):
         return [_without_bank_permission(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_without_bank_permission(item) for item in value)
     return value
 
 
