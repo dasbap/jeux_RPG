@@ -423,6 +423,20 @@ def test_state_projection_does_not_persist_view_only_mutations(tmp_path):
             "session"
         ]
         session_id = session["id"]
+        party = json.loads(
+            service.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+            ).fetchone()[0]
+        )
+        party["_simulation_rng"] = {
+            "version": 1,
+            "algorithm": "splitmix64",
+            "state": 456,
+        }
+        service.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
         before_party = service.db.execute(
             "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
         ).fetchone()[0]
@@ -439,6 +453,8 @@ def test_state_projection_does_not_persist_view_only_mutations(tmp_path):
             "SELECT revision FROM sessions WHERE id=?", (session_id,)
         ).fetchone()[0]
         assert projected["players"]
+        assert "_simulation_rng" not in projected
+        assert "splitmix64" not in json.dumps(projected)
         assert after_party == before_party
         assert after_revision == before_revision
     finally:
