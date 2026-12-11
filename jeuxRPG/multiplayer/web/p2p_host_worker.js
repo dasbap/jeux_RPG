@@ -5,6 +5,7 @@ let queue = Promise.resolve();
 let persistenceDegraded = false;
 let persistenceFailureCode = "persistence_unavailable";
 let hostUnavailable = false;
+let tickerStarted = false;
 const clients = new WeakMap();
 
 function createResumeToken() {
@@ -22,6 +23,31 @@ async function synchronize(python) {
   await new Promise((resolve, reject) => {
     python.FS.syncfs(false, error => error ? reject(error) : resolve());
   });
+}
+
+function startTicker(python) {
+  if (tickerStarted) return;
+  tickerStarted = true;
+  setInterval(() => {
+    queue = queue
+      .then(async () => {
+        if (persistenceDegraded || hostUnavailable) return;
+        const active = python.runPython(
+          "host.db.execute(\"SELECT 1 FROM sessions WHERE state IN ('lobby','running') LIMIT 1\").fetchone() is not None",
+        );
+        if (!active) return;
+        python.runPython("host.service.tick(prepare_views=False)");
+        try {
+          await synchronize(python);
+        } catch (error) {
+          persistenceDegraded = true;
+          persistenceFailureCode = persistenceErrorCode(error);
+        }
+      })
+      .catch(() => {
+        hostUnavailable = true;
+      });
+  }, 200);
 }
 
 async function initialize() {
@@ -47,6 +73,7 @@ async function initialize() {
   python.runPython(
     "import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\nhost = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True)",
   );
+  startTicker(python);
   return python;
 }
 
