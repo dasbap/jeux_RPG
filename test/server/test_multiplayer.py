@@ -1161,6 +1161,7 @@ def test_restart_archives_legacy_global_chat_and_never_replays_it(tmp_path):
     finally:
         third.close()
 
+
 def test_authoritative_tick_uses_one_clock_sample_for_all_sessions(game, monkeypatch):
     duel(game)
     duel(game)
