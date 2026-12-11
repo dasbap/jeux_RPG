@@ -674,6 +674,7 @@ def test_npc_greeting_recognizes_only_the_returning_character(story):
     visit(p, "mira", "q")
     assert not narrative.view(p, "q")["conversation"]["recognition"]["recognized"]
 
+
 def test_trust_milestone_submitted_by_another_player_stays_personal(story):
     from jeuxRPG.multiplayer import social_memory
 
