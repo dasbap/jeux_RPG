@@ -861,13 +861,18 @@ def test_sqlite_store_commits_transition_and_events_atomically(game):
     unchanged = store.load_state(session_id)
     assert unchanged.revision == state.revision
     assert "persistence_probe" not in unchanged.data["party"]
-    assert game.db.execute(
-        "SELECT COUNT(*) FROM events WHERE session_id=?", (session_id,)
-    ).fetchone()[0] == before_events
+    assert (
+        game.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?", (session_id,)
+        ).fetchone()[0]
+        == before_events
+    )
 
     saved = store.save_transition(transition, ["transition committed"])
     assert saved.revision == state.revision + 1
-    assert store.load_state(session_id).data["party"]["persistence_probe"] == "committed"
+    assert (
+        store.load_state(session_id).data["party"]["persistence_probe"] == "committed"
+    )
     event = game.db.execute(
         "SELECT message, tick FROM events WHERE session_id=? AND message=?",
         (session_id, "transition committed"),
