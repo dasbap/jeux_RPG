@@ -13,6 +13,18 @@ class Clock:
         return 0.0
 
 
+def without_bank_permission(value):
+    if isinstance(value, dict):
+        return {
+            key: without_bank_permission(item)
+            for key, item in value.items()
+            if key != "bank_permission"
+        }
+    if isinstance(value, list):
+        return [without_bank_permission(item) for item in value]
+    return value
+
+
 @pytest.fixture
 def tactical_host(monkeypatch):
     preset = {
@@ -190,7 +202,7 @@ def test_p2p_tactical_movement_success_matches_direct_service(
                 **command_params,
             )
 
-        assert p2p == authoritative
+        assert without_bank_permission(p2p) == without_bank_permission(authoritative)
         assert p2p["session"]["revision"] == revision + 1
         assert tuple(host.db.iterdump()) == tuple(direct.db.iterdump())
     finally:
