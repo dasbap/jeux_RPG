@@ -6,6 +6,7 @@ let persistenceDegraded = false;
 let persistenceFailureCode = "persistence_unavailable";
 let hostUnavailable = false;
 let tickerStarted = false;
+let tickQueued = false;
 const clients = new WeakMap();
 
 function createResumeToken() {
@@ -29,6 +30,8 @@ function startTicker(python) {
   if (tickerStarted) return;
   tickerStarted = true;
   setInterval(() => {
+    if (tickQueued || persistenceDegraded || hostUnavailable) return;
+    tickQueued = true;
     queue = queue
       .then(async () => {
         if (persistenceDegraded || hostUnavailable) return;
@@ -46,6 +49,9 @@ function startTicker(python) {
       })
       .catch(() => {
         hostUnavailable = true;
+      })
+      .finally(() => {
+        tickQueued = false;
       });
   }, 200);
 }
