@@ -102,7 +102,8 @@ class RPGServer(ThreadingHTTPServer):
         while not self._stop.wait(0.1):
             started = perf_counter()
             try:
-                candidates = self.service.tick_authoritative()
+                tick_delta = self.service.prepare_tick()
+                candidates = self.service.tick_authoritative(tick_delta=tick_delta)
                 self.service.prepare_views(candidates)
                 self.last_tick_seconds = perf_counter() - started
             except Exception:
