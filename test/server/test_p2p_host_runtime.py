@@ -2109,8 +2109,8 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
             ).fetchone()["data"]
         )
         party["bank_permissions"] = {
-            first_id: {"token": "private-bank-token-first"},
-            second_id: {"token": "private-bank-token-second"},
+            first_id: {"token": "private-bank-token-first", "expires_at": 10**12},
+            second_id: {"token": "private-bank-token-second", "expires_at": 10**12},
         }
         party["bank_accounts"] = {
             first_id: {"funds": 17},
@@ -2159,6 +2159,17 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
         assert "private-bank-token-second" not in second_payload
         assert "splitmix64" not in first_payload
         assert "splitmix64" not in second_payload
+        assert "bank_permission" not in first_view["tutorial"]
+        assert "bank_permission" not in second_view["tutorial"]
+        with pytest.raises(GameError, match="runtime serveur"):
+            host.command("notebook-first", "notebook-bank", "bank", {})
+        with pytest.raises(GameError, match="runtime serveur"):
+            host.command(
+                "notebook-first",
+                "notebook-bank-authorized-buy",
+                "buy",
+                {"bank_permission": "private-bank-token-first"},
+            )
     finally:
         host.close()
 
