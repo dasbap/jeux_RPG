@@ -534,17 +534,16 @@ def test_ticker_logs_failure_keeps_http_alive_and_retries(
     game, http_server, caplog, monkeypatch
 ):
     succeeded = threading.Event()
-    original = game.tick
+    original = game.tick_authoritative
     calls = []
 
     def flaky_tick():
         calls.append(True)
         if len(calls) == 1:
             raise RuntimeError("simulation-test-failure")
-        original()
-        succeeded.set()
+        return original()
 
-    monkeypatch.setattr(game, "tick", flaky_tick)
+    monkeypatch.setattr(game, "tick_authoritative", flaky_tick)
     assert succeeded.wait(3)
     assert http_server._ticker.is_alive()
     assert not http_server._stop.is_set()
@@ -830,6 +829,29 @@ def test_sqlite_simulation_store_filters_running_sessions(game):
         first_session,
     )
     assert store.list_running_sessions(active_players=()) == ()
+
+
+def test_authoritative_tick_does_not_prepare_views(game, monkeypatch):
+    import uuid
+
+    from jeuxRPG.multiplayer import tutorial
+
+    token = player(game)
+    game.command(token, uuid.uuid4().hex, "tutorial")
+    original = tutorial.view
+    calls = []
+
+    def inspect_view(party, player_id, now):
+        calls.append(player_id)
+        return original(party, player_id, now)
+
+    monkeypatch.setattr(tutorial, "view", inspect_view)
+    candidates = game.tick_authoritative()
+
+    assert candidates
+    assert calls == []
+    game.prepare_views(candidates)
+    assert calls
 
 
 def test_prepared_views_run_after_authoritative_tick_transaction(game, monkeypatch):
