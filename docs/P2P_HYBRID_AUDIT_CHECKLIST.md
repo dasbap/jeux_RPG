@@ -588,3 +588,35 @@ Le smoke test de charge distinct a utilisé 10 utilisateurs sur localhost pendan
 - `test_private_npc_notebook_and_news_stay_scoped_through_http_websocket_and_restore` vérifie deux joueurs, la réponse HTTP, le RPC WebSocket, le bundle différentiel et la restauration du RuntimeStore.
 
 **Limites maintenues :** la cartographie de chaque mutation imbriquée dynamique par helper et le coût d'une persistance distante restent des portes de validation avant extraction/activation. Les tests WebRTC, TURN, élection et failover appartiennent aux phases ultérieures.
+
+## O.6 Réconciliation transversale de l'issue #126 — 11 décembre 2026
+
+**HEAD contrôlé :** `a1923d85881ff45923b16332d919d87086bd8fec`.  
+**CI GitHub Actions :** les cinq workflows du commit sont terminés avec succès : Lint et syntaxe, Installation et lancement, Performance du moteur, Client Windows, Tests du moteur et du POC.
+
+Cette section distingue les preuves déjà présentes des travaux transférés vers les issues de phase qui les consommeront. Une case transférée n'est pas déclarée validée.
+
+### Preuves présentes sur le HEAD
+
+| Invariant | Preuve vérifiée | Résultat / limite |
+| --- | --- | --- |
+| Catalogue des commandes → matrice B2.1/B3 | `test_phase_0_matrix_covers_every_command_and_declared_parameter`, `test_phase_0_mutation_matrix_maps_every_command_to_handler_state_and_tests` | Le catalogue déclaré par `GameService.command()` est comparé aux matrices ; chaque famille documentée possède handler, état et référence de test. |
+| Racines mutées par le tick | `test_tick_mutation_inventory_tracks_mutated_aggregate_roots` et tableau B3.1 | Contrôle des racines et sous-objets explicitement recensés. **Ne démontre pas** toutes les écritures imbriquées via alias ni le graphe transitif complet. |
+| Sources RNG et horloges globales | `test_simulation_modules_do_not_import_global_entropy_or_wall_clocks`, `docs/P2P_HYBRID_RNG_INVENTORY.md` | Les modules listés n'importent pas les générateurs/horloges globaux interdits ; l'inventaire couvre les modules listés. La fermeture du graphe d'appels indirects reste à démontrer. |
+| Timers et unités | `test_phase_0_timer_inventory_tracks_authoritative_timer_fields`, `docs/P2P_HYBRID_TIMER_INVENTORY.md` | Les champs surveillés existent dans les sources et l'inventaire distingue temps de jeu, temps mural et monotone. Les scénarios exhaustifs de pause/reprise et de bascule restent à tester. |
+| Déterminisme du moteur | `test_extracted_engine_matches_the_legacy_tick_and_random_stream`, `test_extracted_engine_replays_a_complete_tick_sequence` | Parité d'un tick legacy/extrait avec RNG contrôlé et répétabilité d'une séquence de ticks. Le rejeu snapshot + journal complet n'est pas démontré ici. |
+| Projections UI | `test_state_projection_does_not_persist_view_only_mutations` | Une projection de vue ne persiste ni état privé RNG ni révision. La séparation complète de tous les chemins de préparation de vues du tick reste à auditer. |
+| Atomicité trade | `test_trade_rolls_back_both_saves_when_target_persistence_fails` | Un échec injecté sur la seconde sauvegarde annule les deux agrégats et leurs révisions. Cela ne couvre pas à lui seul banque, récompenses et progression. |
+
+### Transfert des travaux non démontrés
+
+| Travail restant | Issue propriétaire | Condition de sortie |
+| --- | --- | --- |
+| Graphe transitif depuis `tutorial.advance`, mutations imbriquées via alias et méthodes d'objets, dépendances SQLite/services dans les helpers du tick, séparation exhaustive simulation/projections | [#120 — Runtime hôte](https://github.com/dasbap/jeux_RPG/issues/120) | Inventaire AST reproductible, chemins imbriqués reportés, classification des appels et tests empêchant une dépendance d'infrastructure non déclarée. |
+| Sources RNG indirectes restantes, séquences de commandes/événements globales, prédictions et timers d'interface reliés à l'horloge autoritaire | [#121 — Protocole et transport](https://github.com/dasbap/jeux_RPG/issues/121) | Inventaire transitif et contrat de séquence/horloge validés avant le transport. |
+| Journal de commandes/événements : rétention, compactage, snapshot + rejeu et hash d'état ; champs privés/secrets exclus ; frontière backend ; transactions banque/récompenses/progression ; reprise combat/mouvement à chaque frontière | [#123 — Réplication et reprise](https://github.com/dasbap/jeux_RPG/issues/123) | Tests de restauration/rejeu et de panne, projection filtrée par joueur, atomicité des opérations sensibles et absence de double mutation. |
+| Budget CPU du tick par session et par nombre d'entités, comparatif Pyodide/Worker et Python local | [#120 — Runtime hôte](https://github.com/dasbap/jeux_RPG/issues/120) | Mesures reproductibles sur scénarios identiques, seuils documentés sans extrapoler les mesures synthétiques existantes. |
+
+### Conclusion de réconciliation
+
+L'issue #126 a rempli son rôle d'audit transversal : les preuves existantes sont référencées, les limites ne sont pas maquillées en validations, et chaque travail restant a désormais une issue propriétaire dans la feuille de route. Les issues #120, #121 et #123 portent les critères transférés et doivent les valider avant toute activation P2P correspondante. La fermeture de #126 ne signifie ni clôture de la phase 1, ni autorisation de démarrer WebRTC, ni validation des éléments transférés.
