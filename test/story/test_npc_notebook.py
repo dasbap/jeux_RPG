@@ -371,7 +371,7 @@ def test_discovered_faction_relations_survive_snapshot_restore_personally():
     from jeuxRPG.multiplayer import faction_relations
     from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
 
-    party = {}
+    party = {"field_map": "clearing"}
     guild = person("guild-record", "Registre de guilde", important=True)
     guild["rp_profile"]["affiliation"] = "guild"
     npc_notes.remember(party, "p", guild, "rosee", "Rosée")
