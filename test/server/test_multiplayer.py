@@ -815,6 +815,27 @@ def test_http_reuses_connection_and_closes_rejected_post(http_server):
         connection.close()
 
 
+def test_prepared_views_run_after_authoritative_tick_transaction(game, monkeypatch):
+    import uuid
+
+    from jeuxRPG.multiplayer import tutorial
+
+    token = player(game)
+    game.command(token, uuid.uuid4().hex, "tutorial")
+    original = tutorial.view
+    calls = []
+
+    def inspect_transaction(party, player_id, now):
+        calls.append(player_id)
+        assert not game.db.in_transaction
+        return original(party, player_id, now)
+
+    monkeypatch.setattr(tutorial, "view", inspect_transaction)
+    game.tick()
+
+    assert calls
+
+
 def test_prepared_view_failure_does_not_stop_other_sessions(game, monkeypatch):
     import uuid
 
