@@ -45,7 +45,7 @@ Les champs ci-dessous sont enregistrés dans `tutorials.data` et leurs échéanc
 | Voyage à pied | `transit.started_at`, `ready_at`, `remaining`, `segment`, `paused_at`, `next_encounter` | `tutorial.py`, `fields.py`, `fatigue.py` | Un trajet interrompu pose `paused_at`; à la reprise, le délai de pause est ajouté à `started_at` et `ready_at`. |
 | Diligence | mêmes champs de transit, `mode='coach'` | `coaches.py`, `tutorial.py` | La fatigue exclut explicitement le transit en diligence. L'échéance reste une échéance de jeu. |
 | Auberge | `inns.rooms.*.until`, `fatigue.*.inn_until` | `inns.py`, `fatigue.py` | Repos jusqu'à une échéance de jeu ; l'état est sauvegardé. |
-| Monde vivant | `state.time`, `state.queue[*].at`, `starts_at`, `ends_at`, `arrives_at`, `since`, `fallback_at` | `living_world.py`, `guard_patrols.py` | Simulation déterministe par file d'événements ; `LivingWorldMixin` applique le facteur de vitesse au temps de jeu. Les échéances sont incluses dans le checkpoint `world_life`. |
+| Monde vivant | `state.time`, `state.queue[*][0]`, `starts_at`, `ends_at`, `arrives_at` | `world.py`, `living_world.py` | Simulation déterministe par file d'événements ; `LivingWorldMixin` applique le facteur de vitesse au temps de jeu. Les échéances sont incluses dans le checkpoint `world_life`. |
 | Patrouilles | `next_step`, `next_move`, `next_attack`, `next_heal`, `effect_at`, `lease_until`, `fallback_at` | `guard_patrols.py` | Les échéances métier utilisent le temps de jeu. Le bail de propriété du groupe empêche deux sessions de le faire avancer simultanément. |
 
 ## Règles de reprise confirmées par le code et les tests
