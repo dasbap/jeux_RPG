@@ -148,11 +148,12 @@ function renderGame(adventure, preserveBattle = false) {
   if ($("craft-view").parentElement !== $("battle")) $("battle").append($("craft-view"));
   if ($("combat-view").firstElementChild !== $("fighters")) $("combat-view").prepend($("fighters"));
   const me = adventure.players.find(player => player.id === session.me);
-  const fighting = Boolean(adventure.battle && me?.in_combat);
+  const hasBattle = Boolean(adventure.battle);
+  const fighting = Boolean(hasBattle && me?.in_combat);
   if (fighting) {
     if ($("message").parentElement !== $("combat-action-panel")) $("combat-action-panel").prepend($("message"));
   } else if ($("message").parentElement === $("combat-action-panel")) $("registration").before($("message"));
-  $("combat-layout").hidden = !fighting;
+  $("combat-layout").hidden = !hasBattle;
   $("field-camera").hidden = true;
   let touchMove = $("field-move-selected");
   if (!touchMove) {
@@ -172,12 +173,12 @@ function renderGame(adventure, preserveBattle = false) {
   if (!autoTarget) {autoTarget = document.createElement("button"); autoTarget.id = "combat-auto-target"; autoTarget.textContent = "Ciblage auto"; autoTarget.onclick = () => {focusedMob=""; focusedEnemy=""; combatTarget=""; renderGame(session.tutorial);}; $("field-camera").append(autoTarget);}
   let returnField = $("return-field");
   if (!returnField) {returnField = document.createElement("button");returnField.id = "return-field";returnField.textContent = "↩";returnField.title = "Reprendre l’exploration à pied";returnField.setAttribute("aria-label", returnField.title);returnField.onclick = () => tutorialCommand("enter_zone");$("field-camera").append(returnField);}
-  returnField.hidden = fighting;
+  returnField.hidden = hasBattle;
   returnField.disabled = busy || adventure.moving;
   autoTarget.hidden = true;
-  touchMove.hidden = !fighting;
-  $("field-location").textContent = fighting ? adventure.battle.map.name : "Cliquez sur une carte pour choisir celle à zoomer";
-  if (fighting) {
+  touchMove.hidden = !hasBattle;
+  $("field-location").textContent = hasBattle ? adventure.battle.map.name : "Cliquez sur une carte pour choisir celle à zoomer";
+  if (hasBattle) {
     for (const [parent, child] of [["combat-action-panel", "combat-view"], ["combat-player-panel", "combat-allies"], ["combat-player-panel", "unit-controls"], ["combat-map-panel", "map-strip"], ["combat-enemy-panel", "combat-enemies"]]) {
       if ($(child).parentElement !== $(parent)) $(parent).append($(child));
     }
@@ -187,17 +188,17 @@ function renderGame(adventure, preserveBattle = false) {
     if ($("map-strip").nextElementSibling !== grid) $("tutorial-panel").insertBefore($("map-strip"), grid);
     if ($("combat-enemies").parentElement !== $("combat-view")) $("combat-view").append($("combat-enemies"));
   }
-  $("battle").classList.toggle("combat-mode", fighting);
-  $("outing-vitals").hidden = fighting;
-  if (!fighting) renderVitals("outing-vitals", adventure.players);
+  $("battle").classList.toggle("combat-mode", hasBattle);
+  $("outing-vitals").hidden = hasBattle;
+  if (!hasBattle) renderVitals("outing-vitals", adventure.players);
   document.body.classList.toggle("combat-active", Boolean(session?.tutorial));
   $("chat-toggle").hidden = gameMode === "solo" || !session?.tutorial;
-  if (!fighting) combatFullscreenRequested = false;
-  if (!fighting && document.fullscreenElement === $("battle")) document.exitFullscreen?.().catch(() => {});
-  $("map-help").textContent = adventure.field_map ? "Carte fixe : double clic pour marcher, molette pour zoomer, flèches pour déplacer la vue. Les sorties relient les zones." : fighting ? "Un clic inspecte les entités d’une case ; un double clic déplace le personnage ou les alliés contrôlés. Les blocs bruns servent de couverture." : "Un clic consulte un lieu ou un point ; un double clic lance le déplacement.";
+  if (!hasBattle) combatFullscreenRequested = false;
+  if (!hasBattle && document.fullscreenElement === $("battle")) document.exitFullscreen?.().catch(() => {});
+  $("map-help").textContent = adventure.field_map ? "Carte fixe : double clic pour marcher, molette pour zoomer, flèches pour déplacer la vue. Les sorties relient les zones." : hasBattle ? "Un clic inspecte les entités d’une case ; un double clic déplace le personnage ou les alliés contrôlés. Les blocs bruns servent de couverture." : "Un clic consulte un lieu ou un point ; un double clic lance le déplacement.";
   $("character-menu").hidden = false;
-  $("lobby").hidden = fighting;
-  const context = `${session.id}:${adventure.step}:${fighting}:${adventure.encounter_number || 0}`;
+  $("lobby").hidden = hasBattle;
+  const context = `${session.id}:${adventure.step}:${hasBattle}:${fighting}:${adventure.encounter_number || 0}`;
   if (context !== viewContext) {
     if (!["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements", "guide", "biography"].includes(currentView)) currentView = "map";
     combatTarget = "";
@@ -218,9 +219,9 @@ function renderGame(adventure, preserveBattle = false) {
   const fieldSites = new Set(fieldInteractions.map(site => site.id));
   const worldPoints = adventure.world?.places?.flatMap(place => place.points || []) || [];
   const currentPoint = worldPoints.find(point => point.id === adventure.position);
-  const nearbyNpc = fieldInteractions.filter(site => !site.coach_stop).map(site => ({...worldPoints.find(point => point.id === site.id), ...site})).find(site => site.dialogue || site.type === "pnj") || (!fighting && currentPoint?.type === "pnj" ? currentPoint : null);
+  const nearbyNpc = fieldInteractions.filter(site => !site.coach_stop).map(site => ({...worldPoints.find(point => point.id === site.id), ...site})).find(site => site.dialogue || site.type === "pnj") || (!hasBattle && currentPoint?.type === "pnj" ? currentPoint : null);
   const canTalk = Boolean(nearbyNpc) && !adventure.moving;
-  const atForge = (adventure.position === "forge" && !fighting || fieldSites.has("forge")) && !adventure.moving;
+  const atForge = (adventure.position === "forge" && !hasBattle || fieldSites.has("forge")) && !adventure.moving;
   const forgeUnlocked = adventure.forge_unlocked ?? adventure.quest === "completed";
   const canCraft = atForge && adventure.step === "craft" && !me.equipment;
   const activeQuest = activeHudQuest(adventure);
@@ -231,19 +232,19 @@ function renderGame(adventure, preserveBattle = false) {
   if ($("guide-view")) $("guide-view").hidden = currentView !== "guide";
   if ($("biography-view")) $("biography-view").hidden = currentView !== "biography";
   $("quest-view").hidden = currentView !== "quest";
-  $("combat-view").hidden = !fighting;
+  $("combat-view").hidden = !hasBattle;
   $("npc-view").hidden = !canTalk;
   if (!atForge && $("craft-view").open) $("craft-view").close();
-  for (const id of ["npc-view"]) { const parent = fighting ? $("battle") : document.querySelector(".zone-actions"); if ($(id).parentElement !== parent) parent.append($(id)); }
+  for (const id of ["npc-view"]) { const parent = hasBattle ? $("battle") : document.querySelector(".zone-actions"); if ($(id).parentElement !== parent) parent.append($(id)); }
   const questParent = currentView === "quest" && globalThis.RPGJournal?.isOpen() ? $("journal-content") : document.querySelector(".quest-box");
   if ($("quest-view").parentElement !== questParent) questParent.append($("quest-view"));
-  $("standby-view").hidden = fighting || canTalk || atForge;
+  $("standby-view").hidden = hasBattle || canTalk || atForge;
   $("fighters").hidden = true;
   for (const view of ["social", "options", "stats", "equipment", "inventory", "quest", "map", "bestiary", "achievements"]) {
     $(`show-${view}`).setAttribute("aria-pressed", String(currentView === view));
   }
   $("back-view").hidden = !document.body.classList.contains("hud-menu-open");
-  $("back-view").textContent = fighting ? "Retour au combat" : "Retour à l'exploration";
+  $("back-view").textContent = hasBattle ? "Retour au champ de bataille" : "Retour à l'exploration";
   $("back-view").title = $("back-view").textContent;
   $("battle-title").textContent = adventure.narrative?.title || (adventure.step === "complete" ? "Aventure accomplie" : "Votre tutoriel");
   $("attack").hidden = true;
@@ -265,13 +266,13 @@ function renderGame(adventure, preserveBattle = false) {
     $("zone-banner").classList.add("zone-arrival");
     zoneBannerTimer = setTimeout(() => {$("zone-banner").hidden = true;}, interfaceNumber(adventure.interface?.hud?.zone_banner_seconds,3,1,15)*1000);
   }
-  $("zone-name").textContent = fighting ? adventure.battle.map.name : adventure.location;
+  $("zone-name").textContent = hasBattle ? adventure.battle.map.name : adventure.location;
   $("zone-level").textContent = `Niv. ${currentZone?.level ?? me.level}`;
   const environment=adventure.battle?.environment||adventure.environment;
   let clock=$("world-time");if(!clock){clock=document.createElement("span");clock.id="world-time";$("battle").append(clock);}
   clock.hidden=!environment?.enabled||!adventure.battle;
   if(environment?.enabled){const minute=Math.floor(environment.hour*60)%1440,hour=String(Math.floor(minute/60)).padStart(2,"0"),minutes=String(minute%60).padStart(2,"0");clock.textContent=`${environment.phase==="night"?"☾":"☀"} ${{day:"Jour",night:"Nuit",dawn:"Aube",dusk:"Crépuscule"}[environment.phase]} · ${hour}:${minutes}`;}
-  $("position-label").textContent = `Vous êtes ici : ${adventure.location}${fighting && adventure.transit ? " · Trajet suspendu pendant le combat" : adventure.moving ? ` · Marche : ${adventure.travel_remaining_real_seconds.toFixed(1)} s avant le prochain point` : ""}`;
+  $("position-label").textContent = `Vous êtes ici : ${adventure.location}${hasBattle && adventure.transit ? " · Trajet suspendu pendant le combat" : adventure.moving ? ` · Marche : ${adventure.travel_remaining_real_seconds.toFixed(1)} s avant le prochain point` : ""}`;
   $("objective").textContent = adventure.objective;
   renderEndgame(adventure);
   const quests = adventure.quest_journal || [];
@@ -350,7 +351,7 @@ function renderGame(adventure, preserveBattle = false) {
     const moving = Boolean(adventure.moving || unit?.route?.length || (unit?.motion_axis?.some(Boolean) && unit.motion_until > adventure.battle.visual_now) || globalThis.RPGMotion?.axis?.some(Boolean) || globalThis.RPGMotion?.pending);
     const pace = recoveryPanel.querySelector("[data-pace]");
     const running = me.fatigue.pace === "run";
-    pace.hidden = !fighting;
+    pace.hidden = !hasBattle;
     pace.textContent = running ? "Marcher" : "Courir";
     pace.setAttribute("aria-pressed", String(running));
     const paceCooling = (me.fatigue.pace_ready_at || 0) > (adventure.battle?.visual_now || 0);
@@ -379,7 +380,7 @@ function renderGame(adventure, preserveBattle = false) {
   }
   $("standby-title").textContent = adventure.moving ? "En chemin" : "Exploration";
   $("standby-description").textContent = adventure.moving ? "Vous marchez vers votre destination. Une rencontre peut interrompre le trajet." : ["clearing", "clearing_fight", "lisiere", "hunt", "training"].includes(adventure.position) ? "Explorez les alentours pour rencontrer des créatures." : adventure.position === "rosee" ? "Cliquez sur Mira pour parler de sa quête, ou sur la forge pour consulter son accès." : "Choisissez un point sur la carte pour poursuivre votre aventure.";
-  if (!fighting && !adventure.moving) {
+  if (!hasBattle && !adventure.moving) {
     for (const route of adventure.world.routes.filter(route => route.destination)) {
       const destination = adventure.world.places.flatMap(place => [place, ...place.points]).find(point => point.id === route.destination);
       action("tutorial-actions", `Rejoindre ${destination?.name || route.name}`, "travel", {destination: route.destination});
@@ -387,7 +388,7 @@ function renderGame(adventure, preserveBattle = false) {
     if (!adventure.moving && !adventure.world.routes.some(route => route.id === adventure.position)) action("tutorial-actions", "Explorer à pied", "enter_zone");
     if (!adventure.field_mode && ["clearing", "clearing_fight", "lisiere", "hunt", "training"].includes(adventure.position)) action("tutorial-actions", "Explorer ce lieu", "explore");
   }
-  if (!fighting) { if (!(adventure.coaches?.enabled && adventure.moving) && currentView !== "bestiary" && sectionChanged("world", [adventure.world, me, currentView, mapPlace, mapPoint, mapMarker, adventure.position, adventure.moving, adventure.travel_remaining_real_seconds, busy])) renderWorld(adventure, me); renderAchievements(adventure.achievements); }
+  if (!hasBattle) { if (!(adventure.coaches?.enabled && adventure.moving) && currentView !== "bestiary" && sectionChanged("world", [adventure.world, me, currentView, mapPlace, mapPoint, mapMarker, adventure.position, adventure.moving, adventure.travel_remaining_real_seconds, busy])) renderWorld(adventure, me); renderAchievements(adventure.achievements); }
   $("npc-title").textContent = nearbyNpc ? `${nearbyNpc.interaction==="inspect"?"Examiner":"Parler à"} ${nearbyNpc.name}` : "Dialogue";
   $("npc-dialogue").textContent = nearbyNpc ? `${nearbyNpc.name} : ${adventure.narrative?.greetings?.[nearbyNpc.id] || nearbyNpc.dialogue || nearbyNpc.description || "Bonjour, voyageur."}` : "Approchez-vous d'un PNJ pour lui parler.";
   if (canTalk && nearbyNpc) action("npc-actions", nearbyNpc.interaction==="inspect"?"Examiner":nearbyNpc.id === "forge" ? "Parler à Garrik" : "Parler", "talk", {npc: nearbyNpc.id});
@@ -428,9 +429,9 @@ function renderGame(adventure, preserveBattle = false) {
   }
   }
   }
-  $("mob-name").textContent = fighting ? `${(adventure.mobs || []).length} créature(s) visible(s)` : "";
-  $("mob-hp").textContent = fighting ? (adventure.mobs || [adventure.mob]).map(m => `${m.name} : ${m.stats.hp.current}/${m.stats.hp.max} PV`).join(" · ") : "";
-  const enemies = fighting ? (adventure.mobs ?? (adventure.mob ? [{...adventure.mob, combat_id: "mob"}] : [])).map(m => ({id: m.combat_id, name: m.name, position: m.position, hp: m.stats.hp.current, max_hp: m.stats.hp.max, enemy: true})) : [];
+  $("mob-name").textContent = hasBattle ? `${(adventure.mobs || []).length} créature(s) visible(s)` : "";
+  $("mob-hp").textContent = hasBattle ? (adventure.mobs || [adventure.mob]).map(m => `${m.name} : ${m.stats.hp.current}/${m.stats.hp.max} PV`).join(" · ") : "";
+  const enemies = hasBattle ? (adventure.mobs ?? (adventure.mob ? [{...adventure.mob, combat_id: "mob"}] : [])).map(m => ({id: m.combat_id, name: m.name, position: m.position, hp: m.stats.hp.current, max_hp: m.stats.hp.max, enemy: true})) : [];
   const mob = enemies[0] || null;
   const canAttack = target => Boolean(target.enemy && target.hp > 0 && me.hp > 0 && !me.stunned && !me.casting && me.cooldown_real_seconds <= 0 && me.can_attack && battleAllowed(adventure, me.id, target.id, me.attack_range));
   if (focusedMob && (enemies.some(target => target.id === focusedMob && target.hp <= 0) || focusedEnemy === focusedMob && !enemies.some(target => target.id === focusedEnemy && target.hp > 0))) {focusedMob = ""; focusedEnemy = ""; combatTarget = "";}
@@ -453,13 +454,14 @@ function renderGame(adventure, preserveBattle = false) {
   syncSelectOptions($("combat-target"), targetOptions, combatTarget);
   $("target-controls").hidden = true;
   const selected = [...enemies, ...adventure.players].find(target => target.id === combatTarget);
-  $("combat-status").textContent = !fighting ? "" : !adventure.battle.hostiles_alive ? "" : me.casting ? `${me.casting.name} · incantation : ${me.casting.remaining_seconds.toFixed(1)} s · immobile${me.casting.concentration ? " · dégâts = interruption" : ""}` : me.hp <= 0 ? "Vous êtes à terre. Votre compagnon peut terminer le combat." : me.cooldown_real_seconds > 0 ? `Prochaine action dans ${me.cooldown_real_seconds.toFixed(1)} s.` : me.stunned ? "Vous êtes étourdi : aucune action n'est disponible." : selected ? selected.name : "";
+  $("combat-status").textContent = !hasBattle ? "" : me.hp <= 0 ? "Vous êtes à terre. Vous ne pouvez plus attaquer." : !fighting ? "Aucun ennemi ne vous poursuit actuellement. Vous pouvez observer le combat et vous déplacer sur le champ de bataille." : !adventure.battle.hostiles_alive ? "" : me.casting ? `${me.casting.name} · incantation : ${me.casting.remaining_seconds.toFixed(1)} s · immobile${me.casting.concentration ? " · dégâts = interruption" : ""}` : me.cooldown_real_seconds > 0 ? `Prochaine action dans ${me.cooldown_real_seconds.toFixed(1)} s.` : me.stunned ? "Vous êtes étourdi : aucune action n'est disponible." : selected ? selected.name : "";
+  if (hasBattle) renderCombatFeedback(adventure);
   if (fighting) {
-    renderCombatFeedback(adventure);
     const playerUnit = adventure.battle.players[me.id];
     if (playerUnit.hidden && playerUnit.route.length) $("combat-status").textContent = "Déplacement discret : vitesse réduite, dissimulation maintenue tant que vous restez couvert.";
   }
-  if (fighting && !preserveBattle && !(currentView === "bestiary" && document.body.classList.contains("hud-menu-open"))) renderBattle(adventure, me);
+  if (hasBattle && !preserveBattle && !(currentView === "bestiary" && document.body.classList.contains("hud-menu-open"))) renderBattle(adventure, me);
+  if (hasBattle && !fighting) $("combat-action-title").textContent = "Situation du combat";
   if (fighting) {
     renderUnitControls(adventure, me, action);
     renderSelection(adventure, me);

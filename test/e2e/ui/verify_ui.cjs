@@ -278,6 +278,17 @@ async function main() {
     assert(el(first, "mob-cards").closest("#combat-enemy-panel"));
     assert(el(first, "enemy-intents").closest("#combat-enemy-panel"));
     assert.deepEqual([...el(first, "combat-layout").children].map(panel => panel.id), ["combat-player-panel", "combat-map-panel", "combat-enemy-panel", "combat-action-panel"]);
+    const passiveAdventure = structuredClone((await request(second, "/api/state")).session.tutorial);
+    passiveAdventure.players.forEach(player => { player.in_combat = false; });
+    second.window.renderGame(passiveAdventure);
+    assert(!el(second, "combat-layout").hidden);
+    assert(!el(second, "combat-view").hidden);
+    assert(el(second, "map-view").closest("#combat-map-panel"));
+    assert(el(second, "combat-enemies").closest("#combat-enemy-panel"));
+    assert(el(second, "skill-hud").hidden);
+    assert(el(second, "combat-actions").hidden);
+    assert.match(el(second, "combat-status").textContent, /Aucun ennemi ne vous poursuit/);
+    second.window.renderGame((await request(second, "/api/state")).session.tutorial);
     await finishCombat(first);
     await waitFor(() => [...el(first, "tutorial-actions").querySelectorAll("button")].some(b => b.textContent.includes("Rejoindre") && !b.disabled), "trajet visible après premier combat");
     el(first, "map-place").value = "rosee";
