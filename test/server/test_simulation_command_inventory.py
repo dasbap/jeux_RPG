@@ -797,7 +797,7 @@ def _tick_project_index(root):
 
 
 def _tick_reachable_functions(root):
-    package, trees, functions, classes, aliases_by_module, class_attributes = (
+    package, _, functions, classes, aliases_by_module, class_attributes = (
         _tick_project_index(root)
     )
     pending = [(f"{package}.tutorial", "advance")]
@@ -834,7 +834,7 @@ def _tick_reachable_functions(root):
 
 
 def _tick_reachable_mutations(root):
-    package, trees, functions, classes, aliases_by_module, class_attributes = (
+    package, _, functions, classes, aliases_by_module, class_attributes = (
         _tick_project_index(root)
     )
     pending = [(f"{package}.tutorial", "advance", {"party": ()})]
