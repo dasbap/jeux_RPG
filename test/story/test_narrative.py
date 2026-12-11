@@ -753,7 +753,10 @@ def test_each_authored_trust_milestone_requires_its_own_completed_quest(
     personal = narrative.state(p, "p")
     for prerequisite in quest.get("requirements", {}).get("quests", []):
         personal["quests"][prerequisite] = {"status": "completed", "progress": 1}
-    p["characters"]["p"]["level"] = 20
+    character = tutorial.pack(tutorial.blueprint("Knight", 20))
+    character["id"] = "p"
+    character["name"] = "p"
+    p["characters"]["p"] = character
     p["_merchant_ledger"] = {quest["npc"]: {"gold": 100000, "stock": {}}}
 
     accept(p, quest["npc"], quest_id)
