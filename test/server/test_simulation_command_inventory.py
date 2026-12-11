@@ -292,6 +292,7 @@ def test_phase_0_mutation_matrix_maps_every_command_to_handler_state_and_tests()
         assert state
         assert references
 
+
 def test_phase_0_timer_inventory_tracks_authoritative_timer_fields():
     root = Path(__file__).resolve().parents[2]
     inventory = (root / "docs" / "P2P_HYBRID_TIMER_INVENTORY.md").read_text(
