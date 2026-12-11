@@ -113,11 +113,13 @@ async function send(page, type, payload) {
     context.setDefaultTimeout(30000);
     const firstPage = await context.newPage();
     await connect(firstPage, origin, "shared");
+    const registerStarted = performance.now();
     const registeredFirst = await send(firstPage, "register", {
       client_id: "browser-p2p-client-1",
       name: "Client navigateur 1",
       class_name: "Knight",
     });
+    const registerLatencyMs = performance.now() - registerStarted;
     assert.equal(registeredFirst.status, 200);
     const createStarted = performance.now();
     const created = await send(firstPage, "command", {
@@ -271,12 +273,14 @@ async function send(page, type, payload) {
       assert(storage.quota >= storage.usage);
     }
     assert(storage.persisted === null || typeof storage.persisted === "boolean");
-    assert(Number.isFinite(createLatencyMs) && createLatencyMs >= 0);
-    assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs >= 0);
+    assert(Number.isFinite(registerLatencyMs) && registerLatencyMs < 8000);
+    assert(Number.isFinite(createLatencyMs) && createLatencyMs < 200);
+    assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs < 8000);
     process.stdout.write(JSON.stringify({
       browser: browserName,
       clients: 2,
       sharedRevision: firstRestoredView.body.revision,
+      registerLatencyMs: Number(registerLatencyMs.toFixed(2)),
       createLatencyMs: Number(createLatencyMs.toFixed(2)),
       resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
       tickAndSyncP95Ms: Number(tickWallP95Ms.toFixed(2)),
