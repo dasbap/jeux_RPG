@@ -366,6 +366,7 @@ def test_adventurer_and_bard_reports_are_kept_in_the_personal_notebook():
     assert {report["id"] for report in reports} == {"report-1", "song-1"}
     assert npc_notes.view(party, "q")["news"] == []
 
+
 def test_discovered_faction_relations_survive_snapshot_restore_personally():
     from jeuxRPG.multiplayer import faction_relations
     from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
@@ -413,14 +414,10 @@ def test_reputation_is_personal_and_does_not_create_collective_faction_scores(
 
     assert reputation.view(party, "p") == {
         "points": 5,
-        "known_services": [
-            {"quest": "alice-service", "npc": "mira", "points": 5}
-        ],
+        "known_services": [{"quest": "alice-service", "npc": "mira", "points": 5}],
     }
     assert reputation.view(party, "q") == {
         "points": 3,
-        "known_services": [
-            {"quest": "bob-service", "npc": "rusk", "points": 3}
-        ],
+        "known_services": [{"quest": "bob-service", "npc": "rusk", "points": 3}],
     }
     assert "faction_reputation" not in party
