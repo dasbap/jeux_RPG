@@ -258,9 +258,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             self._expire(now)
         return tick_delta
 
-    def tick_authoritative(
-        self, session_id=None, active_players=None, tick_delta=0.0
-    ):
+    def tick_authoritative(self, session_id=None, active_players=None, tick_delta=0.0):
         with self._transaction():
             sessions = self.simulation_store.list_running_sessions(
                 session_id=session_id,
