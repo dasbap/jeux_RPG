@@ -70,7 +70,15 @@ class P2PHostRuntime:
             return value
         tutorial = value.get("tutorial")
         if isinstance(tutorial, dict):
-            tutorial.pop("bank_permission", None)
+            for key in (
+                "bank_permission",
+                "bank_accounts",
+                "bank_permissions",
+                "_simulation_rng",
+                "npc_notes",
+                "social_memory",
+            ):
+                tutorial.pop(key, None)
         for key in ("session", "state"):
             nested = value.get(key)
             if isinstance(nested, dict):
