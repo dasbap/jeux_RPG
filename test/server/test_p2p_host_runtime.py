@@ -2145,6 +2145,7 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
     finally:
         host.close()
 
+
 def test_p2p_commands_cannot_mutate_another_session():
     host = P2PHostRuntime()
     try:
