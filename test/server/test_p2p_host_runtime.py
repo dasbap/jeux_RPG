@@ -2126,13 +2126,25 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
                 "people": {"mira": {"id": "mira", "name": "Mira privée"}},
                 "adventurers": {},
                 "bards": {},
-                "news": {},
+                "news": {
+                    "first-private-news": {
+                        "id": "first-private-news",
+                        "message": "Information réservée au premier joueur",
+                        "audience": "private",
+                    }
+                },
             },
             second_id: {
                 "people": {"rusk": {"id": "rusk", "name": "Rusk privé"}},
                 "adventurers": {},
                 "bards": {},
-                "news": {},
+                "news": {
+                    "second-private-news": {
+                        "id": "second-private-news",
+                        "message": "Information réservée au second joueur",
+                        "audience": "private",
+                    }
+                },
             },
         }
         host.db.execute(
@@ -2153,6 +2165,10 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
         )
         assert "Rusk privé" not in first_payload
         assert "Mira privée" not in second_payload
+        assert "Information réservée au premier joueur" in first_payload
+        assert "Information réservée au second joueur" not in first_payload
+        assert "Information réservée au second joueur" in second_payload
+        assert "Information réservée au premier joueur" not in second_payload
         assert "npc_notes" not in first_payload
         assert "npc_notes" not in second_payload
         assert "private-bank-token-first" not in first_payload
@@ -2237,3 +2253,46 @@ def test_p2p_commands_cannot_mutate_another_session():
         assert second_revision == second_session["revision"]
     finally:
         host.close()
+
+
+def test_npc_reports_only_propagate_public_news():
+    from jeuxRPG.multiplayer import npc_notes
+
+    party = {}
+    npc_notes.hear(
+        party,
+        "player-one",
+        {
+            "id": "traveler-1",
+            "kind": "bard",
+            "name": "Barde",
+            "news": [
+                {
+                    "id": "public-1",
+                    "message": "Information publique",
+                    "audience": "public",
+                    "source": "place-a",
+                    "confidence": "confirmed",
+                    "at": 10,
+                },
+                {
+                    "id": "private-1",
+                    "message": "Information privée",
+                    "audience": "private",
+                },
+                {
+                    "id": "team-1",
+                    "message": "Information d'équipe",
+                    "audience": "team",
+                },
+                {"id": "missing-audience", "message": "Audience absente"},
+            ],
+        },
+    )
+
+    notebook = npc_notes.view(party, "player-one")
+    assert [item["id"] for item in notebook["news"]] == ["public-1"]
+    assert notebook["news"][0]["message"] == "Information publique"
+    assert notebook["news"][0]["source"] == "place-a"
+    assert notebook["news"][0]["confidence"] == "confirmed"
+    assert npc_notes.view(party, "player-two")["news"] == []
