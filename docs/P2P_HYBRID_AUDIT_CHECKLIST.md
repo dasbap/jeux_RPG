@@ -132,6 +132,29 @@ La correspondance avec les mutations de sous-systèmes et les fichiers de tests 
 | Patrouilles PNJ | tick automatique, sans commande directe | `guard_patrols.attach/commit` autour de `tutorial.advance` | groupes de gardes, positions, combats, échéances | `test/combat/test_guard_patrols.py`, e2e guard patrols |
 | Brouillard / visibilité | tick, `enter_zone`, `explore`, `move`, `walk`, `battle_move` | `fields.reveal`, `tactics.vision_cells`, `cartography` | cellules explorées/visibles, cartes connues | e2e atlas, cave, bridge, fog/visibility à inventorier |
 
+### B3.1. Racines d'état mutées par les helpers du tick
+
+La matrice précédente identifie les familles métier, mais ne suffit pas à localiser les sous-agrégats touchés par les helpers. Les racines ci-dessous sont celles directement écrites ou modifiées par les modules du chemin de tick ; les mutations imbriquées sont précisées lorsqu'elles sont portées par un sous-objet.
+
+| Module | Racines d'état mutées | Sous-objets explicitement modifiés |
+| --- | --- | --- |
+| `tutorial.py` | `characters`, `mobs`, `skill_ready`, `ready`, `effect_at`, `combat_step`, `position`, `autosave_checkpoint`, `visited`, `step`, `journey`, `field_now`, `transit`, `field_mode`, `fields`, `encounter_number`, `combat_size`, `seen_spawnpoints`, `training`, `rendezvous` | `characters[player]`, `skill_ready[player][skill]`, `effect_at[entity]`, `transit.*`, suppression de `rendezvous` |
+| `fields.py` | `field_mode`, `fields`, `position`, `field_map`, `step`, `visited`, `encounter_number`, `training`, `mobs`, `battle`, `hp_regen`, `combat_step`, `linked_companions`, `seen_mobs`, `seen_spawnpoints`, `transit`, `field_return_from`, `field_return_entry`, `spawn_sequence` | `battle.players`, `battle.companions`, `battle.arrivals`, `battle.spawn_manifest`, `battle.initial_mobs`, `battle.awarded`, `hp_regen.*`, `fields[field_map]` |
+| `tactics.py` | `ready`, `battle`, `characters`, `control_credit`, `step`, `kills`, `zone_kills`, `fields`, `field_map` | `battle.players`, `battle.corpses`, `battle.*`, `control_credit[owner]`, `zone_kills[zone]`, `characters[player]` |
+| `bleeding.py` | `battle` | `battle.enemy_alerted` |
+| `guard_patrols.py` | `characters`, `autosave_checkpoint`, `battle`, `effect_at` | `battle.guard_patrol`, `battle.torches`, `characters[player]`, `effect_at[entity]` |
+| `progression.py` | `hp_regen`, `mob`, `resource_at`, `regen_fraction`, `characters` | `hp_regen[entity]`, `regen_fraction[entity][resource]`, `characters[player]` |
+| `fatigue.py` | `fatigue`, `autosave_checkpoint`, `ready` | `fatigue[player]`, `ready[player]` |
+| `narrative.py` | `narrative_state`, `characters` | `narrative_state[player]`, `characters[player]` |
+| `npc_notes.py` | `npc_notes` | `npc_notes[player]` |
+| `carrying.py` | `gold`, `bags` | `gold[player]`, `bags[player]` |
+| `achievements.py` | `achievements`, `battle`, `characters` | `achievements.*`, `battle.defeated_targets`, `characters[player]` |
+| `day_night.py` | `environment` | `environment.*` |
+| `world.py` | `visited`, `seen_mobs`, `position` | listes `visited` et `seen_mobs` recalculées ; `position` réaffectée lors d'une transition |
+| `living_world.py` | aucune racine de `party` | mutation de l'agrégat monde séparé, géré par `LivingWorldMixin` |
+
+Cette table est un inventaire des racines d'état, pas une preuve d'exhaustivité des écritures indirectes par alias. Les frontières d'agrégats SQLite et les chemins imbriqués supplémentaires doivent rester vérifiés par les tests de mutation et de reprise ; aucun statut de clôture n'est déduit de cette table seule.
+
 **Limite de l'inventaire :** le modèle d'aventure est un agrégat JSON stocké dans `tutorials.data`. La liste ci-dessus suit les principaux chemins, mais chaque sous-module métier doit encore être parcouru pour identifier les champs mutés, l'aléatoire et les dépendances indirectes. Les tests cités sont des candidats existants, pas une preuve que chaque cas y est couvert.
 
 ## C. Simulation périodique
