@@ -245,23 +245,12 @@ class GameService(AccountMixin, LivingWorldMixin):
             tick_delta = max(0.0, now - previous_game_time)
             self._advance_world(now)
             self._expire(now)
-            query = "SELECT t.session_id FROM tutorials t JOIN sessions s ON s.id=t.session_id WHERE s.state='running'"
-            parameters = ()
-            if session_id is not None:
-                query += " AND s.id=?"
-                parameters = (session_id,)
-            if active_players is not None:
-                identifiers = tuple(active_players)
-                query += (
-                    " AND s.id IN (SELECT session_id FROM members WHERE player_id IN ("
-                    + ",".join("?" for _ in identifiers)
-                    + "))"
-                    if identifiers
-                    else " AND 0"
-                )
-                parameters += identifiers
-            rows = self.db.execute(query, parameters).fetchall()
-            active = {row["session_id"] for row in rows}
+            sessions = self.simulation_store.list_running_sessions(
+                session_id=session_id,
+                active_players=active_players,
+            )
+            rows = tuple({"session_id": identifier} for identifier in sessions)
+            active = set(sessions)
             self._tick_errors = {
                 key: value for key, value in self._tick_errors.items() if key in active
             }
