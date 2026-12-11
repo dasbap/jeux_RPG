@@ -2296,3 +2296,40 @@ def test_npc_reports_only_propagate_public_news():
     assert notebook["news"][0]["source"] == "place-a"
     assert notebook["news"][0]["confidence"] == "confirmed"
     assert npc_notes.view(party, "player-two")["news"] == []
+
+
+def test_bard_and_adventurer_reports_filter_private_quest_news():
+    from jeuxRPG.multiplayer import npc_notes
+
+    party = {}
+    for role in ("barde", "aventurier"):
+        npc_notes.remember(
+            party,
+            "player-one",
+            {
+                "id": f"{role}-1",
+                "name": "Voyageur",
+                "interaction": "talk",
+                "rp_profile": {"role": role, "affiliation": "guild"},
+                "news": [
+                    {
+                        "id": f"{role}-public",
+                        "message": "Nouvelle publique",
+                        "audience": "public",
+                    },
+                    {
+                        "id": f"{role}-private",
+                        "message": "Nouvelle privée de quête",
+                        "audience": "private",
+                    },
+                ],
+            },
+            "village",
+            "Village",
+        )
+
+    news = npc_notes.view(party, "player-one")["news"]
+    identifiers = {item["id"] for item in news}
+    assert identifiers == {"barde-public", "aventurier-public"}
+    assert all(item["message"] == "Nouvelle publique" for item in news)
+    assert npc_notes.view(party, "player-two")["news"] == []
