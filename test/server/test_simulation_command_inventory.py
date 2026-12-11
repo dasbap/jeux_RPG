@@ -691,3 +691,134 @@ def test_tick_call_graph_covers_transitive_python_helpers_and_rng_boundaries():
             elif isinstance(node, ast.ImportFrom) and node.module:
                 imported.add(node.module.split(".", 1)[0])
         assert not imported & forbidden, (module, sorted(imported & forbidden))
+
+
+class _PartyMutationInventory(ast.NodeVisitor):
+    def __init__(self):
+        self.aliases = {}
+        self.paths = set()
+
+    def path(self, node):
+        if isinstance(node, ast.Name):
+            if node.id == "party":
+                return ()
+            return self.aliases.get(node.id)
+        if isinstance(node, ast.Subscript):
+            parent = self.path(node.value)
+            if parent is None:
+                return None
+            key = (
+                ast.literal_eval(node.slice)
+                if isinstance(node.slice, ast.Constant)
+                else "*"
+            )
+            return (*parent, str(key))
+        if isinstance(node, ast.Attribute):
+            parent = self.path(node.value)
+            return (*parent, node.attr) if parent is not None else None
+        return None
+
+    def visit_Assign(self, node):
+        self.visit(node.value)
+        value_path = self.path(node.value)
+        for target in node.targets:
+            if isinstance(target, ast.Name):
+                if value_path is None:
+                    self.aliases.pop(target.id, None)
+                else:
+                    self.aliases[target.id] = value_path
+            else:
+                target_path = self.path(target)
+                if target_path:
+                    self.paths.add(target_path)
+                self.visit(target)
+
+    def visit_AnnAssign(self, node):
+        if node.value is not None:
+            self.visit(node.value)
+        value_path = self.path(node.value) if node.value is not None else None
+        if isinstance(node.target, ast.Name):
+            if value_path is None:
+                self.aliases.pop(node.target.id, None)
+            else:
+                self.aliases[node.target.id] = value_path
+        else:
+            target_path = self.path(node.target)
+            if target_path:
+                self.paths.add(target_path)
+            self.visit(node.target)
+
+    def visit_AugAssign(self, node):
+        target_path = self.path(node.target)
+        if target_path:
+            self.paths.add(target_path)
+        self.visit(node.value)
+
+    def visit_Delete(self, node):
+        for target in node.targets:
+            target_path = self.path(target)
+            if target_path:
+                self.paths.add(target_path)
+            self.visit(target)
+
+    def visit_Call(self, node):
+        if isinstance(node.func, ast.Attribute) and node.func.attr in {
+            "append",
+            "clear",
+            "extend",
+            "insert",
+            "pop",
+            "remove",
+            "setdefault",
+            "update",
+        }:
+            target_path = self.path(node.func.value)
+            if target_path:
+                self.paths.add(target_path)
+        self.generic_visit(node)
+
+
+def test_tick_mutation_inventory_follows_nested_aliases_and_mutating_methods():
+    source = """
+def advance(party, player_id):
+    battle = party["battle"]
+    players = battle["players"]
+    character = players[player_id]
+    character["hp"] -= 1
+    party["events"].append({"kind": "damage"})
+    party["environment"].update({"weather": "rain"})
+    nested = party["narrative_state"]
+    nested[player_id]["chapter"] = "next"
+"""
+    function = ast.parse(source).body[0]
+    inventory = _PartyMutationInventory()
+    inventory.visit(function)
+
+    assert {
+        ("battle", "players", "*", "hp"),
+        ("events",),
+        ("environment",),
+        ("narrative_state", "*", "chapter"),
+    } <= inventory.paths
+    assert {path[0] for path in inventory.paths} == {
+        "battle",
+        "events",
+        "environment",
+        "narrative_state",
+    }
+
+
+def test_tick_mutation_inventory_does_not_confuse_rebound_aliases():
+    source = """
+def advance(party):
+    battle = party["battle"]
+    battle = {}
+    battle["local_only"] = True
+    party["battle"]["ready"] = True
+"""
+    function = ast.parse(source).body[0]
+    inventory = _PartyMutationInventory()
+    inventory.visit(function)
+
+    assert ("battle", "ready") in inventory.paths
+    assert ("battle", "local_only") not in inventory.paths
