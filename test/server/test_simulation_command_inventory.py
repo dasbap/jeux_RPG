@@ -469,6 +469,7 @@ def test_state_projection_does_not_persist_view_only_mutations(tmp_path):
     finally:
         service.close()
 
+
 def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
     root = Path(__file__).resolve().parents[2]
     documentation = (root / "docs" / "P2P_HYBRID_AUDIT_CHECKLIST.md").read_text(
@@ -561,9 +562,7 @@ def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
             for line in section.splitlines()
             if line.startswith(f"| `{module}` |")
         )
-        source = (root / "jeuxRPG" / "multiplayer" / module).read_text(
-            encoding="utf-8"
-        )
+        source = (root / "jeuxRPG" / "multiplayer" / module).read_text(encoding="utf-8")
         for field in fields:
             assert f"`{field}`" in row, (module, field)
             pattern = (
