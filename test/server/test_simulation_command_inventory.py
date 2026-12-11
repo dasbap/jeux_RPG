@@ -480,6 +480,7 @@ def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
     )[0]
     expected = {
         "tutorial.py": (
+            "rules_version",
             "characters",
             "mobs",
             "skill_ready",
@@ -540,6 +541,7 @@ def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
             "battle",
             "effect_at",
         ),
+        "forge.py": ("equipment", "stored_equipment"),
         "progression.py": (
             "hp_regen",
             "mob",
@@ -716,6 +718,21 @@ class _PartyMutationInventory(ast.NodeVisitor):
         if isinstance(node, ast.Attribute):
             parent = self.path(node.value)
             return (*parent, node.attr) if parent is not None else None
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in {"get", "pop", "setdefault"}
+        ):
+            parent = self.path(node.func.value)
+            if parent is None:
+                return None
+            if node.args:
+                try:
+                    key = ast.literal_eval(node.args[0])
+                except (ValueError, TypeError):
+                    key = "*"
+                return (*parent, str(key))
+            return parent
         return None
 
     def visit_Assign(self, node):
@@ -772,7 +789,11 @@ class _PartyMutationInventory(ast.NodeVisitor):
             "setdefault",
             "update",
         }:
-            target_path = self.path(node.func.value)
+            target_path = (
+                self.path(node)
+                if node.func.attr in {"pop", "setdefault"}
+                else self.path(node.func.value)
+            )
             if target_path:
                 self.paths.add(target_path)
         self.generic_visit(node)
