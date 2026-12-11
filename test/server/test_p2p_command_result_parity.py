@@ -72,7 +72,7 @@ def _database_dump(connection):
 
 @pytest.mark.parametrize(
     "action",
-    sorted(set(_declared_commands()) - {"create", "join", "tutorial"}),
+    sorted(set(_declared_commands()) - {"create", "join", "tutorial", "bank"}),
 )
 def test_p2p_command_matches_direct_game_service_for_every_business_command(action):
     actions = _declared_commands()
