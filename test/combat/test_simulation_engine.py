@@ -169,4 +169,5 @@ def test_extracted_engine_replays_a_complete_tick_sequence():
         second = second_transition.state
 
     assert first.tick == second.tick == 12
-    assert first.game_time == second.game_time == 7.2
+    assert first.game_time == second.game_time
+    assert first.game_time == pytest.approx(7.2)
