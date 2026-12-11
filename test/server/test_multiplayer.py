@@ -1164,14 +1164,9 @@ def test_restart_archives_legacy_global_chat_and_never_replays_it(tmp_path):
 
 def test_authoritative_tick_uses_one_clock_sample_for_all_sessions(game, monkeypatch):
     sessions = []
-    for first_name, second_name in (("Alice", "Bob"), ("Carol", "Dave")):
-        first = player(game, first_name)
-        second = player(game, second_name, "Mage")
-        room = command(game, first, "create")
-        joined = command(game, second, "join", invite=room["invite"])["session"]
-        started = command(
-            game, first, "start", session_id=joined["id"], revision=joined["revision"]
-        )["session"]
+    for name in ("Alice", "Carol"):
+        token = player(game, name)
+        started = command(game, token, "tutorial")["session"]
         sessions.append(started["id"])
     assert len(game.simulation_store.list_running_sessions()) == 2
     clock_samples = []
