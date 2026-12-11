@@ -2146,11 +2146,11 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
         second_payload = json.dumps(second_view, ensure_ascii=False)
 
         assert (
-            first_view["session"]["tutorial"]["npc_notebook"]["people"][0]["name"]
+            first_view["tutorial"]["npc_notebook"]["people"][0]["name"]
             == "Mira privée"
         )
         assert (
-            second_view["session"]["tutorial"]["npc_notebook"]["people"][0]["name"]
+            second_view["tutorial"]["npc_notebook"]["people"][0]["name"]
             == "Rusk privé"
         )
         assert "Rusk privé" not in first_payload
@@ -2161,8 +2161,8 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
         assert "private-bank-token-second" not in second_payload
         assert "splitmix64" not in first_payload
         assert "splitmix64" not in second_payload
-        assert "bank_permission" not in first_view["session"]["tutorial"]
-        assert "bank_permission" not in second_view["session"]["tutorial"]
+        assert "bank_permission" not in first_view["tutorial"]
+        assert "bank_permission" not in second_view["tutorial"]
         with pytest.raises(GameError, match="runtime serveur"):
             host.command("notebook-first", "notebook-bank", "bank", {})
         with pytest.raises(GameError, match="runtime serveur"):
