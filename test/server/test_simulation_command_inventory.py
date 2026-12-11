@@ -479,26 +479,72 @@ def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
     )[0]
     expected = {
         "tutorial.py": (
-            "characters", "mobs", "skill_ready", "ready", "effect_at",
-            "combat_step", "position", "autosave_checkpoint", "visited", "step",
-            "journey", "field_now", "transit", "field_mode", "fields",
-            "encounter_number", "combat_size", "seen_spawnpoints", "training",
+            "characters",
+            "mobs",
+            "skill_ready",
+            "ready",
+            "effect_at",
+            "combat_step",
+            "position",
+            "autosave_checkpoint",
+            "visited",
+            "step",
+            "journey",
+            "field_now",
+            "transit",
+            "field_mode",
+            "fields",
+            "encounter_number",
+            "combat_size",
+            "seen_spawnpoints",
+            "training",
             "rendezvous",
         ),
         "fields.py": (
-            "field_mode", "fields", "position", "field_map", "step", "visited",
-            "encounter_number", "training", "mobs", "battle", "hp_regen",
-            "combat_step", "linked_companions", "seen_mobs", "seen_spawnpoints",
-            "transit", "field_return_from", "field_return_entry", "spawn_sequence",
+            "field_mode",
+            "fields",
+            "position",
+            "field_map",
+            "step",
+            "visited",
+            "encounter_number",
+            "training",
+            "mobs",
+            "battle",
+            "hp_regen",
+            "combat_step",
+            "linked_companions",
+            "seen_mobs",
+            "seen_spawnpoints",
+            "transit",
+            "field_return_from",
+            "field_return_entry",
+            "spawn_sequence",
         ),
         "tactics.py": (
-            "ready", "battle", "characters", "control_credit", "step", "kills",
-            "zone_kills", "fields", "field_map",
+            "ready",
+            "battle",
+            "characters",
+            "control_credit",
+            "step",
+            "kills",
+            "zone_kills",
+            "fields",
+            "field_map",
         ),
         "bleeding.py": ("battle",),
-        "guard_patrols.py": ("characters", "autosave_checkpoint", "battle", "effect_at"),
+        "guard_patrols.py": (
+            "characters",
+            "autosave_checkpoint",
+            "battle",
+            "effect_at",
+        ),
         "progression.py": (
-            "hp_regen", "mob", "resource_at", "regen_fraction", "characters",
+            "hp_regen",
+            "mob",
+            "resource_at",
+            "regen_fraction",
+            "characters",
         ),
         "fatigue.py": ("fatigue", "autosave_checkpoint", "ready"),
         "narrative.py": ("narrative_state", "characters"),
@@ -511,7 +557,9 @@ def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
 
     for module, fields in expected.items():
         row = next(
-            line for line in section.splitlines() if line.startswith(f"| `{module}` |")
+            line
+            for line in section.splitlines()
+            if line.startswith(f"| `{module}` |")
         )
         source = (root / "jeuxRPG" / "multiplayer" / module).read_text(
             encoding="utf-8"
