@@ -64,6 +64,19 @@ class P2PHostRuntime:
             raise GameError("unauthorized", "Client local non enregistré.", 401)
         return client["token"]
 
+    @staticmethod
+    def _sanitize_projection(value):
+        if not isinstance(value, dict):
+            return value
+        tutorial = value.get("tutorial")
+        if isinstance(tutorial, dict):
+            tutorial.pop("bank_permission", None)
+        for key in ("session", "state"):
+            nested = value.get(key)
+            if isinstance(nested, dict):
+                P2PHostRuntime._sanitize_projection(nested)
+        return value
+
     def register(self, client_id, name, class_name, resume_token):
         if not isinstance(client_id, str) or not 1 <= len(client_id) <= 128:
             raise GameError("invalid_client", "Identifiant de client local invalide.")
@@ -153,7 +166,10 @@ class P2PHostRuntime:
             )
             state = self.service.state(internal_token, session_id=session_id)
         self.clients[client_id] = {"token": internal_token}
-        return {"state": state, "resume_token": next_resume_token}
+        return {
+            "state": self._sanitize_projection(state),
+            "resume_token": next_resume_token,
+        }
 
     def revoke(self, client_id):
         with self.service._transaction():
@@ -176,11 +192,19 @@ class P2PHostRuntime:
         token = self._token(client_id)
         if not isinstance(params, dict):
             raise GameError("invalid_command", "Paramètres de commande invalides.")
-        return self.service.command(token, request_id, action, **params)
+        if action == "bank" or "bank_permission" in params:
+            raise GameError(
+                "server_authority_required",
+                "Les permissions et opérations bancaires exigent le runtime serveur.",
+                403,
+            )
+        result = self.service.command(token, request_id, action, **params)
+        return self._sanitize_projection(result)
 
     def state(self, client_id, session_id=None):
         token = self._token(client_id)
-        return self.service.state(token, session_id=session_id)
+        result = self.service.state(token, session_id=session_id)
+        return self._sanitize_projection(result)
 
     def handle(self, message):
         try:
