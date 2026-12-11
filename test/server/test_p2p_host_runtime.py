@@ -2113,8 +2113,8 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
             second_id: {"token": "private-bank-token-second", "expires_at": 10**12},
         }
         party["bank_accounts"] = {
-            first_id: {"funds": 17},
-            second_id: {"funds": 29},
+            first_id: {"funds": 17, "branches": {}},
+            second_id: {"funds": 29, "branches": {}},
         }
         party["_simulation_rng"] = {
             "version": 1,
