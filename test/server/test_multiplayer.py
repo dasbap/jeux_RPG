@@ -827,9 +827,9 @@ def test_sqlite_simulation_store_filters_running_sessions(game):
 
     assert set(store.list_running_sessions()) == {first_session, second_session}
     assert store.list_running_sessions(session_id=first_session) == (first_session,)
-    assert store.list_running_sessions(active_players=[game.state(first)["player"]["id"]]) == (
-        first_session,
-    )
+    assert store.list_running_sessions(
+        active_players=[game.state(first)["player"]["id"]]
+    ) == (first_session,)
     assert store.list_running_sessions(active_players=()) == ()
 
 
