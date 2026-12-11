@@ -2083,3 +2083,67 @@ def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
         )
     finally:
         host.close()
+
+def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
+    host = P2PHostRuntime()
+    try:
+        first = host.register(
+            "notebook-first", "Premier joueur", "Knight", "a" * 64
+        )
+        created = host.command(
+            "notebook-first", "notebook-create", "create", {}
+        )
+        second = host.register(
+            "notebook-second", "Second joueur", "Knight", "b" * 64
+        )
+        host.command(
+            "notebook-second",
+            "notebook-join",
+            "join",
+            {"invite": created["invite"]},
+        )
+        session = host.command(
+            "notebook-first", "notebook-start", "tutorial", {}
+        )["session"]
+        session_id = session["id"]
+        first_id = first["player"]["id"]
+        second_id = second["player"]["id"]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+            ).fetchone()["data"]
+        )
+        party["npc_notes"] = {
+            first_id: {
+                "people": {"mira": {"id": "mira", "name": "Mira privée"}},
+                "adventurers": {},
+                "bards": {},
+                "news": {},
+            },
+            second_id: {
+                "people": {"rusk": {"id": "rusk", "name": "Rusk privé"}},
+                "adventurers": {},
+                "bards": {},
+                "news": {},
+            },
+        }
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+
+        first_view = host.state("notebook-first", session_id)
+        second_view = host.state("notebook-second", session_id)
+        first_payload = json.dumps(first_view, ensure_ascii=False)
+        second_payload = json.dumps(second_view, ensure_ascii=False)
+
+        assert first_view["tutorial"]["npc_notebook"]["people"][0]["name"] ==
+            "Mira privée"
+        assert second_view["tutorial"]["npc_notebook"]["people"][0]["name"] ==
+            "Rusk privé"
+        assert "Rusk privé" not in first_payload
+        assert "Mira privée" not in second_payload
+        assert "npc_notes" not in first_payload
+        assert "npc_notes" not in second_payload
+    finally:
+        host.close()
