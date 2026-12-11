@@ -41,7 +41,7 @@ Les champs ci-dessous sont enregistrés dans `tutorials.data` et leurs échéanc
 | Régénération ressources | `resource_at`, `regen_fraction` | `progression.py` | Intervalle configuré en secondes réelles puis multiplié par le ratio ; le delta est reconverti en secondes réelles. |
 | Fatigue / endurance | `fatigue[player].at`, `pace_ready_at`, `inn_until`, fractions | `fatigue.py` | Calcul par intervalles sur `now`; l'effort de trajet utilise les segments réellement parcourus et les pauses. |
 | Combat / rencontres | `battle.started_at`, `encounter_number`, échéances des mobs | `tactics.py`, `fields.py` | Le timestamp de départ participe aussi à l'identité déterministe des mobs. |
-| Cadavres / repop terrain | `fields.*.saved_at`, `spawn_timers`, `arrive_at` | `fields.py` | Expiration et repop en temps de jeu ; les snapshots de terrain conservent leur timestamp. |
+| Cadavres / repop terrain | `fields.*.saved_at`, `spawn_manifest`, `arrive_at`, `spawn_sequence` | `fields.py`, `spawn_cycles.py` | Expiration et repop en temps de jeu ; `spawn_sequence` stabilise les identifiants de repop et n'est pas une échéance. |
 | Voyage à pied | `transit.started_at`, `ready_at`, `remaining`, `segment`, `paused_at`, `next_encounter` | `tutorial.py`, `fields.py`, `fatigue.py` | Un trajet interrompu pose `paused_at`; à la reprise, le délai de pause est ajouté à `started_at` et `ready_at`. |
 | Diligence | mêmes champs de transit, `mode='coach'` | `coaches.py`, `tutorial.py` | La fatigue exclut explicitement le transit en diligence. L'échéance reste une échéance de jeu. |
 | Auberge | `inns.rooms.*.until`, `fatigue.*.inn_until` | `inns.py`, `fatigue.py` | Repos jusqu'à une échéance de jeu ; l'état est sauvegardé. |
