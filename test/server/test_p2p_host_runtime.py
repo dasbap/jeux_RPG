@@ -2084,6 +2084,7 @@ def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
     finally:
         host.close()
 
+
 def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
     host = P2PHostRuntime()
     try:
@@ -2137,10 +2138,14 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
         first_payload = json.dumps(first_view, ensure_ascii=False)
         second_payload = json.dumps(second_view, ensure_ascii=False)
 
-        assert first_view["tutorial"]["npc_notebook"]["people"][0]["name"] ==
-            "Mira privée"
-        assert second_view["tutorial"]["npc_notebook"]["people"][0]["name"] ==
-            "Rusk privé"
+        assert (
+            first_view["tutorial"]["npc_notebook"]["people"][0]["name"]
+            == "Mira privée"
+        )
+        assert (
+            second_view["tutorial"]["npc_notebook"]["people"][0]["name"]
+            == "Rusk privé"
+        )
         assert "Rusk privé" not in first_payload
         assert "Mira privée" not in second_payload
         assert "npc_notes" not in first_payload
