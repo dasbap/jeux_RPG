@@ -2146,10 +2146,12 @@ def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
         second_payload = json.dumps(second_view, ensure_ascii=False)
 
         assert (
-            first_view["session"]["tutorial"]["npc_notebook"]["people"][0]["name"] == "Mira privée"
+            first_view["session"]["tutorial"]["npc_notebook"]["people"][0]["name"]
+            == "Mira privée"
         )
         assert (
-            second_view["session"]["tutorial"]["npc_notebook"]["people"][0]["name"] == "Rusk privé"
+            second_view["session"]["tutorial"]["npc_notebook"]["people"][0]["name"]
+            == "Rusk privé"
         )
         assert "Rusk privé" not in first_payload
         assert "Mira privée" not in second_payload
