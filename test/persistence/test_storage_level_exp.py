@@ -1,6 +1,4 @@
-"""
-Tests for bot/game/storage.py - Player save/load with level and exp.
-"""
+"""Tests for character progression persistence through SaveManager."""
 
 import shutil
 import tempfile
