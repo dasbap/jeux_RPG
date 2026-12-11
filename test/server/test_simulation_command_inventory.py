@@ -280,9 +280,7 @@ def test_phase_0_mutation_matrix_maps_every_command_to_handler_state_and_tests()
         rows.append(cells)
 
     mapped_actions = {
-        action
-        for row in rows
-        for action in re.findall(r"\x60([^\x60]+)\x60", row[1])
+        action for row in rows for action in re.findall(r"\x60([^\x60]+)\x60", row[1])
     }
 
     assert mapped_actions == actions
