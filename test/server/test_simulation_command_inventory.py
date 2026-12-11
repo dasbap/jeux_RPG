@@ -590,7 +590,7 @@ def _tick_import_aliases(package, tree, trees, functions):
                 if item.name == "*":
                     continue
                 target_module = f"{base}.{item.name}" if node.level and not node.module else base
-                if target_module in trees:
+                if node.level and not node.module and target_module in trees:
                     aliases[item.asname or item.name] = ("module", target_module, None)
                 elif item.name in functions.get(base, set()):
                     aliases[item.asname or item.name] = ("function", base, item.name)
