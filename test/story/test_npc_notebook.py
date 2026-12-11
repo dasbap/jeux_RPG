@@ -365,3 +365,62 @@ def test_adventurer_and_bard_reports_are_kept_in_the_personal_notebook():
     reports = npc_notes.view(party, "p")["news"]
     assert {report["id"] for report in reports} == {"report-1", "song-1"}
     assert npc_notes.view(party, "q")["news"] == []
+
+def test_discovered_faction_relations_survive_snapshot_restore_personally():
+    from jeuxRPG.multiplayer import faction_relations
+    from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
+
+    party = {}
+    guild = person("guild-record", "Registre de guilde", important=True)
+    guild["rp_profile"]["affiliation"] = "guild"
+    npc_notes.remember(party, "p", guild, "rosee", "Rosée")
+    guard = person("guard", "Garde", important=True)
+    guard["rp_profile"]["affiliation"] = "guard"
+    maps = {
+        "clearing": {
+            "faction_relations": {"guard": {"guild": "friendly"}},
+        }
+    }
+
+    restored = decode_snapshot(
+        encode_snapshot("faction-session", 4, 12.0, {"party": party}),
+        expected_session_id="faction-session",
+    )["state"]["party"]
+
+    assert faction_relations.local_relations(restored, "p", guard, maps) == [
+        {"faction": "guild", "relation": "friendly"}
+    ]
+    assert faction_relations.local_relations(restored, "q", guard, maps) == []
+
+
+def test_reputation_is_personal_and_does_not_create_collective_faction_scores(
+    monkeypatch,
+):
+    data = deepcopy(content.DATA)
+    data["quests"] = [
+        {"id": "alice-service", "npc": "mira", "reward_renown": 5},
+        {"id": "bob-service", "npc": "rusk", "reward_renown": 3},
+    ]
+    monkeypatch.setattr(content, "DATA", data)
+    party = {
+        "narrative_state": {
+            "p": {"quests": {"alice-service": {"status": "completed"}}},
+            "q": {"quests": {"bob-service": {"status": "completed"}}},
+        }
+    }
+
+    from jeuxRPG.multiplayer import reputation
+
+    assert reputation.view(party, "p") == {
+        "points": 5,
+        "known_services": [
+            {"quest": "alice-service", "npc": "mira", "points": 5}
+        ],
+    }
+    assert reputation.view(party, "q") == {
+        "points": 3,
+        "known_services": [
+            {"quest": "bob-service", "npc": "rusk", "points": 3}
+        ],
+    }
+    assert "faction_reputation" not in party
