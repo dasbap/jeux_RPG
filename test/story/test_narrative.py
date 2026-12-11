@@ -795,3 +795,10 @@ def test_each_authored_trust_milestone_requires_its_own_completed_quest(
 
     assert personal["quests"][quest_id]["status"] == "completed"
     assert social_memory.recognition(p, "p", quest["npc"])["trusted"]
+
+    restored = json.loads(json.dumps(p))
+    restored_quest = next(
+        entry for entry in narrative.journal(restored, "p") if entry["id"] == quest_id
+    )
+    assert restored_quest["status"] == "completed"
+    assert social_memory.recognition(restored, "p", quest["npc"])["trusted"]
