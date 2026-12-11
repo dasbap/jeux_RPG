@@ -22,6 +22,7 @@ Cet inventaire distingue le temps de simulation (secondes de jeu), le temps mura
 | `receipts` / `receipt_expiry.expires` | `command_journal` + `GameService.command()` | epoch Unix, secondes réelles | Rétention idempotente de 900 s via `time.time()`, indépendante de la simulation. |
 | `runtime_presence.*.seen` | registre de présence | secondes réelles | Présence/expiration d'inactivité ; ne fait pas partie de l'état de simulation répliqué. |
 | `_tick_errors`, `_view_errors` | `GameService` | secondes monotones réelles | Limitation des logs à une occurrence par minute ; pure infrastructure. |
+| `LocalRateLimiter` | `local_state.py` | secondes monotones réelles | Fenêtre glissante de 60 s pour limiter les requêtes ; aucun timestamp n'est ajouté à l'état de simulation. |
 | `_chat_cleanup_at`, `_chat_sent`, `chat_streams.seen` | `GameService` | secondes de jeu | Nettoyage, limitation d'envoi et expiration des flux de chat ; les durées réelles sont converties avec `GameClock.ratio`. |
 
 ## État d'aventure et combat
