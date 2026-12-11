@@ -583,7 +583,21 @@ def test_tick_mutation_inventory_tracks_mutated_aggregate_roots():
             assert re.search(pattern, source), (module, field)
 
 
-def _tick_import_aliases(package, tree, trees, functions):
+def _tick_function_index(tree):
+    functions = {}
+    classes = set()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            functions[node.name] = node
+        elif isinstance(node, ast.ClassDef):
+            classes.add(node.name)
+            for member in node.body:
+                if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    functions[f"{node.name}.{member.name}"] = member
+    return functions, classes
+
+
+def _tick_import_aliases(package, tree, trees, functions, classes):
     aliases = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -609,8 +623,10 @@ def _tick_import_aliases(package, tree, trees, functions):
                 )
                 if node.level and not node.module and target_module in trees:
                     aliases[item.asname or item.name] = ("module", target_module, None)
-                elif item.name in functions.get(base, set()):
+                elif item.name in functions.get(base, {}):
                     aliases[item.asname or item.name] = ("function", base, item.name)
+                elif item.name in classes.get(base, set()):
+                    aliases[item.asname or item.name] = ("class", base, item.name)
                 elif f"{base}.{item.name}" in trees:
                     aliases[item.asname or item.name] = (
                         "module",
@@ -622,59 +638,266 @@ def _tick_import_aliases(package, tree, trees, functions):
     return aliases
 
 
-def _tick_call_target(call, module, aliases, functions):
+def _tick_resolve_class(call, module, aliases, classes):
+    if not isinstance(call, ast.Call):
+        return None
+    function = call.func
+    if isinstance(function, ast.Name):
+        if function.id in classes.get(module, set()):
+            return module, function.id
+        imported = aliases.get(function.id)
+        if imported and imported[0] == "class":
+            return imported[1], imported[2]
+    if isinstance(function, ast.Attribute) and isinstance(
+        function.value, ast.Name
+    ):
+        imported = aliases.get(function.value.id)
+        if (
+            imported
+            and imported[0] == "module"
+            and function.attr in classes.get(imported[1], set())
+        ):
+            return imported[1], function.attr
+    return None
+
+
+def _tick_local_instance_types(definition, module, aliases, classes):
+    instance_types = {}
+    for node in ast.walk(definition):
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+            value = node.value
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+            value = node.value
+        else:
+            continue
+        instance_type = _tick_resolve_class(value, module, aliases, classes)
+        if instance_type is None:
+            continue
+        for target in targets:
+            if isinstance(target, ast.Name):
+                instance_types[target.id] = instance_type
+    return instance_types
+
+
+def _tick_class_attribute_types(trees, aliases_by_module, classes):
+    attributes = {}
+    for module, tree in trees.items():
+        aliases = aliases_by_module[module]
+        for class_node in tree.body:
+            if not isinstance(class_node, ast.ClassDef):
+                continue
+            initializer = next(
+                (
+                    node
+                    for node in class_node.body
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and node.name == "__init__"
+                ),
+                None,
+            )
+            if initializer is None:
+                continue
+            for node in ast.walk(initializer):
+                if isinstance(node, ast.Assign):
+                    targets = node.targets
+                    value = node.value
+                elif isinstance(node, ast.AnnAssign):
+                    targets = [node.target]
+                    value = node.value
+                else:
+                    continue
+                instance_type = _tick_resolve_class(value, module, aliases, classes)
+                if instance_type is None:
+                    continue
+                for target in targets:
+                    if (
+                        isinstance(target, ast.Attribute)
+                        and isinstance(target.value, ast.Name)
+                        and target.value.id == "self"
+                    ):
+                        attributes[(module, class_node.name, target.attr)] = (
+                            instance_type
+                        )
+    return attributes
+
+
+def _tick_call_target(
+    call,
+    module,
+    aliases,
+    functions,
+    classes,
+    local_types,
+    class_context,
+    class_attributes,
+):
     if isinstance(call.func, ast.Name):
-        if call.func.id in functions.get(module, set()):
+        if call.func.id in functions.get(module, {}):
             return module, call.func.id
         imported = aliases.get(call.func.id)
         if imported and imported[0] == "function":
             return imported[1], imported[2]
-    if isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name):
-        imported = aliases.get(call.func.value.id)
+    if not isinstance(call.func, ast.Attribute):
+        return None
+    value = call.func.value
+    target = None
+    if isinstance(value, ast.Name):
+        imported = aliases.get(value.id)
         if imported and imported[0] == "module":
-            return imported[1], call.func.attr
+            target = imported[1], call.func.attr
+        elif imported and imported[0] == "class":
+            target = imported[1], f"{imported[2]}.{call.func.attr}"
+        elif value.id == "self" and class_context:
+            target = module, f"{class_context}.{call.func.attr}"
+        elif value.id in local_types:
+            target_module, class_name = local_types[value.id]
+            target = target_module, f"{class_name}.{call.func.attr}"
+        elif value.id in classes.get(module, set()):
+            target = module, f"{value.id}.{call.func.attr}"
+    elif (
+        isinstance(value, ast.Attribute)
+        and isinstance(value.value, ast.Name)
+        and value.value.id == "self"
+        and class_context
+    ):
+        instance_type = class_attributes.get(
+            (module, class_context, value.attr)
+        )
+        if instance_type:
+            target_module, class_name = instance_type
+            target = target_module, f"{class_name}.{call.func.attr}"
+    if target and target[1] in functions.get(target[0], {}):
+        return target
     return None
 
 
-def _tick_reachable_functions(root):
+def _tick_project_index(root):
     package = "jeuxRPG.multiplayer"
     directory = root / "jeuxRPG" / "multiplayer"
     trees = {}
     functions = {}
+    classes = {}
     for path in directory.rglob("*.py"):
         module = ".".join(path.relative_to(root).with_suffix("").parts)
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         trees[module] = tree
-        functions[module] = {
-            node.name
-            for node in tree.body
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        }
+        functions[module], classes[module] = _tick_function_index(tree)
+    aliases_by_module = {
+        module: _tick_import_aliases(
+            package, tree, trees, functions, classes
+        )
+        for module, tree in trees.items()
+    }
+    class_attributes = _tick_class_attribute_types(
+        trees, aliases_by_module, classes
+    )
+    return package, trees, functions, classes, aliases_by_module, class_attributes
 
+
+def _tick_reachable_functions(root):
+    package, trees, functions, classes, aliases_by_module, class_attributes = (
+        _tick_project_index(root)
+    )
     pending = [(f"{package}.tutorial", "advance")]
     visited = set()
     reachable_modules = set()
     while pending:
         module, function = pending.pop()
         identity = (module, function)
-        if identity in visited or function not in functions.get(module, set()):
+        if identity in visited or function not in functions.get(module, {}):
             continue
         visited.add(identity)
         reachable_modules.add(module)
-        tree = trees[module]
-        definition = next(
-            node
-            for node in tree.body
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and node.name == function
+        definition = functions[module][function]
+        aliases = aliases_by_module[module]
+        class_context = function.split(".", 1)[0] if "." in function else None
+        local_types = _tick_local_instance_types(
+            definition, module, aliases, classes
         )
-        aliases = _tick_import_aliases(package, tree, trees, functions)
         for node in ast.walk(definition):
             if isinstance(node, ast.Call):
-                target = _tick_call_target(node, module, aliases, functions)
-                if target and target[1] in functions.get(target[0], set()):
+                target = _tick_call_target(
+                    node,
+                    module,
+                    aliases,
+                    functions,
+                    classes,
+                    local_types,
+                    class_context,
+                    class_attributes,
+                )
+                if target:
                     pending.append(target)
     return visited, reachable_modules
+
+
+def _tick_reachable_mutations(root):
+    package, trees, functions, classes, aliases_by_module, class_attributes = (
+        _tick_project_index(root)
+    )
+    pending = [(f"{package}.tutorial", "advance", {"party": ()})]
+    visited = set()
+    mutations = set()
+    while pending:
+        module, function, root_parameters = pending.pop()
+        signature = (
+            module,
+            function,
+            tuple(sorted(root_parameters.items())),
+        )
+        if signature in visited or function not in functions.get(module, {}):
+            continue
+        visited.add(signature)
+        definition = functions[module][function]
+        aliases = aliases_by_module[module]
+        class_context = function.split(".", 1)[0] if "." in function else None
+        local_types = _tick_local_instance_types(
+            definition, module, aliases, classes
+        )
+        inventory = _PartyMutationInventory(root_parameters)
+        inventory.visit(definition)
+        mutations.update(inventory.paths)
+        for call, positional_paths, keyword_paths in inventory.call_paths:
+            target = _tick_call_target(
+                call,
+                module,
+                aliases,
+                functions,
+                classes,
+                local_types,
+                class_context,
+                class_attributes,
+            )
+            if target is None:
+                continue
+            target_definition = functions[target[0]][target[1]]
+            parameters = [
+                *target_definition.args.posonlyargs,
+                *target_definition.args.args,
+            ]
+            if (
+                "." in target[1]
+                and parameters
+                and parameters[0].arg in {"self", "cls"}
+            ):
+                parameters = parameters[1:]
+            next_roots = {
+                parameters[index].arg: path
+                for index, path in enumerate(positional_paths)
+                if path is not None and index < len(parameters)
+            }
+            next_roots.update(
+                {
+                    name: path
+                    for name, path in keyword_paths.items()
+                    if path is not None
+                }
+            )
+            if next_roots:
+                pending.append((target[0], target[1], next_roots))
+    return mutations
 
 
 def test_tick_call_graph_covers_transitive_python_helpers_and_rng_boundaries():
@@ -707,24 +930,25 @@ def test_tick_call_graph_covers_transitive_python_helpers_and_rng_boundaries():
 
 
 class _PartyMutationInventory(ast.NodeVisitor):
-    def __init__(self):
-        self.aliases = {}
+    def __init__(self, root_parameters=None):
+        self.aliases = {
+            name: tuple(path)
+            for name, path in (root_parameters or {"party": ()}).items()
+        }
         self.paths = set()
+        self.call_paths = []
 
     def path(self, node):
         if isinstance(node, ast.Name):
-            if node.id == "party":
-                return ()
             return self.aliases.get(node.id)
         if isinstance(node, ast.Subscript):
             parent = self.path(node.value)
             if parent is None:
                 return None
-            key = (
-                ast.literal_eval(node.slice)
-                if isinstance(node.slice, ast.Constant)
-                else "*"
-            )
+            try:
+                key = ast.literal_eval(node.slice)
+            except (ValueError, TypeError):
+                key = "*"
             return (*parent, str(key))
         if isinstance(node, ast.Attribute):
             parent = self.path(node.value)
@@ -790,6 +1014,17 @@ class _PartyMutationInventory(ast.NodeVisitor):
             self.visit(target)
 
     def visit_Call(self, node):
+        self.call_paths.append(
+            (
+                node,
+                tuple(self.path(argument) for argument in node.args),
+                {
+                    keyword.arg: self.path(keyword.value)
+                    for keyword in node.keywords
+                    if keyword.arg is not None
+                },
+            )
+        )
         if isinstance(node.func, ast.Attribute) and node.func.attr in {
             "append",
             "clear",
@@ -808,6 +1043,39 @@ class _PartyMutationInventory(ast.NodeVisitor):
             if target_path:
                 self.paths.add(target_path)
         self.generic_visit(node)
+
+
+def test_tick_call_graph_resolves_imported_class_methods_and_parameter_aliases(tmp_path):
+    directory = tmp_path / "jeuxRPG" / "multiplayer"
+    directory.mkdir(parents=True)
+    (directory / "__init__.py").write_text("", encoding="utf-8")
+    (directory / "tutorial.py").write_text(
+        "from .engine import Engine as RuntimeEngine\n"
+        "\n"
+        "def advance(party):\n"
+        "    engine = RuntimeEngine()\n"
+        "    engine.tick(party)\n",
+        encoding="utf-8",
+    )
+    (directory / "engine.py").write_text(
+        "class Engine:\n"
+        "    def tick(self, state):\n"
+        "        self._apply(state)\n"
+        "\n"
+        "    def _apply(self, data):\n"
+        "        data['hp'] -= 1\n",
+        encoding="utf-8",
+    )
+
+    reachable, _ = _tick_reachable_functions(tmp_path)
+    mutations = _tick_reachable_mutations(tmp_path)
+
+    assert {
+        ("jeuxRPG.multiplayer.tutorial", "advance"),
+        ("jeuxRPG.multiplayer.engine", "Engine.tick"),
+        ("jeuxRPG.multiplayer.engine", "Engine._apply"),
+    } <= reachable
+    assert ("hp",) in mutations
 
 
 def test_tick_mutation_inventory_follows_nested_aliases_and_mutating_methods():
@@ -873,29 +1141,9 @@ def test_reachable_tick_mutations_are_classified_in_the_b31_matrix():
         if len(cells) >= 2 and cells[0].startswith("`"):
             documented.update(re.findall(r"`([^`]+)`", cells[1]))
 
-    discovered = set()
-    for module, function in reachable:
-        path = root.joinpath(*module.split(".")).with_suffix(".py")
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        definition = next(
-            node
-            for node in tree.body
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and node.name == function
-        )
-        arguments = {
-            argument.arg
-            for argument in (
-                *definition.args.posonlyargs,
-                *definition.args.args,
-                *definition.args.kwonlyargs,
-            )
-        }
-        if "party" not in arguments:
-            continue
-        inventory = _PartyMutationInventory()
-        inventory.visit(definition)
-        discovered.update(item[0] for item in inventory.paths if item)
+    discovered = {
+        item[0] for item in _tick_reachable_mutations(root) if item
+    }
 
     assert discovered
     assert discovered <= documented, sorted(discovered - documented)
