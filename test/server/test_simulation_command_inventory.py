@@ -291,3 +291,71 @@ def test_phase_0_mutation_matrix_maps_every_command_to_handler_state_and_tests()
         assert handlers
         assert state
         assert references
+
+def test_phase_0_timer_inventory_tracks_authoritative_timer_fields():
+    root = Path(__file__).resolve().parents[2]
+    inventory = (root / "docs" / "P2P_HYBRID_TIMER_INVENTORY.md").read_text(
+        encoding="utf-8"
+    )
+    sources = {
+        "jeuxRPG/multiplayer/service.py": (
+            "deadline",
+            "ready_at",
+            "RETENTION_SECONDS",
+            "time.time()",
+            "time.monotonic()",
+        ),
+        "jeuxRPG/multiplayer/tutorial.py": (
+            "effect_at",
+            "skill_ready",
+            "ends_at",
+            "paused_at",
+            "next_encounter",
+        ),
+        "jeuxRPG/multiplayer/tactics.py": (
+            "next_move",
+            "next_attack",
+            "control_at",
+            "ends_at",
+        ),
+        "jeuxRPG/multiplayer/fields.py": (
+            "saved_at",
+            "arrive_at",
+            "spawn_timers",
+        ),
+        "jeuxRPG/multiplayer/progression.py": (
+            "hp_regen",
+            "resource_at",
+            "regen_fraction",
+        ),
+        "jeuxRPG/multiplayer/fatigue.py": (
+            "pace_ready_at",
+            "inn_until",
+            "started_at",
+            "ready_at",
+        ),
+        "jeuxRPG/multiplayer/bleeding.py": ("next",),
+        "jeuxRPG/multiplayer/guard_patrols.py": (
+            "next_step",
+            "next_heal",
+            "lease_until",
+            "fallback_at",
+        ),
+        "jeuxRPG/multiplayer/living_world.py": (
+            "queue",
+            "arrives_at",
+            "starts_at",
+            "ends_at",
+        ),
+    }
+
+    for relative_path, fields in sources.items():
+        source = (root / relative_path).read_text(encoding="utf-8")
+        for field in fields:
+            assert field in source, (relative_path, field)
+            assert f"`{field}`" in inventory, (relative_path, field)
+
+    assert "GameClock.restore()" in inventory
+    assert "time mural" in inventory
+    assert "secondes de jeu" in inventory
+    assert "paused_at" in inventory
