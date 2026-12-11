@@ -15,8 +15,7 @@ const workerSource = fs.readFileSync(
   "utf8",
 )
   .replace(
-    'python.runPython("host.service.tick(prepare_views=False)");\n        try {\n          await synchronize(python);',
-    'python.runPython("import time\\n__p2p_tick_cpu_started = time.process_time()\\nhost.service.tick(prepare_views=False)\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000");\n        const tickStarted = performance.now();\n        try {\n          await synchronize(python);\n          globalThis.__p2pLastTickMetrics = {tickAndSyncMs: performance.now() - tickStarted, tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms"))};',
+    'const tickStarted = performance.now();\n        python.runPython("import time\\n__p2p_tick_cpu_started = time.process_time()\\nhost.service.tick(prepare_views=False)\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000");\n        try {\n          await synchronize(python);\n          globalThis.__p2pTickSequence = (globalThis.__p2pTickSequence || 0) + 1;\n          globalThis.__p2pLastTickMetrics = {sequence: globalThis.__p2pTickSequence, tickAndSyncMs: performance.now() - tickStarted, tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms"))};'
   )
   .replace(
     "    const python = await runtime();\n    if (persistenceDegraded)",
@@ -175,13 +174,21 @@ async function send(page, type, payload) {
     assert(firstView.body.events.some(event => event.message.toLowerCase().includes("attaque")));
 
     const tickSamples = [];
+    const measuredSequences = new Set();
     const metricsDeadline = Date.now() + 10000;
     while (tickSamples.length < 12 && Date.now() < metricsDeadline) {
       const measured = await send(firstPage, "metrics", {});
-      if (measured.status === 200 && measured.body) tickSamples.push(measured.body);
-      await new Promise(resolve => setTimeout(resolve, 200));
+      if (
+        measured.status === 200
+        && measured.body
+        && !measuredSequences.has(measured.body.sequence)
+      ) {
+        measuredSequences.add(measured.body.sequence);
+        tickSamples.push(measured.body);
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
     }
-    assert.equal(tickSamples.length, 12, "Le ticker P2P doit produire 12 mesures en 10 secondes.");
+    assert.equal(tickSamples.length, 12, "Le ticker P2P doit produire 12 ticks mesurés distincts en 10 secondes.");
     const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs).sort((a, b) => a - b);
     const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs).sort((a, b) => a - b);
     const tickWallP95Ms = tickWallTimes[Math.min(tickWallTimes.length - 1, Math.round((tickWallTimes.length - 1) * 0.95))];
