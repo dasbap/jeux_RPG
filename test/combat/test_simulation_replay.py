@@ -333,6 +333,7 @@ def test_runtime_store_restores_versioned_simulation_snapshot_and_rng():
         if restored_store is not None:
             restored_store.close()
 
+
 def test_game_service_uses_persisted_session_rng_by_default(tmp_path):
     from jeuxRPG.multiplayer.service import GameService
 
