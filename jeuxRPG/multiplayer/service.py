@@ -260,6 +260,7 @@ class GameService(AccountMixin, LivingWorldMixin):
 
     def tick_authoritative(self, session_id=None, active_players=None, tick_delta=0.0):
         with self._transaction():
+            now = self._now()
             sessions = self.simulation_store.list_running_sessions(
                 session_id=session_id,
                 active_players=active_players,
@@ -277,7 +278,6 @@ class GameService(AccountMixin, LivingWorldMixin):
         view_candidates = []
         for row in rows:
             with self._transaction():
-                now = self._now()
                 try:
                     state = self.simulation_store.load_state(
                         row["session_id"], game_time=now
