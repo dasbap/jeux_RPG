@@ -222,7 +222,7 @@ def main():
                 thread.join()
                 server.server_close()
                 service.close()
-            return result.returncode
+            return 1 if failures else 0
     finally:
         server_module.time = original_time
         GameClock.ratio = original_ratio
