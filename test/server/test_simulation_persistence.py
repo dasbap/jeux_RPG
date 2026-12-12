@@ -206,6 +206,7 @@ def test_simulation_event_batch_is_atomic_when_a_later_event_is_invalid(tmp_path
     finally:
         service.close()
 
+
 def test_sqlite_simulation_store_owns_game_clock_checkpoint(tmp_path):
     clock = FakeClock()
     service = GameService(
