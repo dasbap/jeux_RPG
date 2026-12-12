@@ -72,21 +72,41 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
         host.register("projection-first", "Premier joueur", "Knight", "c" * 64)
         host.register("projection-second", "Second joueur", "Mage", "d" * 64)
         created = host.command("projection-first", "projection-create", "create", {})
-        joined = host.command("projection-second", "projection-join", "join", {"invite": created["invite"]})
+        joined = host.command(
+            "projection-second",
+            "projection-join",
+            "join",
+            {"invite": created["invite"]},
+        )
         started = host.command(
             "projection-first",
             "projection-start",
             "start",
-            {"session_id": joined["session"]["id"], "revision": joined["session"]["revision"]},
+            {
+                "session_id": joined["session"]["id"],
+                "revision": joined["session"]["revision"],
+            },
         )
         session_id = started["session"]["id"]
         tick_delta = host.service.prepare_tick()
-        candidates = host.service.tick_authoritative(session_id=session_id, tick_delta=tick_delta)
+        candidates = host.service.tick_authoritative(
+            session_id=session_id, tick_delta=tick_delta
+        )
         assert len(candidates) == 1
         before = (
-            host.db.execute("SELECT revision FROM sessions WHERE id=?", (session_id,)).fetchone()["revision"],
-            host.db.execute("SELECT data FROM tutorials WHERE session_id=?", (session_id,)).fetchone()["data"],
-            tuple(tuple(row) for row in host.db.execute("SELECT sequence, tick, event_type, message FROM events WHERE session_id=? ORDER BY sequence", (session_id,))),
+            host.db.execute(
+                "SELECT revision FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()["revision"],
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+            ).fetchone()["data"],
+            tuple(
+                tuple(row)
+                for row in host.db.execute(
+                    "SELECT sequence, tick, event_type, message FROM events WHERE session_id=? ORDER BY sequence",
+                    (session_id,),
+                )
+            ),
         )
         host.service.prepare_views(candidates)
         after = (

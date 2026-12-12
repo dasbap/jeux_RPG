@@ -16,18 +16,26 @@ def test_native_p2p_runtime_benchmark(record_property):
         host.register("benchmark-first", "Client benchmark 1", "Knight", "e" * 64)
         host.register("benchmark-second", "Client benchmark 2", "Mage", "f" * 64)
         created = host.command("benchmark-first", "benchmark-create", "create", {})
-        joined = host.command("benchmark-second", "benchmark-join", "join", {"invite": created["invite"]})
+        joined = host.command(
+            "benchmark-second", "benchmark-join", "join", {"invite": created["invite"]}
+        )
         started = host.command(
             "benchmark-first",
             "benchmark-start",
             "start",
-            {"session_id": joined["session"]["id"], "revision": joined["session"]["revision"]},
+            {
+                "session_id": joined["session"]["id"],
+                "revision": joined["session"]["revision"],
+            },
         )
         attacked = host.command(
             "benchmark-second",
             "benchmark-attack",
             "attack",
-            {"session_id": started["session"]["id"], "revision": started["session"]["revision"]},
+            {
+                "session_id": started["session"]["id"],
+                "revision": started["session"]["revision"],
+            },
         )
         assert attacked["session"]["state"] == "running"
         wall_samples = []
@@ -46,7 +54,9 @@ def test_native_p2p_runtime_benchmark(record_property):
             tracemalloc.stop()
         wall_samples.sort()
         cpu_samples.sort()
-        p95_index = min(len(wall_samples) - 1, math.ceil((len(wall_samples) - 1) * 0.95))
+        p95_index = min(
+            len(wall_samples) - 1, math.ceil((len(wall_samples) - 1) * 0.95)
+        )
         wall_p95_ms = wall_samples[p95_index]
         cpu_p95_ms = cpu_samples[p95_index]
         record_property("native_runtime_startup_ms", round(startup_ms, 2))
