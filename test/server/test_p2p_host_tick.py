@@ -85,6 +85,10 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
             tick_delta=tick_delta,
         )
         assert len(candidates) == 1
+        monkeypatch.setattr(
+            "jeuxRPG.multiplayer.service.tutorial.view",
+            mutating_view,
+        )
         before = (
             host.db.execute(
                 "SELECT revision FROM sessions WHERE id=?", (session_id,)
@@ -131,10 +135,6 @@ def test_projection_preparation_uses_an_isolated_party_copy(monkeypatch):
         party["_projection_probe"] = player_id
         return {"player_id": player_id}
 
-    monkeypatch.setattr(
-        "jeuxRPG.multiplayer.service.tutorial.view",
-        mutating_view,
-    )
     try:
         host.register(
             "projection-isolation",
