@@ -933,8 +933,6 @@ def test_each_authored_trust_milestone_completes_the_personal_journey(
         in narrative.view(p, "p")["conversation"]["text"]
     )
 
-
-
 def test_faction_relations_remain_personal_in_dialogue_after_snapshot_restore(story):
     from jeuxRPG.multiplayer import npc_notes
     from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
@@ -949,9 +947,7 @@ def test_faction_relations_remain_personal_in_dialogue_after_snapshot_restore(st
     npc_notes.remember(p, "p", guild, "rosee", "Rosée")
 
     visit(p, "mira")
-    expected = [
-        {"faction": "Guilde des aventuriers de Rosée", "relation": "neutral"}
-    ]
+    expected = [{"faction": "Guilde des aventuriers de Rosée", "relation": "neutral"}]
     assert narrative.view(p, "p")["conversation"]["faction_relations"] == expected
 
     visit(p, "mira", "q")
@@ -962,6 +958,8 @@ def test_faction_relations_remain_personal_in_dialogue_after_snapshot_restore(st
         expected_session_id="faction-dialogue",
     )["state"]["party"]
     visit(restored, "mira")
-    assert narrative.view(restored, "p")["conversation"]["faction_relations"] == expected
+    assert (
+        narrative.view(restored, "p")["conversation"]["faction_relations"] == expected
+    )
     visit(restored, "mira", "q")
     assert narrative.view(restored, "q")["conversation"]["faction_relations"] == []
