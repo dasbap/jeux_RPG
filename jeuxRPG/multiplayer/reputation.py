@@ -4,11 +4,7 @@ from . import content
 
 
 def view(party, player):
-    quests = (
-        party.get("narrative_state", {})
-        .get(player, {})
-        .get("quests", party.get("custom_quests", {}))
-    )
+    quests = party.get("narrative_state", {}).get(player, {}).get("quests", {})
     points, services = 0, []
     for quest in content.DATA["quests"]:
         identifiers = [quest["id"], *quest.get("previous_ids", [])]
