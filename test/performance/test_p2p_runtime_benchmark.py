@@ -53,9 +53,7 @@ def test_native_p2p_runtime_benchmark(record_property):
             tracemalloc.stop()
         wall_samples.sort()
         cpu_samples.sort()
-        p95_index = min(
-            len(wall_samples) - 1, round((len(wall_samples) - 1) * 0.95)
-        )
+        p95_index = min(len(wall_samples) - 1, round((len(wall_samples) - 1) * 0.95))
         wall_p95_ms = wall_samples[p95_index]
         cpu_p95_ms = cpu_samples[p95_index]
         record_property("native_runtime_startup_ms", round(startup_ms, 2))
