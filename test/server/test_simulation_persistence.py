@@ -205,3 +205,28 @@ def test_simulation_event_batch_is_atomic_when_a_later_event_is_invalid(tmp_path
         assert after == before
     finally:
         service.close()
+
+
+
+def test_sqlite_simulation_store_owns_game_clock_checkpoint(tmp_path):
+    clock = FakeClock()
+    service = GameService(
+        tmp_path / "simulation-clock.sqlite3",
+        clock=clock,
+        log_directory=tmp_path,
+    )
+    try:
+        assert service.simulation_store.load_game_checkpoint() == 0
+        clock.value = 42.5
+        with service._transaction():
+            assert service._now() == 42.5
+        assert service.simulation_store.load_game_checkpoint() == 42.5
+        service.db.execute(
+            "UPDATE meta SET value='invalid' WHERE key='last_game'"
+        )
+        with pytest.raises(ValueError, match="Checkpoint"):
+            service.simulation_store.load_game_checkpoint()
+        with pytest.raises(ValueError, match="Checkpoint"):
+            service.simulation_store.save_game_checkpoint(float("nan"))
+    finally:
+        service.close()

@@ -28,6 +28,33 @@ class SQLiteSimulationStore:
                 self.connection.execute("ROLLBACK")
             raise
 
+    def load_game_checkpoint(self):
+        row = self.connection.execute(
+            "SELECT value FROM meta WHERE key='last_game'"
+        ).fetchone()
+        if row is None:
+            return None
+        try:
+            value = float(row["value"])
+        except (TypeError, ValueError) as error:
+            raise ValueError("Checkpoint de simulation invalide") from error
+        if not math.isfinite(value) or value < 0:
+            raise ValueError("Checkpoint de simulation invalide")
+        return value
+
+    def save_game_checkpoint(self, game_time):
+        if (
+            type(game_time) not in (int, float)
+            or not math.isfinite(game_time)
+            or game_time < 0
+        ):
+            raise ValueError("Checkpoint de simulation invalide")
+        self.connection.execute(
+            "INSERT INTO meta(key, value) VALUES ('last_game', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (str(game_time),),
+        )
+
     def list_running_sessions(self, session_id=None, active_players=None):
         query = (
             "SELECT t.session_id FROM tutorials t "

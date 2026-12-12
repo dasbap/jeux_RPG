@@ -143,9 +143,9 @@ class GameService(AccountMixin, LivingWorldMixin):
 
         if initialize_schema:
             initialize(self.db)
+        self.simulation_store = SQLiteSimulationStore(self.db)
         self._initialize_clock(clock)
         self.simulation_engine = SimulationEngine(simulation_rules)
-        self.simulation_store = SQLiteSimulationStore(self.db)
         self.world_life = None
         enabled = (
             living_world
@@ -180,9 +180,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                     "SELECT value FROM meta WHERE key='epoch_wall'"
                 ).fetchone()[0]
             )
-            checkpoint = self.db.execute(
-                "SELECT value FROM meta WHERE key='last_game'"
-            ).fetchone()
+            checkpoint = self.simulation_store.load_game_checkpoint()
             anchor_row = self.db.execute(
                 "SELECT value FROM meta WHERE key='epoch_game'"
             ).fetchone()
@@ -381,16 +379,11 @@ class GameService(AccountMixin, LivingWorldMixin):
         now = self.clock.now()
         if not math.isfinite(now) or now < 0:
             raise RuntimeError("Horloge invalide")
-        checkpoint = self.db.execute(
-            "SELECT value FROM meta WHERE key='last_game'"
-        ).fetchone()
-        now = max(now, self._last_game, float(checkpoint[0]) if checkpoint else 0)
+        checkpoint = self.simulation_store.load_game_checkpoint()
+        now = max(now, self._last_game, checkpoint or 0)
         self._last_game = now
         if persist:
-            self.db.execute(
-                "INSERT INTO meta VALUES ('last_game', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                (str(now),),
-            )
+            self.simulation_store.save_game_checkpoint(now)
         return now
 
     @staticmethod
