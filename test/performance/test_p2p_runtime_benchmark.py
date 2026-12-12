@@ -4,7 +4,6 @@ import time
 import tracemalloc
 
 import pytest
-
 from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
 
