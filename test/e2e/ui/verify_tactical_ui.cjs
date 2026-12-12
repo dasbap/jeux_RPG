@@ -5,6 +5,7 @@ const {JSDOM, VirtualConsole} = require("jsdom");
 const root = path.resolve(__dirname, "../../..");
 const fixtures = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const fixture = fixtures.combat;
+fixture.players[0].in_combat = true;
 const errors = [];
 const virtualConsole = new VirtualConsole();
 virtualConsole.on("jsdomError", error => errors.push(error.message));
