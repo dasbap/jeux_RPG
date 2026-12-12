@@ -70,33 +70,13 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
     host = P2PHostRuntime()
     try:
         host.register("projection-first", "Premier joueur", "Knight", "c" * 64)
-        host.register("projection-second", "Second joueur", "Mage", "d" * 64)
-        created = host.command("projection-first", "projection-create", "create", {})
-        joined = host.command(
-            "projection-second",
-            "projection-join",
-            "join",
-            {"invite": created["invite"]},
-        )
-        started = host.command(
+        created = host.command(
             "projection-first",
-            "projection-start",
-            "start",
-            {
-                "session_id": joined["session"]["id"],
-                "revision": joined["session"]["revision"],
-            },
+            "projection-tutorial",
+            "tutorial",
+            {"field_mode": True},
         )
-        attacked = host.command(
-            "projection-second",
-            "projection-attack",
-            "attack",
-            {
-                "session_id": started["session"]["id"],
-                "revision": started["session"]["revision"],
-            },
-        )
-        session_id = attacked["session"]["id"]
+        session_id = created["session"]["id"]
         tick_delta = host.service.prepare_tick()
         candidates = host.service.tick_authoritative(
             session_id=session_id,
