@@ -34,6 +34,17 @@ def distance(a, b):
     return math.dist(a, b)
 
 
+def schedule_action(party, player, now):
+    from . import fatigue
+
+    party["ready"][player] = (
+        now
+        + progression.ACTION_SECONDS
+        * progression.RATIO
+        * fatigue.duration_factor(party, player)
+    )
+
+
 def walkable(preset, position):
     if isinstance(position, (list, tuple)) and any(type(v) is float for v in position):
         from .free_movement import fits
@@ -835,7 +846,7 @@ def _unit_skill(party, player, params, now, error, units, characters):
         duration=timing["seconds"],
     )
     party["characters"] = {key: pack(c) for key, c in characters.items()}
-    party["ready"][player] = now + progression.ACTION_SECONDS * progression.RATIO
+    schedule_action(party, player, now)
     return [f"{invocation.name} commence {skill.name}."]
 
 
@@ -972,7 +983,7 @@ def control(party, player, action, params, now, error):
                 else duration
             )
     if order != "move":
-        party["ready"][player] = now + progression.ACTION_SECONDS * progression.RATIO
+        schedule_action(party, player, now)
     return [f"Ordre {order} transmis à {len(ids)} allié(s)."]
 
 
@@ -1423,14 +1434,7 @@ def execute(party, player, action, params, now, error):
     else:
         raise error("invalid_command", "Action tactique inconnue.")
     if action != "battle_move" and (action != "harvest" or effort is None):
-        from . import fatigue
-
-        party["ready"][player] = (
-            now
-            + progression.ACTION_SECONDS
-            * progression.RATIO
-            * fatigue.duration_factor(party, player)
-        )
+        schedule_action(party, player, now)
     return messages
 
 
@@ -1653,7 +1657,15 @@ def _resolve_mob_intent(
             else None
         )
         if mob["state"] == "search" and mob.get("search_until", now) <= now:
-            mob.update(state="patrol", last_known=None, search_until=None)
+            mob.update(
+                state="patrol",
+                target=None,
+                last_known=None,
+                search_until=None,
+                needs_call=False,
+                calling_until=None,
+                windup_until=None,
+            )
             destination = None
         if (
             mob["state"] == "search"

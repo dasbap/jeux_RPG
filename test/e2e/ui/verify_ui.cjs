@@ -105,7 +105,17 @@ async function finishCombat(dom) {
       if (path?.length) await command(dom, "battle_move", {x: target[0], y: target[1], path});
       else await pause(50);
     } else {
-      await waitFor(() => el(dom, "mob-cards").children.length === 0 && el(dom, "combat-status").textContent.trim() === "", "interface après mort du dernier mob");
+      await waitFor(async () => {
+        const latest = (await request(dom, "/api/state")).session;
+        const latestMe = latest.tutorial.players.find(player => player.id === latest.me);
+        if (latestMe.in_combat !== false) return false;
+        await dom.window.demoRefresh();
+        return el(dom, "mob-cards").children.length === 0 && el(dom, "combat-status").textContent.trim() === "Aucun ennemi ne vous poursuit actuellement. Vous pouvez observer le combat et vous déplacer sur le champ de bataille.";
+      }, "fin du combat individuel après mort du dernier mob", 10000, () => {
+        const snapshot = dom.window.demoSnapshot()?.tutorial;
+        const player = snapshot?.players.find(value => value.id === dom.window.demoSnapshot()?.me);
+        return JSON.stringify({in_combat: player?.in_combat, mobs: snapshot?.mobs?.length, status: el(dom, "combat-status").textContent.trim()});
+      });
       assert.equal(el(dom, "enemy-intents").querySelectorAll("tr").length, 0);
       assert.equal(el(dom, "combat-target").options.length, 0);
       assert.equal(el(dom, "mob-hp").textContent, "");
@@ -174,6 +184,27 @@ async function main() {
     const necromancer = await client(html, app, "Invocateur", "Necromancien");
     await command(necromancer, "tutorial");
     await command(necromancer, "explore");
+    const encounter = (await request(necromancer, "/api/state")).session;
+    const adventure = encounter.tutorial;
+    const unit = adventure.battle.players[encounter.me];
+    const approach = [];
+    for (let x = 0; x < adventure.battle.map.width; x++) {
+      for (let y = 0; y < adventure.battle.map.height; y++) {
+        if (Math.hypot(x - 9, y - 2) > 4) continue;
+        const path = necromancer.window.testFns.gridPath(adventure.battle.map, unit.position, [x, y]);
+        if (path?.length) approach.push({x, y, path});
+      }
+    }
+    approach.sort((a, b) => a.path.length - b.path.length);
+    assert(approach.length, "aucun chemin praticable pour approcher la patrouille");
+    await command(necromancer, "battle_move", approach[0]);
+    await waitFor(async () => {
+      const state = (await request(necromancer, "/api/state")).session;
+      return state.tutorial.players.find(value => value.id === state.me)?.in_combat === true;
+    }, "personnage engagé individuellement après approche de la patrouille", 15000, () => {
+      const state = necromancer.window.demoSnapshot()?.tutorial;
+      return JSON.stringify({mobs: state?.mobs?.map(mob => ({id: mob.combat_id, state: mob.state, target: mob.target})), position: state?.battle?.players?.[necromancer.window.demoSnapshot()?.me]?.position});
+    });
     await waitFor(() => el(necromancer, "self-skills").querySelector("button:not(:disabled)"), "invocation accessible sans sélectionner le personnage");
     assert.equal(el(necromancer, "combat-auto-target").getAttribute("aria-pressed"), "true");
     el(necromancer, "self-skills").querySelector("button").click();
@@ -263,7 +294,27 @@ async function main() {
     el(first, "show-map").click();
     const explore = [...el(first, "tutorial-actions").querySelectorAll("button")].find(b => b.textContent === "Explorer ce lieu");
     explore.click();
-    await waitFor(() => !el(first, "combat-view").hidden && !el(second, "combat-view").hidden, "combat");
+    await waitFor(() => !el(first, "combat-view").hidden && !el(second, "combat-view").hidden, "champ de bataille partagé");
+    const firstState = (await request(first, "/api/state")).session;
+    const firstAdventure = firstState.tutorial;
+    const firstUnit = firstAdventure.battle.players[firstState.me];
+    const firstApproach = [];
+    for (let x = 0; x < firstAdventure.battle.map.width; x++) {
+      for (let y = 0; y < firstAdventure.battle.map.height; y++) {
+        if (Math.hypot(x - 9, y - 2) > 4) continue;
+        const path = first.window.testFns.gridPath(firstAdventure.battle.map, firstUnit.position, [x, y]);
+        if (path?.length) firstApproach.push({x, y, path});
+      }
+    }
+    firstApproach.sort((a, b) => a.path.length - b.path.length);
+    assert(firstApproach.length, "aucun chemin praticable pour engager le premier joueur");
+    await command(first, "battle_move", firstApproach[0]);
+    await waitFor(async () => {
+      const state = (await request(first, "/api/state")).session;
+      if (state.tutorial.players.find(value => value.id === state.me)?.in_combat !== true) return false;
+      first.window.renderGame(state.tutorial);
+      return Boolean(el(first, "skill-main-attack").querySelector(".skill-attack"));
+    }, "HUD offensif rendu pour le personnage réellement engagé");
     assert(!el(first, "map-view").hidden && el(first, "quest-view").hidden);
     assert(el(first, "battle").classList.contains("combat-mode"));
     assert(!el(first, "character-menu").hidden);
@@ -278,6 +329,17 @@ async function main() {
     assert(el(first, "mob-cards").closest("#combat-enemy-panel"));
     assert(el(first, "enemy-intents").closest("#combat-enemy-panel"));
     assert.deepEqual([...el(first, "combat-layout").children].map(panel => panel.id), ["combat-player-panel", "combat-map-panel", "combat-enemy-panel", "combat-action-panel"]);
+    const passiveAdventure = structuredClone((await request(second, "/api/state")).session.tutorial);
+    passiveAdventure.players.forEach(player => { player.in_combat = false; });
+    second.window.renderGame(passiveAdventure);
+    assert(!el(second, "combat-layout").hidden);
+    assert(!el(second, "combat-view").hidden);
+    assert(el(second, "map-view").closest("#combat-map-panel"));
+    assert(el(second, "combat-enemies").closest("#combat-enemy-panel"));
+    assert(el(second, "skill-hud").hidden);
+    assert(el(second, "combat-actions").hidden);
+    assert.match(el(second, "combat-status").textContent, /Aucun ennemi ne vous poursuit/);
+    second.window.renderGame((await request(second, "/api/state")).session.tutorial);
     await finishCombat(first);
     await waitFor(() => [...el(first, "tutorial-actions").querySelectorAll("button")].some(b => b.textContent.includes("Rejoindre") && !b.disabled), "trajet visible après premier combat");
     el(first, "map-place").value = "rosee";

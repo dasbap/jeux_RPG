@@ -1,0 +1,230 @@
+import json
+import math
+from contextlib import contextmanager
+
+from .simulation_contracts import Event, SimulationState
+
+
+class SQLiteSimulationStore:
+    def __init__(self, connection):
+        self.connection = connection
+
+    @contextmanager
+    def _atomic(self):
+        nested = self.connection.in_transaction
+        self.connection.execute(
+            "SAVEPOINT simulation_store" if nested else "BEGIN IMMEDIATE"
+        )
+        try:
+            yield
+            self.connection.execute(
+                "RELEASE SAVEPOINT simulation_store" if nested else "COMMIT"
+            )
+        except BaseException:
+            if nested:
+                self.connection.execute("ROLLBACK TO SAVEPOINT simulation_store")
+                self.connection.execute("RELEASE SAVEPOINT simulation_store")
+            else:
+                self.connection.execute("ROLLBACK")
+            raise
+
+    def load_clock_metadata(self):
+        rows = self.connection.execute(
+            "SELECT key, value FROM meta "
+            "WHERE key IN ('epoch_wall', 'epoch_game', 'clock_ratio', 'last_game')"
+        ).fetchall()
+        return {row["key"]: row["value"] for row in rows}
+
+    def save_clock_metadata(self, **values):
+        allowed = {"epoch_wall", "epoch_game", "clock_ratio", "last_game"}
+        if not values or set(values) - allowed:
+            raise ValueError("Métadonnées d'horloge invalides")
+        for value in values.values():
+            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                raise ValueError("Métadonnées d'horloge invalides")
+        with self._atomic():
+            for key, value in values.items():
+                self.connection.execute(
+                    "INSERT INTO meta(key, value) VALUES (?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                    (key, str(value)),
+                )
+
+    def load_game_checkpoint(self):
+        value = self.load_clock_metadata().get("last_game")
+        if value is None:
+            return None
+        try:
+            checkpoint = float(value)
+        except (TypeError, ValueError) as error:
+            raise ValueError("Checkpoint de simulation invalide") from error
+        if not math.isfinite(checkpoint) or checkpoint < 0:
+            raise ValueError("Checkpoint de simulation invalide")
+        return checkpoint
+
+    def save_game_checkpoint(self, game_time):
+        if (
+            type(game_time) not in (int, float)
+            or not math.isfinite(game_time)
+            or game_time < 0
+        ):
+            raise ValueError("Checkpoint de simulation invalide")
+        self.save_clock_metadata(last_game=game_time)
+
+    def list_running_sessions(self, session_id=None, active_players=None):
+        query = (
+            "SELECT t.session_id FROM tutorials t "
+            "JOIN sessions s ON s.id=t.session_id WHERE s.state='running'"
+        )
+        parameters = []
+        if session_id is not None:
+            query += " AND s.id=?"
+            parameters.append(session_id)
+        if active_players is not None:
+            identifiers = tuple(active_players)
+            if not identifiers:
+                return ()
+            query += (
+                " AND s.id IN (SELECT session_id FROM members WHERE player_id IN ("
+                + ",".join("?" for _ in identifiers)
+                + "))"
+            )
+            parameters.extend(identifiers)
+        rows = self.connection.execute(query, parameters).fetchall()
+        return tuple(row["session_id"] for row in rows)
+
+    def load_state(self, session_id, game_time=None):
+        row = self.connection.execute(
+            """
+            SELECT s.revision, t.data
+            FROM sessions s
+            JOIN tutorials t ON t.session_id=s.id
+            WHERE s.id=? AND s.state='running'
+            """,
+            (session_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        if game_time is None:
+            game_time = self.load_game_checkpoint() or 0.0
+        revision = int(row["revision"])
+        return SimulationState(
+            session_id=session_id,
+            revision=revision,
+            tick=revision,
+            game_time=float(game_time),
+            data={"party": json.loads(row["data"])},
+        )
+
+    def save_state(self, state):
+        party = state.data.get("party")
+        if not isinstance(party, dict):
+            raise ValueError("État de groupe de simulation invalide")
+        encoded = json.dumps(party, allow_nan=False, separators=(",", ":"))
+        with self._atomic():
+            cursor = self.connection.execute(
+                """
+                UPDATE tutorials
+                SET data=?
+                WHERE session_id=? AND EXISTS (
+                    SELECT 1 FROM sessions
+                    WHERE id=? AND revision=? AND state IN ('running', 'finished')
+                )
+                """,
+                (
+                    encoded,
+                    state.session_id,
+                    state.session_id,
+                    state.revision,
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError("État de simulation périmé ou session inactive")
+            cursor = self.connection.execute(
+                """
+                UPDATE sessions
+                SET revision=revision+1, state='running'
+                WHERE id=? AND revision=? AND state IN ('running', 'finished')
+                """,
+                (state.session_id, state.revision),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError("Révision de simulation concurrente")
+        return SimulationState(
+            session_id=state.session_id,
+            revision=state.revision + 1,
+            tick=state.tick,
+            game_time=state.game_time,
+            data=state.data,
+        )
+
+    def save_transition(self, state, messages):
+        messages = tuple(messages)
+        with self._atomic():
+            saved_state = self.save_state(state)
+            previous = self.connection.execute(
+                "SELECT COALESCE(MAX(sequence), 0) FROM events WHERE session_id=?",
+                (state.session_id,),
+            ).fetchone()[0]
+            events = tuple(
+                Event(
+                    event_id=f"{state.session_id}:{previous + index}",
+                    session_id=state.session_id,
+                    sequence=previous + index,
+                    tick=saved_state.revision,
+                    event_type="message",
+                    payload={"game_time": state.game_time, "message": message},
+                )
+                for index, message in enumerate(messages, 1)
+            )
+            self.append_events(state.session_id, events)
+        return saved_state
+
+    def append_events(self, session_id, events):
+        events = tuple(events)
+        if not events:
+            return
+        with self._atomic():
+            previous = self.connection.execute(
+                "SELECT COALESCE(MAX(sequence), 0) FROM events WHERE session_id=?",
+                (session_id,),
+            ).fetchone()[0]
+            for event in events:
+                if not isinstance(event, Event) or event.session_id != session_id:
+                    raise ValueError("Événement de simulation invalide")
+                payload = event.payload
+                game_time = payload.get("game_time")
+                message = payload.get("message")
+                if (
+                    type(game_time) not in (int, float)
+                    or not math.isfinite(game_time)
+                    or not isinstance(message, str)
+                    or not message
+                ):
+                    raise ValueError("Charge utile d'événement invalide")
+                if event.sequence != previous + 1:
+                    raise ValueError("Séquence d'événement non monotone")
+                self.connection.execute(
+                    "INSERT INTO events(session_id, game_time, message, sequence, tick, event_type) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        session_id,
+                        game_time,
+                        message,
+                        event.sequence,
+                        event.tick,
+                        event.event_type,
+                    ),
+                )
+                previous = event.sequence
+            self.connection.execute(
+                """
+                DELETE FROM events
+                WHERE session_id=? AND id NOT IN (
+                    SELECT id FROM events
+                    WHERE session_id=?
+                    ORDER BY id DESC LIMIT 100
+                )
+                """,
+                (session_id, session_id),
+            )

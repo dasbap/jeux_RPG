@@ -16,6 +16,7 @@ from .command_queue import CommandQueue
 from .local_state import LocalRateLimiter as RateLimiter
 from .network_log import create_logger, write
 from .observability import health, metrics, ready
+from .p2p_signaling import P2PSignalingBroker
 from .service import GameError, GameService, digest
 from .state_bundles import encode
 
@@ -54,6 +55,8 @@ CLIENT_STATIC = {
     "/realtime.js": ("realtime.js", "text/javascript; charset=utf-8"),
     "/solo_transport.js": ("solo_transport.js", "text/javascript; charset=utf-8"),
     "/solo_worker.js": ("solo_worker.js", "text/javascript; charset=utf-8"),
+    "/p2p_host_worker.js": ("p2p_host_worker.js", "text/javascript; charset=utf-8"),
+    "/p2p_transport.js": ("p2p_transport.js", "text/javascript; charset=utf-8"),
     "/solo-engine.zip": ("solo-engine.zip", "application/zip"),
     **{f"/{name}": (name, "text/javascript; charset=utf-8") for name in CLIENT_MODULES},
 }
@@ -68,6 +71,7 @@ class RPGServer(ThreadingHTTPServer):
         self.network_log = create_logger(log_directory)
         service.configure_chat_log(log_directory)
         self.service = service
+        self.p2p_signaling = P2PSignalingBroker()
         self.limiter = RateLimiter(clock=lambda: time.monotonic())
         self._slots = threading.BoundedSemaphore(128)
         super().__init__(address, Handler)
@@ -101,7 +105,9 @@ class RPGServer(ThreadingHTTPServer):
         while not self._stop.wait(0.1):
             started = perf_counter()
             try:
-                self.service.tick()
+                tick_delta = self.service.prepare_tick()
+                candidates = self.service.tick_authoritative(tick_delta=tick_delta)
+                self.service.prepare_views(candidates)
                 self.last_tick_seconds = perf_counter() - started
             except Exception:
                 logging.getLogger(__name__).exception(
@@ -119,6 +125,8 @@ class RPGServer(ThreadingHTTPServer):
             self.limiter.close()
         if hasattr(self, "commands"):
             self.commands.close()
+        if hasattr(self, "p2p_signaling"):
+            self.p2p_signaling.close()
         for handler in self.network_log.handlers:
             handler.close()
 
@@ -235,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
             raise GameError("unauthorized", "Connexion requise.", 401)
         return headers[0][7:]
 
-    def _body(self):
+    def _body(self, max_length=4096):
         if (
             self.headers.get("Content-Type", "").split(";")[0].strip().lower()
             != "application/json"
@@ -251,7 +259,7 @@ class Handler(BaseHTTPRequestHandler):
         ):
             raise GameError("invalid_length", "Taille de requête invalide.")
         length = int(lengths[0])
-        if not 1 <= length <= 4096:
+        if not 1 <= length <= max_length:
             raise GameError("too_large", "Requête trop volumineuse.", 413)
         from .json_protocol import object_json
 
@@ -425,7 +433,11 @@ class Handler(BaseHTTPRequestHandler):
             if not post:
                 self._dispatch_get(path)
                 return
-            body = self._body()
+            body = self._body(
+                32768
+                if path in ("/api/p2p/signal/send", "/api/p2p/signal/poll")
+                else 4096
+            )
             self._dispatch_post(path, body, deferred_command)
         except GameError as error:
             self.close_connection = True
@@ -475,10 +487,8 @@ class Handler(BaseHTTPRequestHandler):
             self._respond(
                 200, self.server.service.account_character(self._token(), **body)
             )
-        elif path == "/api/account/logout":
-            if body:
-                raise GameError("invalid_command", "Paramètres invalides.")
-            self._respond(200, self.server.service.account_logout(self._token()))
+        elif path in ("/api/account/logout", "/api/account/logout-all"):
+            self._dispatch_logout(path, body)
         elif path == "/api/account/password":
             if set(body) != {"current_password", "new_password"}:
                 raise GameError(
@@ -537,6 +547,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.headers.get("X-RPG-Chat-Connection"),
                 ),
             )
+        elif path in ("/api/p2p/signal/send", "/api/p2p/signal/poll"):
+            self._dispatch_p2p_signal(body, poll=path.endswith("/poll"))
         elif path == "/api/commands":
             self._dispatch_commands(body, deferred_command)
         else:
@@ -560,6 +572,54 @@ class Handler(BaseHTTPRequestHandler):
                 _prepared=getattr(self, "prepared_login", None),
             ),
         )
+
+    def _dispatch_logout(self, path, body):
+        if body:
+            raise GameError("invalid_command", "Paramètres invalides.")
+        token = self._token()
+        if path.endswith("/logout-all"):
+            result = self.server.service.account_logout_all(token)
+        else:
+            result = self.server.service.account_logout(token)
+        self._respond(200, result)
+
+    def _dispatch_p2p_signal(self, body, poll):
+        token = self._token()
+        player = self.server.service._authenticate(token)
+        expected = {"session_id"} if poll else {"session_id", "to_player_id", "message"}
+        if set(body) != expected or not isinstance(body.get("session_id"), str):
+            raise GameError("invalid_signal", "Paramètres de signalisation invalides.")
+        session_id = body["session_id"]
+        with self.server.service._lock:
+            self.server.service._session(player, session_id)
+            if poll:
+                if not self.server.limiter.accept(("p2p-poll", digest(token)), 180):
+                    raise GameError(
+                        "rate_limit", "Trop de lectures de signalisation.", 429
+                    )
+                messages = self.server.p2p_signaling.poll(session_id, player["id"])
+                self._respond(200, {"messages": messages})
+                return
+            recipient = body["to_player_id"]
+            if not isinstance(recipient, str) or recipient == player["id"]:
+                raise GameError("invalid_signal", "Destinataire invalide.")
+            member = self.server.service.db.execute(
+                "SELECT 1 FROM members WHERE session_id=? AND player_id=?",
+                (session_id, recipient),
+            ).fetchone()
+            if member is None:
+                raise GameError(
+                    "not_found", "Destinataire absent de cette session.", 404
+                )
+            if not self.server.limiter.accept(("p2p-send", digest(token)), 120):
+                raise GameError("rate_limit", "Trop de messages de signalisation.", 429)
+            try:
+                self.server.p2p_signaling.publish(
+                    session_id, player["id"], recipient, body["message"]
+                )
+            except (TypeError, ValueError, OverflowError) as error:
+                raise GameError("invalid_signal", str(error)) from None
+        self._respond(202, {"queued": True})
 
     def _dispatch_commands(self, body, deferred_command):
         token = self._token()

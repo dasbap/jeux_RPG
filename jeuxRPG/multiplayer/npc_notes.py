@@ -7,8 +7,14 @@ from . import content
 
 def profile(site):
     source = site.get("rp_profile", {})
-    person = site.get("interaction") != "inspect" or any(
-        site.get(key) for key in ("bank", "lore_seller", "municipal_service", "inn")
+    person = (
+        site.get("interaction") != "inspect"
+        or any(
+            site.get(key) for key in ("bank", "lore_seller", "municipal_service", "inn")
+        )
+        or source.get("adventurer", False)
+        or source.get("bard", False)
+        or source.get("role") in ("aventurier", "adventurer", "barde", "bard")
     )
     return {
         "kind": "person" if person else "object",
@@ -19,7 +25,8 @@ def profile(site):
         ),
         "persona": "",
         "stats": {},
-        "adventurer": False,
+        "adventurer": source.get("role") in ("aventurier", "adventurer"),
+        "bard": source.get("role") in ("barde", "bard"),
         "affiliation": "",
         **deepcopy(source),
     }
@@ -28,9 +35,11 @@ def profile(site):
 def _book(party, player, create=False):
     if create:
         return party.setdefault("npc_notes", {}).setdefault(
-            player, {"people": {}, "adventurers": {}}
+            player, {"people": {}, "adventurers": {}, "bards": {}, "news": {}}
         )
-    return party.get("npc_notes", {}).get(player, {"people": {}, "adventurers": {}})
+    return party.get("npc_notes", {}).get(
+        player, {"people": {}, "adventurers": {}, "bards": {}, "news": {}}
+    )
 
 
 def known_factions(party, player):
@@ -43,10 +52,43 @@ def known_factions(party, player):
 
 
 def hear(party, player, report):
-    _book(party, player, True)["adventurers"][report["id"]] = {
+    if (
+        not isinstance(report, dict)
+        or not isinstance(report.get("id"), str)
+        or not report["id"]
+        or report.get("kind", "adventurer") not in ("adventurer", "bard")
+    ):
+        return
+    book = _book(party, player, True)
+    group = "bards" if report.get("kind") == "bard" else "adventurers"
+    book.setdefault(group, {})[report["id"]] = {
         key: deepcopy(report.get(key, ""))
         for key in ("id", "name", "location", "affiliation")
     }
+    news = book.setdefault("news", {})
+    for item in report.get("news", []):
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("id"), str)
+            or not item["id"]
+            or item["id"] in news
+            or not isinstance(item.get("message"), str)
+            or not item["message"].strip()
+            or item.get("audience") != "public"
+        ):
+            continue
+        news[item["id"]] = {
+            key: deepcopy(item.get(key))
+            for key in (
+                "id",
+                "message",
+                "source",
+                "confidence",
+                "at",
+                "received_at",
+                "audience",
+            )
+        }
 
 
 def remember(party, player, site, place_id, place_name):
@@ -81,7 +123,7 @@ def remember(party, player, site, place_id, place_name):
         "affiliation": identity["affiliation"],
         "known_affiliations": sorted(filter(None, affiliations)),
     }
-    if identity["adventurer"]:
+    if identity["adventurer"] or identity["bard"]:
         hear(
             party,
             player,
@@ -90,6 +132,8 @@ def remember(party, player, site, place_id, place_name):
                 "name": site["name"],
                 "location": place_name,
                 "affiliation": identity["affiliation"],
+                "kind": "bard" if identity["bard"] else "adventurer",
+                "news": site.get("news", []),
             },
         )
 
@@ -133,24 +177,60 @@ def view(party, player):
             for key, value in recorded.items()
             if key not in {"seen", "known_affiliations"}
         }
-        services = _services(party, player, entry["id"]) if entry["important"] else []
-        entry["completed_quests"] = services
-        entry["trust"] = (
-            {
-                "estimated": True,
-                "services": len(services),
-                "label": "Nos échanges me semblent plus familiers."
-                if services
-                else "Je connais encore peu cette personne.",
-            }
-            if entry["important"]
-            else None
+        entry.setdefault("id", "unknown")
+        entry.setdefault("name", entry["id"])
+        entry.setdefault("place", "Lieu inconnu")
+        entry.setdefault("role", "habitant")
+        entry.setdefault("important", False)
+        services = (
+            _services(party, player, entry["id"])
+            if entry["important"] and entry["id"] != "unknown"
+            else []
         )
+        entry["completed_quests"] = services
+        if entry["important"]:
+            from . import social_memory
+
+            relationship = social_memory.recognition(party, player, entry["id"])
+            entry["trust"] = {
+                "state": "trusted"
+                if relationship.get("trusted")
+                else "helped"
+                if relationship.get("helped") or services
+                else "known"
+                if relationship.get("recognized")
+                else "unknown",
+                "services": len(services),
+                "label": "Cette personne sait qu’elle peut compter sur moi."
+                if relationship.get("trusted")
+                else "Cette personne se souvient de l’aide apportée."
+                if relationship.get("helped") or services
+                else "Nous nous sommes déjà rencontrés."
+                if relationship.get("recognized")
+                else "La confiance de cette personne reste à établir.",
+            }
+        else:
+            entry["trust"] = None
         people.append(entry)
     return {
         "people": sorted(people, key=lambda entry: (entry["place"], entry["name"])),
         "adventurers": sorted(
             deepcopy(list(saved["adventurers"].values())),
             key=lambda entry: entry["name"],
+        ),
+        "bards": sorted(
+            deepcopy(list(saved.get("bards", {}).values())),
+            key=lambda entry: entry["name"],
+        ),
+        "news": sorted(
+            deepcopy(list(saved.get("news", {}).values())),
+            key=lambda entry: (
+                entry.get("received_at")
+                if entry.get("received_at") is not None
+                else entry.get("at")
+                if entry.get("at") is not None
+                else 0,
+                entry["id"],
+            ),
         ),
     }

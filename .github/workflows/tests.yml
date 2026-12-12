@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   d1-worker:
+    needs: init
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -18,18 +19,98 @@ jobs:
           node-version: '24'
       - run: node test/e2e/node/verify_d1_worker.mjs
   builder:
+    needs: init
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
+          check-latest: true
+      - name: Vérifier et configurer Tcl/Tk avant les tests graphiques
+        shell: pwsh
+        run: |
+          $pythonRoot = python -c "import sys; print(sys.base_prefix)"
+          $tcl = Join-Path $pythonRoot "tcl\tcl8.6"
+          $tk = Join-Path $pythonRoot "tcl\tk8.6"
+          $required = @(
+            (Join-Path $tcl "init.tcl"),
+            (Join-Path $tk "tk.tcl"),
+            (Join-Path $tk "ttk\spinbox.tcl")
+          )
+          $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+          if ($missing.Count -gt 0) {
+            throw "Fichiers Tcl/Tk manquants: $($missing -join ', ')"
+          }
+          $env:TCL_LIBRARY = $tcl
+          $env:TK_LIBRARY = $tk
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "TCL_LIBRARY=$tcl" -Encoding utf8
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "TK_LIBRARY=$tk" -Encoding utf8
+          Write-Host "TCL_LIBRARY=$env:TCL_LIBRARY"
+          Write-Host "TK_LIBRARY=$env:TK_LIBRARY"
+          python -c "import os, tkinter as tk; print('TCL_LIBRARY=' + os.environ['TCL_LIBRARY']); print('TK_LIBRARY=' + os.environ['TK_LIBRARY']); root=tk.Tk(); root.withdraw(); root.update(); root.destroy(); print('Initialisation Tk validée')"
       - run: python -m pip install -c constraints.txt '.[test]'
-      - run: python -m pytest test/assets/test_sprites.py test/builder/test_map_layout_editor.py test/server/test_controller_gameplay.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q
-  tests:
+      - name: Tests Windows hors contrôleur graphique
+        if: always()
+        run: python -m pytest test/assets/test_sprites.py test/assets/test_entity_sprite_art.py test/builder/test_map_layout_editor.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q -rs
+      - name: Tests du contrôleur hors Tk
+        if: always()
+        run: python -m pytest test/server/test_controller_gameplay.py -q -rs -k "not graphical_controller_exposes_every_gameplay_catalog and not controller_large_form_scrolls_and_keeps_apply_visible"
+      - name: Test Tk du catalogue de gameplay
+        if: always()
+        run: python -m pytest test/server/test_controller_gameplay.py::test_graphical_controller_exposes_every_gameplay_catalog -q -rs
+      - name: Test Tk du formulaire long
+        if: always()
+        run: python -m pytest test/server/test_controller_gameplay.py::test_controller_large_form_scrolls_and_keeps_apply_visible -q -rs
+  init:
+    runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.matrix.outputs.groups }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: matrix
+        name: Préparer les groupes de tests
+        shell: bash
+        run: |
+          python -c "import json, os, pathlib; root=pathlib.Path('test'); groups=sorted(p.name for p in root.iterdir() if p.is_dir() and any(f.is_file() and (f.name.startswith('test_') or f.name.endswith('_test.py')) for f in p.rglob('*.py'))); assert groups, 'Aucun groupe de tests Python détecté'; print('Groupes détectés:', ', '.join(groups)); open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8').write('groups='+json.dumps(groups)+'\\n')"
+  test-shards:
+    needs: init
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        group: ${{ fromJson(needs.init.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Préparer les dépôts Ubuntu avant installation de Xvfb
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update
+          sudo apt-get install --yes xvfb
+      - run: python -m pip install -c constraints.txt '.[test]' pytest-cov==7.1.0
+      - name: Exécuter le groupe de tests
+        env:
+          COVERAGE_FILE: .coverage.${{ matrix.group }}
+        run: |
+          xvfb-run -a python -m pytest "test/${{ matrix.group }}" -q -rs -n 2 --dist loadfile --max-worker-restart=0 --durations=25 --cov=jeuxRPG --cov-branch --cov-report=
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: coverage-${{ matrix.group }}
+          path: .coverage.${{ matrix.group }}
+          include-hidden-files: true
+          if-no-files-found: ignore
+  tests:
+    needs: init
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
       matrix:
         python-version: ['3.11', '3.12', '3.13']
     steps:
@@ -37,15 +118,23 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m pip install -c constraints.txt '.[test]'
-      - if: matrix.python-version == '3.12'
-        run: python -m pip install pytest-cov==7.1.0 ruff==0.16.10
-      - if: matrix.python-version == '3.12'
-        run: python -m pytest -q -n 2 --dist loadfile --max-worker-restart=0 --durations=25 --cov=jeuxRPG --cov-branch --cov-report=json:coverage.json --cov-report=xml:coverage.xml
-      - name: Verifier le chiffrement de sauvegarde sur une fixture
-        if: matrix.python-version == '3.12'
+      - name: Préparer les dépôts Ubuntu avant installation de Xvfb
         run: |
-          sudo apt-get update && sudo apt-get install --yes age
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update
+          sudo apt-get install --yes xvfb
+      - run: python -m pip install -c constraints.txt '.[test]'
+      - run: xvfb-run -a python -m pytest -q -rs -n auto --dist loadfile --max-worker-restart=0 --durations=25
+  backup-fixture:
+    needs: init
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Vérifier le chiffrement de sauvegarde sur une fixture
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update
+          sudo apt-get install --yes age
           umask 077
           age-keygen -o "$RUNNER_TEMP/fixture.key" 2>/dev/null
           age-keygen -y "$RUNNER_TEMP/fixture.key" > "$RUNNER_TEMP/fixture.recipient"
@@ -53,20 +142,42 @@ jobs:
           age -R "$RUNNER_TEMP/fixture.recipient" -o "$RUNNER_TEMP/fixture.age" "$RUNNER_TEMP/fixture.txt"
           age -d -i "$RUNNER_TEMP/fixture.key" -o "$RUNNER_TEMP/fixture-restored.txt" "$RUNNER_TEMP/fixture.age"
           cmp "$RUNNER_TEMP/fixture.txt" "$RUNNER_TEMP/fixture-restored.txt"
-      - if: matrix.python-version == '3.12'
-        run: python scripts/quality_budget.py --coverage coverage.json
-      - if: matrix.python-version != '3.12'
-        run: python -m pytest -q -n auto --dist loadfile
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && matrix.python-version == '3.12'
+  aggregate:
+    needs: test-shards
+    if: needs.test-shards.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          name: coverage-python312
+          python-version: '3.12'
+      - run: python -m pip install -c constraints.txt pytest-cov==7.1.0 ruff==0.16.10
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          pattern: coverage-*
+          path: coverage-data
+          merge-multiple: true
+      - name: Fusionner les couvertures et contrôler le budget qualité
+        run: |
+          python -m coverage combine coverage-data
+          python -m coverage json -o coverage.json
+          python -m coverage xml -o coverage.xml
+          python scripts/quality_budget.py --coverage coverage.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: coverage-combined
           path: |
             coverage.json
             coverage.xml
-          if-no-files-found: ignore
-  ui:
+  ui-suites:
+    needs: init
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        suite: [p2p, core, combat, world, persistence]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -78,62 +189,145 @@ jobs:
       - run: python -m pip install -c constraints.txt .
       - run: npm install --prefix .ui-test jsdom@26.1.0 playwright@1.56.1 axe-core@4.10.3
       - run: npm audit --prefix .ui-test --audit-level=high
-      - run: .ui-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Préparer les dépôts Ubuntu pour Playwright
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update
+      - name: Installer les navigateurs P2P
+        if: matrix.suite == 'p2p'
+        run: .ui-test/node_modules/.bin/playwright install --with-deps chromium firefox webkit
+      - name: Installer Chromium pour les autres suites
+        if: matrix.suite != 'p2p'
+        run: .ui-test/node_modules/.bin/playwright install --with-deps chromium
       - run: npm install --prefix .solo-test pyodide@314.0.7 fake-indexeddb@6.2.4
-      - run: node test/e2e/node/verify_browser_solo.cjs
-      - run: node test/e2e/ui/verify_solo_menu.cjs
-      - run: node test/e2e/ui/verify_solo_resume.cjs
-      - name: Verifier les trajectoires et animations de combat
-        run: node --test test/e2e/node/verify_scene3d.cjs test/e2e/node/verify_projectile_effects.cjs test/e2e/node/verify_motion_client.cjs test/e2e/node/verify_blender_runtime.cjs
-      - run: node test/e2e/browser/verify_projectile_browser.cjs
-      - run: node test/e2e/browser/verify_blender_browser.cjs
-      - run: node test/e2e/browser/audit_mob_visuals.cjs
-      - run: node --test test/e2e/ui/verify_keybindings.cjs
-      - run: node --test test/e2e/ui/verify_journal.cjs test/e2e/ui/verify_menu_options.cjs test/e2e/ui/verify_equipment_ui.cjs test/e2e/ui/verify_web_analytics.cjs
-      - run: python test/e2e/browser/verify_journal_browser.py
-      - run: node --test test/e2e/node/verify_audio.cjs test/e2e/node/verify_adaptive_guide.cjs
       - run: python test/checks/audit_builder_content.py --output .data/builder-inventory.json
       - run: python test/checks/verify_optional_content.py --ui-fixtures .data/quest-ui.json
-      - run: node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json
-      - run: node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs test/e2e/ui/verify_coaches.cjs
-      - run: node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
-      - run: python test/checks/audit_map_links.py --output .data/map-links.json
-      - run: python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
-      - run: node test/e2e/browser/preview_brume_coast.cjs .data/brume-coast-fixtures.json
-      - run: python test/checks/verify_world_expansion.py --output .data/world-expansion-fixtures.json
-      - run: node test/e2e/browser/preview_brume_coast.cjs .data/world-expansion-fixtures.json .data/world-expansion-preview
-      - run: python test/checks/verify_brume_quests.py --output .data/brume-quests-fixtures.json
-      - run: node test/e2e/browser/verify_brume_quests_browser.cjs .data/brume-quests-fixtures.json
-      - run: node test/e2e/browser/verify_skin_browser.cjs .data/brume-quests-fixtures.json
-      - run: python test/checks/verify_day_night.py --output .data/day-night-fixtures.json
-      - run: node test/e2e/browser/verify_day_night_browser.cjs .data/day-night-fixtures.json
-      - run: python test/checks/verify_onboarding.py --output .data/onboarding-profiles.json
-      - run: node test/e2e/browser/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
-      - run: node test/e2e/browser/preview_zone_audio.cjs
-      - name: Verifier les erreurs de sauvegarde et de transport
-        run: node --test test/e2e/node/verify_solo_transport.cjs test/e2e/ui/verify_storage_fallback.cjs test/e2e/ui/verify_loading_characters.cjs test/e2e/ui/verify_mobile_exit.cjs desktop/test/close.test.cjs desktop/test/save_store.test.cjs
-      - run: node test/e2e/ui/verify_zone_exit.cjs
-      - run: node test/e2e/ui/verify_world_camera.cjs
-      - run: node test/e2e/browser/verify_solo_browser.cjs
-      - run: node test/e2e/node/verify_transport.cjs
-      - run: node test/e2e/node/verify_reconnect_endurance.cjs
-      - run: node test/e2e/node/verify_polling.cjs
-      - run: node test/e2e/node/verify_ui_retry.cjs
-      - run: node test/e2e/ui/verify_ui_mira.cjs
-      - run: node test/e2e/ui/verify_touch_controls.cjs
-      - run: node test/e2e/ui/verify_orientation.cjs
-      - run: node test/e2e/node/verify_map_navigation.cjs
-      - run: node test/e2e/ui/verify_endgame_ui.cjs
-      - run: node test/e2e/ui/verify_admin_ui.cjs
-      - name: Verifier le parcours auberge et sa persistance navigateur
-        run: python test/checks/verify_inns.py
-      - name: Verifier le paiement de diligence et sa persistance navigateur
-        run: python test/e2e/browser/verify_coaches_browser.py
-      - run: python test/checks/verify_http_ui.py
+      - name: Tests runtime P2P et sauvegarde solo
+        if: matrix.suite == 'p2p'
+        run: |
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test node test/e2e/node/verify_browser_solo.cjs
+          run_test node test/e2e/node/verify_p2p_host_worker.cjs
+          run_test node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+          run_test env PLAYWRIGHT_BROWSER=firefox node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+          run_test env PLAYWRIGHT_BROWSER=webkit node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+          test "$failures" -eq 0
+      - name: Tests interface principale et navigation
+        if: matrix.suite == 'core'
+        run: |
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test node test/e2e/ui/verify_solo_menu.cjs
+          run_test node test/e2e/ui/verify_solo_resume.cjs
+          run_test node --test test/e2e/ui/verify_keybindings.cjs
+          run_test node --test test/e2e/ui/verify_journal.cjs test/e2e/ui/verify_menu_options.cjs test/e2e/ui/verify_equipment_ui.cjs test/e2e/ui/verify_web_analytics.cjs
+          run_test python test/e2e/browser/verify_journal_browser.py
+          run_test node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs test/e2e/ui/verify_coaches.cjs
+          run_test node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json
+          run_test node test/e2e/ui/verify_ui_mira.cjs
+          run_test node test/e2e/ui/verify_touch_controls.cjs
+          run_test node test/e2e/ui/verify_orientation.cjs
+          run_test node test/e2e/ui/verify_endgame_ui.cjs
+          run_test node test/e2e/ui/verify_admin_ui.cjs
+          test "$failures" -eq 0
+      - name: Tests combat, scènes et animations
+        if: matrix.suite == 'combat'
+        run: |
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test node --test test/e2e/node/verify_scene3d.cjs test/e2e/node/verify_projectile_effects.cjs test/e2e/node/verify_motion_client.cjs test/e2e/node/verify_blender_runtime.cjs
+          run_test node test/e2e/browser/verify_projectile_browser.cjs
+          run_test node test/e2e/browser/verify_blender_browser.cjs
+          run_test node test/e2e/browser/audit_mob_visuals.cjs
+          run_test node --test test/e2e/node/verify_audio.cjs test/e2e/node/verify_adaptive_guide.cjs
+          test "$failures" -eq 0
+      - name: Préparer les fixtures et vérifier le monde
+        if: matrix.suite == 'world'
+        run: |
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test python test/checks/audit_map_links.py --output .data/map-links.json
+          run_test python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
+          run_test node test/e2e/browser/preview_brume_coast.cjs .data/brume-coast-fixtures.json
+          run_test python test/checks/verify_world_expansion.py --output .data/world-expansion-fixtures.json
+          run_test node test/e2e/browser/preview_brume_coast.cjs .data/world-expansion-fixtures.json .data/world-expansion-preview
+          run_test python test/checks/verify_brume_quests.py --output .data/brume-quests-fixtures.json
+          run_test node test/e2e/browser/verify_brume_quests_browser.cjs .data/brume-quests-fixtures.json
+          run_test node test/e2e/browser/verify_skin_browser.cjs .data/brume-quests-fixtures.json
+          run_test python test/checks/verify_day_night.py --output .data/day-night-fixtures.json
+          run_test node test/e2e/browser/verify_day_night_browser.cjs .data/day-night-fixtures.json
+          run_test python test/checks/verify_onboarding.py --output .data/onboarding-profiles.json
+          run_test node test/e2e/browser/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
+          run_test node test/e2e/browser/preview_zone_audio.cjs
+          test "$failures" -eq 0
+      - name: Tests persistance, transport et parcours navigateur
+        if: matrix.suite == 'persistence'
+        run: |
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test node --test test/e2e/node/verify_solo_transport.cjs test/e2e/ui/verify_storage_fallback.cjs test/e2e/ui/verify_loading_characters.cjs test/e2e/ui/verify_mobile_exit.cjs desktop/test/close.test.cjs desktop/test/save_store.test.cjs
+          run_test node test/e2e/ui/verify_zone_exit.cjs
+          run_test node test/e2e/ui/verify_world_camera.cjs
+          run_test node test/e2e/browser/verify_solo_browser.cjs
+          run_test node test/e2e/node/verify_transport.cjs
+          run_test node test/e2e/node/verify_reconnect_endurance.cjs
+          run_test node test/e2e/node/verify_polling.cjs
+          run_test node test/e2e/node/verify_ui_retry.cjs
+          run_test python test/checks/verify_inns.py
+          run_test python test/e2e/browser/verify_coaches_browser.py
+          run_test python test/checks/verify_http_ui.py
+          run_test node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
+          test "$failures" -eq 0
         env:
           RPG_VERIFY_HUD_LAYOUT: '1'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+        if: always() && matrix.suite == 'persistence'
         with:
           name: hud-captures
           path: |
@@ -141,3 +335,13 @@ jobs:
             .data/inn-*.png
             .data/coach-*.png
           if-no-files-found: ignore
+  ui:
+    name: ui
+    needs: ui-suites
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier les cinq suites UI
+        env:
+          SUITES_RESULT: ${{ needs.ui-suites.result }}
+        run: test "$SUITES_RESULT" = success

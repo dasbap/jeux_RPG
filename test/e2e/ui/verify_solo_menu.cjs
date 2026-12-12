@@ -46,11 +46,11 @@ w.eval(require("../support/client_source.cjs")() + ';window.mode = () => gameMod
   assert.match(w.document.getElementById("character-list").textContent, /Local/);
   assert.equal(w.document.getElementById("show-social").hidden, true);
   const reset = w.document.getElementById("solo-reset");
-  w.prompt = () => "annuler";
+  w.confirm = () => false;
   reset.click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(resets, 0);
-  w.prompt = () => "EFFACER";
+  w.confirm = () => true;
   reset.click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(resets, 1);

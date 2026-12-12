@@ -534,17 +534,18 @@ def test_ticker_logs_failure_keeps_http_alive_and_retries(
     game, http_server, caplog, monkeypatch
 ):
     succeeded = threading.Event()
-    original = game.tick
+    original = game.tick_authoritative
     calls = []
 
-    def flaky_tick():
+    def flaky_tick(tick_delta=0.0):
         calls.append(True)
         if len(calls) == 1:
             raise RuntimeError("simulation-test-failure")
-        original()
+        candidates = original(tick_delta=tick_delta)
         succeeded.set()
+        return candidates
 
-    monkeypatch.setattr(game, "tick", flaky_tick)
+    monkeypatch.setattr(game, "tick_authoritative", flaky_tick)
     assert succeeded.wait(3)
     assert http_server._ticker.is_alive()
     assert not http_server._stop.is_set()
@@ -730,11 +731,26 @@ def test_chat_global_presence_group_privacy_and_rate_limit(game):
 
 def test_prepared_views_remain_private_and_invalidate_on_action(game):
     game.random = lambda: 0.5
+    game.random_source = game.random
     import uuid
 
     alice, bob = player(game), player(game, "Bob")
     for token in (alice, bob):
         game.command(token, uuid.uuid4().hex, "tutorial")
+    session = game.state(alice)["session"]
+    with game._transaction():
+        row = game.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?", (session["id"],)
+        ).fetchone()
+        party = json.loads(row["data"])
+        party["position"] = "clearing"
+        game.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session["id"]),
+        )
+        game.db.execute(
+            "UPDATE sessions SET revision=revision+1 WHERE id=?", (session["id"],)
+        )
     game.tick()
     first = game.state(alice, prepared=True)
     second = game.state(bob, prepared=True)
@@ -800,6 +816,141 @@ def test_http_reuses_connection_and_closes_rejected_post(http_server):
         connection.close()
 
 
+def test_sqlite_simulation_store_filters_running_sessions(game):
+    import uuid
+
+    first = player(game)
+    second = player(game, "Bob")
+    first_session = game.command(first, uuid.uuid4().hex, "tutorial")["session"]["id"]
+    second_session = game.command(second, uuid.uuid4().hex, "tutorial")["session"]["id"]
+    store = game.simulation_store
+
+    assert set(store.list_running_sessions()) == {first_session, second_session}
+    assert store.list_running_sessions(session_id=first_session) == (first_session,)
+    assert store.list_running_sessions(
+        active_players=[game.state(first)["player"]["id"]]
+    ) == (first_session,)
+    assert store.list_running_sessions(active_players=()) == ()
+
+
+def test_sqlite_store_commits_transition_and_events_atomically(game):
+    import uuid
+
+    from jeuxRPG.multiplayer.simulation_contracts import SimulationState
+
+    token = player(game)
+    session_id = game.command(token, uuid.uuid4().hex, "tutorial")["session"]["id"]
+    store = game.simulation_store
+    state = store.load_state(session_id)
+    party = dict(state.data["party"])
+    party["persistence_probe"] = "committed"
+    transition = SimulationState(
+        session_id=state.session_id,
+        revision=state.revision,
+        tick=state.tick + 1,
+        game_time=state.game_time + 1,
+        data={"party": party},
+    )
+    before_events = game.db.execute(
+        "SELECT COUNT(*) FROM events WHERE session_id=?", (session_id,)
+    ).fetchone()[0]
+
+    with pytest.raises(ValueError, match="Charge utile d'événement invalide"):
+        store.save_transition(transition, ["valid event", None])
+
+    unchanged = store.load_state(session_id)
+    assert unchanged.revision == state.revision
+    assert "persistence_probe" not in unchanged.data["party"]
+    assert (
+        game.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?", (session_id,)
+        ).fetchone()[0]
+        == before_events
+    )
+
+    saved = store.save_transition(transition, ["transition committed"])
+    assert saved.revision == state.revision + 1
+    assert (
+        store.load_state(session_id).data["party"]["persistence_probe"] == "committed"
+    )
+    event = game.db.execute(
+        "SELECT message, tick FROM events WHERE session_id=? AND message=?",
+        (session_id, "transition committed"),
+    ).fetchone()
+    assert event["message"] == "transition committed"
+    assert event["tick"] == saved.revision
+
+
+def test_authoritative_tick_does_not_run_lifecycle_maintenance(game, monkeypatch):
+    import uuid
+
+    token = player(game)
+    game.command(token, uuid.uuid4().hex, "tutorial")
+    calls = []
+    original_advance = game._advance_world
+    original_expire = game._expire
+
+    def track_advance(now):
+        calls.append("world")
+        return original_advance(now)
+
+    def track_expire(now):
+        calls.append("expire")
+        return original_expire(now)
+
+    monkeypatch.setattr(game, "_advance_world", track_advance)
+    monkeypatch.setattr(game, "_expire", track_expire)
+    game.tick_authoritative()
+
+    assert calls == []
+    game.prepare_tick()
+    assert calls == ["world", "expire"]
+
+
+def test_authoritative_tick_does_not_prepare_views(game, monkeypatch):
+    import uuid
+
+    from jeuxRPG.multiplayer import tutorial
+
+    token = player(game)
+    game.command(token, uuid.uuid4().hex, "tutorial")
+    original = tutorial.view
+    calls = []
+
+    def inspect_view(party, player_id, now):
+        calls.append(player_id)
+        return original(party, player_id, now)
+
+    monkeypatch.setattr(tutorial, "view", inspect_view)
+    candidates = game.tick_authoritative()
+
+    assert candidates
+    assert calls == []
+    game.prepare_views(candidates)
+    assert calls
+
+
+def test_prepared_views_run_after_authoritative_tick_transaction(game, monkeypatch):
+    import uuid
+
+    from jeuxRPG.multiplayer import tutorial
+
+    token = player(game)
+    game.command(token, uuid.uuid4().hex, "tutorial")
+    original = tutorial.view
+    calls = []
+
+    def inspect_transaction(party, player_id, now):
+        calls.append(player_id)
+        assert not game.db.in_transaction
+        return original(party, player_id, now)
+
+    monkeypatch.setattr(tutorial, "view", inspect_transaction)
+    game.tick()
+
+    assert calls
+
+
 def test_prepared_view_failure_does_not_stop_other_sessions(game, monkeypatch):
     import uuid
 
@@ -837,7 +988,7 @@ def test_command_queue_rolls_back_rejected_action_and_preserves_receipts(
     dispatcher = CommandQueue(game)
     original = game._execute
 
-    def rejected(actor, action, params, now):
+    def rejected(actor, action, params, now, command=None):
         game.db.execute(
             "UPDATE players SET name='Corrupted' WHERE id=?", (actor["id"],)
         )
@@ -862,7 +1013,7 @@ def test_command_queue_rolls_back_rejected_action_and_preserves_receipts(
 def test_compact_confirmation_skips_rendering_and_keeps_action_validation(
     game, monkeypatch
 ):
-    game.random = lambda: 0.5
+    game.random_source = game.random = lambda: 0.5
     import uuid
 
     from jeuxRPG.multiplayer import tutorial
@@ -1009,3 +1160,32 @@ def test_restart_archives_legacy_global_chat_and_never_replays_it(tmp_path):
         assert [row["message"] for row in logs] == ["Legacy", "Live"]
     finally:
         third.close()
+
+
+def test_authoritative_tick_uses_one_clock_sample_for_all_sessions(game, monkeypatch):
+    sessions = []
+    for name in ("Alice", "Carol"):
+        token = player(game, name)
+        started = command(game, token, "tutorial")["session"]
+        sessions.append(started["id"])
+    assert len(game.simulation_store.list_running_sessions()) == 2
+    clock_samples = []
+    tick_times = []
+    original = game.simulation_engine.advance
+
+    def sample_clock():
+        value = float(len(clock_samples) + 100)
+        clock_samples.append(value)
+        return value
+
+    def capture_tick(state, context):
+        tick_times.append(context.game_time)
+        return original(state, context)
+
+    monkeypatch.setattr(game, "_now", sample_clock)
+    monkeypatch.setattr(game.simulation_engine, "advance", capture_tick)
+    game.tick_authoritative()
+
+    assert len(clock_samples) == 1
+    assert len(tick_times) == 2
+    assert tick_times == [clock_samples[0], clock_samples[0]]

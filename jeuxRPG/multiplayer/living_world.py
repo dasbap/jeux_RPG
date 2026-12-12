@@ -60,6 +60,7 @@ class WorldSimulation:
             "towns": {},
             "patrols": {},
             "merchant": None,
+            "reporters": {},
             "events": [],
         }
         for key in sorted(self.catalog["towns"]):
@@ -124,6 +125,30 @@ class WorldSimulation:
                 "caravan",
                 0,
             )
+            routes = self.catalog.get("journeys", {})
+            adventurer_towns = [
+                key for key in sorted(state["towns"]) if routes.get(key)
+            ]
+            if adventurer_towns:
+                state["reporters"]["adventurer"] = {
+                    "town": adventurer_towns[0],
+                    "destination": None,
+                }
+                schedule(
+                    state,
+                    origin + self.rules["merchant_stay"],
+                    "adventurer_depart",
+                    "adventurer",
+                    0,
+                )
+            for town_id in sorted(state["towns"]):
+                schedule(
+                    state,
+                    origin + self.rules["merchant_stay"],
+                    "bard_tell",
+                    town_id,
+                    0,
+                )
         return state
 
     def validate(self, state):
@@ -196,6 +221,34 @@ class WorldSimulation:
             )
         heapq.heapify(state["queue"])
 
+    def _ensure_news_relays(self, state):
+        queued = {(event[2], event[3]) for event in state["queue"]}
+        missing_bards = [
+            town for town in state["towns"] if ("bard_tell", town) not in queued
+        ]
+        reporter = state.get("reporters", {}).get("adventurer")
+        has_adventurer_event = any(
+            event[2] in {"adventurer_depart", "adventurer_arrive"}
+            for event in state["queue"]
+        )
+        needs_adventurer = not reporter and not has_adventurer_event
+        if not missing_bards and not needs_adventurer:
+            return state
+        updated = deepcopy(state)
+        at = updated["time"] + self.rules["merchant_stay"]
+        for town in missing_bards:
+            schedule(updated, at, "bard_tell", town, 0)
+        if needs_adventurer:
+            routes = self.catalog.get("journeys", {})
+            towns = [town for town in sorted(updated["towns"]) if routes.get(town)]
+            if towns:
+                updated.setdefault("reporters", {})["adventurer"] = {
+                    "town": towns[0],
+                    "destination": None,
+                }
+                schedule(updated, at, "adventurer_depart", "adventurer", 0)
+        return updated
+
     def advance(self, state, target, budget=None):
         self.validate(state)
         if not math.isfinite(target) or target < 0:
@@ -205,6 +258,7 @@ class WorldSimulation:
             raise ValueError("Budget de rattrapage invalide")
         original = state
         state = self._repair_patrols(state)
+        state = self._ensure_news_relays(state)
         from .guard_patrols import settle_offscreen
 
         for key, group in state["patrols"].items():
@@ -288,7 +342,60 @@ class WorldSimulation:
         elif kind.startswith("raid_"):
             self._raid(state, at, identity, kind, entity, cycle)
         elif kind.startswith("merchant_"):
-            self._merchant(state, at, identity, kind, cycle)
+            self._merchant(state, at, identity, kind, entity, cycle)
+        elif kind == "adventurer_depart":
+            from . import world_news
+
+            reporter = state.get("reporters", {}).get("adventurer")
+            if reporter:
+                source = reporter["town"]
+                choices = sorted(self.catalog.get("journeys", {}).get(source, {}))
+                if choices:
+                    destination = choices[cycle % len(choices)]
+                    route = self.catalog["journeys"][source][destination]
+                    world_news.relay_depart(
+                        state, "adventurer", source, self.rules["history_limit"]
+                    )
+                    reporter["destination"] = destination
+                    schedule(
+                        state,
+                        at + route["duration"],
+                        "adventurer_arrive",
+                        "adventurer",
+                        cycle,
+                    )
+        elif kind == "adventurer_arrive":
+            from . import world_news
+
+            reporter = state.get("reporters", {}).get("adventurer")
+            if reporter and reporter.get("destination"):
+                destination = reporter["destination"]
+                world_news.relay_arrive(
+                    state,
+                    "adventurer",
+                    destination,
+                    at,
+                    self.rules["history_limit"],
+                )
+                reporter.update(town=destination, destination=None)
+                schedule(
+                    state,
+                    at + self.rules["merchant_stay"],
+                    "adventurer_depart",
+                    "adventurer",
+                    cycle + 1,
+                )
+        elif kind == "bard_tell":
+            from . import world_news
+
+            world_news.bard_tell(state, entity, at, self.rules["history_limit"])
+            schedule(
+                state,
+                at + self.rules["merchant_stay"],
+                "bard_tell",
+                entity,
+                cycle + 1,
+            )
         else:
             raise ValueError("Type d'événement inconnu")
 
@@ -361,7 +468,7 @@ class WorldSimulation:
             town["raid"] = None
         record(state, at, identity, kind, entity, message, self.rules["history_limit"])
 
-    def _merchant(self, state, at, identity, kind, cycle):
+    def _merchant(self, state, at, identity, kind, entity, cycle):
         merchant = state["merchant"]
         if kind == "merchant_depart":
             choices = sorted(self.catalog["journeys"].get(merchant["town"], {}))

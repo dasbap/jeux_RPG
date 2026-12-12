@@ -1,0 +1,263 @@
+import sqlite3
+
+import pytest
+
+from jeuxRPG.multiplayer.clock import GameClock
+from jeuxRPG.multiplayer.service import GameService
+from jeuxRPG.multiplayer.simulation_contracts import Event
+
+
+class FakeClock:
+    def __init__(self):
+        self.value = 0.0
+
+    def now(self):
+        return self.value
+
+
+def test_game_service_persists_simulation_state_and_events_through_adapter(tmp_path):
+    clock = FakeClock()
+    service = GameService(
+        tmp_path / "simulation.sqlite3",
+        clock=clock,
+        log_directory=tmp_path,
+    )
+    try:
+        player = service.register("P2P test", "Knight")
+        result = service.command(
+            player["token"],
+            "p2p-store-001",
+            "tutorial",
+            field_mode=True,
+        )
+        session_id = result["session"]["id"]
+        state = service.simulation_store.load_state(session_id, game_time=clock.now())
+
+        assert state is not None
+        assert state.session_id == session_id
+        assert state.revision == result["session"]["revision"]
+        assert state.tick == state.revision
+        assert isinstance(state.data["party"], dict)
+
+        state.data["party"]["_p2p_adapter_test"] = True
+        with service._transaction():
+            saved = service.simulation_store.save_state(state)
+
+        restored = service.simulation_store.load_state(
+            session_id,
+            game_time=clock.now(),
+        )
+        assert saved.revision == state.revision + 1
+        assert restored.revision == saved.revision
+        assert restored.data["party"]["_p2p_adapter_test"] is True
+
+        with service._transaction():
+            service._event(session_id, clock.now(), "Événement de test P2P.")
+
+        event = service.db.execute(
+            "SELECT game_time, message, sequence, tick, event_type "
+            "FROM events WHERE session_id=? ORDER BY id DESC LIMIT 1",
+            (session_id,),
+        ).fetchone()
+        assert tuple(event) == (
+            clock.now(),
+            "Événement de test P2P.",
+            3,
+            saved.revision,
+            "message",
+        )
+    finally:
+        service.close()
+
+
+def test_sqlite_simulation_store_rejects_a_stale_revision(tmp_path):
+    clock = FakeClock()
+    service = GameService(
+        tmp_path / "simulation-stale.sqlite3",
+        clock=clock,
+        log_directory=tmp_path,
+    )
+    try:
+        player = service.register("P2P stale", "Knight")
+        result = service.command(
+            player["token"],
+            "p2p-stale-001",
+            "tutorial",
+            field_mode=True,
+        )
+        session_id = result["session"]["id"]
+        state = service.simulation_store.load_state(session_id, game_time=clock.now())
+        service.db.execute(
+            "UPDATE sessions SET revision=revision+1 WHERE id=?",
+            (session_id,),
+        )
+
+        with service._transaction():
+            try:
+                service.simulation_store.save_state(state)
+            except RuntimeError as error:
+                assert "périmé" in str(error)
+            else:
+                raise AssertionError("Une révision périmée doit être refusée")
+    finally:
+        service.close()
+
+
+def test_simulation_state_save_rolls_back_if_revision_update_fails(tmp_path):
+    clock = FakeClock()
+    service = GameService(
+        tmp_path / "simulation-atomic.sqlite3",
+        clock=clock,
+        log_directory=tmp_path,
+    )
+    try:
+        player = service.register("P2P atomic", "Knight")
+        result = service.command(
+            player["token"],
+            "p2p-atomic-001",
+            "tutorial",
+            field_mode=True,
+        )
+        session_id = result["session"]["id"]
+        state = service.simulation_store.load_state(session_id, game_time=clock.now())
+        original = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        state.data["party"]["_atomic_probe"] = True
+        service.db.execute(
+            """
+            CREATE TRIGGER reject_simulation_revision
+            BEFORE UPDATE OF revision ON sessions
+            BEGIN
+                SELECT RAISE(ABORT, 'forced revision failure');
+            END
+            """
+        )
+
+        with pytest.raises(sqlite3.IntegrityError, match="forced revision failure"):
+            service.simulation_store.save_state(state)
+
+        restored = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        assert restored == original
+        assert (
+            service.simulation_store.load_state(
+                session_id, game_time=clock.now()
+            ).revision
+            == state.revision
+        )
+    finally:
+        service.close()
+
+
+def test_simulation_event_batch_is_atomic_when_a_later_event_is_invalid(tmp_path):
+    clock = FakeClock()
+    service = GameService(
+        tmp_path / "simulation-events-atomic.sqlite3",
+        clock=clock,
+        log_directory=tmp_path,
+    )
+    try:
+        player = service.register("P2P events", "Knight")
+        result = service.command(
+            player["token"],
+            "p2p-events-001",
+            "tutorial",
+            field_mode=True,
+        )
+        session_id = result["session"]["id"]
+        previous = service.db.execute(
+            "SELECT COALESCE(MAX(sequence), 0) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        before = service.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        events = (
+            Event(
+                f"{session_id}:{previous + 1}",
+                session_id,
+                previous + 1,
+                result["session"]["revision"],
+                "message",
+                {"game_time": clock.now(), "message": "first"},
+            ),
+            Event(
+                f"{session_id}:{previous + 2}",
+                session_id,
+                previous + 3,
+                result["session"]["revision"],
+                "message",
+                {"game_time": clock.now(), "message": "invalid sequence"},
+            ),
+        )
+
+        with pytest.raises(ValueError, match="Séquence"):
+            service.simulation_store.append_events(session_id, events)
+
+        after = service.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        assert after == before
+    finally:
+        service.close()
+
+
+def test_sqlite_simulation_store_owns_game_clock_checkpoint(tmp_path):
+    clock = FakeClock()
+    service = GameService(
+        tmp_path / "simulation-clock.sqlite3",
+        clock=clock,
+        log_directory=tmp_path,
+    )
+    try:
+        assert service.simulation_store.load_game_checkpoint() is None
+        clock.value = 42.5
+        with service._transaction():
+            assert service._now() == 42.5
+        assert service.simulation_store.load_game_checkpoint() == 42.5
+        player = service.register("P2P clock checkpoint", "Knight")
+        created = service.command(
+            player["token"],
+            "p2p-clock-checkpoint",
+            "tutorial",
+            field_mode=True,
+        )
+        restored = service.simulation_store.load_state(created["session"]["id"])
+        assert restored.game_time == 42.5
+        service.db.execute("UPDATE meta SET value='invalid' WHERE key='last_game'")
+        with pytest.raises(ValueError, match="Checkpoint"):
+            service.simulation_store.load_game_checkpoint()
+        with pytest.raises(ValueError, match="Checkpoint"):
+            service.simulation_store.save_game_checkpoint(float("nan"))
+    finally:
+        service.close()
+
+
+def test_sqlite_simulation_store_owns_clock_configuration(tmp_path):
+    service = GameService(
+        tmp_path / "simulation-clock-configuration.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        metadata = service.simulation_store.load_clock_metadata()
+        assert "epoch_wall" in metadata
+        assert metadata["clock_ratio"] == str(GameClock.ratio)
+        service.simulation_store.save_clock_metadata(
+            epoch_game=125.5,
+            clock_ratio=GameClock.ratio,
+        )
+        restored = service.simulation_store.load_clock_metadata()
+        assert float(restored["epoch_game"]) == 125.5
+        with pytest.raises(ValueError, match="Métadonnées"):
+            service.simulation_store.save_clock_metadata(unclassified=1)
+        with pytest.raises(ValueError, match="Métadonnées"):
+            service.simulation_store.save_clock_metadata(epoch_game=float("inf"))
+    finally:
+        service.close()

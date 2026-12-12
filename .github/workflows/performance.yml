@@ -24,6 +24,7 @@ jobs:
       - run: python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy
       - run: python test/checks/verify_path_equivalence.py --baseline 0e4f42e57e80b4097da631d66f9c30756e28212f --output path-comparison.json
       - run: python test/checks/verify_load.py --seconds 5 --users 10 --combat-users 5 --poll-interval 1 --max-p95 500 --output test/load/ci_smoke.json
+      - run: python scripts/measure_p2p_phase0.py --ticks 25 --output phase0-benchmark.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -32,3 +33,4 @@ jobs:
             performance.xml
             path-comparison.json
             test/load/ci_smoke.json
+            phase0-benchmark.json

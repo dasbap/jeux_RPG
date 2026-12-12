@@ -1,0 +1,117 @@
+import math
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Protocol, TypeAlias
+
+RandomSource: TypeAlias = Callable[[], float]
+
+
+@dataclass(frozen=True, slots=True)
+class SimulationState:
+    session_id: str
+    revision: int
+    tick: int
+    game_time: float
+    data: Mapping[str, object]
+
+    def __post_init__(self):
+        if not isinstance(self.session_id, str) or not self.session_id:
+            raise ValueError("Identifiant de session invalide")
+        if type(self.revision) is not int or self.revision < 0:
+            raise ValueError("Révision de simulation invalide")
+        if type(self.tick) is not int or self.tick < 0:
+            raise ValueError("Tick de simulation invalide")
+        if (
+            type(self.game_time) not in (int, float)
+            or not math.isfinite(self.game_time)
+            or self.game_time < 0
+        ):
+            raise ValueError("Horloge de simulation invalide")
+        if not isinstance(self.data, Mapping):
+            raise ValueError("Données de simulation invalides")
+
+
+@dataclass(frozen=True, slots=True)
+class Command:
+    command_id: str
+    player_id: str
+    action: str
+    parameters: Mapping[str, object]
+
+    def __post_init__(self):
+        if not all(
+            isinstance(value, str) and value
+            for value in (self.command_id, self.player_id, self.action)
+        ):
+            raise ValueError("Identité de commande invalide")
+        if not isinstance(self.parameters, Mapping):
+            raise ValueError("Paramètres de commande invalides")
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    event_id: str
+    session_id: str
+    sequence: int
+    tick: int
+    event_type: str
+    payload: Mapping[str, object]
+
+    def __post_init__(self):
+        if not all(
+            isinstance(value, str) and value
+            for value in (self.event_id, self.session_id, self.event_type)
+        ):
+            raise ValueError("Identité d'événement invalide")
+        if type(self.sequence) is not int or self.sequence < 0:
+            raise ValueError("Séquence d'événement invalide")
+        if type(self.tick) is not int or self.tick < 0:
+            raise ValueError("Tick d'événement invalide")
+        if not isinstance(self.payload, Mapping):
+            raise ValueError("Charge utile d'événement invalide")
+
+
+@dataclass(frozen=True, slots=True)
+class TickContext:
+    tick: int
+    game_time: float
+    delta: float
+    random_source: RandomSource
+
+    def __post_init__(self):
+        if type(self.tick) is not int or self.tick < 0:
+            raise ValueError("Tick invalide")
+        if (
+            type(self.game_time) not in (int, float)
+            or not math.isfinite(self.game_time)
+            or self.game_time < 0
+        ):
+            raise ValueError("Horloge de tick invalide")
+        if (
+            type(self.delta) not in (int, float)
+            or not math.isfinite(self.delta)
+            or self.delta < 0
+        ):
+            raise ValueError("Delta de tick invalide")
+        if not callable(self.random_source):
+            raise ValueError("Source aléatoire invalide")
+
+
+class PersistencePort(Protocol):
+    def list_running_sessions(
+        self,
+        session_id: str | None = None,
+        active_players: Sequence[str] | None = None,
+    ) -> Sequence[str]: ...
+
+    def load_state(
+        self, session_id: str, game_time: float | None = None
+    ) -> SimulationState | None: ...
+
+    def save_state(self, state: SimulationState) -> SimulationState: ...
+
+    def save_transition(
+        self, state: SimulationState, messages: Sequence[str]
+    ) -> SimulationState: ...
+
+    def append_events(self, session_id: str, events: Sequence[Event]) -> None: ...

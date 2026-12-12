@@ -1,6 +1,4 @@
-"""
-Tests for bot/game/storage.py - Player save/load with level and exp.
-"""
+"""Tests for character progression persistence through SaveManager."""
 
 import shutil
 import tempfile
@@ -156,57 +154,21 @@ class TestStorageSaveLoad:
         assert exp == 0
 
 
-class TestStoragePlayerSaveInfo:
-    """Tests for PlayerSaveInfo TypedDict structure."""
-
-    def test_player_save_info_structure(self):
-        """PlayerSaveInfo should have all required fields."""
-        PlayerSaveInfo = pytest.importorskip(
-            "bot.game.storage", reason="Intégration du bot externe non installée"
-        ).PlayerSaveInfo
-
-        info: PlayerSaveInfo = {
-            "name": "TestPlayer",
-            "char_class": "Knight",
-            "level": 10,
-            "exp": 500,
-        }
-
-        assert info["name"] == "TestPlayer"
-        assert info["char_class"] == "Knight"
-        assert info["level"] == 10
-        assert info["exp"] == 500
-
-
-class TestStorageSaveCharacterFunction:
-    """Tests for save_character function."""
-
+class TestCharacterSavePayload:
     @pytest.fixture(autouse=True)
     def setup_temp_dir(self):
-        storage = pytest.importorskip(
-            "bot.game.storage", reason="Intégration du bot externe non installée"
-        )
         self.temp_dir = tempfile.mkdtemp()
         SaveManager.reset_instance()
-        storage._save_manager = None
-        storage._users.clear()
-        storage._persisted.clear()
         yield
         SaveManager.reset_instance()
-        storage._save_manager = None
-        storage._users.clear()
-        storage._persisted.clear()
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_save_character_from_instance(self):
-        """save_character should extract data from Character instance."""
-        # We need to test the _save_player_from_character logic
         manager = SaveManager(self.temp_dir)
 
         char = Character.create("Mage", "user_instance_test", "InstanceMage")
         char.gain_exp(200)
 
-        # Simulate what _save_player_from_character does
         data = {
             "name": getattr(char, "name", ""),
             "char_class": getattr(char, "char_class", type(char).__name__),
@@ -214,73 +176,13 @@ class TestStorageSaveCharacterFunction:
             "exp": getattr(char, "exp", 0),
         }
 
-        result = manager.save(SaveCategory.PLAYERS, "user_instance_test", data)
-        assert result is True
+        assert manager.save(SaveCategory.PLAYERS, "user_instance_test", data) is True
 
         loaded = manager.load(SaveCategory.PLAYERS, "user_instance_test")
         assert loaded["name"] == "InstanceMage"
         assert loaded["char_class"] == "Mage"
         assert loaded["level"] == char.level
         assert loaded["exp"] == char.exp
-
-    def test_reset_character_progress_keeps_equipment_like_fields(self):
-        """Tower death reset should not replace the character object."""
-        from bot.game import storage
-
-        manager = SaveManager(self.temp_dir)
-        storage._save_manager = manager
-        storage._users.clear()
-        storage._persisted.clear()
-
-        char = Character.create("Knight", "user_reset_test", "ResetKnight")
-        char.gain_exp(300)
-        char.equipment = {"weapon": "training sword"}
-        original_object_id = id(char)
-        levelled_hp = char.hp.value
-        storage._users["user_reset_test"] = char
-
-        assert char.level > 1
-        assert storage.reset_character_progress("user_reset_test") is True
-
-        assert id(storage._users["user_reset_test"]) == original_object_id
-        assert char.level == 1
-        assert char.exp == 0
-        assert char.hp.current_value == char.hp.value
-        assert char.hp.value < levelled_hp
-        assert char.equipment == {"weapon": "training sword"}
-
-        loaded = manager.load(SaveCategory.PLAYERS, "user_reset_test")
-        assert loaded["level"] == 1
-        assert loaded["exp"] == 0
-
-    def test_tower_progress_uses_flat_max_stage_mapping(self):
-        """Normal tower progress is saved as {tower_name: max_cleared_floor}."""
-        from bot.game import storage
-
-        manager = SaveManager(self.temp_dir)
-        storage._save_manager = manager
-        storage._users.clear()
-        storage._persisted.clear()
-
-        char = Character.create("Knight", "user_tower_progress", "TowerKnight")
-        storage._users["user_tower_progress"] = char
-
-        assert (
-            storage.mark_tower_floor_cleared("user_tower_progress", "normal", 4) is True
-        )
-        assert (
-            storage.mark_tower_floor_cleared("user_tower_progress", "normal", 2) is True
-        )
-        assert (
-            storage.mark_tower_floor_cleared("user_tower_progress", "hard", 1) is True
-        )
-
-        loaded = manager.load(SaveCategory.PLAYERS, "user_tower_progress")
-        assert loaded["tower_progress"] == {"normal": 4, "hard": 1}
-        assert storage.get_tower_progress("user_tower_progress", "normal") == {
-            "last_cleared_floor": 4,
-            "next_floor": 5,
-        }
 
 
 class TestNpcAndMobSaves:

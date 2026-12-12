@@ -5,6 +5,7 @@ const {JSDOM, VirtualConsole} = require("jsdom");
 const root = path.resolve(__dirname, "../../..");
 const fixtures = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const fixture = fixtures.combat;
+fixture.players[0].in_combat = true;
 const errors = [];
 const virtualConsole = new VirtualConsole();
 virtualConsole.on("jsdomError", error => errors.push(error.message));
@@ -197,6 +198,7 @@ try {
   event(unit("mob-3"), "dblclick");
   assert.equal(dom.window.uiTest.calls.length, previous);
   const necromancer = fixtures.necromancer;
+  necromancer.players[0].in_combat = true;
   render(necromancer);
   const summon = el("self-skills").querySelector("button");
   assert(summon && !summon.disabled);
@@ -228,6 +230,7 @@ try {
   render(necromancer);
   assert(!summon.disabled);
   const control = fixtures.control;
+  control.players[0].in_combat = true;
   render(control);
   const summonId = Object.keys(control.battle.summons)[0];
   assert(el("unit-controls").hidden);

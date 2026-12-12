@@ -32,6 +32,9 @@ from .command_journal import (
 from .living_world_service import LivingWorldMixin
 from .local_state import PresenceRegistry
 from .network_log import create_chat_logger
+from .simulation_contracts import Command, Event, SimulationState, TickContext
+from .simulation_engine import SimulationEngine
+from .simulation_persistence import SQLiteSimulationStore
 
 
 class GameError(Exception):
@@ -83,6 +86,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         world_seed="jeux-rpg-living-world-v1",
         compact_receipts=False,
         allow_unlisted_world_catalog=False,
+        simulation_rules=None,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -96,7 +100,12 @@ class GameService(AccountMixin, LivingWorldMixin):
         self.compact_receipts = compact_receipts
         self._prepared_views = OrderedDict()
         self._view_errors = {}
-        self.random = random_source or secrets.SystemRandom().random
+        self.random_source = random_source
+        self.random = (
+            random_source
+            if random_source is not None
+            else secrets.SystemRandom().random
+        )
         path = Path(database)
         if connection is None:
             path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -112,6 +121,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         self.rallies = {}
         self.location_cache = {}
         self.dirty_sessions = set()
+        self.checkpoint_sessions = set()
         self.realm_count = max(
             1, min(3, int(os.environ.get("RPG_RUNTIME_REALMS", "1")))
         )
@@ -133,7 +143,9 @@ class GameService(AccountMixin, LivingWorldMixin):
 
         if initialize_schema:
             initialize(self.db)
+        self.simulation_store = SQLiteSimulationStore(self.db)
         self._initialize_clock(clock)
+        self.simulation_engine = SimulationEngine(simulation_rules)
         self.world_life = None
         enabled = (
             living_world
@@ -159,46 +171,29 @@ class GameService(AccountMixin, LivingWorldMixin):
 
     def _initialize_clock(self, clock):
         with self._transaction():
-            self.db.execute(
-                "INSERT OR IGNORE INTO meta VALUES ('epoch_wall', ?)",
-                (str(time.time()),),
-            )
-            epoch = float(
-                self.db.execute(
-                    "SELECT value FROM meta WHERE key='epoch_wall'"
-                ).fetchone()[0]
-            )
-            checkpoint = self.db.execute(
-                "SELECT value FROM meta WHERE key='last_game'"
-            ).fetchone()
-            anchor_row = self.db.execute(
-                "SELECT value FROM meta WHERE key='epoch_game'"
-            ).fetchone()
-            ratio_row = self.db.execute(
-                "SELECT value FROM meta WHERE key='clock_ratio'"
-            ).fetchone()
-            anchor = float(anchor_row[0]) if anchor_row else 0
-            if checkpoint and (not ratio_row or float(ratio_row[0]) != GameClock.ratio):
+            metadata = self.simulation_store.load_clock_metadata()
+            epoch = float(metadata.get("epoch_wall", time.time()))
+            if "epoch_wall" not in metadata:
+                self.simulation_store.save_clock_metadata(epoch_wall=epoch)
+            checkpoint = self.simulation_store.load_game_checkpoint()
+            anchor = float(metadata.get("epoch_game", 0))
+            ratio = metadata.get("clock_ratio")
+            if checkpoint is not None and (
+                ratio is None or float(ratio) != GameClock.ratio
+            ):
                 epoch = time.time()
-                anchor = float(checkpoint[0])
-                self.db.execute(
-                    "INSERT OR REPLACE INTO meta VALUES ('epoch_wall', ?)",
-                    (str(epoch),),
+                anchor = checkpoint
+                self.simulation_store.save_clock_metadata(
+                    epoch_wall=epoch,
+                    epoch_game=anchor,
                 )
-                self.db.execute(
-                    "INSERT OR REPLACE INTO meta VALUES ('epoch_game', ?)",
-                    (str(anchor),),
-                )
-            self.db.execute(
-                "INSERT OR REPLACE INTO meta VALUES ('clock_ratio', ?)",
-                (str(GameClock.ratio),),
-            )
+            self.simulation_store.save_clock_metadata(clock_ratio=GameClock.ratio)
             self.clock = clock or GameClock(
                 epoch,
                 epoch_game=anchor,
-                minimum_game=float(checkpoint[0]) if checkpoint else 0,
+                minimum_game=checkpoint or 0,
             )
-            self._last_game = float(checkpoint[0]) if checkpoint else 0
+            self._last_game = checkpoint or 0
 
     def close(self):
         with self._lock:
@@ -206,28 +201,55 @@ class GameService(AccountMixin, LivingWorldMixin):
             for handler in self.chat_log.handlers:
                 handler.close()
 
+    def _session_random(self, party, session_id):
+        if self.random_source is not None:
+            return self.random, False, None
+        from .simulation_rng import SimulationRNG
+
+        rng = SimulationRNG.from_state(party.get("_simulation_rng"), session_id)
+        return rng, True, rng.state
+
+    @staticmethod
+    def _save_session_random(party, rng, persistent, initial_state):
+        if persistent and rng.state != initial_state:
+            party["_simulation_rng"] = rng.export_state()
+
+    def _apply_simulation_transition(
+        self, transition, rng, persistent_rng, initial_rng_state
+    ):
+        party = transition.state.data["party"]
+        self._save_session_random(party, rng, persistent_rng, initial_rng_state)
+        return party, list(transition.messages)
+
     def tick(self, session_id=None, prepare_views=True, active_players=None):
+        tick_delta = self.prepare_tick()
+        candidates = self.tick_authoritative(
+            session_id=session_id,
+            active_players=active_players,
+            tick_delta=tick_delta,
+        )
+        if prepare_views:
+            self.prepare_views(candidates)
+        return candidates
+
+    def prepare_tick(self):
         with self._transaction():
+            previous_game_time = self._last_game
             now = self._now()
+            tick_delta = max(0.0, now - previous_game_time)
             self._advance_world(now)
             self._expire(now)
-            query = "SELECT t.session_id FROM tutorials t JOIN sessions s ON s.id=t.session_id WHERE s.state='running'"
-            parameters = ()
-            if session_id is not None:
-                query += " AND s.id=?"
-                parameters = (session_id,)
-            if active_players is not None:
-                identifiers = tuple(active_players)
-                query += (
-                    " AND s.id IN (SELECT session_id FROM members WHERE player_id IN ("
-                    + ",".join("?" for _ in identifiers)
-                    + "))"
-                    if identifiers
-                    else " AND 0"
-                )
-                parameters += identifiers
-            rows = self.db.execute(query, parameters).fetchall()
-            active = {row["session_id"] for row in rows}
+        return tick_delta
+
+    def tick_authoritative(self, session_id=None, active_players=None, tick_delta=0.0):
+        with self._transaction():
+            now = self._now()
+            sessions = self.simulation_store.list_running_sessions(
+                session_id=session_id,
+                active_players=active_players,
+            )
+            rows = tuple({"session_id": identifier} for identifier in sessions)
+            active = set(sessions)
             self._tick_errors = {
                 key: value for key, value in self._tick_errors.items() if key in active
             }
@@ -236,24 +258,37 @@ class GameService(AccountMixin, LivingWorldMixin):
                 for key, value in self._view_errors.items()
                 if key[0] in active
             }
+        view_candidates = []
         for row in rows:
             with self._transaction():
-                current = self.db.execute(
-                    "SELECT t.data FROM tutorials t JOIN sessions s ON s.id=t.session_id WHERE t.session_id=? AND s.state='running'",
-                    (row["session_id"],),
-                ).fetchone()
-                if current is None:
-                    continue
-                now = self._now()
                 try:
-                    party = json.loads(current["data"])
+                    state = self.simulation_store.load_state(
+                        row["session_id"], game_time=now
+                    )
+                    if state is None:
+                        continue
+                    party = state.data["party"]
                     before = json.dumps(party, sort_keys=True)
                     from . import guard_patrols
 
                     guard_context = guard_patrols.attach(
                         self, party, row["session_id"], now
                     )
-                    messages = tutorial.advance(party, now, self.random)
+                    rng, persistent_rng, initial_rng_state = self._session_random(
+                        party, row["session_id"]
+                    )
+                    transition = self.simulation_engine.advance(
+                        state,
+                        TickContext(
+                            state.tick + 1,
+                            now,
+                            tick_delta,
+                            rng,
+                        ),
+                    )
+                    party, messages = self._apply_simulation_transition(
+                        transition, rng, persistent_rng, initial_rng_state
+                    )
                     guard_patrols.commit(
                         self, party, guard_context, row["session_id"], now
                     )
@@ -268,25 +303,25 @@ class GameService(AccountMixin, LivingWorldMixin):
                     continue
                 self._tick_errors.pop(row["session_id"], None)
                 if json.dumps(party, sort_keys=True) != before:
+                    saved_state = self.simulation_store.save_transition(
+                        transition.state, messages
+                    )
                     self.dirty_sessions.add(row["session_id"])
-                    self.db.execute(
-                        "UPDATE tutorials SET data=? WHERE session_id=?",
-                        (json.dumps(party), row["session_id"]),
-                    )
-                    self.db.execute(
-                        "UPDATE sessions SET revision=revision+1, state=? WHERE id=?",
-                        ("running", row["session_id"]),
-                    )
-                    for message in messages:
-                        self._event(row["session_id"], now, message)
+                    self.checkpoint_sessions.add(row["session_id"])
+                else:
+                    saved_state = state
                 self.record_party_locations(party)
-                revision = self.db.execute(
-                    "SELECT revision FROM sessions WHERE id=?", (row["session_id"],)
-                ).fetchone()[0]
-                if not prepare_views or self.world_life is not None:
-                    continue
+                revision = saved_state.revision
+                if self.world_life is None:
+                    view_candidates.append((row["session_id"], party, revision, now))
+            time.sleep(0)
+        return tuple(view_candidates)
+
+    def prepare_views(self, candidates):
+        with self._lock:
+            for session_id, party, revision, now in candidates:
                 for player_id in party["characters"]:
-                    key = (row["session_id"], player_id)
+                    key = (session_id, player_id)
                     try:
                         view = tutorial.view(party, player_id, now)
                     except Exception:
@@ -294,7 +329,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                         if time.monotonic() - self._view_errors.get(key, -60) >= 60:
                             logging.getLogger(__name__).exception(
                                 "Préparation de vue interrompue pour la session %s ; les autres vues restent actives.",
-                                row["session_id"],
+                                session_id,
                             )
                             self._view_errors[key] = time.monotonic()
                         continue
@@ -308,7 +343,6 @@ class GameService(AccountMixin, LivingWorldMixin):
                     self._prepared_views.move_to_end(key)
                 while len(self._prepared_views) > 256:
                     self._prepared_views.popitem(last=False)
-            time.sleep(0)
 
     @contextmanager
     def _transaction(self):
@@ -330,16 +364,11 @@ class GameService(AccountMixin, LivingWorldMixin):
         now = self.clock.now()
         if not math.isfinite(now) or now < 0:
             raise RuntimeError("Horloge invalide")
-        checkpoint = self.db.execute(
-            "SELECT value FROM meta WHERE key='last_game'"
-        ).fetchone()
-        now = max(now, self._last_game, float(checkpoint[0]) if checkpoint else 0)
+        checkpoint = self.simulation_store.load_game_checkpoint()
+        now = max(now, self._last_game, checkpoint or 0)
         self._last_game = now
         if persist:
-            self.db.execute(
-                "INSERT INTO meta VALUES ('last_game', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                (str(now),),
-            )
+            self.simulation_store.save_game_checkpoint(now)
         return now
 
     @staticmethod
@@ -448,14 +477,22 @@ class GameService(AccountMixin, LivingWorldMixin):
         ).fetchone()
 
     def _event(self, session_id, now, message):
-        self.db.execute(
-            "INSERT INTO events(session_id, game_time, message) VALUES (?, ?, ?)",
-            (session_id, now, message),
+        sequence = self.db.execute(
+            "SELECT COALESCE(MAX(sequence), 0) + 1 FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        revision = self.db.execute(
+            "SELECT revision FROM sessions WHERE id=?", (session_id,)
+        ).fetchone()[0]
+        event = Event(
+            event_id=f"{session_id}:{sequence}",
+            session_id=session_id,
+            sequence=sequence,
+            tick=revision,
+            event_type="message",
+            payload={"game_time": now, "message": message},
         )
-        self.db.execute(
-            "DELETE FROM events WHERE session_id=? AND id NOT IN (SELECT id FROM events WHERE session_id=? ORDER BY id DESC LIMIT 100)",
-            (session_id, session_id),
-        )
+        self.simulation_store.append_events(session_id, (event,))
 
     def _expire(self, now):
         due = self.db.execute(
@@ -544,7 +581,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             "events": [
                 dict(e)
                 for e in self.db.execute(
-                    "SELECT id, game_time, message FROM events WHERE session_id=? ORDER BY id",
+                    "SELECT id, sequence, tick, event_type, game_time, message FROM events WHERE session_id=? ORDER BY sequence",
                     (session["id"],),
                 )
             ],
@@ -1034,6 +1071,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             raise GameError("invalid_command", "Paramètres invalides.") from None
         with self._transaction():
             player = self._authenticate(token)
+            command = Command(request_id, player["id"], action, params)
             if self.db.execute(
                 "SELECT 1 FROM account_characters WHERE player_id=?", (player["id"],)
             ).fetchone():
@@ -1054,10 +1092,20 @@ class GameService(AccountMixin, LivingWorldMixin):
                 return decode_receipt(old["response"])
             now = self._now()
             self._expire(now)
+            command_params = dict(command.parameters)
             result = (
-                self._execute(player, action, params, now, compact=True)
+                self._execute(
+                    player,
+                    command.action,
+                    command_params,
+                    now,
+                    compact=True,
+                    command=command,
+                )
                 if _compact
-                else self._execute(player, action, params, now)
+                else self._execute(
+                    player, command.action, command_params, now, command=command
+                )
             )
             self.dirty_sessions.add(result["session"]["id"])
             self.db.execute(
@@ -1098,7 +1146,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             )
             return token
 
-    def _execute(self, player, action, params, now, compact=False):
+    def _execute(self, player, action, params, now, compact=False, command=None):
         player_id = player["id"]
         from .content import WORLD
 
@@ -1162,7 +1210,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             "unit_skill",
         ):
             # Directions and free paths share the existing authenticated adventure flow.
-            return self._execute_adventure(player, action, params, now, compact)
+            return self._execute_adventure(
+                player, action, params, now, compact, command
+            )
         if action in ("create", "join") and self._active(player_id):
             raise GameError(
                 "already_active",
@@ -1364,7 +1414,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             )
         }
 
-    def _execute_adventure(self, player, action, params, now, compact):
+    def _execute_adventure(self, player, action, params, now, compact, command=None):
         player_id = player["id"]
         session = self._session(player, params["session_id"])
         if session["state"] != "running" and not (
@@ -1408,8 +1458,25 @@ class GameService(AccountMixin, LivingWorldMixin):
             key: tuple(unit.get("position", ()))
             for key, unit in battle_before.get("players", {}).items()
         }
-        messages, finished = tutorial.execute(
-            party, player_id, action, params, now, GameError, self.random
+        rng, persistent_rng, initial_rng_state = self._session_random(
+            party, session["id"]
+        )
+        command = command or Command("internal-command", player_id, action, params)
+        state = SimulationState(
+            session_id=session["id"],
+            revision=session["revision"],
+            tick=session["revision"],
+            game_time=now,
+            data={"party": party},
+        )
+        transition = self.simulation_engine.execute_command(
+            state,
+            command,
+            TickContext(state.tick, now, 0.0, rng),
+            GameError,
+        )
+        party, messages = self._apply_simulation_transition(
+            transition, rng, persistent_rng, initial_rng_state
         )
         if merchant_state is not None:
             ledger = party.pop("_merchant_ledger")
@@ -1444,14 +1511,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 if party.get("environment", {}).get("enabled"):
                     vision["visible_cells"] = battle.get("visible_cells", [])
         self.record_party_locations(party)
-        self.db.execute(
-            "UPDATE tutorials SET data=? WHERE session_id=?",
-            (json.dumps(party), session["id"]),
-        )
-        self.db.execute(
-            "UPDATE sessions SET revision=revision+1, state=? WHERE id=?",
-            ("running", session["id"]),
-        )
+        self.simulation_store.save_state(transition.state)
         for message in messages:
             self._event(session["id"], now, message)
         result = {

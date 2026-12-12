@@ -21,13 +21,21 @@ function renderCharacters() {
   help.textContent=`${accountState.characters.length} personnage(s) · Un par classe, chacun avec sa progression.`;
   $("character-list").replaceChildren();
   for (const character of accountState.characters) {
+    const entry=document.createElement("article");entry.className="character-entry actions";
     const button=document.createElement("button");button.type="button";button.dataset.character=character.id;
     const selected=character.id===accountState.selected;button.setAttribute("aria-pressed",String(selected));
     for(const [className,text] of [["character-card-name",character.name],["character-card-class",classes[character.class_name]||character.class_name],["character-card-state",selected?"Dernier personnage joué · Reprendre":"Choisir ce personnage"]]){
       const span=document.createElement("span");span.className=className;span.textContent=text;button.append(span);
     }
     button.addEventListener("click",()=>selectCharacter({action:"select",player_id:character.id}));
-    $("character-list").append(button);
+    entry.append(button);
+    if(gameMode==="solo"){
+      const remove=document.createElement("button");remove.type="button";remove.className="secondary character-delete";remove.textContent="Supprimer";remove.disabled=busy;
+      remove.setAttribute("aria-label",`Supprimer ${character.name}`);
+      remove.addEventListener("click",()=>deleteCharacter(character));
+      entry.append(remove);
+    }
+    $("character-list").append(entry);
   }
   const owned=new Set(accountState.characters.map(character=>character.class_name));
   for(const option of $("new-character-class").options)option.disabled=owned.has(option.value);
@@ -37,6 +45,25 @@ function renderCharacters() {
   if(!title){title=document.createElement("h3");title.id="character-create-title";$("character-create").prepend(title);}
   title.textContent=accountState.characters.length?"Créer un autre personnage":"Créer votre premier personnage";
   $("character-cancel").hidden=!accountState.selected;
+}
+async function deleteCharacter(character) {
+  if(busy||gameMode!=="solo"||!soloTransport?.connected)return;
+  if(!confirm(`Supprimer définitivement ${character.name} et toute sa progression solo ?`))return;
+  busy=true;stateEpoch++;
+  const loading=globalThis.RPGLoading?.begin("Suppression du personnage","Suppression de son aventure et de ses données locales…");
+  try{
+    await soloTransport.subscribe(false);
+    await soloTransport.flush();
+    accountState=await api("/api/account/character",{action:"delete",player_id:character.id});
+    token=accountState.token||"";
+    session=null;sessionId="";lastPlayer=null;presenceState=null;socialState=null;
+    bundleToken="";bundleHashes={};bundleValues={};pendingBattleMove=null;
+    globalThis.RPGMotion?.rebase();
+    sectionSignatures.clear();
+    renderCharacters();
+    message(`Personnage ${character.name} supprimé. Les autres personnages sont conservés.`);
+  }catch(error){message(error.message,true);if(accountState)renderCharacters();}
+  finally{busy=false;for(const button of $("character-list").querySelectorAll(".character-delete"))button.disabled=false;updateSaveTools();loading?.finish();scheduleRefresh();}
 }
 async function openCharacterRoster(){
   if(busy)return;

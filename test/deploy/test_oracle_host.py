@@ -1,5 +1,4 @@
 import asyncio
-import json
 import signal
 import socket
 
@@ -11,7 +10,7 @@ from test_single_runtime import ENV, d1  # noqa: F401
 from jeuxRPG.multiplayer.host import PersistentServer
 from jeuxRPG.multiplayer.host_configuration import TEST_WORKER, validate
 from jeuxRPG.multiplayer.realtime import create_app
-from scripts.render_oracle_cloud_init import ASSETS, render
+from scripts.render_oracle_cloud_init import render
 
 
 def test_signal_waits_for_d1_and_blocks_new_mutations(d1, monkeypatch):  # noqa: F811
@@ -92,16 +91,9 @@ def test_signal_waits_for_d1_and_blocks_new_mutations(d1, monkeypatch):  # noqa:
 
 
 @pytest.mark.parametrize("domain", [None, "engine.example.org"])
-@pytest.mark.skipif(
-    not ASSETS.exists(), reason="Kit Oracle retiré : migration Northflank"
-)
-def test_cloud_init_contains_pinned_code_without_runtime_secrets(domain):
-    data = json.loads(render("a" * 40, domain).split("\n", 1)[1])
-    assert data["runcmd"] == [
-        ["/usr/local/sbin/jeux-rpg-bootstrap", "a" * 40, domain or ""]
-    ]
-    assert not any(file["path"].endswith("runtime.env") for file in data["write_files"])
-    assert data["package_upgrade"] is False
+def test_cloud_init_refuses_retired_oracle_deployment(domain):
+    with pytest.raises(RuntimeError, match="déploiement Oracle a été retiré"):
+        render("a" * 40, domain)
 
 
 @pytest.mark.parametrize(

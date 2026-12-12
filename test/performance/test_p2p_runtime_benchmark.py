@@ -1,0 +1,112 @@
+import json
+import pathlib
+import time
+import tracemalloc
+
+import pytest
+
+from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
+
+SCENARIO = json.loads(
+    (pathlib.Path(__file__).with_name("p2p_runtime_scenario.json")).read_text(
+        encoding="utf-8"
+    )
+)
+
+
+@pytest.mark.performance
+def test_native_p2p_runtime_benchmark(record_property):
+    first, second = SCENARIO["clients"]
+    register_started = time.perf_counter()
+    host = P2PHostRuntime()
+    try:
+        host.register(
+            first["client_id"],
+            first["name"],
+            first["class_name"],
+            first["resume_token"],
+        )
+        register_latency_ms = (time.perf_counter() - register_started) * 1000
+        host.register(
+            second["client_id"],
+            second["name"],
+            second["class_name"],
+            second["resume_token"],
+        )
+        create_started = time.perf_counter()
+        created = host.command(first["client_id"], "benchmark-create", "create", {})
+        create_latency_ms = (time.perf_counter() - create_started) * 1000
+        session_id = created["session"]["id"]
+        joined = host.command(
+            second["client_id"],
+            "benchmark-join",
+            "join",
+            {"invite": created["invite"]},
+        )
+        started = host.command(
+            first["client_id"],
+            "benchmark-start",
+            "start",
+            {"session_id": session_id, "revision": joined["session"]["revision"]},
+        )
+        attacked = host.command(
+            second["client_id"],
+            "benchmark-attack",
+            "attack",
+            {"session_id": session_id, "revision": started["session"]["revision"]},
+        )
+        assert attacked["session"]["state"] == "running"
+        first_view = host.state(first["client_id"], session_id)
+        second_view = host.state(second["client_id"], session_id)
+        assert first_view["revision"] == second_view["revision"]
+        assert first_view["revision"] == attacked["session"]["revision"]
+        wall_samples = []
+        cpu_samples = []
+        tracemalloc.start()
+        try:
+            for _ in range(SCENARIO["tick_count"]):
+                time.sleep(SCENARIO["tick_interval_ms"] / 1000)
+                wall_started = time.perf_counter()
+                cpu_started = time.process_time()
+                assert host.tick() is True
+                cpu_samples.append((time.process_time() - cpu_started) * 1000)
+                wall_samples.append((time.perf_counter() - wall_started) * 1000)
+            memory_current, memory_peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        resumed_first = host.resume(
+            first["client_id"],
+            first["resume_token"],
+            first["next_resume_token"],
+            session_id,
+        )
+        resumed_second = host.resume(
+            second["client_id"],
+            second["resume_token"],
+            second["next_resume_token"],
+            session_id,
+        )
+        assert resumed_first["state"]["revision"] == resumed_second["state"]["revision"]
+        restored_first = host.state(first["client_id"], session_id)
+        restored_second = host.state(second["client_id"], session_id)
+        assert restored_first["revision"] == restored_second["revision"]
+        assert restored_first["revision"] == resumed_first["state"]["revision"]
+        wall_samples.sort()
+        cpu_samples.sort()
+        p95_index = min(
+            len(wall_samples) - 1,
+            round((len(wall_samples) - 1) * 0.95),
+        )
+        wall_p95_ms = wall_samples[p95_index]
+        cpu_p95_ms = cpu_samples[p95_index]
+        record_property("native_register_latency_ms", round(register_latency_ms, 2))
+        record_property("native_create_latency_ms", round(create_latency_ms, 2))
+        record_property("native_tick_wall_p95_ms", round(wall_p95_ms, 2))
+        record_property("native_tick_cpu_p95_ms", round(cpu_p95_ms, 2))
+        record_property("native_python_memory_current_bytes", memory_current)
+        record_property("native_python_memory_peak_bytes", memory_peak)
+        assert wall_p95_ms < SCENARIO["max_tick_wall_ms"]
+        assert cpu_p95_ms < SCENARIO["max_tick_cpu_ms"]
+        assert 0 < memory_current <= memory_peak < SCENARIO["max_python_memory_bytes"]
+    finally:
+        host.close()

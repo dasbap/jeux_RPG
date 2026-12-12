@@ -26,7 +26,7 @@ def test_month_offline_has_bounded_calendar_and_resumable_work():
         state, count = simulation.advance(state, target)
         assert 0 < count <= 128
         assert (
-            len(state["queue"]) <= len(state["towns"]) * 3 + len(state["patrols"]) + 1
+            len(state["queue"]) <= len(state["towns"]) * 4 + len(state["patrols"]) + 2
         )
         assert len(state["events"]) <= 40
         batches += 1
@@ -482,7 +482,7 @@ def test_locality_policy_is_validated():
         validate({"biome": "village", "local_economy": policy})
 
 
-def test_public_news_travels_only_on_caravan_arrival(catalog):
+def test_public_news_travels_by_adventurer_and_caravan(catalog):
     from jeuxRPG.multiplayer import world_news
 
     catalog["rules"]["merchant_stay"] = 50
@@ -508,14 +508,248 @@ def test_public_news_travels_only_on_caravan_arrival(catalog):
     )
     waiting = finish(simulation, state, 55)
     assert waiting["merchant"]["phase"] == "waiting"
-    assert not any(
-        report["id"] == "public"
-        for report in world_news.local_reports(waiting, "b", 40)
-    )
+    early_reports = world_news.local_reports(waiting, "b", 40)
+    public = next(report for report in early_reports if report["id"] == "public")
+    assert public["at"] == 1
+    assert public["received_at"] == 55 and public["carrier"] == "adventurer"
+    assert not any(report["id"] == "private" for report in early_reports)
     arrived = finish(simulation, json.loads(json.dumps(waiting)), 66)
     reports = world_news.local_reports(arrived, "b", 40)
-    public = next(report for report in reports if report["id"] == "public")
-    assert public["at"] == 1 and public["received_at"] == 66
+    assert len([report for report in reports if report["id"] == "public"]) == 1
     assert not any(report["id"] == "private" for report in reports)
     again, count = simulation.advance(arrived, 66)
     assert count == 0 and again == arrived
+
+
+def test_adventurer_relay_preserves_provenance_and_deduplicates_reports():
+    from jeuxRPG.multiplayer import world_news
+
+    state = {
+        "events": [],
+        "news": {
+            "a": [
+                {
+                    "id": "raid-a",
+                    "at": 10,
+                    "kind": "raid_end",
+                    "town": "a",
+                    "message": "Le raid a pris fin.",
+                    "source": "world",
+                    "confidence": "observed",
+                    "audience": "public",
+                }
+            ]
+        },
+    }
+    world_news.relay_depart(state, "adventurer", "a", 20)
+    delivered = world_news.relay_arrive(state, "adventurer", "b", 30, 20)
+    assert delivered[0]["id"] == "raid-a"
+    assert delivered[0]["origin"] == "a"
+    assert delivered[0]["carrier"] == "adventurer"
+    assert delivered[0]["received_at"] == 30
+    world_news.relay_depart(state, "adventurer", "a", 20)
+    assert world_news.relay_arrive(state, "adventurer", "b", 31, 20) == []
+    assert len(world_news.local_reports(state, "b", 20)) == 1
+
+
+def test_bard_repeats_public_news_without_turning_rumours_into_facts():
+    from jeuxRPG.multiplayer import world_news
+
+    state = {
+        "events": [],
+        "news": {
+            "a": [
+                {
+                    "id": "rumour-1",
+                    "at": 10,
+                    "kind": "report",
+                    "town": "a",
+                    "message": "Un groupe aurait été aperçu près des marais.",
+                    "source": "adventurer",
+                    "confidence": "rumour",
+                    "audience": "public",
+                }
+            ]
+        },
+    }
+    songs = world_news.bard_tell(state, "a", 20, 20)
+    assert songs[0]["source"] == "bard"
+    assert songs[0]["confidence"] == "rumour"
+    assert "aurait été aperçu" in songs[0]["message"]
+    assert world_news.bard_tell(state, "a", 21, 20) == []
+
+
+def test_private_and_team_news_never_enter_public_relay_or_bard_cargo():
+    from jeuxRPG.multiplayer import world_news
+
+    for audience in ("private", "team"):
+        with pytest.raises(ValueError, match="Rapport public invalide"):
+            world_news.publish(
+                {"events": []},
+                "a",
+                {
+                    "id": audience + "-publish",
+                    "at": 1,
+                    "town": "a",
+                    "message": "Information non publique.",
+                    "source": "world",
+                    "confidence": "observed",
+                    "audience": audience,
+                },
+            )
+
+    state = {
+        "events": [],
+        "news": {
+            "a": [
+                {
+                    "id": "public-observed",
+                    "at": 1,
+                    "kind": "raid_end",
+                    "town": "a",
+                    "message": "Le siège est terminé.",
+                    "source": "world",
+                    "confidence": "observed",
+                    "audience": "public",
+                },
+                {
+                    "id": "private-quest",
+                    "at": 2,
+                    "kind": "quest",
+                    "town": "a",
+                    "message": "Une quête privée est en cours.",
+                    "source": "world",
+                    "confidence": "observed",
+                    "audience": "private",
+                },
+                {
+                    "id": "team-report",
+                    "at": 3,
+                    "kind": "report",
+                    "town": "a",
+                    "message": "Un secret réservé à une équipe.",
+                    "source": "adventurer",
+                    "confidence": "reported",
+                    "audience": "team",
+                },
+            ]
+        },
+    }
+
+    local = world_news.local_reports(state, "a", 20)
+    assert [report["id"] for report in local] == ["public-observed"]
+
+    world_news.relay_depart(state, "adventurer", "a", 20)
+    cargo = state["news_cargo"]["adventurer"]["reports"]
+    assert [report["id"] for report in cargo] == ["public-observed"]
+
+    delivered = world_news.relay_arrive(state, "adventurer", "b", 10, 20)
+    assert [report["id"] for report in delivered] == ["public-observed"]
+    assert delivered[0]["confidence"] == "observed"
+    assert world_news.local_reports(state, "b", 20) == delivered
+
+    songs = world_news.bard_tell(state, "a", 11, 20)
+    assert [report["id"] for report in songs] == ["bard:public-observed"]
+    assert songs[0]["confidence"] == "reported"
+    assert world_news.local_reports(state, "a", 20) == [
+        *local,
+        *songs,
+    ]
+
+
+def test_caravan_relay_filters_private_news(catalog):
+    from jeuxRPG.multiplayer import world_news
+
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    state["events"].append(
+        {
+            "id": "raid-end-a",
+            "at": 10,
+            "kind": "raid_end",
+            "town": "a",
+            "message": "Le siège de Ville A est terminé.",
+        }
+    )
+    state["news"] = {
+        "a": [
+            {
+                "id": "private-quest",
+                "at": 11,
+                "kind": "quest",
+                "town": "a",
+                "message": "Une quête privée est en cours.",
+                "source": "world",
+                "confidence": "observed",
+                "audience": "private",
+            },
+            {
+                "id": "team-report",
+                "at": 12,
+                "kind": "report",
+                "town": "a",
+                "message": "Un rapport réservé à l'équipe.",
+                "source": "adventurer",
+                "confidence": "reported",
+                "audience": "team",
+            },
+        ]
+    }
+
+    simulation._merchant(
+        state, 20, "merchant:caravan:0", "merchant_depart", "caravan", 0
+    )
+    assert state["merchant"]["phase"] == "travelling"
+    assert [item["id"] for item in state["merchant"]["news_cargo"]] == ["raid-end-a"]
+
+    simulation._merchant(
+        state, 25, "merchant:caravan:0", "merchant_arrive", "caravan", 0
+    )
+
+    delivered = [item for item in state["news"]["b"] if item["id"] == "raid-end-a"]
+    assert len(delivered) == 1
+    assert delivered[0]["origin"] == "a"
+    assert delivered[0]["carrier"] == "caravan"
+    assert delivered[0]["source"] == "world"
+    assert delivered[0]["confidence"] == "observed"
+    assert delivered[0]["received_at"] == 25
+    assert not any(
+        item["id"] in {"private-quest", "team-report"} for item in state["news"]["b"]
+    )
+    assert world_news.local_reports(state, "b", 40) == delivered
+
+
+def test_publication_keeps_the_first_event_when_an_id_is_replayed():
+    from jeuxRPG.multiplayer import world_news
+
+    state = {"events": []}
+    first = world_news.publish(
+        state,
+        "a",
+        {
+            "id": "same-event",
+            "at": 10,
+            "town": "a",
+            "message": "Le pont est fermé.",
+            "source": "world",
+            "confidence": "observed",
+            "audience": "public",
+        },
+    )
+    replay = world_news.publish(
+        state,
+        "a",
+        {
+            "id": "same-event",
+            "at": 12,
+            "town": "a",
+            "message": "Le pont est ouvert.",
+            "source": "bard",
+            "confidence": "rumour",
+            "audience": "public",
+        },
+    )
+
+    assert first["message"] == "Le pont est fermé."
+    assert replay["message"] == "Le pont est ouvert."
+    assert world_news.local_reports(state, "a", 20) == [first]

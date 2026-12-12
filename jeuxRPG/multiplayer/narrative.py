@@ -518,7 +518,9 @@ def _quest_reply(party, player, npc, choice, personal, response, messages, error
         achievements.event(party, "quests", identifier)
         from . import social_memory
 
-        social_memory.service(party, player, npc, identifier)
+        social_memory.service(
+            party, player, npc, identifier, trusted=quest.get("trust", False)
+        )
         response["text"] = quest.get("dialogue", {}).get(
             "complete", "Merci pour votre aide."
         )

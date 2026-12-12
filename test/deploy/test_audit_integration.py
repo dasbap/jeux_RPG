@@ -67,7 +67,8 @@ def test_forty_concurrent_combat_commands_and_checkpoint_replay():
     async def run():
         store = RuntimeStore(ENV, clock=Clock())
         store.service.clock.ratio = 1
-        store.service.random = lambda: 0.5
+        store.service.random_source = lambda: 0.5
+        store.service.random = store.service.random_source
         coordinator = Coordinator(ENV, store=store)
         requests = []
         for index in range(40):

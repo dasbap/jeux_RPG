@@ -535,6 +535,7 @@ function renderBattleMapSvg(adventure, me) {
 function renderBattle(adventure, me) {
   const battle = adventure.battle, map = battle.map;
   const unit = battle.players[me.id];
+  const engaged = Boolean(me.in_combat);
   const disabled = Boolean(me.casting) || me.hp <= 0 || me.stunned;
   ensureFieldCamera(map, unit);
   const drawn=battle.movement_model==="continuous-v1" && globalThis.renderRpgScene3D?.(adventure,me);
@@ -567,7 +568,7 @@ function renderBattle(adventure, me) {
       if (!skill || !["DAMAGE", "DEBUFF"].includes(skill.type)) continue;
       const button = [...quick.children].find(node => node.dataset.quickSkill === skill.name) || document.createElement("button");
       button.type = "button";button.dataset.quickSkill = skill.name;button.textContent = skillGlyph(skill, category);button.title = skill.name;button.setAttribute("aria-label", `${skill.name} sur ${mob.name}`);
-      button.disabled = busy || !skillAllowed(me, skill, target, mob);
+      button.disabled = busy || !engaged || !skillAllowed(me, skill, target, mob);
       button.onclick = event => {event.stopPropagation();if (button.disabled || busy) return;combatTarget = mob.combat_id;focusedMob = "";tutorialCommand("skill", {skill_name:skill.name,target:mob.combat_id});};
       retainedQuick.add(button);if (button.parentElement !== quick) quick.append(button);
     }
