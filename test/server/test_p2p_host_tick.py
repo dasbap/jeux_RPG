@@ -1,5 +1,4 @@
 import concurrent.futures
-import json
 
 import pytest
 
@@ -98,19 +97,12 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
             },
         )
         session_id = attacked["session"]["id"]
-        session = host.db.execute(
-            "SELECT revision FROM sessions WHERE id=?", (session_id,)
-        ).fetchone()
-        tutorial = host.db.execute(
-            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
-        ).fetchone()
-        party = json.loads(tutorial["data"])
-        candidate = (
-            session_id,
-            party,
-            session["revision"],
-            host.service._now(persist=False),
+        tick_delta = host.service.prepare_tick()
+        candidates = host.service.tick_authoritative(
+            session_id=session_id,
+            tick_delta=tick_delta,
         )
+        assert len(candidates) == 1
         before = (
             host.db.execute(
                 "SELECT revision FROM sessions WHERE id=?", (session_id,)
@@ -126,7 +118,7 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
                 )
             ),
         )
-        host.service.prepare_views((candidate,))
+        host.service.prepare_views(candidates)
         after = (
             host.db.execute(
                 "SELECT revision FROM sessions WHERE id=?", (session_id,)
