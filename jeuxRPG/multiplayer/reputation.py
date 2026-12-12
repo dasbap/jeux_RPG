@@ -5,7 +5,6 @@ from . import content
 POLICY_VERSION = 1
 
 
-
 def view(party, player):
     quests = party.get("narrative_state", {}).get(player, {}).get("quests", {})
     points, services = 0, []
