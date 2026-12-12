@@ -155,17 +155,29 @@ def main():
                 checks = [
                     (
                         "aperçu de carte",
-                        ["node", str(root / "test/e2e/ui/verify_map_preview.cjs"), str(preview_path)],
+                        [
+                            "node",
+                            str(root / "test/e2e/ui/verify_map_preview.cjs"),
+                            str(preview_path),
+                        ],
                         30,
                     ),
                     (
                         "interface tactique",
-                        ["node", str(root / "test/e2e/ui/verify_tactical_ui.cjs"), str(fixture_path)],
+                        [
+                            "node",
+                            str(root / "test/e2e/ui/verify_tactical_ui.cjs"),
+                            str(fixture_path),
+                        ],
                         30,
                     ),
                     (
                         "actualisation HUD",
-                        ["node", str(root / "test/e2e/ui/verify_hud_updates.cjs"), str(fixture_path)],
+                        [
+                            "node",
+                            str(root / "test/e2e/ui/verify_hud_updates.cjs"),
+                            str(fixture_path),
+                        ],
                         30,
                     ),
                     (
@@ -175,7 +187,11 @@ def main():
                     ),
                     (
                         "pilote de démonstration",
-                        ["node", str(root / "test/e2e/ui/verify_demo_driver.cjs"), str(fixture_path)],
+                        [
+                            "node",
+                            str(root / "test/e2e/ui/verify_demo_driver.cjs"),
+                            str(fixture_path),
+                        ],
                         30,
                     ),
                     (
@@ -194,7 +210,11 @@ def main():
                         3,
                         (
                             "disposition HUD navigateur",
-                            ["node", str(root / "test/e2e/browser/verify_hud_layout.cjs"), str(fixture_path)],
+                            [
+                                "node",
+                                str(root / "test/e2e/browser/verify_hud_layout.cjs"),
+                                str(fixture_path),
+                            ],
                             90,
                         ),
                     )
