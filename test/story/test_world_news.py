@@ -103,7 +103,6 @@ def test_news_retention_keeps_first_duplicate_and_orders_by_event_time():
     assert retained[-1]["message"] == "Rapport duplicate"
 
 
-
 def test_private_and_team_quest_news_never_leave_their_audience():
     state = state_with_reports()
     private_quest = report("private-quest", "private")
@@ -113,9 +112,7 @@ def test_private_and_team_quest_news_never_leave_their_audience():
     state["news"]["rosee"].extend([private_quest, team_quest])
 
     world_news.relay_depart(state, "adventurer", "rosee", 12)
-    adventurer_news = world_news.relay_arrive(
-        state, "adventurer", "brume", 50, 12
-    )
+    adventurer_news = world_news.relay_arrive(state, "adventurer", "brume", 50, 12)
     world_news.depart(state, 12)
     world_news.arrive(state, "brume", 60, 12)
     caravan_news = world_news.local_reports(state, "brume", 12)
