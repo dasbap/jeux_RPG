@@ -63,6 +63,12 @@ class SQLiteSimulationStore:
         return checkpoint
 
     def save_game_checkpoint(self, game_time):
+        if (
+            type(game_time) not in (int, float)
+            or not math.isfinite(game_time)
+            or game_time < 0
+        ):
+            raise ValueError("Checkpoint de simulation invalide")
         self.save_clock_metadata(last_game=game_time)
 
     def list_running_sessions(self, session_id=None, active_players=None):
