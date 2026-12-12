@@ -171,40 +171,23 @@ class GameService(AccountMixin, LivingWorldMixin):
 
     def _initialize_clock(self, clock):
         with self._transaction():
-            self.db.execute(
-                "INSERT OR IGNORE INTO meta VALUES ('epoch_wall', ?)",
-                (str(time.time()),),
-            )
-            epoch = float(
-                self.db.execute(
-                    "SELECT value FROM meta WHERE key='epoch_wall'"
-                ).fetchone()[0]
-            )
+            metadata = self.simulation_store.load_clock_metadata()
+            epoch = float(metadata.get("epoch_wall", time.time()))
+            if "epoch_wall" not in metadata:
+                self.simulation_store.save_clock_metadata(epoch_wall=epoch)
             checkpoint = self.simulation_store.load_game_checkpoint()
-            anchor_row = self.db.execute(
-                "SELECT value FROM meta WHERE key='epoch_game'"
-            ).fetchone()
-            ratio_row = self.db.execute(
-                "SELECT value FROM meta WHERE key='clock_ratio'"
-            ).fetchone()
-            anchor = float(anchor_row[0]) if anchor_row else 0
+            anchor = float(metadata.get("epoch_game", 0))
+            ratio = metadata.get("clock_ratio")
             if checkpoint is not None and (
-                not ratio_row or float(ratio_row[0]) != GameClock.ratio
+                ratio is None or float(ratio) != GameClock.ratio
             ):
                 epoch = time.time()
                 anchor = checkpoint
-                self.db.execute(
-                    "INSERT OR REPLACE INTO meta VALUES ('epoch_wall', ?)",
-                    (str(epoch),),
+                self.simulation_store.save_clock_metadata(
+                    epoch_wall=epoch,
+                    epoch_game=anchor,
                 )
-                self.db.execute(
-                    "INSERT OR REPLACE INTO meta VALUES ('epoch_game', ?)",
-                    (str(anchor),),
-                )
-            self.db.execute(
-                "INSERT OR REPLACE INTO meta VALUES ('clock_ratio', ?)",
-                (str(GameClock.ratio),),
-            )
+            self.simulation_store.save_clock_metadata(clock_ratio=GameClock.ratio)
             self.clock = clock or GameClock(
                 epoch,
                 epoch_game=anchor,

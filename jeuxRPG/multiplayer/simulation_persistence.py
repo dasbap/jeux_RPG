@@ -28,32 +28,45 @@ class SQLiteSimulationStore:
                 self.connection.execute("ROLLBACK")
             raise
 
+    def load_clock_metadata(self):
+        rows = self.connection.execute(
+            "SELECT key, value FROM meta "
+            "WHERE key IN ('epoch_wall', 'epoch_game', 'clock_ratio', 'last_game')"
+        ).fetchall()
+        return {row["key"]: row["value"] for row in rows}
+
+    def save_clock_metadata(self, **values):
+        allowed = {"epoch_wall", "epoch_game", "clock_ratio", "last_game"}
+        if not values or set(values) - allowed:
+            raise ValueError("Métadonnées d'horloge invalides")
+        for value in values.values():
+            if (
+                type(value) not in (int, float)
+                or not math.isfinite(value)
+                or value < 0
+            ):
+                raise ValueError("Métadonnées d'horloge invalides")
+        with self._atomic():
+            self.connection.executemany(
+                "INSERT INTO meta(key, value) VALUES (?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                ((key, str(value)) for key, value in values.items()),
+            )
+
     def load_game_checkpoint(self):
-        row = self.connection.execute(
-            "SELECT value FROM meta WHERE key='last_game'"
-        ).fetchone()
-        if row is None:
+        value = self.load_clock_metadata().get("last_game")
+        if value is None:
             return None
         try:
-            value = float(row["value"])
+            checkpoint = float(value)
         except (TypeError, ValueError) as error:
             raise ValueError("Checkpoint de simulation invalide") from error
-        if not math.isfinite(value) or value < 0:
+        if not math.isfinite(checkpoint) or checkpoint < 0:
             raise ValueError("Checkpoint de simulation invalide")
-        return value
+        return checkpoint
 
     def save_game_checkpoint(self, game_time):
-        if (
-            type(game_time) not in (int, float)
-            or not math.isfinite(game_time)
-            or game_time < 0
-        ):
-            raise ValueError("Checkpoint de simulation invalide")
-        self.connection.execute(
-            "INSERT INTO meta(key, value) VALUES ('last_game', ?) "
-            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            (str(game_time),),
-        )
+        self.save_clock_metadata(last_game=game_time)
 
     def list_running_sessions(self, session_id=None, active_players=None):
         query = (

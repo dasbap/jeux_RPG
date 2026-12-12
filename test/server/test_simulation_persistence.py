@@ -2,6 +2,7 @@ import sqlite3
 
 import pytest
 
+from jeuxRPG.multiplayer.clock import GameClock
 from jeuxRPG.multiplayer.service import GameService
 from jeuxRPG.multiplayer.simulation_contracts import Event
 
@@ -234,5 +235,30 @@ def test_sqlite_simulation_store_owns_game_clock_checkpoint(tmp_path):
             service.simulation_store.load_game_checkpoint()
         with pytest.raises(ValueError, match="Checkpoint"):
             service.simulation_store.save_game_checkpoint(float("nan"))
+    finally:
+        service.close()
+
+
+
+def test_sqlite_simulation_store_owns_clock_configuration(tmp_path):
+    service = GameService(
+        tmp_path / "simulation-clock-configuration.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        metadata = service.simulation_store.load_clock_metadata()
+        assert "epoch_wall" in metadata
+        assert metadata["clock_ratio"] == str(GameClock.ratio)
+        service.simulation_store.save_clock_metadata(
+            epoch_game=125.5,
+            clock_ratio=GameClock.ratio,
+        )
+        restored = service.simulation_store.load_clock_metadata()
+        assert float(restored["epoch_game"]) == 125.5
+        with pytest.raises(ValueError, match="Métadonnées"):
+            service.simulation_store.save_clock_metadata(unclassified=1)
+        with pytest.raises(ValueError, match="Métadonnées"):
+            service.simulation_store.save_clock_metadata(epoch_game=float("inf"))
     finally:
         service.close()
