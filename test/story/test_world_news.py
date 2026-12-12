@@ -101,3 +101,35 @@ def test_news_retention_keeps_first_duplicate_and_orders_by_event_time():
     assert [item["id"] for item in retained] == ["middle", "duplicate"]
     assert retained[-1]["at"] == 3
     assert retained[-1]["message"] == "Rapport duplicate"
+
+
+
+def test_private_and_team_quest_news_never_leave_their_audience():
+    state = state_with_reports()
+    private_quest = report("private-quest", "private")
+    private_quest["kind"] = "quest"
+    team_quest = report("team-quest", "team")
+    team_quest["kind"] = "quest"
+    state["news"]["rosee"].extend([private_quest, team_quest])
+
+    world_news.relay_depart(state, "adventurer", "rosee", 12)
+    adventurer_news = world_news.relay_arrive(
+        state, "adventurer", "brume", 50, 12
+    )
+    world_news.depart(state, 12)
+    world_news.arrive(state, "brume", 60, 12)
+    caravan_news = world_news.local_reports(state, "brume", 12)
+    bard_news = world_news.bard_tell(state, "rosee", 70, 12)
+
+    assert [item["id"] for item in adventurer_news] == ["public-1"]
+    assert [item["id"] for item in caravan_news] == ["public-1"]
+    assert [item["id"] for item in bard_news] == ["bard:public-1"]
+    assert not any(
+        item["id"] in {"private-quest", "team-quest"}
+        for item in [
+            *adventurer_news,
+            *caravan_news,
+            *bard_news,
+            *world_news.local_reports(state, "rosee", 12),
+        ]
+    )
