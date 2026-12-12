@@ -216,7 +216,7 @@ def test_sqlite_simulation_store_owns_game_clock_checkpoint(tmp_path):
         log_directory=tmp_path,
     )
     try:
-        assert service.simulation_store.load_game_checkpoint() == 0
+        assert service.simulation_store.load_game_checkpoint() is None
         clock.value = 42.5
         with service._transaction():
             assert service._now() == 42.5

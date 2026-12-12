@@ -206,7 +206,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             self.clock = clock or GameClock(
                 epoch,
                 epoch_game=anchor,
-                minimum_game=float(checkpoint[0]) if checkpoint else 0,
+                minimum_game=checkpoint or 0,
             )
             self._last_game = float(checkpoint[0]) if checkpoint else 0
 
