@@ -5,6 +5,7 @@ import re
 CATALOGUE_VERSION = 1
 
 
+
 def validate(data, maps=None):
     story = data.get("narrative")
     if story is None:
