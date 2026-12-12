@@ -1,8 +1,9 @@
 """Validation of Builder-authored conversations, clues and story objectives."""
 
+import re
+
 CATALOGUE_VERSION = 1
 
-import re
 
 
 def validate(data, maps=None):
