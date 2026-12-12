@@ -301,8 +301,10 @@ async function main() {
     await command(first, "battle_move", firstApproach[0]);
     await waitFor(async () => {
       const state = (await request(first, "/api/state")).session;
-      return state.tutorial.players.find(value => value.id === state.me)?.in_combat === true;
-    }, "premier joueur engagé individuellement avant les contrôles offensifs");
+      if (state.tutorial.players.find(value => value.id === state.me)?.in_combat !== true) return false;
+      first.window.renderGame(state.tutorial);
+      return Boolean(el(first, "skill-main-attack").querySelector(".skill-attack"));
+    }, "HUD offensif rendu pour le personnage réellement engagé");
     assert(!el(first, "map-view").hidden && el(first, "quest-view").hidden);
     assert(el(first, "battle").classList.contains("combat-mode"));
     assert(!el(first, "character-menu").hidden);
