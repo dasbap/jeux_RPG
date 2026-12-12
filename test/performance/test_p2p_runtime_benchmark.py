@@ -1,7 +1,7 @@
 import json
+import pathlib
 import time
 import tracemalloc
-import pathlib
 
 import pytest
 
