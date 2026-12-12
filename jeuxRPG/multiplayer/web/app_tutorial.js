@@ -462,9 +462,11 @@ function renderGame(adventure, preserveBattle = false) {
   }
   if (hasBattle && !preserveBattle && !(currentView === "bestiary" && document.body.classList.contains("hud-menu-open"))) renderBattle(adventure, me);
   if (hasBattle && !fighting) $("combat-action-title").textContent = "Situation du combat";
-  if (fighting) {
-    renderUnitControls(adventure, me, action);
+  if (hasBattle) {
+    renderUnitControls(adventure, me, fighting ? action : (container, label, name, params = {}, disabled = false) => action(container, label, name, params, true));
     renderSelection(adventure, me);
+  }
+  if (fighting) {
     const controlled = controlledUnits(adventure, me.id);
     if (controlled.length) {
       const single = controlled.length === 1 ? controlled[0][1] : null;
