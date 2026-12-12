@@ -110,9 +110,19 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
         )
         host.service.prepare_views(candidates)
         after = (
-            host.db.execute("SELECT revision FROM sessions WHERE id=?", (session_id,)).fetchone()["revision"],
-            host.db.execute("SELECT data FROM tutorials WHERE session_id=?", (session_id,)).fetchone()["data"],
-            tuple(tuple(row) for row in host.db.execute("SELECT sequence, tick, event_type, message FROM events WHERE session_id=? ORDER BY sequence", (session_id,))),
+            host.db.execute(
+                "SELECT revision FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()["revision"],
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+            ).fetchone()["data"],
+            tuple(
+                tuple(row)
+                for row in host.db.execute(
+                    "SELECT sequence, tick, event_type, message FROM events WHERE session_id=? ORDER BY sequence",
+                    (session_id,),
+                )
+            ),
         )
         assert after == before
         assert any(key[0] == session_id for key in host.service._prepared_views)
