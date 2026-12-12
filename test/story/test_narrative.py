@@ -932,3 +932,36 @@ def test_each_authored_trust_milestone_completes_the_personal_journey(
         "Je sais que je peux compter sur vous."
         in narrative.view(p, "p")["conversation"]["text"]
     )
+
+
+
+def test_faction_relations_remain_personal_in_dialogue_after_snapshot_restore(story):
+    from jeuxRPG.multiplayer import npc_notes
+    from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
+
+    p = party(("p", "q"))
+    guild = next(
+        site
+        for definition in fields.MAPS.values()
+        for site in definition["sites"]
+        if site["id"] == "guild_records_rosee"
+    )
+    npc_notes.remember(p, "p", guild, "rosee", "Rosée")
+
+    visit(p, "mira")
+    expected = [
+        {"faction": "Guilde des aventuriers de Rosée", "relation": "neutral"}
+    ]
+    assert narrative.view(p, "p")["conversation"]["faction_relations"] == expected
+
+    visit(p, "mira", "q")
+    assert narrative.view(p, "q")["conversation"]["faction_relations"] == []
+
+    restored = decode_snapshot(
+        encode_snapshot("faction-dialogue", 3, 12.0, {"party": p}),
+        expected_session_id="faction-dialogue",
+    )["state"]["party"]
+    visit(restored, "mira")
+    assert narrative.view(restored, "p")["conversation"]["faction_relations"] == expected
+    visit(restored, "mira", "q")
+    assert narrative.view(restored, "q")["conversation"]["faction_relations"] == []
