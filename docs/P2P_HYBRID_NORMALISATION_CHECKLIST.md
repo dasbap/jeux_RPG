@@ -46,10 +46,11 @@ Une case [x] ne signifie pas que le parcours complet est validé en production. 
 - [x] Les six jalons authored portant actuellement cette propriété sont : `mira_hunt_1`, `trois_silences`, `prix_outil`, `rusk_temoin`, `ceux_qu_on_garde` et `accord_vivants`.
 - [x] `narrative._quest_reply()` transmet la propriété authored à `social_memory.service()` lors de la remise de la quête.
 - [x] La salutation suivante distingue rencontre, aide et confiance explicitement accordée.
-- [~] Les tests vérifient les six marqueurs authored et l'absence de confiance implicite après des services répétés ; ils ne couvrent pas encore tout le parcours acceptation → progression → remise → dialogue suivant.
-- [ ] Ajouter un test de parcours complet pour chaque catégorie de jalon, dont une quête remise par un autre joueur.
-- [ ] Définir les faits qu'un PNJ a réellement appris et vérifier qu'une réaction ne révèle pas une information inconnue de ce PNJ.
-- [ ] Vérifier que la connaissance d'un PNJ et ses réactions restent isolées par joueur.
+- [x] Un parcours acceptation → progression → remise → dialogue suivant est exécuté pour chacun des six jalons authored.
+- [x] Le parcours vérifie aussi qu'un second joueur ne peut pas rendre la quête personnelle du premier ni obtenir sa confiance.
+- [x] Les réactions de dialogue fondées sur `requires_facts` sont testées : un joueur ne réagit qu'aux faits qu'il a effectivement entendus ; le second joueur ne reçoit ni le fait ni la réaction.
+- [x] Les faits narratifs et réactions déclenchés par une conversation restent partitionnés par joueur.
+- [D] Le runtime ne possède pas de mémoire factuelle autonome par PNJ. Les réactions authored sont des conditions sur les faits appris par le joueur, et ne prouvent pas qu'un PNJ a reçu toutes les informations connues du joueur. Aucun transfert automatique de connaissance PNJ n'est autorisé sans contenu/règle explicite.
 
 **Décision à ne pas inventer :** aucun score, seuil, jauge d'amitié ou barème numérique n'est défini. La confiance reste un état qualitatif déclenché par le contenu authored.
 
@@ -62,10 +63,10 @@ Une case [x] ne signifie pas que le parcours complet est validé en production. 
 - [x] L'observation des sites visibles alimente les affiliations connues du carnet personnel.
 - [x] Les tests couvrent la direction des relations, les affiliations inconnues et l'isolation des découvertes entre joueurs.
 - [~] La politique de relations entre factions est statique ; aucun changement dynamique déclenché par un événement n'est implémenté.
-- [ ] Ajouter un test de dialogue complet qui vérifie la projection des relations après découverte, puis après reconnexion.
-- [ ] Implémenter séparément la réputation individuelle et collective conformément au référentiel : les actes connus d'un aventurier influencent la réputation de sa faction ; la réputation d'une faction peut améliorer celle de l'aventurier dans une mesure limitée.
-- [ ] Garantir que la reconnaissance des actes reste locale aux régions où ils sont connus. Le référentiel exclut le partage automatique de la réputation entre régions.
-- [D] Aucun coefficient numérique de transfert de réputation n'est défini. Ne pas en inventer ; conserver une représentation qualitative tant qu'une règle de calcul n'est pas arrêtée.
+- [x] La projection des relations après découverte et après restauration de snapshot est testée pour deux joueurs.
+- [x] La réputation individuelle actuelle est calculée uniquement depuis les quêtes terminées du joueur concerné ; aucune quête legacy partagée ne sert de repli.
+- [D] La réputation collective de faction et les transferts faction → aventurier / aventurier → faction ne sont pas implémentés. Aucun coefficient ni seuil n'étant défini, ne pas inventer de calcul ; garder les relations diplomatiques directionnelles distinctes de la réputation.
+- [D] La reconnaissance régionale des actes n'a pas de modèle de données validé. Règle conservatoire : aucune propagation automatique d'une réputation ou d'un acte reconnu d'une région à une autre. La réputation individuelle actuelle ne constitue pas une réputation collective ou une preuve de reconnaissance régionale.
 
 **Distinction importante :** les relations diplomatiques entre deux factions et la réputation d'un aventurier/faction sont deux systèmes différents. Le code actuel couvre le premier sous forme de politique authored directionnelle ; il ne constitue pas un système complet de réputation.
 
@@ -79,10 +80,10 @@ Une case [x] ne signifie pas que le parcours complet est validé en production. 
 - [x] `npc_notes.hear()` rejette les rapports sans identifiant/message et ceux dont l'audience n'est pas publique.
 - [x] Les imports sont dédupliqués par identifiant et conservent l'heure de réception.
 - [x] L'accès aux nouvelles publiques ne dépend pas d'un privilège municipal ou marchand.
-- [~] Les tests de monde vivant couvrent les relais et l'accès public ; la validation CI sur la révision indiquée reste en attente.
-- [ ] Tester explicitement qu'une nouvelle privée de quête ne quitte jamais son destinataire, y compris via caravane, aventurier, barde, checkpoint et projection journal.
-- [ ] Tester qu'un personnage ne connaît une nouvelle qu'après l'avoir effectivement reçue.
-- [ ] Tester les limites de rétention, les doublons et les événements reçus dans un ordre différent.
+- [x] Les tests couvrent les relais par caravane, aventurier et barde, les audiences privée/équipe des nouvelles de quête, la déduplication, la rétention et l'ordre par première occurrence.
+- [x] Une nouvelle n'entre dans le carnet personnel qu'après `npc_notes.hear()` ; l'autre joueur conserve un carnet indépendant.
+- [x] La provenance, la confiance et l'heure de réception sont conservées lors des relais et de la restauration.
+- [D] Les tests ciblés couvrent le stockage et la projection locale ; une preuve de transport D1/Turso inter-région reste hors de ce POC.
 
 ## 5. Conséquences pour le snapshot P2P
 
@@ -92,11 +93,13 @@ Une case [x] ne signifie pas que le parcours complet est validé en production. 
 - [x] Le snapshot de simulation jeux-rpg-simulation v1 est versionné et backend_only ; il contient l'agrégat privé complet pour restauration backend et ne doit pas être diffusé à un pair/client.
 - [x] La projection destinataire npc_notebook est filtrée par joueur et intégrée aux bundles WebSocket ; les données brutes npc_notes restent absentes de la vue.
 - [~] La réplication de connaissances privées vers les pairs n'est pas autorisée par le contrat actuel ; définir plus tard un protocole chiffré/opaque si le besoin produit l'exige.
-- [ ] Filtrer les événements publics, d'équipe et privés avant toute émission réseau.
-- [ ] Prouver qu'un pair ne peut pas demander le snapshot complet d'un autre joueur.
-- [ ] Exclure les permissions bancaires temporaires, jetons, secrets d'authentification, comptes et données sociales sensibles du snapshot P2P.
-- [ ] Tester snapshot → restauration → projection pour deux joueurs aux connaissances différentes.
-- [ ] Versionner le catalogue narratif, les règles de factions, la politique de réputation locale et le format des événements de nouvelles.
+- [x] Les audiences publiques, d'équipe et privées sont filtrées avant les projections réseau HTTP/WebSocket et les bundles destinataires.
+- [x] Les endpoints de reprise et d'état sont liés au client/joueur authentifié ; aucun identifiant de joueur arbitraire n'est accepté pour lire le snapshot d'un pair.
+- [x] Les permissions bancaires, jetons et données sociales brutes sont exclus des projections P2P ; les snapshots backend-only restent refusés comme snapshots de pair.
+- [x] Snapshot → restauration → projection est testé pour deux joueurs aux connaissances différentes.
+- [x] Les contrats portent des versions explicites : `narrative_catalog.CATALOGUE_VERSION`, `faction_relations.POLICY_VERSION`, `reputation.POLICY_VERSION` et `world_news.EVENT_FORMAT_VERSION` (version initiale 1). Toute évolution incompatible doit incrémenter la version et ajouter une migration ou un refus explicite.
+
+**Politique de versionnement :** les quatre versions initiales sont `1`. Les relations de factions et la réputation restent des contrats distincts. La version 1 de réputation n'autorise aucun transfert collectif ou interrégional ; elle expose uniquement les actes personnels déjà terminés. Les décisions de calcul collectif/régional restent explicitement ouvertes.
 
 ## 6. État de validation sur la révision contrôlée
 
