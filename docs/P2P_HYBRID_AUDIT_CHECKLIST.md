@@ -628,3 +628,12 @@ Cette section distingue les preuves déjà présentes des travaux transférés v
 ### Conclusion de réconciliation
 
 L'issue #126 a rempli son rôle d'audit transversal : les preuves existantes sont référencées, les limites ne sont pas maquillées en validations, et chaque travail restant a désormais une issue propriétaire dans la feuille de route. Les issues #120, #121 et #123 portent les critères transférés et doivent les valider avant toute activation P2P correspondante. La fermeture de #126 ne signifie ni clôture de la phase 1, ni autorisation de démarrer WebRTC, ni validation des éléments transférés.
+
+
+## O.7 Isolation des projections UI — 12 décembre 2026
+
+**Changement préparé sur la branche :** la préparation des vues appelle désormais `tutorial.view` sur une copie profonde de l'agrégat. Une projection ne peut donc pas modifier l'objet de simulation fourni par le tick, ni contaminer les projections suivantes par une mutation accidentelle.
+
+**Test ajouté :** `test_projection_preparation_uses_an_isolated_party_copy` vérifie que la fonction de vue reçoit une copie distincte, que sa mutation ne modifie ni le candidat autoritaire ni le JSON persisté, et que la projection produite est bien mise en cache.
+
+**Validation :** le test est ajouté et reste à exécuter dans la CI du nouveau SHA. Cette correction ne prouve pas à elle seule la séparation exhaustive des vues, des mutations métier et des adaptateurs SQLite ; les autres critères de l'issue #120 restent ouverts.
