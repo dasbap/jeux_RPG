@@ -1,3 +1,5 @@
+POLICY_VERSION = 1
+
 """Renown comes from acknowledged deeds, never from hidden combat statistics."""
 
 from . import content
