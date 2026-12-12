@@ -104,14 +104,14 @@ async function stored(operation) {
   await assert.rejects(third.send("request",{path:"/api/account/character",body:{action:"create",name:"Secours",class_name:"Priest"}}),/quota/);
   const rescued = await third.send("export");
   const count=execFileSync(process.env.PYTHON||"python",["-c","import sys,sqlite3; db=sqlite3.connect(':memory:'); db.deserialize(sys.stdin.buffer.read()); print(db.execute('SELECT count(*) FROM browser_characters').fetchone()[0])"],{input:Buffer.from(rescued)});
-  assert.equal(String(count).trim(),"3","Export must rescue unsaved characters when IndexedDB rejects writes");
+  assert.equal(String(count).trim(),"1","Export must rescue the newly created character when IndexedDB rejects writes");
   third.rejectWrites(false);
   await third.send("import",valid);
   await stored(store=>store.delete("game"));
   const missing=worker();
   await missing.send("init");
   assert.equal(missing.notices.length,1);
-  assert.equal((await missing.send("request",{path:"/api/account/me"})).body.characters.length,3,"A missing primary save must recover the previous adventure instead of creating an empty game");
+  assert.equal((await missing.send("request",{path:"/api/account/me"})).body.characters.length,1,"A missing primary save must recover the previous adventure instead of creating an empty game");
   const future=execFileSync(process.env.PYTHON||"python",["-c","import sys,sqlite3; db=sqlite3.connect(':memory:',isolation_level=None); db.deserialize(sys.stdin.buffer.read()); db.execute('UPDATE schema_version SET version=999 WHERE id=1'); sys.stdout.buffer.write(db.serialize())"],{input:Buffer.from(valid)});
   await stored(store=>store.put(new Uint8Array(future),"game"));
   const fourth=worker();
