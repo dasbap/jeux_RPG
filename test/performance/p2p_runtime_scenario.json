@@ -1,0 +1,24 @@
+{
+  "clients": [
+    {
+      "client_id": "benchmark-first",
+      "name": "Client benchmark 1",
+      "class_name": "Knight",
+      "resume_token": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "next_resume_token": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "client_id": "benchmark-second",
+      "name": "Client benchmark 2",
+      "class_name": "Mage",
+      "resume_token": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "next_resume_token": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  ],
+  "tick_count": 12,
+  "tick_interval_ms": 200,
+  "measurement_timeout_ms": 10000,
+  "max_tick_wall_ms": 200,
+  "max_tick_cpu_ms": 100,
+  "max_python_memory_bytes": 268435456
+}

@@ -6,6 +6,8 @@ const http = require("node:http");
 const {execFileSync} = require("node:child_process");
 const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/playwright");
 
+const benchmarkScenario = JSON.parse(fs.readFileSync("test/performance/p2p_runtime_scenario.json", "utf8"));
+const [firstClient, secondClient] = benchmarkScenario.clients;
 const browserName = process.env.PLAYWRIGHT_BROWSER || "chromium";
 const browserType = {chromium, firefox, webkit}[browserName];
 if (!browserType) throw new Error("Navigateur Playwright non pris en charge.");
@@ -115,9 +117,9 @@ async function send(page, type, payload) {
     await connect(firstPage, origin, "shared");
     const registerStarted = performance.now();
     const registeredFirst = await send(firstPage, "register", {
-      client_id: "browser-p2p-client-1",
-      name: "Client navigateur 1",
-      class_name: "Knight",
+      client_id: firstClient.client_id,
+      name: firstClient.name,
+      class_name: firstClient.class_name,
     });
     const registerLatencyMs = performance.now() - registerStarted;
     assert.equal(registeredFirst.status, 200);
@@ -136,9 +138,9 @@ async function send(page, type, payload) {
     const secondPage = await context.newPage();
     await connect(secondPage, origin, "shared");
     const registeredSecond = await send(secondPage, "register", {
-      client_id: "browser-p2p-client-2",
-      name: "Client navigateur 2",
-      class_name: "Mage",
+      client_id: secondClient.client_id,
+      name: secondClient.name,
+      class_name: secondClient.class_name,
     });
     assert.equal(registeredSecond.status, 200);
     const joined = await send(secondPage, "command", {
@@ -178,8 +180,8 @@ async function send(page, type, payload) {
 
     const tickSamples = [];
     const measuredSequences = new Set();
-    const metricsDeadline = Date.now() + 10000;
-    while (tickSamples.length < 12 && Date.now() < metricsDeadline) {
+    const metricsDeadline = Date.now() + benchmarkScenario.measurement_timeout_ms;
+    while (tickSamples.length < benchmarkScenario.tick_count && Date.now() < metricsDeadline) {
       const measured = await send(firstPage, "metrics", {});
       if (
         measured.status === 200
@@ -189,19 +191,19 @@ async function send(page, type, payload) {
         measuredSequences.add(measured.body.sequence);
         tickSamples.push(measured.body);
       }
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms / 2));
     }
-    assert.equal(tickSamples.length, 12, "Le ticker P2P doit produire 12 ticks mesurés distincts en 10 secondes.");
+    assert.equal(tickSamples.length, benchmarkScenario.tick_count, "Le ticker P2P doit produire 12 ticks mesurés distincts en 10 secondes.");
     const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs).sort((a, b) => a - b);
     const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs).sort((a, b) => a - b);
     const tickMemoryCurrentBytes = Math.max(...tickSamples.map(sample => sample.memoryCurrentBytes));
     const tickMemoryPeakBytes = Math.max(...tickSamples.map(sample => sample.memoryPeakBytes));
     assert(tickMemoryCurrentBytes > 0 && tickMemoryPeakBytes >= tickMemoryCurrentBytes, "La mémoire Python du runtime Pyodide doit être mesurable.");
-    assert(tickMemoryPeakBytes < 256 * 1024 * 1024, "La mémoire Python tracée dépasse 256 Mio.");
+    assert(tickMemoryPeakBytes < benchmarkScenario.max_python_memory_bytes, "La mémoire Python tracée dépasse 256 Mio.");
     const tickWallP95Ms = tickWallTimes[Math.min(tickWallTimes.length - 1, Math.round((tickWallTimes.length - 1) * 0.95))];
     const tickCpuP95Ms = tickCpuTimes[Math.min(tickCpuTimes.length - 1, Math.round((tickCpuTimes.length - 1) * 0.95))];
-    assert(tickWallP95Ms < 200, `Le tick + IDBFS p95 (${tickWallP95Ms.toFixed(2)} ms) dépasse la cadence de 200 ms.`);
-    assert(tickCpuP95Ms < 100, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
+    assert(tickWallP95Ms < benchmarkScenario.max_tick_wall_ms, `Le tick + IDBFS p95 (${tickWallP95Ms.toFixed(2)} ms) dépasse la cadence de 200 ms.`);
+    assert(tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
 
     const secondResumeToken = registeredSecond.body.resume_token;
     await firstPage.evaluate(() => window.p2pPort.close());
@@ -213,7 +215,7 @@ async function send(page, type, payload) {
     await connect(restartedPage, origin, "restarted");
     const resumeStarted = performance.now();
     const resumedFirst = await send(restartedPage, "resume", {
-      client_id: "browser-p2p-client-1",
+      client_id: firstClient.client_id,
       resume_token: firstResumeToken,
       session_id: sessionId,
     });
@@ -225,7 +227,7 @@ async function send(page, type, payload) {
     const restartedSecondPage = await context.newPage();
     await connect(restartedSecondPage, origin, "restarted");
     const resumedSecond = await send(restartedSecondPage, "resume", {
-      client_id: "browser-p2p-client-2",
+      client_id: secondClient.client_id,
       resume_token: secondResumeToken,
       session_id: sessionId,
     });
