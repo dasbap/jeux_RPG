@@ -174,10 +174,27 @@ async function main() {
     const necromancer = await client(html, app, "Invocateur", "Necromancien");
     await command(necromancer, "tutorial");
     await command(necromancer, "explore");
+    const encounter = (await request(necromancer, "/api/state")).session;
+    const adventure = encounter.tutorial;
+    const unit = adventure.battle.players[encounter.me];
+    const approach = [];
+    for (let x = 0; x < adventure.battle.map.width; x++) {
+      for (let y = 0; y < adventure.battle.map.height; y++) {
+        if (Math.hypot(x - 9, y - 2) > 4) continue;
+        const path = necromancer.window.testFns.gridPath(adventure.battle.map, unit.position, [x, y]);
+        if (path?.length) approach.push({x, y, path});
+      }
+    }
+    approach.sort((a, b) => a.path.length - b.path.length);
+    assert(approach.length, "aucun chemin praticable pour approcher la patrouille");
+    await command(necromancer, "battle_move", approach[0]);
     await waitFor(async () => {
       const state = (await request(necromancer, "/api/state")).session;
-      return state.tutorial.players.find(player => player.id === state.me)?.in_combat === true;
-    }, "personnage engagé individuellement avant invocation");
+      return state.tutorial.players.find(value => value.id === state.me)?.in_combat === true;
+    }, "personnage engagé individuellement après approche de la patrouille", 15000, () => {
+      const state = necromancer.window.demoSnapshot()?.tutorial;
+      return JSON.stringify({mobs: state?.mobs?.map(mob => ({id: mob.combat_id, state: mob.state, target: mob.target})), position: state?.battle?.players?.[necromancer.window.demoSnapshot()?.me]?.position});
+    });
     await waitFor(() => el(necromancer, "self-skills").querySelector("button:not(:disabled)"), "invocation accessible sans sélectionner le personnage");
     assert.equal(el(necromancer, "combat-auto-target").getAttribute("aria-pressed"), "true");
     el(necromancer, "self-skills").querySelector("button").click();
