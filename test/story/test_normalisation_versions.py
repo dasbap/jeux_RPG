@@ -1,4 +1,9 @@
-from jeuxRPG.multiplayer import faction_relations, narrative_catalog, reputation, world_news
+from jeuxRPG.multiplayer import (
+    faction_relations,
+    narrative_catalog,
+    reputation,
+    world_news,
+)
 
 
 def test_normalisation_contracts_have_explicit_positive_versions():
