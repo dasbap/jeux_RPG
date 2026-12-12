@@ -41,7 +41,13 @@ def test_reputation_does_not_reintroduce_shared_legacy_quests(monkeypatch):
         "DATA",
         {"quests": [{"id": "legacy", "npc": "mira", "reward_renown": 4}]},
     )
-    party = {"custom_quests": {"legacy": {"status": "completed"}}}
+    party = {
+        "custom_quests": {"legacy": {"status": "completed"}},
+        "narrative_state": {
+            "alice": {"quests": {}},
+            "bob": {"quests": {}},
+        },
+    }
 
     assert reputation.view(party, "alice") == {
         "points": 0,
