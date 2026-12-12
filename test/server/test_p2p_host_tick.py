@@ -85,10 +85,6 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
             tick_delta=tick_delta,
         )
         assert len(candidates) == 1
-        monkeypatch.setattr(
-            "jeuxRPG.multiplayer.service.tutorial.view",
-            mutating_view,
-        )
         before = (
             host.db.execute(
                 "SELECT revision FROM sessions WHERE id=?", (session_id,)
@@ -155,6 +151,10 @@ def test_projection_preparation_uses_an_isolated_party_copy(monkeypatch):
             tick_delta=tick_delta,
         )
         assert len(candidates) == 1
+        monkeypatch.setattr(
+            "jeuxRPG.multiplayer.service.tutorial.view",
+            mutating_view,
+        )
         candidate_party = candidates[0][1]
         candidate_before = deepcopy(candidate_party)
         persisted_before = host.db.execute(
