@@ -5,6 +5,7 @@ from . import content
 POLICY_VERSION = 1
 
 
+
 def view(party, player):
     from . import narrative
 
