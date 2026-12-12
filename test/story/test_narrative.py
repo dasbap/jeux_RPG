@@ -934,6 +934,7 @@ def test_each_authored_trust_milestone_completes_the_personal_journey(
     )
 
 
+
 def test_faction_relations_remain_personal_in_dialogue_after_snapshot_restore(story):
     from jeuxRPG.multiplayer import npc_notes
     from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
