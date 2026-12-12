@@ -4,8 +4,8 @@ import time
 import tracemalloc
 
 import pytest
-from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
+from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
 SCENARIO = json.loads(
     (pathlib.Path(__file__).with_name("p2p_runtime_scenario.json")).read_text(encoding="utf-8")
