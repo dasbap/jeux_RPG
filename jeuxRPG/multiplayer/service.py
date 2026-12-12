@@ -323,7 +323,8 @@ class GameService(AccountMixin, LivingWorldMixin):
                 for player_id in party["characters"]:
                     key = (session_id, player_id)
                     try:
-                        view = tutorial.view(party, player_id, now)
+                        view_party = deepcopy(party)
+                        view = tutorial.view(view_party, player_id, now)
                     except Exception:
                         self._prepared_views.pop(key, None)
                         if time.monotonic() - self._view_errors.get(key, -60) >= 60:
