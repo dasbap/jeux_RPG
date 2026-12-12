@@ -284,7 +284,25 @@ async function main() {
     el(first, "show-map").click();
     const explore = [...el(first, "tutorial-actions").querySelectorAll("button")].find(b => b.textContent === "Explorer ce lieu");
     explore.click();
-    await waitFor(() => !el(first, "combat-view").hidden && !el(second, "combat-view").hidden, "combat");
+    await waitFor(() => !el(first, "combat-view").hidden && !el(second, "combat-view").hidden, "champ de bataille partagé");
+    const firstState = (await request(first, "/api/state")).session;
+    const firstAdventure = firstState.tutorial;
+    const firstUnit = firstAdventure.battle.players[firstState.me];
+    const firstApproach = [];
+    for (let x = 0; x < firstAdventure.battle.map.width; x++) {
+      for (let y = 0; y < firstAdventure.battle.map.height; y++) {
+        if (Math.hypot(x - 9, y - 2) > 4) continue;
+        const path = first.window.testFns.gridPath(firstAdventure.battle.map, firstUnit.position, [x, y]);
+        if (path?.length) firstApproach.push({x, y, path});
+      }
+    }
+    firstApproach.sort((a, b) => a.path.length - b.path.length);
+    assert(firstApproach.length, "aucun chemin praticable pour engager le premier joueur");
+    await command(first, "battle_move", firstApproach[0]);
+    await waitFor(async () => {
+      const state = (await request(first, "/api/state")).session;
+      return state.tutorial.players.find(value => value.id === state.me)?.in_combat === true;
+    }, "premier joueur engagé individuellement avant les contrôles offensifs");
     assert(!el(first, "map-view").hidden && el(first, "quest-view").hidden);
     assert(el(first, "battle").classList.contains("combat-mode"));
     assert(!el(first, "character-menu").hidden);
