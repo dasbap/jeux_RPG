@@ -122,7 +122,6 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
         host.close()
 
 
-
 def test_projection_preparation_uses_an_isolated_party_copy(monkeypatch):
     host = P2PHostRuntime()
     projected_parties = []
