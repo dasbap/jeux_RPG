@@ -18,7 +18,7 @@ const workerSource = fs.readFileSync(
 )
   .replace(
     'const advanced = python.runPython("host.tick()");\n        if (!advanced) return;\n        try {\n          await synchronize(python);',
-    'const tickStarted = performance.now();\n        python.runPython("import time, tracemalloc\\nif not tracemalloc.is_tracing(): tracemalloc.start()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\n__p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()");\n        const advanced = Boolean(python.runPython("__p2p_tick_advanced"));\n        if (!advanced) return;\n        try {\n          await synchronize(python);\n          globalThis.__p2pTickSequence = (globalThis.__p2pTickSequence || 0) + 1;\n          globalThis.__p2pLastTickMetrics = {sequence: globalThis.__p2pTickSequence, tickAndSyncMs: performance.now() - tickStarted, tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms")), memoryCurrentBytes: Number(python.runPython("__p2p_tick_memory_current")), memoryPeakBytes: Number(python.runPython("__p2p_tick_memory_peak"))};',
+    'const tickStarted = performance.now();\n        python.runPython("import time, tracemalloc\\nif not tracemalloc.is_tracing(): tracemalloc.start()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\n__p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()");\n        const advanced = Boolean(python.runPython("__p2p_tick_advanced"));\n        if (!advanced) return;\n        try {\n          await synchronize(python);\n          globalThis.__p2pTickSequence = (globalThis.__p2pTickSequence || 0) + 1;\n          globalThis.__p2pLastTickMetrics = {sequence: globalThis.__p2pTickSequence, tickAndSyncMs: performance.now() - tickStarted, tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms")), memoryCurrentBytes: Number(python.runPython("__p2p_tick_memory_current")), memoryPeakBytes: Number(python.runPython("__p2p_tick_memory_peak")), wasmHeapBytes: Number(python._module?.HEAP8?.buffer?.byteLength || 0)};',
   )
   .replace(
     "    const python = await runtime();\n    if (persistenceDegraded)",
@@ -198,6 +198,9 @@ async function send(page, type, payload) {
     const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs).sort((a, b) => a - b);
     const tickMemoryCurrentBytes = Math.max(...tickSamples.map(sample => sample.memoryCurrentBytes));
     const tickMemoryPeakBytes = Math.max(...tickSamples.map(sample => sample.memoryPeakBytes));
+    const tickWasmHeapBytes = Math.max(...tickSamples.map(sample => sample.wasmHeapBytes));
+    assert(tickWasmHeapBytes > 0, "La taille du tas WebAssembly Pyodide doit être mesurable.");
+    assert(tickWasmHeapBytes < 512 * 1024 * 1024, "Le tas WebAssembly dépasse 512 Mio.");
     assert(tickMemoryCurrentBytes > 0 && tickMemoryPeakBytes >= tickMemoryCurrentBytes, "La mémoire Python du runtime Pyodide doit être mesurable.");
     assert(tickMemoryPeakBytes < benchmarkScenario.max_python_memory_bytes, "La mémoire Python tracée dépasse 256 Mio.");
     const tickWallP95Ms = tickWallTimes[Math.min(tickWallTimes.length - 1, Math.round((tickWallTimes.length - 1) * 0.95))];
@@ -293,6 +296,7 @@ async function send(page, type, payload) {
       tickCpuP95Ms: Number(tickCpuP95Ms.toFixed(2)),
       pythonMemoryCurrentBytes: tickMemoryCurrentBytes,
       pythonMemoryPeakBytes: tickMemoryPeakBytes,
+      wasmHeapBytes: tickWasmHeapBytes,
       storageUsageBytes: storage.usage,
       storageQuotaBytes: storage.quota,
       storagePersistenceGranted: storage.persisted,
