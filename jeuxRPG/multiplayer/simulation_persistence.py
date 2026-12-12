@@ -40,11 +40,7 @@ class SQLiteSimulationStore:
         if not values or set(values) - allowed:
             raise ValueError("Métadonnées d'horloge invalides")
         for value in values.values():
-            if (
-                type(value) not in (int, float)
-                or not math.isfinite(value)
-                or value < 0
-            ):
+            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
                 raise ValueError("Métadonnées d'horloge invalides")
         with self._atomic():
             self.connection.executemany(

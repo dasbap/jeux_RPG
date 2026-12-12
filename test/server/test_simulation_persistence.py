@@ -239,7 +239,6 @@ def test_sqlite_simulation_store_owns_game_clock_checkpoint(tmp_path):
         service.close()
 
 
-
 def test_sqlite_simulation_store_owns_clock_configuration(tmp_path):
     service = GameService(
         tmp_path / "simulation-clock-configuration.sqlite3",
