@@ -201,67 +201,127 @@ jobs:
       - name: Tests runtime P2P et sauvegarde solo
         if: matrix.suite == 'p2p'
         run: |
-          node test/e2e/node/verify_browser_solo.cjs
-          node test/e2e/node/verify_p2p_host_worker.cjs
-          node test/e2e/browser/verify_p2p_host_worker_browser.cjs
-          PLAYWRIGHT_BROWSER=firefox node test/e2e/browser/verify_p2p_host_worker_browser.cjs
-          PLAYWRIGHT_BROWSER=webkit node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test node test/e2e/node/verify_browser_solo.cjs
+          run_test node test/e2e/node/verify_p2p_host_worker.cjs
+          run_test node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+          run_test env PLAYWRIGHT_BROWSER=firefox node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+          run_test env PLAYWRIGHT_BROWSER=webkit node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+          test "$failures" -eq 0
       - name: Tests interface principale et navigation
         if: matrix.suite == 'core'
         run: |
-          node test/e2e/ui/verify_solo_menu.cjs
-          node test/e2e/ui/verify_solo_resume.cjs
-          node --test test/e2e/ui/verify_keybindings.cjs
-          node --test test/e2e/ui/verify_journal.cjs test/e2e/ui/verify_menu_options.cjs test/e2e/ui/verify_equipment_ui.cjs test/e2e/ui/verify_web_analytics.cjs
-          python test/e2e/browser/verify_journal_browser.py
-          node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs test/e2e/ui/verify_coaches.cjs
-          node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json
-          node test/e2e/ui/verify_ui_mira.cjs
-          node test/e2e/ui/verify_touch_controls.cjs
-          node test/e2e/ui/verify_orientation.cjs
-          node test/e2e/ui/verify_endgame_ui.cjs
-          node test/e2e/ui/verify_admin_ui.cjs
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test node test/e2e/ui/verify_solo_menu.cjs
+          run_test node test/e2e/ui/verify_solo_resume.cjs
+          run_test node --test test/e2e/ui/verify_keybindings.cjs
+          run_test node --test test/e2e/ui/verify_journal.cjs test/e2e/ui/verify_menu_options.cjs test/e2e/ui/verify_equipment_ui.cjs test/e2e/ui/verify_web_analytics.cjs
+          run_test python test/e2e/browser/verify_journal_browser.py
+          run_test node --test test/e2e/ui/verify_navigation.cjs test/e2e/ui/verify_atlas.cjs test/e2e/ui/verify_coaches.cjs
+          run_test node test/e2e/ui/verify_quest_ui.cjs .data/quest-ui.json
+          run_test node test/e2e/ui/verify_ui_mira.cjs
+          run_test node test/e2e/ui/verify_touch_controls.cjs
+          run_test node test/e2e/ui/verify_orientation.cjs
+          run_test node test/e2e/ui/verify_endgame_ui.cjs
+          run_test node test/e2e/ui/verify_admin_ui.cjs
+          test "$failures" -eq 0
       - name: Tests combat, scènes et animations
         if: matrix.suite == 'combat'
         run: |
-          node --test test/e2e/node/verify_scene3d.cjs test/e2e/node/verify_projectile_effects.cjs test/e2e/node/verify_motion_client.cjs test/e2e/node/verify_blender_runtime.cjs
-          node test/e2e/browser/verify_projectile_browser.cjs
-          node test/e2e/browser/verify_blender_browser.cjs
-          node test/e2e/browser/audit_mob_visuals.cjs
-          node --test test/e2e/node/verify_audio.cjs test/e2e/node/verify_adaptive_guide.cjs
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test node --test test/e2e/node/verify_scene3d.cjs test/e2e/node/verify_projectile_effects.cjs test/e2e/node/verify_motion_client.cjs test/e2e/node/verify_blender_runtime.cjs
+          run_test node test/e2e/browser/verify_projectile_browser.cjs
+          run_test node test/e2e/browser/verify_blender_browser.cjs
+          run_test node test/e2e/browser/audit_mob_visuals.cjs
+          run_test node --test test/e2e/node/verify_audio.cjs test/e2e/node/verify_adaptive_guide.cjs
+          test "$failures" -eq 0
       - name: Préparer les fixtures et vérifier le monde
         if: matrix.suite == 'world'
         run: |
-          python test/checks/audit_map_links.py --output .data/map-links.json
-          python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
-          node test/e2e/browser/preview_brume_coast.cjs .data/brume-coast-fixtures.json
-          python test/checks/verify_world_expansion.py --output .data/world-expansion-fixtures.json
-          node test/e2e/browser/preview_brume_coast.cjs .data/world-expansion-fixtures.json .data/world-expansion-preview
-          python test/checks/verify_brume_quests.py --output .data/brume-quests-fixtures.json
-          node test/e2e/browser/verify_brume_quests_browser.cjs .data/brume-quests-fixtures.json
-          node test/e2e/browser/verify_skin_browser.cjs .data/brume-quests-fixtures.json
-          python test/checks/verify_day_night.py --output .data/day-night-fixtures.json
-          node test/e2e/browser/verify_day_night_browser.cjs .data/day-night-fixtures.json
-          python test/checks/verify_onboarding.py --output .data/onboarding-profiles.json
-          node test/e2e/browser/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
-          node test/e2e/browser/preview_zone_audio.cjs
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test python test/checks/audit_map_links.py --output .data/map-links.json
+          run_test python test/checks/verify_brume_coast.py --output .data/brume-coast-fixtures.json
+          run_test node test/e2e/browser/preview_brume_coast.cjs .data/brume-coast-fixtures.json
+          run_test python test/checks/verify_world_expansion.py --output .data/world-expansion-fixtures.json
+          run_test node test/e2e/browser/preview_brume_coast.cjs .data/world-expansion-fixtures.json .data/world-expansion-preview
+          run_test python test/checks/verify_brume_quests.py --output .data/brume-quests-fixtures.json
+          run_test node test/e2e/browser/verify_brume_quests_browser.cjs .data/brume-quests-fixtures.json
+          run_test node test/e2e/browser/verify_skin_browser.cjs .data/brume-quests-fixtures.json
+          run_test python test/checks/verify_day_night.py --output .data/day-night-fixtures.json
+          run_test node test/e2e/browser/verify_day_night_browser.cjs .data/day-night-fixtures.json
+          run_test python test/checks/verify_onboarding.py --output .data/onboarding-profiles.json
+          run_test node test/e2e/browser/verify_audio_guide_browser.cjs .data/quest-ui.json .data/onboarding-profiles.json
+          run_test node test/e2e/browser/preview_zone_audio.cjs
+          test "$failures" -eq 0
       - name: Tests persistance, transport et parcours navigateur
         if: matrix.suite == 'persistence'
         run: |
-          node --test test/e2e/node/verify_solo_transport.cjs test/e2e/ui/verify_storage_fallback.cjs test/e2e/ui/verify_loading_characters.cjs test/e2e/ui/verify_mobile_exit.cjs desktop/test/close.test.cjs desktop/test/save_store.test.cjs
-          node test/e2e/ui/verify_zone_exit.cjs
-          node test/e2e/ui/verify_world_camera.cjs
-          node test/e2e/browser/verify_solo_browser.cjs
-          node test/e2e/node/verify_transport.cjs
-          node test/e2e/node/verify_reconnect_endurance.cjs
-          node test/e2e/node/verify_polling.cjs
-          node test/e2e/node/verify_ui_retry.cjs
-          python test/checks/verify_inns.py
-          python test/e2e/browser/verify_coaches_browser.py
-          python test/checks/verify_http_ui.py
-          node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
+          failures=0
+          run_test() {
+            if "$@"; then
+              return 0
+            else
+              result=$?
+              echo "::error::Échec du test: $* (code $result)"
+              failures=$((failures + 1))
+              return 0
+            fi
+          }
+          run_test node --test test/e2e/node/verify_solo_transport.cjs test/e2e/ui/verify_storage_fallback.cjs test/e2e/ui/verify_loading_characters.cjs test/e2e/ui/verify_mobile_exit.cjs desktop/test/close.test.cjs desktop/test/save_store.test.cjs
+          run_test node test/e2e/ui/verify_zone_exit.cjs
+          run_test node test/e2e/ui/verify_world_camera.cjs
+          run_test node test/e2e/browser/verify_solo_browser.cjs
+          run_test node test/e2e/node/verify_transport.cjs
+          run_test node test/e2e/node/verify_reconnect_endurance.cjs
+          run_test node test/e2e/node/verify_polling.cjs
+          run_test node test/e2e/node/verify_ui_retry.cjs
+          run_test python test/checks/verify_inns.py
+          run_test python test/e2e/browser/verify_coaches_browser.py
+          run_test python test/checks/verify_http_ui.py
+          run_test node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
         env:
-          RPG_VERIFY_HUD_LAYOUT: '1'
+          run_test RPG_VERIFY_HUD_LAYOUT: '1'
+          test "$failures" -eq 0
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && matrix.suite == 'persistence'
         with:
