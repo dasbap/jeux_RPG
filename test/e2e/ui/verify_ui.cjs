@@ -105,7 +105,17 @@ async function finishCombat(dom) {
       if (path?.length) await command(dom, "battle_move", {x: target[0], y: target[1], path});
       else await pause(50);
     } else {
-      await waitFor(() => el(dom, "mob-cards").children.length === 0 && el(dom, "combat-status").textContent.trim() === "", "interface après mort du dernier mob");
+      await waitFor(async () => {
+        const latest = (await request(dom, "/api/state")).session;
+        const latestMe = latest.tutorial.players.find(player => player.id === latest.me);
+        if (latestMe.in_combat !== false) return false;
+        await dom.window.demoRefresh();
+        return el(dom, "mob-cards").children.length === 0 && el(dom, "combat-status").textContent.trim() === "Aucun ennemi ne vous poursuit actuellement. Vous pouvez observer le combat et vous déplacer sur le champ de bataille.";
+      }, "fin du combat individuel après mort du dernier mob", 10000, () => {
+        const snapshot = dom.window.demoSnapshot()?.tutorial;
+        const player = snapshot?.players.find(value => value.id === dom.window.demoSnapshot()?.me);
+        return JSON.stringify({in_combat: player?.in_combat, mobs: snapshot?.mobs?.length, status: el(dom, "combat-status").textContent.trim()});
+      });
       assert.equal(el(dom, "enemy-intents").querySelectorAll("tr").length, 0);
       assert.equal(el(dom, "combat-target").options.length, 0);
       assert.equal(el(dom, "mob-hp").textContent, "");
