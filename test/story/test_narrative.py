@@ -858,3 +858,74 @@ def test_dialogue_projects_personal_faction_discovery_after_restore(story):
         }
     ]
     assert narrative.view(restored, "q")["conversation"] is None
+
+
+
+@pytest.mark.parametrize(
+    ("quest_id", "npc", "prerequisites"),
+    [
+        ("mira_hunt_1", "mira", ()),
+        ("trois_silences", "neran", ()),
+        ("prix_outil", "forge", ("trois_silences",)),
+        ("rusk_temoin", "rusk", ("rusk_rencontre",)),
+        (
+            "ceux_qu_on_garde",
+            "elyne",
+            ("garde_sans_releve", "hunt_veilleur_des_brumes"),
+        ),
+        ("accord_vivants", "oriel", ("voix_commande",)),
+    ],
+)
+def test_each_authored_trust_milestone_completes_the_personal_journey(
+    story, quest_id, npc, prerequisites
+):
+    from jeuxRPG.multiplayer import social_memory
+
+    p = party()
+    personal = narrative.state(p, "p")
+    for prerequisite in prerequisites:
+        personal["quests"][prerequisite] = {
+            "status": "completed",
+            "progress": 1,
+        }
+
+    accept(p, npc, quest_id)
+
+    if quest_id == "mira_hunt_1":
+        fields.enter(p, "hunt", [2, 20], 0)
+        for _ in range(4):
+            narrative.event(p, "kill", "goblin", "zone_lisiere", player="p")
+    elif quest_id == "trois_silences":
+        read(p, "inscription_veille", "lire")
+        read(p, "forge", "inscription")
+    elif quest_id == "prix_outil":
+        read(p, "forge", "aveu")
+        choose(p, "forge", "answer:colere")
+    elif quest_id == "rusk_temoin":
+        read(p, "ancien_chargement", "lire")
+        read(p, "oriel", "rusk")
+    elif quest_id == "ceux_qu_on_garde":
+        read(p, "oriel", "noms")
+    else:
+        read(p, "mira", "accord")
+        read(p, "forge", "accord")
+        read(p, "elyne", "accord")
+        read(p, "oriel", "accord")
+        choose(p, "oriel", "answer:restaurer")
+
+    saved = narrative.state(p, "p")["quests"][quest_id]
+    definition = next(
+        quest for quest in content.DATA["quests"] if quest["id"] == quest_id
+    )
+    assert narrative.progress(p, "p", definition, saved) == definition["count"]
+
+    claim(p, npc, quest_id)
+
+    assert saved["status"] == "completed"
+    assert social_memory.recognition(p, "p", npc)["trusted"]
+    assert not social_memory.recognition(p, "another-player", npc)["trusted"]
+
+    visit(p, npc)
+    assert "Je sais que je peux compter sur vous." in narrative.view(p, "p")[
+        "conversation"
+    ]["text"]
