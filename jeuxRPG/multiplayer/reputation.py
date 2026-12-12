@@ -1,8 +1,9 @@
 """Renown comes from acknowledged deeds, never from hidden combat statistics."""
 
+from . import content
+
 POLICY_VERSION = 1
 
-from . import content
 
 
 def view(party, player):
