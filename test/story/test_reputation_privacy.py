@@ -16,14 +16,10 @@ def test_reputation_never_falls_back_to_shared_legacy_quests(monkeypatch):
         },
     )
     party = {
-        "custom_quests": {
-            "private-service": {"status": "completed", "progress": 1}
-        },
+        "custom_quests": {"private-service": {"status": "completed", "progress": 1}},
         "narrative_state": {
             "alice": {
-                "quests": {
-                    "private-service": {"status": "completed", "progress": 1}
-                }
+                "quests": {"private-service": {"status": "completed", "progress": 1}}
             },
             "bob": {"quests": {}},
         },
@@ -31,9 +27,7 @@ def test_reputation_never_falls_back_to_shared_legacy_quests(monkeypatch):
 
     assert reputation.view(party, "alice") == {
         "points": 7,
-        "known_services": [
-            {"quest": "private-service", "npc": "mira", "points": 7}
-        ],
+        "known_services": [{"quest": "private-service", "npc": "mira", "points": 7}],
     }
     assert reputation.view(party, "bob") == {
         "points": 0,
