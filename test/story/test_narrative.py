@@ -881,13 +881,14 @@ def test_each_authored_trust_milestone_completes_the_personal_journey(
 ):
     from jeuxRPG.multiplayer import social_memory
 
-    p = party()
-    personal = narrative.state(p, "p")
-    for prerequisite in prerequisites:
-        personal["quests"][prerequisite] = {
-            "status": "completed",
-            "progress": 1,
-        }
+    p = party(("p", "q"))
+    for player in ("p", "q"):
+        personal = narrative.state(p, player)
+        for prerequisite in prerequisites:
+            personal["quests"][prerequisite] = {
+                "status": "completed",
+                "progress": 1,
+            }
 
     accept(p, npc, quest_id)
 
@@ -923,7 +924,9 @@ def test_each_authored_trust_milestone_completes_the_personal_journey(
 
     assert saved["status"] == "completed"
     assert social_memory.recognition(p, "p", npc)["trusted"]
-    assert not social_memory.recognition(p, "another-player", npc)["trusted"]
+    assert not social_memory.recognition(p, "q", npc)["trusted"]
+    with pytest.raises(GameError, match="n’est pas prête"):
+        claim(p, npc, quest_id, "q")
 
     visit(p, npc)
     assert "Je sais que je peux compter sur vous." in narrative.view(p, "p")[
