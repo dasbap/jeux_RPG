@@ -174,6 +174,10 @@ async function main() {
     const necromancer = await client(html, app, "Invocateur", "Necromancien");
     await command(necromancer, "tutorial");
     await command(necromancer, "explore");
+    await waitFor(async () => {
+      const state = (await request(necromancer, "/api/state")).session;
+      return state.tutorial.players.find(player => player.id === state.me)?.in_combat === true;
+    }, "personnage engagé individuellement avant invocation");
     await waitFor(() => el(necromancer, "self-skills").querySelector("button:not(:disabled)"), "invocation accessible sans sélectionner le personnage");
     assert.equal(el(necromancer, "combat-auto-target").getAttribute("aria-pressed"), "true");
     el(necromancer, "self-skills").querySelector("button").click();
