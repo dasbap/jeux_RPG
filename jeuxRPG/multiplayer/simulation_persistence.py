@@ -43,11 +43,12 @@ class SQLiteSimulationStore:
             if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
                 raise ValueError("Métadonnées d'horloge invalides")
         with self._atomic():
-            self.connection.executemany(
-                "INSERT INTO meta(key, value) VALUES (?, ?) "
-                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                ((key, str(value)) for key, value in values.items()),
-            )
+            for key, value in values.items():
+                self.connection.execute(
+                    "INSERT INTO meta(key, value) VALUES (?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                    (key, str(value)),
+                )
 
     def load_game_checkpoint(self):
         value = self.load_clock_metadata().get("last_game")
