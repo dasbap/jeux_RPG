@@ -88,7 +88,16 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
                 "revision": joined["session"]["revision"],
             },
         )
-        session_id = started["session"]["id"]
+        attacked = host.command(
+            "projection-second",
+            "projection-attack",
+            "attack",
+            {
+                "session_id": started["session"]["id"],
+                "revision": started["session"]["revision"],
+            },
+        )
+        session_id = attacked["session"]["id"]
         session = host.db.execute(
             "SELECT revision FROM sessions WHERE id=?", (session_id,)
         ).fetchone()
