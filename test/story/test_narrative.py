@@ -860,7 +860,6 @@ def test_dialogue_projects_personal_faction_discovery_after_restore(story):
     assert narrative.view(restored, "q")["conversation"] is None
 
 
-
 @pytest.mark.parametrize(
     ("quest_id", "npc", "prerequisites"),
     [
@@ -929,6 +928,7 @@ def test_each_authored_trust_milestone_completes_the_personal_journey(
         claim(p, npc, quest_id, "q")
 
     visit(p, npc)
-    assert "Je sais que je peux compter sur vous." in narrative.view(p, "p")[
-        "conversation"
-    ]["text"]
+    assert (
+        "Je sais que je peux compter sur vous."
+        in narrative.view(p, "p")["conversation"]["text"]
+    )
