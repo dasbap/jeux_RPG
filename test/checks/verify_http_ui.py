@@ -151,88 +151,72 @@ def main():
                 preview_path.write_text(
                     preview_html(preview_maps, "clearing"), encoding="utf-8"
                 )
-                checked = subprocess.run(
-                    [
-                        "node",
-                        str(root / "test/e2e/ui/verify_map_preview.cjs"),
-                        str(preview_path),
-                    ],
-                    env={**os.environ, "NODE_PATH": modules},
-                    timeout=30,
-                )
-                if checked.returncode:
-                    return checked.returncode
-                checked = subprocess.run(
-                    [
-                        "node",
-                        str(root / "test/e2e/ui/verify_tactical_ui.cjs"),
-                        str(fixture_path),
-                    ],
-                    env={**os.environ, "NODE_PATH": modules},
-                    timeout=30,
-                )
-                if checked.returncode:
-                    return checked.returncode
-                checked = subprocess.run(
-                    [
-                        "node",
-                        str(root / "test/e2e/ui/verify_hud_updates.cjs"),
-                        str(fixture_path),
-                    ],
-                    env={**os.environ, "NODE_PATH": modules},
-                    timeout=30,
-                )
-                if checked.returncode:
-                    return checked.returncode
-                if os.environ.get("RPG_VERIFY_HUD_LAYOUT") == "1":
-                    checked = subprocess.run(
-                        [
-                            "node",
-                            str(root / "test/e2e/browser/verify_hud_layout.cjs"),
-                            str(fixture_path),
-                        ],
-                        env={**os.environ, "NODE_PATH": modules},
-                        timeout=90,
-                    )
-                    if checked.returncode:
-                        return checked.returncode
-                checked = subprocess.run(
-                    ["node", str(root / "test/e2e/node/verify_demo_hunt.cjs")],
-                    env={**os.environ, "NODE_PATH": modules},
-                    timeout=30,
-                )
-                if checked.returncode:
-                    return checked.returncode
-                checked = subprocess.run(
-                    [
-                        "node",
-                        str(root / "test/e2e/ui/verify_demo_driver.cjs"),
-                        str(fixture_path),
-                    ],
-                    env={**os.environ, "NODE_PATH": modules},
-                    timeout=30,
-                )
-                if checked.returncode:
-                    return checked.returncode
-                result = subprocess.run(
-                    ["node", str(root / "test/e2e/ui/verify_ui.cjs")],
-                    env={
-                        **os.environ,
-                        "NODE_PATH": modules,
-                        "RPG_TEST_ORIGIN": f"http://127.0.0.1:{server.server_address[1]}",
-                    },
-                    timeout=180,
-                )
-                if result.returncode == 0:
-                    result = subprocess.run(
+                failures = []
+                checks = [
+                    (
+                        "aperçu de carte",
+                        ["node", str(root / "test/e2e/ui/verify_map_preview.cjs"), str(preview_path)],
+                        30,
+                    ),
+                    (
+                        "interface tactique",
+                        ["node", str(root / "test/e2e/ui/verify_tactical_ui.cjs"), str(fixture_path)],
+                        30,
+                    ),
+                    (
+                        "actualisation HUD",
+                        ["node", str(root / "test/e2e/ui/verify_hud_updates.cjs"), str(fixture_path)],
+                        30,
+                    ),
+                    (
+                        "chasse de démonstration",
+                        ["node", str(root / "test/e2e/node/verify_demo_hunt.cjs")],
+                        30,
+                    ),
+                    (
+                        "pilote de démonstration",
+                        ["node", str(root / "test/e2e/ui/verify_demo_driver.cjs"), str(fixture_path)],
+                        30,
+                    ),
+                    (
+                        "interface multijoueur",
+                        ["node", str(root / "test/e2e/ui/verify_ui.cjs")],
+                        180,
+                    ),
+                    (
+                        "interface sociale",
                         ["node", str(root / "test/e2e/ui/verify_social_ui.cjs")],
-                        env={
-                            **os.environ,
-                            "NODE_PATH": modules,
-                            "RPG_TEST_ORIGIN": f"http://127.0.0.1:{server.server_address[1]}",
-                        },
-                        timeout=60,
+                        60,
+                    ),
+                ]
+                if os.environ.get("RPG_VERIFY_HUD_LAYOUT") == "1":
+                    checks.insert(
+                        3,
+                        (
+                            "disposition HUD navigateur",
+                            ["node", str(root / "test/e2e/browser/verify_hud_layout.cjs"), str(fixture_path)],
+                            90,
+                        ),
                     )
+                for name, command, timeout in checks:
+                    try:
+                        checked = subprocess.run(
+                            command,
+                            env={
+                                **os.environ,
+                                "NODE_PATH": modules,
+                                "RPG_TEST_ORIGIN": f"http://127.0.0.1:{server.server_address[1]}",
+                            },
+                            timeout=timeout,
+                        )
+                    except subprocess.TimeoutExpired:
+                        failures.append(f"{name}: délai dépassé ({timeout}s)")
+                    else:
+                        if checked.returncode:
+                            failures.append(f"{name}: code {checked.returncode}")
+                if failures:
+                    print("Échecs UI: " + "; ".join(failures), file=sys.stderr)
+                    return 1
             finally:
                 server.shutdown()
                 thread.join()
