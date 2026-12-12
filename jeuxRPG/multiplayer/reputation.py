@@ -4,7 +4,9 @@ from . import content
 
 POLICY_VERSION = 1
 def view(party, player):
-    quests = party.get("narrative_state", {}).get(player, {}).get("quests", {})
+    from . import narrative
+
+    quests = narrative.state(party, player)["quests"]
     points, services = 0, []
     for quest in content.DATA["quests"]:
         identifiers = [quest["id"], *quest.get("previous_ids", [])]
