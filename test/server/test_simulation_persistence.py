@@ -221,6 +221,15 @@ def test_sqlite_simulation_store_owns_game_clock_checkpoint(tmp_path):
         with service._transaction():
             assert service._now() == 42.5
         assert service.simulation_store.load_game_checkpoint() == 42.5
+        player = service.register("P2P clock checkpoint", "Knight")
+        created = service.command(
+            player["token"],
+            "p2p-clock-checkpoint",
+            "tutorial",
+            field_mode=True,
+        )
+        restored = service.simulation_store.load_state(created["session"]["id"])
+        assert restored.game_time == 42.5
         service.db.execute(
             "UPDATE meta SET value='invalid' WHERE key='last_game'"
         )
