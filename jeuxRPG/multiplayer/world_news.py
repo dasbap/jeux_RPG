@@ -1,3 +1,5 @@
+EVENT_FORMAT_VERSION = 1
+
 from copy import deepcopy
 
 PUBLIC_EVENTS = ("raid_warning", "raid_start", "raid_end")
