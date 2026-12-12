@@ -35,11 +35,8 @@ function startTicker(python) {
     queue = queue
       .then(async () => {
         if (persistenceDegraded || hostUnavailable) return;
-        const active = python.runPython(
-          "host.db.execute(\"SELECT 1 FROM sessions WHERE state IN ('lobby','running') LIMIT 1\").fetchone() is not None",
-        );
-        if (!active) return;
-        python.runPython("host.service.tick(prepare_views=False)");
+        const advanced = python.runPython("host.tick()");
+        if (!advanced) return;
         try {
           await synchronize(python);
         } catch (error) {

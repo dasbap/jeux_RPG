@@ -214,6 +214,18 @@ class P2PHostRuntime:
         result = self.service.state(token, session_id=session_id)
         return self._sanitize_projection(result)
 
+    def tick(self):
+        with self.service._lock:
+            if self.closed:
+                raise GameError("host_closed", "L'hôte local est fermé.", 503)
+            active = self.db.execute(
+                "SELECT 1 FROM sessions WHERE state IN ('lobby', 'running') LIMIT 1"
+            ).fetchone()
+            if active is None:
+                return False
+            self.service.tick(prepare_views=False)
+        return True
+
     def handle(self, message):
         try:
             if self.closed:
@@ -268,8 +280,9 @@ class P2PHostRuntime:
         return json.dumps(response, ensure_ascii=False)
 
     def close(self):
-        if self.closed:
-            return
-        self.closed = True
-        self.clients.clear()
-        self.service.close()
+        with self.service._lock:
+            if self.closed:
+                return
+            self.closed = True
+            self.clients.clear()
+            self.service.close()
