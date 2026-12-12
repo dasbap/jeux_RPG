@@ -102,6 +102,7 @@ def test_news_retention_keeps_first_duplicate_and_orders_by_event_time():
     assert retained[-1]["at"] == 3
     assert retained[-1]["message"] == "Rapport duplicate"
 
+
 def test_private_and_team_quest_news_never_leave_their_audience():
     state = state_with_reports()
     private_quest = report("private-quest", "private")
