@@ -1,4 +1,6 @@
 import concurrent.futures
+import json
+from copy import deepcopy
 
 import pytest
 
@@ -116,5 +118,70 @@ def test_projection_preparation_does_not_mutate_authoritative_state():
         )
         assert after == before
         assert any(key[0] == session_id for key in host.service._prepared_views)
+    finally:
+        host.close()
+
+
+
+def test_projection_preparation_uses_an_isolated_party_copy(monkeypatch):
+    host = P2PHostRuntime()
+    projected_parties = []
+
+    def mutating_view(party, player_id, now):
+        projected_parties.append(party)
+        party["_projection_probe"] = player_id
+        return {"player_id": player_id}
+
+    monkeypatch.setattr(
+        "jeuxRPG.multiplayer.service.tutorial.view",
+        mutating_view,
+    )
+    try:
+        host.register(
+            "projection-isolation",
+            "Projection isolation",
+            "Knight",
+            "d" * 64,
+        )
+        created = host.command(
+            "projection-isolation",
+            "projection-isolation-tutorial",
+            "tutorial",
+            {"field_mode": True},
+        )
+        session_id = created["session"]["id"]
+        tick_delta = host.service.prepare_tick()
+        candidates = host.service.tick_authoritative(
+            session_id=session_id,
+            tick_delta=tick_delta,
+        )
+        assert len(candidates) == 1
+        candidate_party = candidates[0][1]
+        candidate_before = deepcopy(candidate_party)
+        persisted_before = host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+
+        host.service.prepare_views(candidates)
+
+        assert len(projected_parties) == 1
+        assert projected_parties[0] is not candidate_party
+        assert projected_parties[0]["_projection_probe"] == next(
+            iter(candidate_party["characters"])
+        )
+        assert "_projection_probe" not in candidate_party
+        assert candidate_party == candidate_before
+        persisted_after = host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        assert persisted_after == persisted_before
+        cached = host.service._prepared_views[
+            (session_id, next(iter(candidate_party["characters"])))
+        ]
+        assert json.loads(cached[2])["player_id"] == next(
+            iter(candidate_party["characters"])
+        )
     finally:
         host.close()
