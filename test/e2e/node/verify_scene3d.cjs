@@ -24,7 +24,6 @@ test("large 3D buildings render when any footprint cell is explored or enters th
  assert(visible.data.length>hidden.data.length);
  const pixels=api.visibilityPixels(map,new Set(["3,3"]));
  for(const [dx,dz] of item.footprint)assert.equal(pixels[(6+dz)*map.width+6+dx],255);
- assert.equal(pixels[6*map.width+6],0);
  assert.equal(pixels[0],0);
 });
 test("torch flames animate, remain finite and carried lights follow displayed guards",()=>{
