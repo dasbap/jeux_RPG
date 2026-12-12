@@ -11,9 +11,9 @@ from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 def test_native_p2p_runtime_benchmark(record_property):
     startup_started = time.perf_counter()
     host = P2PHostRuntime()
-    startup_ms = (time.perf_counter() - startup_started) * 1000
     try:
         host.register("benchmark-first", "Client benchmark 1", "Knight", "e" * 64)
+        startup_ms = (time.perf_counter() - startup_started) * 1000
         host.register("benchmark-second", "Client benchmark 2", "Mage", "f" * 64)
         created = host.command("benchmark-first", "benchmark-create", "create", {})
         joined = host.command(
@@ -55,7 +55,7 @@ def test_native_p2p_runtime_benchmark(record_property):
         wall_samples.sort()
         cpu_samples.sort()
         p95_index = min(
-            len(wall_samples) - 1, math.ceil((len(wall_samples) - 1) * 0.95)
+            len(wall_samples) - 1, round((len(wall_samples) - 1) * 0.95)
         )
         wall_p95_ms = wall_samples[p95_index]
         cpu_p95_ms = cpu_samples[p95_index]
