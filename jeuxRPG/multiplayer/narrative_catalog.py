@@ -1,6 +1,6 @@
-CATALOGUE_VERSION = 1
-
 """Validation of Builder-authored conversations, clues and story objectives."""
+
+CATALOGUE_VERSION = 1
 
 import re
 
