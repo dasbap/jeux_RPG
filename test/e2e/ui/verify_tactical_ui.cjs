@@ -230,6 +230,7 @@ try {
   render(necromancer);
   assert(!summon.disabled);
   const control = fixtures.control;
+  control.players[0].in_combat = true;
   render(control);
   const summonId = Object.keys(control.battle.summons)[0];
   assert(el("unit-controls").hidden);
