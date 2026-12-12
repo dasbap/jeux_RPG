@@ -188,9 +188,11 @@ class GameService(AccountMixin, LivingWorldMixin):
                 "SELECT value FROM meta WHERE key='clock_ratio'"
             ).fetchone()
             anchor = float(anchor_row[0]) if anchor_row else 0
-            if checkpoint and (not ratio_row or float(ratio_row[0]) != GameClock.ratio):
+            if checkpoint is not None and (
+                not ratio_row or float(ratio_row[0]) != GameClock.ratio
+            ):
                 epoch = time.time()
-                anchor = float(checkpoint[0])
+                anchor = checkpoint
                 self.db.execute(
                     "INSERT OR REPLACE INTO meta VALUES ('epoch_wall', ?)",
                     (str(epoch),),
@@ -208,7 +210,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 epoch_game=anchor,
                 minimum_game=checkpoint or 0,
             )
-            self._last_game = float(checkpoint[0]) if checkpoint else 0
+            self._last_game = checkpoint or 0
 
     def close(self):
         with self._lock:

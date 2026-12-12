@@ -90,10 +90,7 @@ class SQLiteSimulationStore:
         if row is None:
             return None
         if game_time is None:
-            clock = self.connection.execute(
-                "SELECT value FROM meta WHERE key='last_game'"
-            ).fetchone()
-            game_time = float(clock[0]) if clock else 0.0
+            game_time = self.load_game_checkpoint() or 0.0
         revision = int(row["revision"])
         return SimulationState(
             session_id=session_id,
