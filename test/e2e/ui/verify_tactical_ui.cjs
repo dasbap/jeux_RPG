@@ -198,6 +198,7 @@ try {
   event(unit("mob-3"), "dblclick");
   assert.equal(dom.window.uiTest.calls.length, previous);
   const necromancer = fixtures.necromancer;
+  necromancer.players[0].in_combat = true;
   render(necromancer);
   const summon = el("self-skills").querySelector("button");
   assert(summon && !summon.disabled);
