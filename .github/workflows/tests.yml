@@ -323,9 +323,9 @@ jobs:
           run_test python test/e2e/browser/verify_coaches_browser.py
           run_test python test/checks/verify_http_ui.py
           run_test node test/e2e/browser/verify_atlas_browser.cjs .data/quest-ui.json
-        env:
-          run_test RPG_VERIFY_HUD_LAYOUT: '1'
           test "$failures" -eq 0
+        env:
+          RPG_VERIFY_HUD_LAYOUT: '1'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && matrix.suite == 'persistence'
         with:
