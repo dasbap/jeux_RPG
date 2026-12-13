@@ -58,6 +58,8 @@ const workerSource = fs.readFileSync(
         step: String(python.runPython("host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['step']")),
         levels: String(python.runPython("str(sorted(character.get('level') for character in host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['characters'].values()))")),
         rngState: String(python.runPython("str(host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['_simulation_rng']['state'])")),
+        spawnerCount: Number(python.runPython("len(__import__('jeuxRPG.multiplayer.map_building', fromlist=['spawners']).spawners(__import__('jeuxRPG.multiplayer.fields', fromlist=['MAPS']).MAPS['clearing']))")),
+        mapsFile: String(python.runPython("str(__import__('os').environ.get('RPG_MAPS_FILE', ''))")),
       };
       port.postMessage({id, result: {status: 200, body: globalThis.__p2pLastTickMetrics}});
       return;
@@ -339,6 +341,8 @@ async function send(page, type, payload) {
         step: tickSamples[0].step,
         levels: tickSamples[0].levels,
         rng_state: tickSamples[0].rngState,
+        spawner_count: tickSamples[0].spawnerCount,
+        rpg_maps_file: tickSamples[0].mapsFile,
       },
       browser: browserName,
       scenarioId: benchmarkScenario.scenario_id,
