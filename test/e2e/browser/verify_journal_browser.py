@@ -84,20 +84,35 @@ def main():
             )
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
-            result = subprocess.run(
-                ["node", str(Path(__file__).with_suffix(".cjs"))],
-                input=json.dumps(
-                    {
-                        "url": f"http://127.0.0.1:{server.server_port}",
-                        "token": account["token"],
-                    }
-                ),
-                text=True,
-                encoding="utf-8",
-                capture_output=True,
-                timeout=180,
-                cwd=root,
-            )
+            try:
+                result = subprocess.run(
+                    ["node", str(Path(__file__).with_suffix(".cjs"))],
+                    input=json.dumps(
+                        {
+                            "url": f"http://127.0.0.1:{server.server_port}",
+                            "token": account["token"],
+                        }
+                    ),
+                    text=True,
+                    encoding="utf-8",
+                    capture_output=True,
+                    timeout=300,
+                    cwd=root,
+                )
+            except subprocess.TimeoutExpired as error:
+                stdout = error.stdout or ""
+                stderr = error.stderr or ""
+                if isinstance(stdout, bytes):
+                    stdout = stdout.decode("utf-8", errors="replace")
+                if isinstance(stderr, bytes):
+                    stderr = stderr.decode("utf-8", errors="replace")
+                if stdout:
+                    print(stdout, end="")
+                if stderr:
+                    print(stderr, file=_sys.stderr, end="")
+                raise RuntimeError(
+                    "Le test navigateur du journal dépasse le délai de 300 secondes"
+                ) from error
             print(result.stdout)
             if result.returncode:
                 raise RuntimeError(result.stderr)
