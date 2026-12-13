@@ -753,3 +753,28 @@ def test_publication_keeps_the_first_event_when_an_id_is_replayed():
     assert first["message"] == "Le pont est fermé."
     assert replay["message"] == "Le pont est ouvert."
     assert world_news.local_reports(state, "a", 20) == [first]
+
+
+
+class MemoryWorldStore:
+    def __init__(self):
+        self.states = {}
+
+    def load(self, realm):
+        return self.states.get(realm)
+
+    def save(self, realm, raw):
+        self.states[realm] = raw
+
+
+def test_living_world_uses_an_injected_persistence_port():
+    store = MemoryWorldStore()
+    catalog = build_catalog()
+    world = LivingWorld(None, catalog, store=store)
+    state = world.load(1, 0)
+
+    assert 1 in store.states
+    assert world.simulation.validate(state) is None
+
+    restored = LivingWorld(None, catalog, store=store)
+    assert restored.load(1, 0) == state
