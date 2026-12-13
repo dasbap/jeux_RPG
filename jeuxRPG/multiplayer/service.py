@@ -93,6 +93,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         allow_unlisted_world_catalog=False,
         simulation_rules=None,
         simulation_store: PersistencePort | None = None,
+        world_store=None,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -166,6 +167,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 self.db,
                 build_catalog(world_seed, world_speed),
                 allow_unlisted_catalog=allow_unlisted_world_catalog,
+                store=world_store,
             )
         if connection is None:
             with self._transaction():
