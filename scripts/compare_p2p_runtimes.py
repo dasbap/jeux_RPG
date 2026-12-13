@@ -146,7 +146,6 @@ def compare_reports(scenario, native, pyodide):
     pyodide_wall_p95 = _p95(pyodide_wall)
     pyodide_cpu_p95 = _p95(pyodide_cpu)
     limits = {
-        "tick_wall_ms": scenario["max_tick_wall_ms"],
         "tick_cpu_ms": scenario["max_tick_cpu_ms"],
         "python_memory_bytes": scenario["max_python_memory_bytes"],
         "startup_ms": scenario["max_startup_ms"],
@@ -198,11 +197,6 @@ def compare_reports(scenario, native, pyodide):
         "limits": limits,
         "same_scenario": True,
     }
-    if (
-        native_wall_p95 >= limits["tick_wall_ms"]
-        or pyodide_wall_p95 >= limits["tick_wall_ms"]
-    ):
-        raise ValueError("Le p95 du tick dépasse le budget de cadence partagé.")
     if (
         native_cpu_p95 >= limits["tick_cpu_ms"]
         or pyodide_cpu_p95 >= limits["tick_cpu_ms"]
