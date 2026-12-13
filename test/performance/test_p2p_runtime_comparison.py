@@ -38,6 +38,8 @@ def reports():
             "tick_wall_samples_ms": [10.0, 12.0],
             "tick_cpu_samples_ms": [2.0, 3.0],
             "python_memory_peak_bytes": 400,
+            "initial_revision": 2,
+            "final_revision": 4,
         },
         {
             "runtime": "pyodide-sharedworker",
@@ -54,6 +56,8 @@ def reports():
             "tickWallSamplesMs": [20.0, 22.0],
             "tickCpuSamplesMs": [4.0, 5.0],
             "pythonMemoryPeakBytes": 600,
+            "initialRevision": 2,
+            "finalRevision": 4,
             "wasmHeapBytes": 32 * 1024 * 1024,
         },
     )
@@ -91,4 +95,12 @@ def test_runtime_comparison_enforces_the_shared_tick_budget(scenario, reports):
     reports[1]["tickWallSamplesMs"] = [201.0, 202.0]
 
     with pytest.raises(ValueError, match="budget de cadence"):
+        compare_reports(scenario, *reports)
+
+
+
+def test_runtime_comparison_rejects_ticks_without_simulation_progress(scenario, reports):
+    reports[1]["finalRevision"] = reports[1]["initialRevision"]
+
+    with pytest.raises(ValueError, match="n'a pas fait progresser"):
         compare_reports(scenario, *reports)
