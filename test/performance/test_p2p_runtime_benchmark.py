@@ -18,7 +18,12 @@ SCENARIO = json.loads(
 @pytest.mark.performance
 def test_native_p2p_runtime_benchmark(record_property):
     first, second = SCENARIO["clients"]
-    assert SCENARIO["actions"] == ["create:first", "join:second", "start:first", "attack:second"]
+    assert SCENARIO["actions"] == [
+        "create:first",
+        "join:second",
+        "start:first",
+        "attack:second",
+    ]
     register_started = time.perf_counter()
     host = P2PHostRuntime()
     try:
