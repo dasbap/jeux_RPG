@@ -281,6 +281,7 @@ async function send(page, type, payload) {
     await secondPage.evaluate(() => window.p2pPort.close());
     await firstPage.close();
     await secondPage.close();
+    await new Promise(resolve => setTimeout(resolve, 1000));
 
     const restartedPage = await context.newPage();
     await connect(restartedPage, origin, "restarted");
