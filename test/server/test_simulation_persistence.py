@@ -284,6 +284,10 @@ class RecordingSimulationStore:
         self.calls.append("save_transition")
         return self.store.save_transition(state, messages)
 
+    def append_message_event(self, session_id, game_time, message):
+        self.calls.append("append_message_event")
+        return self.store.append_message_event(session_id, game_time, message)
+
 
 class MutatingSimulationRules:
     def execute(self, party, player_id, action, params, now, error, random):
@@ -321,6 +325,7 @@ def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
         assert "list_running_sessions" in store.calls
         assert "load_state" in store.calls
         assert "save_transition" in store.calls
+        assert "append_message_event" in store.calls
         restored = store.load_state(created["session"]["id"], game_time=clock.now())
         assert restored is not None
         assert restored.tick == created["session"]["revision"] + 1
