@@ -186,10 +186,10 @@ def test_projection_preparation_uses_an_isolated_party_copy(monkeypatch):
         host.close()
 
 
-def test_p2p_host_uses_wal_with_full_synchronous_durability(tmp_path):
+def test_p2p_host_uses_portable_journal_with_full_synchronous_durability(tmp_path):
     host = P2PHostRuntime(database_path=tmp_path / "host-wal.sqlite3")
     try:
-        assert host.db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        assert host.db.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
         assert host.db.execute("PRAGMA synchronous").fetchone()[0] == 2
     finally:
         host.close()
