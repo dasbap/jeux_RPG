@@ -121,19 +121,20 @@ def test_simulation_store_expires_only_due_non_tutorial_sessions(tmp_path):
     try:
         now = service._now()
         due = []
-        for index, deadline in enumerate((now - 1, now, now + 1)):
+        for index in range(3):
             player = service.register(f"Expiration {index}", "Knight")
             created = service.command(
                 player["token"],
                 f"expiration-session-{index}",
                 "create",
             )
-            session_id = created["session"]["id"]
+            due.append(created["session"]["id"])
+
+        for session_id, deadline in zip(due, (now - 1, now, now + 1), strict=True):
             service.db.execute(
                 "UPDATE sessions SET deadline=? WHERE id=?",
                 (deadline, session_id),
             )
-            due.append(session_id)
 
         expired = service.simulation_store.expire_sessions(now)
 
