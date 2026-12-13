@@ -162,12 +162,12 @@ class GameService(AccountMixin, LivingWorldMixin):
         if enabled:
             from .living_world import LivingWorld
             from .living_world_catalog import build_catalog
+            from .living_world_persistence import SQLiteWorldStore
 
             self.world_life = LivingWorld(
-                self.db,
                 build_catalog(world_seed, world_speed),
                 allow_unlisted_catalog=allow_unlisted_world_catalog,
-                store=world_store,
+                store=world_store or SQLiteWorldStore(self.db),
             )
         if connection is None:
             with self._transaction():
