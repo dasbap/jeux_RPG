@@ -18,13 +18,13 @@ Issue suivie : [#121 — Protocole et transport WebRTC](https://github.com/dasba
 ## Tests ajoutés
 
 - Tests Node du transport : validation des enveloppes, tailles, séquences, messages obsolètes, négociation offer/answer, tampon ICE, fermeture et erreurs d'initialisation.
-- Test navigateur avec deux contextes Chromium indépendants : signalisation locale, connexion WebRTC directe, DataChannel fiable, canal transitoire et accusé de réception.
+- Test navigateur avec deux contextes Chromium indépendants : signalisation locale, connexion WebRTC directe et via TURN, DataChannel fiable, canal transitoire et accusé de réception.
 - Les tests sont ajoutés aux workflows CI moteur et performance ; ils restent bloquants.
 
 ## Limites non validées
 
-- Le parcours direct utilise des candidats locaux et ne démontre pas le relais TURN.
-- Aucun serveur TURN ni identifiant TURN de test n'est configuré dans le dépôt ; aucun secret ICE/TURN n'est ajouté.
+- Le workflow de performance démarre un serveur coturn local éphémère et vérifie un candidat relay sélectionné via `getStats()` ; les identifiants sont des valeurs de test locales au workflow.
+- Aucun secret TURN de production n'est ajouté au dépôt.
 - Le transport n'est pas encore le chemin d'exécution des commandes du client de jeu.
 - La séquence des événements confirmés, la réplication des snapshots, l'epoch d'hôte et le bail backend relèvent des phases 4 et 5.
 - Le fallback HTTP/WebSocket doit rester disponible jusqu'à la validation des phases suivantes.
@@ -33,6 +33,6 @@ Issue suivie : [#121 — Protocole et transport WebRTC](https://github.com/dasba
 
 Les tests ont été ajoutés sur la branche `rpg/p2p-hybrid-audit`. Leur résultat doit être confirmé sur un SHA unique par les workflows CI.
 
-La phase 2 (#120) reste ouverte tant que ses critères d'audit et la CI complète ne sont pas validés. La phase 3 (#121) ne peut pas être clôturée sur le seul test direct ; TURN, intégration client et mesures réseau restent requis.
+La phase 2 (#120) reste ouverte tant que ses critères d'audit et la CI complète ne sont pas validés. La phase 3 (#121) reste ouverte : le test TURN local est présent, mais l'intégration au chemin d'exécution du client et les mesures réseau restent à démontrer.
 
 Aucune activation en production, aucun déploiement Vercel et aucune fusion de la PR #112 ne sont effectués.

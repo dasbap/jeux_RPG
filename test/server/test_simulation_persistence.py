@@ -112,6 +112,66 @@ def test_sqlite_simulation_store_rejects_a_stale_revision(tmp_path):
         service.close()
 
 
+def test_simulation_store_expires_only_due_non_tutorial_sessions(tmp_path):
+    service = GameService(
+        tmp_path / "simulation-expiration.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        now = service._now()
+        due = []
+        for index, deadline in enumerate((now - 1, now, now + 1)):
+            player = service.register(f"Expiration {index}", "Knight")
+            created = service.command(
+                player["token"],
+                f"expiration-session-{index}",
+                "create",
+            )
+            session_id = created["session"]["id"]
+            service.db.execute(
+                "UPDATE sessions SET deadline=? WHERE id=?",
+                (deadline, session_id),
+            )
+            due.append(session_id)
+
+        expired = service.simulation_store.expire_sessions(now)
+
+        assert expired == tuple(sorted(due[:2]))
+        states = {
+            row["id"]: row["state"]
+            for row in service.db.execute(
+                "SELECT id, state FROM sessions WHERE id IN (?, ?, ?)",
+                due,
+            )
+        }
+        assert states[due[0]] == "finished"
+        assert states[due[1]] == "finished"
+        assert states[due[2]] == "lobby"
+        for session_id in due[:2]:
+            event = service.db.execute(
+                "SELECT message FROM events WHERE session_id=? ORDER BY id DESC LIMIT 1",
+                (session_id,),
+            ).fetchone()
+            assert event["message"] == "Session expirée : aucun vainqueur."
+    finally:
+        service.close()
+
+
+def test_simulation_store_rejects_invalid_expiration_clock(tmp_path):
+    service = GameService(
+        tmp_path / "simulation-expiration-clock.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        for value in (-1, float("nan"), float("inf"), True):
+            with pytest.raises(ValueError, match="expiration"):
+                service.simulation_store.expire_sessions(value)
+    finally:
+        service.close()
+
+
 def test_simulation_state_save_rolls_back_if_revision_update_fails(tmp_path):
     clock = FakeClock()
     service = GameService(

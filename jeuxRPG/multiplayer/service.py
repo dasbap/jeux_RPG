@@ -507,16 +507,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         self.simulation_store.append_message_event(session_id, now, message)
 
     def _expire(self, now):
-        due = self.db.execute(
-            "SELECT id FROM sessions WHERE state IN ('lobby','running') AND deadline<=? AND id NOT IN (SELECT session_id FROM tutorials)",
-            (now,),
-        ).fetchall()
-        for row in due:
-            self.db.execute(
-                "UPDATE sessions SET state='finished', winner=NULL, revision=revision+1 WHERE id=?",
-                (row[0],),
-            )
-            self._event(row[0], now, "Session expirée : aucun vainqueur.")
+        return self.simulation_store.expire_sessions(now)
 
     def _session(self, player, session_id):
         if not isinstance(session_id, str) or not re.fullmatch(

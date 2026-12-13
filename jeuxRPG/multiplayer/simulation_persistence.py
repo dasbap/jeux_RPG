@@ -93,6 +93,43 @@ class SQLiteSimulationStore:
         rows = self.connection.execute(query, parameters).fetchall()
         return tuple(row["session_id"] for row in rows)
 
+    def expire_sessions(self, game_time):
+        if (
+            type(game_time) not in (int, float)
+            or not math.isfinite(game_time)
+            or game_time < 0
+        ):
+            raise ValueError("Horloge d'expiration invalide")
+        with self._atomic():
+            rows = self.connection.execute(
+                """
+                SELECT id FROM sessions
+                WHERE state IN ('lobby', 'running')
+                  AND deadline<=?
+                  AND id NOT IN (SELECT session_id FROM tutorials)
+                ORDER BY id
+                """,
+                (game_time,),
+            ).fetchall()
+            expired = tuple(row["id"] for row in rows)
+            for session_id in expired:
+                cursor = self.connection.execute(
+                    """
+                    UPDATE sessions
+                    SET state='finished', winner=NULL, revision=revision+1
+                    WHERE id=? AND state IN ('lobby', 'running') AND deadline<=?
+                    """,
+                    (session_id, game_time),
+                )
+                if cursor.rowcount != 1:
+                    raise RuntimeError("Expiration de session concurrente")
+                self.append_message_event(
+                    session_id,
+                    game_time,
+                    "Session expirée : aucun vainqueur.",
+                )
+        return expired
+
     def load_state(self, session_id, game_time=None):
         row = self.connection.execute(
             """
