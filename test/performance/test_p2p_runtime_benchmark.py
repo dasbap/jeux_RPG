@@ -1,3 +1,4 @@
+import importlib
 import json
 import os
 import pathlib
@@ -17,6 +18,10 @@ SCENARIO = json.loads(
 
 @pytest.mark.performance
 def test_native_p2p_runtime_benchmark(record_property, tmp_path):
+    os.environ.pop("RPG_MAPS_FILE", None)
+    from jeuxRPG.multiplayer import fields
+
+    importlib.reload(fields)
     first, second = SCENARIO["clients"]
     assert SCENARIO["actions"] == [
         "create:first",
