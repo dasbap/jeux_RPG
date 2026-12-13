@@ -78,6 +78,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 assert host.tick() is True
                 cpu_samples.append((cpu_clock() - cpu_started) * 1000)
                 wall_samples.append((time.perf_counter() - wall_started) * 1000)
+                entity_counts.append(host.service.simulation_entity_count())
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
