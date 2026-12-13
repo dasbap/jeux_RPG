@@ -30,7 +30,7 @@ jobs:
       - name: Benchmark Python natif
         env:
           P2P_BENCHMARK_OUTPUT: p2p-native-benchmark.json
-        run: python -m pytest test/performance/test_p2p_runtime_benchmark.py -q --junitxml=performance.xml -o junit_family=legacy
+        run: python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy
       - name: Benchmark Pyodide dans le SharedWorker
         env:
           P2P_BENCHMARK_OUTPUT: p2p-pyodide-benchmark.json
