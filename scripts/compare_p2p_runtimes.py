@@ -59,6 +59,21 @@ def compare_reports(scenario, native, pyodide):
         or pyodide.get("runtime") != "pyodide-sharedworker"
     ):
         raise ValueError("Identifiant de runtime invalide.")
+    native_progress = (
+        native.get("initial_revision"),
+        native.get("final_revision"),
+    )
+    pyodide_progress = (
+        pyodide.get("initialRevision"),
+        pyodide.get("finalRevision"),
+    )
+    if any(type(value) is not int for value in (*native_progress, *pyodide_progress)):
+        raise ValueError("Révisions de simulation absentes ou invalides.")
+    if (
+        native_progress[1] <= native_progress[0]
+        or pyodide_progress[1] <= pyodide_progress[0]
+    ):
+        raise ValueError("Le scénario comparé n'a pas fait progresser la simulation.")
 
     native_wall = _samples(native, "tick_wall_samples_ms", "tickWallSamplesMs")
     native_cpu = _samples(native, "tick_cpu_samples_ms", "tickCpuSamplesMs")
@@ -91,12 +106,16 @@ def compare_reports(scenario, native, pyodide):
     }
     measured = {
         "native_python": {
+            "initial_revision": native_progress[0],
+            "final_revision": native_progress[1],
             "tick_wall_p95_ms": round(native_wall_p95, 4),
             "tick_cpu_p95_ms": round(native_cpu_p95, 4),
             "python_memory_peak_bytes": native_memory,
         },
         "pyodide_sharedworker": {
             "browser": pyodide.get("browser"),
+            "initial_revision": pyodide_progress[0],
+            "final_revision": pyodide_progress[1],
             "tick_wall_p95_ms": round(pyodide_wall_p95, 4),
             "tick_cpu_p95_ms": round(pyodide_cpu_p95, 4),
             "python_memory_peak_bytes": pyodide_memory,
