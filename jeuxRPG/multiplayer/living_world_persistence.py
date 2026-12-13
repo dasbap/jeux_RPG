@@ -16,7 +16,7 @@ class SQLiteWorldStore:
             "SELECT value FROM meta WHERE key=?",
             (f"world_life:{realm}",),
         ).fetchone()
-        return None if row is None else row["value"]
+        return None if row is None else row[0]
 
     def save(self, realm, raw):
         if not self.connection.in_transaction:
