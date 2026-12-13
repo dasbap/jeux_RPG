@@ -485,22 +485,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         ).fetchone()
 
     def _event(self, session_id, now, message):
-        sequence = self.db.execute(
-            "SELECT COALESCE(MAX(sequence), 0) + 1 FROM events WHERE session_id=?",
-            (session_id,),
-        ).fetchone()[0]
-        revision = self.db.execute(
-            "SELECT revision FROM sessions WHERE id=?", (session_id,)
-        ).fetchone()[0]
-        event = Event(
-            event_id=f"{session_id}:{sequence}",
-            session_id=session_id,
-            sequence=sequence,
-            tick=revision,
-            event_type="message",
-            payload={"game_time": now, "message": message},
-        )
-        self.simulation_store.append_events(session_id, (event,))
+        self.simulation_store.append_message_event(session_id, now, message)
 
     def _expire(self, now):
         due = self.db.execute(
