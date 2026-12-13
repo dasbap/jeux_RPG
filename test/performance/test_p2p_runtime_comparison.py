@@ -28,10 +28,10 @@ def reports():
             "runtime": "native-python",
             "scenario_id": "shared",
             "actions": [
-            "create:first",
-            "join:second",
-            "tutorial:first:field_mode=true",
-        ],
+                "create:first",
+                "join:second",
+                "tutorial:first:field_mode=true",
+            ],
             "client_count": 2,
             "tick_count": 2,
             "tick_interval_ms": 200,
@@ -46,10 +46,10 @@ def reports():
             "browser": "chromium",
             "scenarioId": "shared",
             "actions": [
-            "create:first",
-            "join:second",
-            "tutorial:first:field_mode=true",
-        ],
+                "create:first",
+                "join:second",
+                "tutorial:first:field_mode=true",
+            ],
             "clientCount": 2,
             "tickCount": 2,
             "tickIntervalMs": 200,
@@ -99,7 +99,9 @@ def test_runtime_comparison_enforces_the_shared_tick_budget(scenario, reports):
 
 
 
-def test_runtime_comparison_rejects_ticks_without_simulation_progress(scenario, reports):
+def test_runtime_comparison_rejects_ticks_without_simulation_progress(
+    scenario, reports
+):
     reports[1]["finalRevision"] = reports[1]["initialRevision"]
 
     with pytest.raises(ValueError, match="n'a pas fait progresser"):
