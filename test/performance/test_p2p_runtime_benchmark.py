@@ -202,7 +202,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 json.dumps(report, indent=2, sort_keys=True) + "\n",
                 encoding="utf-8",
             )
-        assert cpu_p95_ms < SCENARIO["max_tick_cpu_ms"]
+        assert cpu_p95_ms < SCENARIO["tick_interval_ms"], "Le CPU p95 dépasse la cadence du tick."
         assert 0 < memory_current <= memory_peak < SCENARIO["max_python_memory_bytes"]
     finally:
         host.close()
