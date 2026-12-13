@@ -1,0 +1,75 @@
+import pytest
+
+from scripts.compare_p2p_runtimes import compare_reports
+
+
+@pytest.fixture
+def scenario():
+    return {
+        "scenario_id": "shared",
+        "clients": [{}, {}],
+        "tick_count": 2,
+        "tick_interval_ms": 200,
+        "max_tick_wall_ms": 200,
+        "max_tick_cpu_ms": 100,
+        "max_python_memory_bytes": 1024,
+    }
+
+
+@pytest.fixture
+def reports():
+    return (
+        {
+            "runtime": "native-python",
+            "scenario_id": "shared",
+            "client_count": 2,
+            "tick_count": 2,
+            "tick_interval_ms": 200,
+            "tick_wall_samples_ms": [10.0, 12.0],
+            "tick_cpu_samples_ms": [2.0, 3.0],
+            "python_memory_peak_bytes": 400,
+        },
+        {
+            "runtime": "pyodide-sharedworker",
+            "browser": "chromium",
+            "scenarioId": "shared",
+            "clientCount": 2,
+            "tickCount": 2,
+            "tickIntervalMs": 200,
+            "tickWallSamplesMs": [20.0, 22.0],
+            "tickCpuSamplesMs": [4.0, 5.0],
+            "pythonMemoryPeakBytes": 600,
+            "wasmHeapBytes": 32 * 1024 * 1024,
+        },
+    )
+
+
+def test_runtime_comparison_requires_identical_scenario_and_reports_ratios(scenario, reports):
+    result = compare_reports(scenario, *reports)
+
+    assert result["same_scenario"] is True
+    assert result["native_python"]["tick_wall_p95_ms"] == 12
+    assert result["pyodide_sharedworker"]["tick_wall_p95_ms"] == 22
+    assert result["pyodide_over_native"]["tick_wall_p95_ratio"] == pytest.approx(22 / 12)
+    assert result["pyodide_over_native"]["python_memory_peak_ratio"] == 1.5
+
+
+def test_runtime_comparison_rejects_a_different_scenario(scenario, reports):
+    reports[1]["scenarioId"] = "different"
+
+    with pytest.raises(ValueError, match="scénario P2P partagé"):
+        compare_reports(scenario, *reports)
+
+
+def test_runtime_comparison_rejects_incomplete_tick_samples(scenario, reports):
+    reports[0]["tick_wall_samples_ms"].pop()
+
+    with pytest.raises(ValueError, match="Nombre d'échantillons incorrect"):
+        compare_reports(scenario, *reports)
+
+
+def test_runtime_comparison_enforces_the_shared_tick_budget(scenario, reports):
+    reports[1]["tickWallSamplesMs"] = [201.0, 202.0]
+
+    with pytest.raises(ValueError, match="budget de cadence"):
+        compare_reports(scenario, *reports)
