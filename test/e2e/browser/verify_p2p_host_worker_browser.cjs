@@ -54,6 +54,10 @@ const workerSource = fs.readFileSync(
         entityCount: Number(python.runPython("host.service.simulation_entity_count()")),
         characterCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[0]")),
         mobCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[1]")),
+        position: String(python.runPython("host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['position']")),
+        step: String(python.runPython("host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['step']")),
+        levels: String(python.runPython("str(sorted(character.get('level') for character in host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['characters'].values()))")),
+        rngState: Number(python.runPython("host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['_simulation_rng']['state']")),
       };
       port.postMessage({id, result: {status: 200, body: globalThis.__p2pLastTickMetrics}});
       return;
@@ -329,6 +333,12 @@ async function send(page, type, payload) {
       entityCounts: {
         characters: tickSamples[0].characterCount,
         mobs: tickSamples[0].mobCount,
+      },
+      simulationDiagnostics: {
+        position: tickSamples[0].position,
+        step: tickSamples[0].step,
+        levels: tickSamples[0].levels,
+        rng_state: tickSamples[0].rngState,
       },
       browser: browserName,
       scenarioId: benchmarkScenario.scenario_id,
