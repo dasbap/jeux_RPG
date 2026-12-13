@@ -124,3 +124,11 @@ def test_runtime_comparison_enforces_startup_and_wasm_heap_budgets(
 
     with pytest.raises(ValueError, match="tas WebAssembly"):
         compare_reports(scenario, *reports)
+
+
+
+def test_runtime_comparison_enforces_the_startup_budget(scenario, reports):
+    reports[1]["resumeLatencyMs"] = scenario["max_startup_ms"]
+
+    with pytest.raises(ValueError, match="démarrage ou reprise"):
+        compare_reports(scenario, *reports)
