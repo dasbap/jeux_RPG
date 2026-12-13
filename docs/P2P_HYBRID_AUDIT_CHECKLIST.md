@@ -675,3 +675,24 @@ Le scénario a été remplacé par `p2p-two-clients-field-simulation-12-ticks-v2
 Le benchmark Python natif utilise un fichier SQLite durable et redémarre le runtime avant la reprise ; le benchmark navigateur redémarre le SharedWorker avant la reprise. Les deux rapports contiennent la séquence de commandes, le nombre de ticks, les échantillons, les révisions et les mesures mémoire.
 
 **Validation restante :** exécuter les deux parcours et le comparateur sur le nouveau scénario, puis valider les tests et la CI complète sur le SHA final. Les mesures précédentes issues du parcours sans progression ne doivent pas être utilisées.
+
+
+## O.11 Mesures comparatives du scénario actif — 13 décembre 2026
+
+**Source :** workflow Performance du moteur, run `49048540837`, SHA `7802860205cb271c22b1913340bc678d363804c1`, artefact `performance`. Scénario Chromium, deux clients, tutoriel en mode terrain, 12 ticks à 200 ms, SQLite fichier côté natif et IDBFS côté navigateur.
+
+| Mesure | Python natif | Pyodide / SharedWorker |
+|---|---:|---:|
+| Inscription / démarrage à froid | 16,27 ms | 5 809,47 ms |
+| Création de session | 2,17 ms | 10,42 ms |
+| Reprise après redémarrage | 13,02 ms | 6 095,03 ms |
+| p95 tick mural + persistance | 97,13 ms | 71,20 ms |
+| p95 CPU par tick | 67,72 ms | 65,60 ms |
+| Pic mémoire Python tracé | 735 200 octets | 1 018 369 octets |
+| Tas WebAssembly | — | 79 233 024 octets |
+
+Ratios Pyodide / natif : p95 mural 0,733 ; p95 CPU 0,969 ; mémoire Python 1,385. Les deux runtimes respectent les budgets mesurés de 200 ms par tick, 100 ms CPU et 256 MiB de mémoire Python. Le tas WebAssembly mesuré est d'environ 75,6 MiB.
+
+**Décision de phase 2 :** retenir Pyodide dans le SharedWorker comme runtime hôte candidat pour le client navigateur. Dans ce scénario actif, ses ticks restent sous la cadence de 200 ms et son CPU p95 est proche du natif ; le surcoût principal est le démarrage/reprise à froid d'environ 5,8–6,1 s. Le runtime serveur reste disponible comme solution de repli. Aucun déploiement ni activation en production n'est autorisé par cette décision.
+
+**Limites :** mesure de performance effectuée sur Chromium et un scénario de deux clients ; elle ne constitue pas un benchmark multi-échelle par nombre d'entités ni un test de charge de production. `navigator.storage.persist()` a renvoyé `false` sur ce runner ; la politique de rétention/quota navigateur doit être traitée avant toute activation réelle.
