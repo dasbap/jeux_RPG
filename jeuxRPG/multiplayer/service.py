@@ -34,7 +34,6 @@ from .local_state import PresenceRegistry
 from .network_log import create_chat_logger
 from .simulation_contracts import (
     Command,
-    Event,
     PersistencePort,
     SimulationState,
     TickContext,
