@@ -505,6 +505,9 @@ def test_public_news_is_visible_without_municipal_or_market_access(game):
 
 def test_living_world_commands_use_the_simulation_persistence_port(game):
     alice, session, town = prepare(game)
+    snapshot = game.state(alice["token"])
+    offer = snapshot["session"]["tutorial"]["living_world"]["merchant"]["stock"][0]
+    revision = snapshot["session"]["revision"]
     calls = []
     delegate = game.simulation_store
 
@@ -523,15 +526,12 @@ def test_living_world_commands_use_the_simulation_persistence_port(game):
             )
 
     game.simulation_store = RecordingStore()
-    offer = game.state(alice["token"])["session"]["tutorial"]["living_world"][
-        "merchant"
-    ]["stock"][0]
     game.command(
         alice["token"],
         uuid.uuid4().hex,
         "world_buy",
         session_id=session["id"],
-        revision=game.state(alice["token"])["session"]["revision"],
+        revision=revision,
         item=offer["id"],
         quantity=1,
         unit_price=offer["unit_price"],
