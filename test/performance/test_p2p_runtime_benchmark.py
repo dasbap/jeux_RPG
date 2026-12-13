@@ -1,4 +1,5 @@
 import json
+import os
 import pathlib
 import time
 import tracemalloc
@@ -74,6 +75,7 @@ def test_native_p2p_runtime_benchmark(record_property):
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
+        resume_started = time.perf_counter()
         resumed_first = host.resume(
             first["client_id"],
             first["resume_token"],
@@ -91,6 +93,7 @@ def test_native_p2p_runtime_benchmark(record_property):
         restored_second = host.state(second["client_id"], session_id)
         assert restored_first["revision"] == restored_second["revision"]
         assert restored_first["revision"] == resumed_first["state"]["revision"]
+        resume_latency_ms = (time.perf_counter() - resume_started) * 1000
         wall_samples.sort()
         cpu_samples.sort()
         p95_index = min(
@@ -105,6 +108,29 @@ def test_native_p2p_runtime_benchmark(record_property):
         record_property("native_tick_cpu_p95_ms", round(cpu_p95_ms, 2))
         record_property("native_python_memory_current_bytes", memory_current)
         record_property("native_python_memory_peak_bytes", memory_peak)
+        report = {
+            "runtime": "native-python",
+            "scenario_id": SCENARIO["scenario_id"],
+            "client_count": len(SCENARIO["clients"]),
+            "tick_count": len(wall_samples),
+            "tick_interval_ms": SCENARIO["tick_interval_ms"],
+            "register_latency_ms": round(register_latency_ms, 2),
+            "create_latency_ms": round(create_latency_ms, 2),
+            "resume_latency_ms": round(resume_latency_ms, 2),
+            "tick_wall_samples_ms": wall_samples,
+            "tick_cpu_samples_ms": cpu_samples,
+            "tick_wall_p95_ms": round(wall_p95_ms, 2),
+            "tick_cpu_p95_ms": round(cpu_p95_ms, 2),
+            "python_memory_current_bytes": memory_current,
+            "python_memory_peak_bytes": memory_peak,
+            "final_revision": restored_first["revision"],
+        }
+        output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+        if output:
+            pathlib.Path(output).write_text(
+                json.dumps(report, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
         assert wall_p95_ms < SCENARIO["max_tick_wall_ms"]
         assert cpu_p95_ms < SCENARIO["max_tick_cpu_ms"]
         assert 0 < memory_current <= memory_peak < SCENARIO["max_python_memory_bytes"]
