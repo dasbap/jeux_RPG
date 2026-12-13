@@ -82,11 +82,11 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 assert host.tick() is True
                 cpu_samples.append((cpu_clock() - cpu_started) * 1000)
                 wall_samples.append((time.perf_counter() - wall_started) * 1000)
-                entity_counts.append(host.service.simulation_entity_count())
+                entity_counts.append(host.service.simulation_entity_counts())
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
-        entity_count = entity_counts[0]
+        entity_count = sum(entity_counts[0].values())
         assert entity_count > 0
         final_revision = host.state(first["client_id"], session_id)["revision"]
         assert final_revision > started["session"]["revision"]
@@ -135,7 +135,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "runtime": "native-python",
             "random_seed": SCENARIO["random_seed"],
             "entity_count": entity_count,
-            "entity_counts": host.service.simulation_entity_counts(),
+            "entity_counts": entity_counts[0],
             "initial_revision": started["session"]["revision"],
             "scenario_id": SCENARIO["scenario_id"],
             "actions": SCENARIO["actions"],
