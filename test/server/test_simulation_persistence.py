@@ -285,6 +285,15 @@ class RecordingSimulationStore:
         return self.store.save_transition(state, messages)
 
 
+class MutatingSimulationRules:
+    def execute(self, party, player_id, action, params, now, error, random):
+        return [], None
+
+    def advance(self, party, now, random):
+        party["injected_port_probe"] = now
+        return ["Transition via port injecté"]
+
+
 def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
     clock = FakeClock()
     connection = sqlite3.connect(":memory:", isolation_level=None)
@@ -294,6 +303,7 @@ def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
         clock=clock,
         connection=connection,
         simulation_store=store,
+        simulation_rules=MutatingSimulationRules(),
         log_directory=tmp_path,
     )
     try:
