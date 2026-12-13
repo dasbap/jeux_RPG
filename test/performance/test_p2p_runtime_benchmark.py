@@ -28,7 +28,11 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     database_path = tmp_path / "p2p-host.sqlite3"
     random.seed(SCENARIO["random_seed"])
     random_source = random.Random(SCENARIO["random_seed"]).random
-    host = P2PHostRuntime(database_path=database_path, random_source=random_source)
+    host = P2PHostRuntime(
+        database_path=database_path,
+        living_world=True,
+        random_source=random_source,
+    )
     try:
         host.register(
             first["client_id"],
