@@ -21,6 +21,21 @@ const workerSource = fs.readFileSync(
     "  return python;",
   )
   .replace(
+    `    runtimePromise = initialize().catch(error => {
+      hostUnavailable = true;
+      throw error;
+    });`,
+    `    runtimePromise = initialize().catch(error => {
+      hostUnavailable = true;
+      globalThis.__p2pStartupError = String(error.stack || error);
+      throw error;
+    });`,
+  )
+  .replace(
+    `message: "L'hôte local n'a pas pu démarrer.",`,
+    `message: "L'hôte local n'a pas pu démarrer.", diagnostic: globalThis.__p2pStartupError || null,`,
+  )
+  .replace(
     `    const python = await runtime();
     if (persistenceDegraded)`,
     `    const python = await runtime();
