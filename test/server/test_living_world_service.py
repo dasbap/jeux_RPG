@@ -503,7 +503,6 @@ def test_public_news_is_visible_without_municipal_or_market_access(game):
     assert any(report["id"] == "public-town-report" for report in life["local_news"])
 
 
-
 def test_living_world_commands_use_the_simulation_persistence_port(game):
     alice, session, town = prepare(game)
     calls = []
