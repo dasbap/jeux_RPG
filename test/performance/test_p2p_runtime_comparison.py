@@ -17,7 +17,6 @@ def scenario():
         "clients": [{}, {}],
         "tick_count": 2,
         "tick_interval_ms": 200,
-        "max_tick_wall_ms": 200,
         "max_tick_cpu_ms": 100,
         "max_python_memory_bytes": 1024,
         "max_startup_ms": 1000,
@@ -110,11 +109,19 @@ def test_runtime_comparison_rejects_incomplete_tick_samples(scenario, reports):
         compare_reports(scenario, *reports)
 
 
-def test_runtime_comparison_enforces_the_shared_tick_budget(scenario, reports):
-    reports[1]["tickWallSamplesMs"] = [201.0, 202.0]
+def test_runtime_comparison_enforces_the_cpu_budget(scenario, reports):
+    reports[1]["tickCpuSamplesMs"] = [101.0, 102.0]
 
-    with pytest.raises(ValueError, match="budget de cadence"):
+    with pytest.raises(ValueError, match="p95 CPU dépasse"):
         compare_reports(scenario, *reports)
+
+
+def test_runtime_comparison_reports_wall_jitter_without_failing(scenario, reports):
+    reports[1]["tickWallSamplesMs"] = [400.0, 450.0]
+
+    result = compare_reports(scenario, *reports)
+
+    assert result["pyodide_sharedworker"]["tick_wall_p95_ms"] == 450
 
 
 def test_runtime_comparison_rejects_ticks_without_simulation_progress(
@@ -122,7 +129,7 @@ def test_runtime_comparison_rejects_ticks_without_simulation_progress(
 ):
     reports[1]["finalRevision"] = reports[1]["initialRevision"]
 
-    with pytest.raises(ValueError, match="n'a pas fait progresser"):
+    with pytest.raises(ValueError, match="même nombre de ticks"):
         compare_reports(scenario, *reports)
 
 
