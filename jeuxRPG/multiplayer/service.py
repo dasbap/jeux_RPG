@@ -32,7 +32,13 @@ from .command_journal import (
 from .living_world_service import LivingWorldMixin
 from .local_state import PresenceRegistry
 from .network_log import create_chat_logger
-from .simulation_contracts import Command, Event, SimulationState, TickContext
+from .simulation_contracts import (
+    Command,
+    Event,
+    PersistencePort,
+    SimulationState,
+    TickContext,
+)
 from .simulation_engine import SimulationEngine
 from .simulation_persistence import SQLiteSimulationStore
 
@@ -87,6 +93,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         compact_receipts=False,
         allow_unlisted_world_catalog=False,
         simulation_rules=None,
+        simulation_store: PersistencePort | None = None,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -143,7 +150,7 @@ class GameService(AccountMixin, LivingWorldMixin):
 
         if initialize_schema:
             initialize(self.db)
-        self.simulation_store = SQLiteSimulationStore(self.db)
+        self.simulation_store = simulation_store or SQLiteSimulationStore(self.db)
         self._initialize_clock(clock)
         self.simulation_engine = SimulationEngine(simulation_rules)
         self.world_life = None
