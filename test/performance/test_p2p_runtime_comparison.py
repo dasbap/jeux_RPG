@@ -98,7 +98,6 @@ def test_runtime_comparison_enforces_the_shared_tick_budget(scenario, reports):
         compare_reports(scenario, *reports)
 
 
-
 def test_runtime_comparison_rejects_ticks_without_simulation_progress(
     scenario, reports
 ):
