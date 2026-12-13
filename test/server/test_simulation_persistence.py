@@ -5,6 +5,7 @@ import pytest
 from jeuxRPG.multiplayer.clock import GameClock
 from jeuxRPG.multiplayer.service import GameService
 from jeuxRPG.multiplayer.simulation_contracts import Event
+from jeuxRPG.multiplayer.simulation_persistence import SQLiteSimulationStore
 
 
 class FakeClock:
@@ -259,5 +260,60 @@ def test_sqlite_simulation_store_owns_clock_configuration(tmp_path):
             service.simulation_store.save_clock_metadata(unclassified=1)
         with pytest.raises(ValueError, match="Métadonnées"):
             service.simulation_store.save_clock_metadata(epoch_game=float("inf"))
+    finally:
+        service.close()
+
+
+
+class RecordingSimulationStore:
+    def __init__(self, connection):
+        self.store = SQLiteSimulationStore(connection)
+        self.calls = []
+
+    def __getattr__(self, name):
+        return getattr(self.store, name)
+
+    def list_running_sessions(self, session_id=None, active_players=None):
+        self.calls.append("list_running_sessions")
+        return self.store.list_running_sessions(session_id, active_players)
+
+    def load_state(self, session_id, game_time=None):
+        self.calls.append("load_state")
+        return self.store.load_state(session_id, game_time)
+
+    def save_transition(self, state, messages):
+        self.calls.append("save_transition")
+        return self.store.save_transition(state, messages)
+
+
+def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
+    clock = FakeClock()
+    connection = sqlite3.connect(":memory:", isolation_level=None)
+    connection.row_factory = sqlite3.Row
+    store = RecordingSimulationStore(connection)
+    service = GameService(
+        clock=clock,
+        connection=connection,
+        simulation_store=store,
+        log_directory=tmp_path,
+    )
+    try:
+        player = service.register("P2P port", "Knight")
+        created = service.command(
+            player["token"],
+            "p2p-injected-store",
+            "tutorial",
+            field_mode=True,
+        )
+        clock.value += 1
+        service.tick()
+
+        assert service.simulation_store is store
+        assert "list_running_sessions" in store.calls
+        assert "load_state" in store.calls
+        assert "save_transition" in store.calls
+        restored = store.load_state(created["session"]["id"], game_time=clock.now())
+        assert restored is not None
+        assert restored.tick == 1
     finally:
         service.close()
