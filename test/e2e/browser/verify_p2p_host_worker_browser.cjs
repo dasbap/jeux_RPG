@@ -290,6 +290,7 @@ async function send(page, type, payload) {
       clientCount: 2,
       tickCount: tickSamples.length,
       tickIntervalMs: benchmarkScenario.tick_interval_ms,
+      initialRevision: started.body.session.revision,
       finalRevision: firstRestoredView.body.revision,
       registerLatencyMs: Number(registerLatencyMs.toFixed(2)),
       createLatencyMs: Number(createLatencyMs.toFixed(2)),
