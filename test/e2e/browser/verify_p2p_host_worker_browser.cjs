@@ -23,6 +23,7 @@ const workerSource = fs.readFileSync(
   .replace(
     `    runtimePromise = initialize().catch(error => {
       hostUnavailable = true;
+      globalThis.__p2pStartupError = String(error.stack || error);
       throw error;
     });`,
     `    runtimePromise = initialize().catch(error => {
