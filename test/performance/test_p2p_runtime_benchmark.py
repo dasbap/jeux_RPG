@@ -129,7 +129,9 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "resume_latency_ms": round(resume_latency_ms, 2),
             "tick_wall_samples_ms": wall_samples,
             "tick_cpu_samples_ms": cpu_samples,
-            "cpu_clock": "thread_time" if hasattr(time, "thread_time") else "process_time",
+            "cpu_clock": "thread_time"
+            if hasattr(time, "thread_time")
+            else "process_time",
             "tick_wall_p95_ms": round(wall_p95_ms, 2),
             "tick_cpu_p95_ms": round(cpu_p95_ms, 2),
             "python_memory_current_bytes": memory_current,
