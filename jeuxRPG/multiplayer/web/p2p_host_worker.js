@@ -86,7 +86,7 @@ async function initialize() {
   const benchmarkSeed = /^\d{1,10}$/.test(seedValue || "") ? Number(seedValue) : null;
   const seedSource = benchmarkSeed === null
     ? ""
-    : `import random\nrandom_source = random.Random(${benchmarkSeed}).random\n`;
+    : `import random\nrandom.seed(${benchmarkSeed})\nrandom_source = random.Random(${benchmarkSeed}).random\n`;
   const randomArgument = benchmarkSeed === null ? "" : ", random_source=random_source";
   python.runPython(
     `import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\n${seedSource}host = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True${randomArgument})`,
