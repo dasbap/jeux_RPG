@@ -130,6 +130,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         report = {
             "runtime": "native-python",
             "random_seed": SCENARIO["random_seed"],
+            "entity_count": entity_count,
             "initial_revision": started["session"]["revision"],
             "scenario_id": SCENARIO["scenario_id"],
             "actions": SCENARIO["actions"],
