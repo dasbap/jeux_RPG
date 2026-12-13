@@ -148,7 +148,9 @@ def compare_reports(scenario, native, pyodide):
             "create_latency_ms": round(create_latencies[0], 4),
             "resume_latency_ms": round(native_startup[1], 4),
             "entity_count": native_entity_count,
-            "tick_cpu_p95_per_entity_ms": round(native_cpu_p95 / native_entity_count, 4),
+            "tick_cpu_p95_per_entity_ms": round(
+                native_cpu_p95 / native_entity_count, 4
+            ),
             "initial_revision": native_progress[0],
             "final_revision": native_progress[1],
             "tick_wall_p95_ms": round(native_wall_p95, 4),
@@ -162,7 +164,9 @@ def compare_reports(scenario, native, pyodide):
             "create_latency_ms": round(create_latencies[1], 4),
             "resume_latency_ms": round(pyodide_startup[1], 4),
             "entity_count": pyodide_entity_count,
-            "tick_cpu_p95_per_entity_ms": round(pyodide_cpu_p95 / pyodide_entity_count, 4),
+            "tick_cpu_p95_per_entity_ms": round(
+                pyodide_cpu_p95 / pyodide_entity_count, 4
+            ),
             "initial_revision": pyodide_progress[0],
             "final_revision": pyodide_progress[1],
             "tick_wall_p95_ms": round(pyodide_wall_p95, 4),
