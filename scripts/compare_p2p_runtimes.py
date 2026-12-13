@@ -67,13 +67,17 @@ def compare_reports(scenario, native, pyodide):
         pyodide.get("initialRevision"),
         pyodide.get("finalRevision"),
     )
-    if any(type(value) is not int for value in (*native_progress, *pyodide_progress)):
+    if any(
+        type(value) is not int for value in (*native_progress, *pyodide_progress)
+    ):
         raise ValueError("Révisions de simulation absentes ou invalides.")
     if (
         native_progress[1] <= native_progress[0]
         or pyodide_progress[1] <= pyodide_progress[0]
     ):
-        raise ValueError("Le scénario comparé n'a pas fait progresser la simulation.")
+        raise ValueError(
+            "Le scénario comparé n'a pas fait progresser la simulation."
+        )
 
     native_wall = _samples(native, "tick_wall_samples_ms", "tickWallSamplesMs")
     native_cpu = _samples(native, "tick_cpu_samples_ms", "tickCpuSamplesMs")
