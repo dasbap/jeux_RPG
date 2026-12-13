@@ -649,3 +649,13 @@ L'issue #126 a rempli son rôle d'audit transversal : les preuves existantes son
 - Le port `PersistencePort` expose maintenant les opérations d'horloge/checkpoint utilisées par le service ; `GameService` accepte une implémentation injectée au lieu de construire obligatoirement l'adaptateur SQLite. Un test exerce le tick via un port instrumenté.
 
 **Validation restante :** exécuter la suite performance enrichie et les cinq workflows sur le HEAD qui contient ces changements. Les chiffres comparatifs ne seront documentés qu'à partir de l'artefact CI réel. Cette évolution ne ferme pas les limites d'analyse statique dynamique ni toutes les frontières de l'agrégat monde vivant.
+
+
+## O.9 Écriture des événements derrière le port — 13 décembre 2026
+
+- `PersistencePort` expose désormais `append_message_event`, avec allocation de séquence et lecture de révision réalisées dans l'adaptateur.
+- `SQLiteSimulationStore` réalise la création et l'ajout de l'événement dans une transaction atomique.
+- `GameService._event` ne construit plus de requête SQL pour déterminer la séquence ou la révision ; il délègue au port.
+- Le test de service avec port instrumenté vérifie que l'événement de création du tutoriel emprunte bien cette frontière.
+
+**Validation restante :** tests unitaires, shards serveur/performance, navigateur et CI complète sur le nouveau HEAD.
