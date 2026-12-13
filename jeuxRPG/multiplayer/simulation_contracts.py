@@ -98,6 +98,14 @@ class TickContext:
 
 
 class PersistencePort(Protocol):
+    def load_clock_metadata(self) -> Mapping[str, object]: ...
+
+    def save_clock_metadata(self, **values: int | float) -> None: ...
+
+    def load_game_checkpoint(self) -> float | None: ...
+
+    def save_game_checkpoint(self, game_time: float) -> None: ...
+
     def list_running_sessions(
         self,
         session_id: str | None = None,
