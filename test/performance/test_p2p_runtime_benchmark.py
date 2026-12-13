@@ -18,6 +18,7 @@ SCENARIO = json.loads(
 @pytest.mark.performance
 def test_native_p2p_runtime_benchmark(record_property):
     first, second = SCENARIO["clients"]
+    assert SCENARIO["actions"] == ["create:first", "join:second", "start:first", "attack:second"]
     register_started = time.perf_counter()
     host = P2PHostRuntime()
     try:
@@ -82,6 +83,7 @@ def test_native_p2p_runtime_benchmark(record_property):
             first["next_resume_token"],
             session_id,
         )
+        resume_latency_ms = (time.perf_counter() - resume_started) * 1000
         resumed_second = host.resume(
             second["client_id"],
             second["resume_token"],
@@ -93,7 +95,6 @@ def test_native_p2p_runtime_benchmark(record_property):
         restored_second = host.state(second["client_id"], session_id)
         assert restored_first["revision"] == restored_second["revision"]
         assert restored_first["revision"] == resumed_first["state"]["revision"]
-        resume_latency_ms = (time.perf_counter() - resume_started) * 1000
         wall_samples.sort()
         cpu_samples.sort()
         p95_index = min(
