@@ -7,6 +7,7 @@ from test_tactics import party
 
 from jeuxRPG.multiplayer import map_building, tactics, tutorial
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
+from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
 from jeuxRPG.multiplayer.living_world_catalog import build_catalog
 from jeuxRPG.multiplayer.mob_rules import validate_mobs
 
@@ -28,7 +29,7 @@ def test_saved_guards_in_goblin_camp_are_relocated_without_resetting_the_world(
     connection = sqlite3.connect(tmp_path / "world.sqlite3")
     connection.execute("CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT)")
     data = build_catalog()
-    repository = LivingWorld(connection, data)
+    repository = LivingWorld(data, store=SQLiteWorldStore(connection))
     try:
         state = repository.simulation.create(0)
         guards = next(key for key in state["patrols"] if key.startswith("guards:"))
