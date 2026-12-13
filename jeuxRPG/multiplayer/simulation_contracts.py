@@ -127,3 +127,9 @@ class PersistencePort(Protocol):
     def append_message_event(
         self, session_id: str, game_time: float, message: str
     ) -> Event: ...
+
+    def load_tutorial_data(self, session_id: str) -> Mapping[str, object] | None: ...
+
+    def save_tutorial_data(
+        self, session_id: str, party: Mapping[str, object], *, expected_revision: int
+    ) -> int: ...
