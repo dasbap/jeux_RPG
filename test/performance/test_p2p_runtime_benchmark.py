@@ -112,6 +112,7 @@ def test_native_p2p_runtime_benchmark(record_property):
         report = {
             "runtime": "native-python",
             "scenario_id": SCENARIO["scenario_id"],
+            "actions": SCENARIO["actions"],
             "client_count": len(SCENARIO["clients"]),
             "tick_count": len(wall_samples),
             "tick_interval_ms": SCENARIO["tick_interval_ms"],
