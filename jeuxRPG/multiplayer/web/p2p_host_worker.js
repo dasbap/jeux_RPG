@@ -82,8 +82,14 @@ async function initialize() {
   const archive = await archivePromise;
   if (archive.error) throw archive.error;
   python.unpackArchive(archive.buffer, "zip", {extractDir: "/engine"});
+  const seedValue = new URL(self.location.href).searchParams.get("benchmark_seed");
+  const benchmarkSeed = /^\d{1,10}$/.test(seedValue || "") ? Number(seedValue) : null;
+  const seedSource = benchmarkSeed === null
+    ? ""
+    : `import random\nrandom_source = random.Random(${benchmarkSeed}).random\n`;
+  const randomArgument = benchmarkSeed === null ? "" : ", random_source=random_source";
   python.runPython(
-    "import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\nhost = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True)",
+    `import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\n${seedSource}host = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True${randomArgument})`,
   );
   startTicker(python);
   return python;
