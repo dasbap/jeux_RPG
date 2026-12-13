@@ -113,6 +113,16 @@ def compare_reports(scenario, native, pyodide):
     if type(wasm_heap) is not int or wasm_heap <= 0:
         raise ValueError("Mesure du tas WebAssembly absente ou invalide.")
 
+    native_entity_count = native.get("entity_count")
+    pyodide_entity_count = pyodide.get("entityCount")
+    if (
+        type(native_entity_count) is not int
+        or type(pyodide_entity_count) is not int
+        or native_entity_count <= 0
+        or pyodide_entity_count <= 0
+        or native_entity_count != pyodide_entity_count
+    ):
+        raise ValueError("Le nombre d'entités diffère entre les runtimes.")
     native_memory = native.get("python_memory_peak_bytes")
     pyodide_memory = pyodide.get("pythonMemoryPeakBytes")
     if any(
@@ -137,6 +147,8 @@ def compare_reports(scenario, native, pyodide):
             "register_latency_ms": round(native_startup[0], 4),
             "create_latency_ms": round(create_latencies[0], 4),
             "resume_latency_ms": round(native_startup[1], 4),
+            "entity_count": native_entity_count,
+            "tick_cpu_p95_per_entity_ms": round(native_cpu_p95 / native_entity_count, 4),
             "initial_revision": native_progress[0],
             "final_revision": native_progress[1],
             "tick_wall_p95_ms": round(native_wall_p95, 4),
@@ -149,6 +161,8 @@ def compare_reports(scenario, native, pyodide):
             "register_latency_ms": round(pyodide_startup[0], 4),
             "create_latency_ms": round(create_latencies[1], 4),
             "resume_latency_ms": round(pyodide_startup[1], 4),
+            "entity_count": pyodide_entity_count,
+            "tick_cpu_p95_per_entity_ms": round(pyodide_cpu_p95 / pyodide_entity_count, 4),
             "initial_revision": pyodide_progress[0],
             "final_revision": pyodide_progress[1],
             "tick_wall_p95_ms": round(pyodide_wall_p95, 4),
