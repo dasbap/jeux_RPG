@@ -70,7 +70,18 @@ const engineArchive = execFileSync(
   process.env.PYTHON || "python",
   [
     "-c",
-    "import sys; from jeuxRPG.multiplayer.browser_solo_assets import engine_archive; sys.stdout.buffer.write(engine_archive())",
+    `import io
+import pathlib
+import sys
+import zipfile
+from jeuxRPG.multiplayer.browser_solo_assets import engine_archive
+
+data = io.BytesIO(engine_archive())
+with zipfile.ZipFile(data, "a", zipfile.ZIP_DEFLATED) as archive:
+    root = pathlib.Path("test/fixtures/reference_world")
+    for path in sorted(root.glob("*.json")):
+        archive.write(path, f"test/fixtures/reference_world/{path.name}")
+sys.stdout.buffer.write(data.getvalue())`,
   ],
 );
 
