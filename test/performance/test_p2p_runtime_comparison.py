@@ -34,6 +34,7 @@ def reports():
             "scenario_id": "shared",
             "random_seed": 20261213,
             "entity_count": 8,
+            "entity_counts": {"characters": 2, "mobs": 6},
             "actions": [
                 "create:first",
                 "join:second",
@@ -58,6 +59,7 @@ def reports():
             "scenarioId": "shared",
             "randomSeed": 20261213,
             "entityCount": 8,
+            "entityCounts": {"characters": 2, "mobs": 6},
             "actions": [
                 "create:first",
                 "join:second",
