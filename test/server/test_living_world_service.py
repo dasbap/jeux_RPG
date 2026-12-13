@@ -538,3 +538,32 @@ def test_living_world_commands_use_the_simulation_persistence_port(game):
     )
 
     assert calls == ["load_tutorial_data", "save_tutorial_data"]
+
+
+
+def test_game_service_injects_the_world_persistence_port(tmp_path):
+    class MemoryWorldStore:
+        def __init__(self):
+            self.states = {}
+
+        def load(self, realm):
+            return self.states.get(realm)
+
+        def save(self, realm, raw):
+            self.states[realm] = raw
+
+    store = MemoryWorldStore()
+    service = GameService(
+        tmp_path / "world-port.sqlite3",
+        clock=Clock(),
+        living_world=True,
+        world_store=store,
+        log_directory="-",
+    )
+    try:
+        state = service.world_life.load(1, 0)
+        assert service.world_life.store is store
+        assert 1 in store.states
+        assert service.world_life.simulation.validate(state) is None
+    finally:
+        service.close()
