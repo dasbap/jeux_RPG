@@ -21,8 +21,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     assert SCENARIO["actions"] == [
         "create:first",
         "join:second",
-        "start:first",
-        "attack:second",
+        "tutorial:first:field_mode=true",
     ]
     register_started = time.perf_counter()
     database_path = tmp_path / "p2p-host.sqlite3"
@@ -53,21 +52,16 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         )
         started = host.command(
             first["client_id"],
-            "benchmark-start",
-            "start",
-            {"session_id": session_id, "revision": joined["session"]["revision"]},
+            "benchmark-tutorial",
+            "tutorial",
+            {"field_mode": True},
         )
-        attacked = host.command(
-            second["client_id"],
-            "benchmark-attack",
-            "attack",
-            {"session_id": session_id, "revision": started["session"]["revision"]},
-        )
-        assert attacked["session"]["state"] == "running"
+        assert started["session"]["state"] == "running"
         first_view = host.state(first["client_id"], session_id)
         second_view = host.state(second["client_id"], session_id)
         assert first_view["revision"] == second_view["revision"]
-        assert first_view["revision"] == attacked["session"]["revision"]
+        assert first_view["revision"] == started["session"]["revision"]
+        assert first_view["tutorial"]["field_mode"] is True
         wall_samples = []
         cpu_samples = []
         tracemalloc.start()
@@ -82,6 +76,8 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
+        final_revision = host.state(first["client_id"], session_id)["revision"]
+        assert final_revision > started["session"]["revision"]
         host.close()
         resume_started = time.perf_counter()
         host = P2PHostRuntime(database_path=database_path)
@@ -99,6 +95,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             session_id,
         )
         assert resumed_first["state"]["revision"] == resumed_second["state"]["revision"]
+        assert resumed_first["state"]["revision"] == final_revision
         restored_first = host.state(first["client_id"], session_id)
         restored_second = host.state(second["client_id"], session_id)
         assert restored_first["revision"] == restored_second["revision"]
