@@ -501,3 +501,41 @@ def test_public_news_is_visible_without_municipal_or_market_access(game):
     assert life["can_trade"] is False
     assert life["administration"] is None
     assert any(report["id"] == "public-town-report" for report in life["local_news"])
+
+
+
+def test_living_world_commands_use_the_simulation_persistence_port(game):
+    alice, session, town = prepare(game)
+    calls = []
+    delegate = game.simulation_store
+
+    class RecordingStore:
+        def __getattr__(self, name):
+            return getattr(delegate, name)
+
+        def load_tutorial_data(self, session_id):
+            calls.append("load_tutorial_data")
+            return delegate.load_tutorial_data(session_id)
+
+        def save_tutorial_data(self, session_id, party, *, expected_revision):
+            calls.append("save_tutorial_data")
+            return delegate.save_tutorial_data(
+                session_id, party, expected_revision=expected_revision
+            )
+
+    game.simulation_store = RecordingStore()
+    offer = game.state(alice["token"])["session"]["tutorial"]["living_world"][
+        "merchant"
+    ]["stock"][0]
+    game.command(
+        alice["token"],
+        uuid.uuid4().hex,
+        "world_buy",
+        session_id=session["id"],
+        revision=game.state(alice["token"])["session"]["revision"],
+        item=offer["id"],
+        quantity=1,
+        unit_price=offer["unit_price"],
+    )
+
+    assert calls == ["load_tutorial_data", "save_tutorial_data"]
