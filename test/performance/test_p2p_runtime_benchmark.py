@@ -84,6 +84,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         wall_samples = []
         cpu_samples = []
         entity_counts = []
+        session_counts = []
         simulation_diagnostics = []
         cpu_clock = getattr(time, "thread_time", time.process_time)
         tracemalloc.start()
@@ -96,6 +97,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 cpu_samples.append((cpu_clock() - cpu_started) * 1000)
                 wall_samples.append((time.perf_counter() - wall_started) * 1000)
                 entity_counts.append(host.service.simulation_entity_counts())
+                session_counts.append(host.service.simulation_session_count())
                 party = host.service.simulation_store.load_tutorial_data(session_id)
                 simulation_diagnostics.append(
                     {
@@ -124,7 +126,10 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         finally:
             tracemalloc.stop()
         entity_count = sum(entity_counts[0].values())
+        session_count = session_counts[0]
         assert entity_count > 0
+        assert session_count > 0
+        assert len(set(session_counts)) == 1
         final_revision = host.state(first["client_id"], session_id)["revision"]
         assert final_revision > started["session"]["revision"]
         host.close()
@@ -169,6 +174,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "random_seed": SCENARIO["random_seed"],
             "entity_count": entity_count,
             "entity_counts": entity_counts[0],
+            "session_count": session_count,
             "simulation_diagnostics": simulation_diagnostics[0],
             "initial_revision": initial_revision,
             "scenario_id": SCENARIO["scenario_id"],
