@@ -1,10 +1,13 @@
+import ast
 import sqlite3
+from pathlib import Path
 
 import pytest
 
 from jeuxRPG.multiplayer.clock import GameClock
 from jeuxRPG.multiplayer.service import GameService
 from jeuxRPG.multiplayer.simulation_contracts import Event
+from jeuxRPG.multiplayer import living_world, living_world_service, simulation_contracts, simulation_engine
 from jeuxRPG.multiplayer.simulation_persistence import SQLiteSimulationStore
 
 
@@ -373,3 +376,40 @@ def test_tutorial_data_port_saves_atomically_with_optimistic_revision(tmp_path):
             )
     finally:
         service.close()
+
+
+
+def test_simulation_and_world_layers_do_not_access_sqlite_directly():
+    modules = (
+        living_world,
+        living_world_service,
+        simulation_contracts,
+        simulation_engine,
+    )
+    for module in modules:
+        tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
+        assert not any(
+            alias.name.split(".", 1)[0] == "sqlite3"
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Import)
+            for alias in node.names
+        )
+        assert not any(
+            node.module == "sqlite3"
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom)
+        )
+        assert not any(
+            isinstance(node, ast.Attribute)
+            and node.attr == "db"
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "self"
+            for node in ast.walk(tree)
+        )
+        assert not any(
+            isinstance(node, ast.Attribute)
+            and node.attr == "execute"
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "connection"
+            for node in ast.walk(tree)
+        )
