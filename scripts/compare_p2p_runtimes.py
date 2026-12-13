@@ -32,6 +32,7 @@ def compare_reports(scenario, native, pyodide):
     expected = {
         "scenario_id": scenario["scenario_id"],
         "actions": scenario["actions"],
+        "random_seed": scenario["random_seed"],
         "client_count": len(scenario["clients"]),
         "tick_count": scenario["tick_count"],
         "tick_interval_ms": scenario["tick_interval_ms"],
@@ -39,6 +40,7 @@ def compare_reports(scenario, native, pyodide):
     native_actual = {
         "scenario_id": native.get("scenario_id"),
         "actions": native.get("actions"),
+        "random_seed": native.get("random_seed"),
         "client_count": native.get("client_count"),
         "tick_count": native.get("tick_count"),
         "tick_interval_ms": native.get("tick_interval_ms"),
@@ -46,6 +48,7 @@ def compare_reports(scenario, native, pyodide):
     pyodide_actual = {
         "scenario_id": pyodide.get("scenarioId"),
         "actions": pyodide.get("actions"),
+        "random_seed": pyodide.get("randomSeed"),
         "client_count": pyodide.get("clientCount"),
         "tick_count": pyodide.get("tickCount"),
         "tick_interval_ms": pyodide.get("tickIntervalMs"),
