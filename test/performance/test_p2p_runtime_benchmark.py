@@ -64,14 +64,15 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         assert first_view["revision"] == started["session"]["revision"]
         wall_samples = []
         cpu_samples = []
+        cpu_clock = getattr(time, "thread_time", time.process_time)
         tracemalloc.start()
         try:
             for _ in range(SCENARIO["tick_count"]):
                 time.sleep(SCENARIO["tick_interval_ms"] / 1000)
                 wall_started = time.perf_counter()
-                cpu_started = time.process_time()
+                cpu_started = cpu_clock()
                 assert host.tick() is True
-                cpu_samples.append((time.process_time() - cpu_started) * 1000)
+                cpu_samples.append((cpu_clock() - cpu_started) * 1000)
                 wall_samples.append((time.perf_counter() - wall_started) * 1000)
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
@@ -128,6 +129,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "resume_latency_ms": round(resume_latency_ms, 2),
             "tick_wall_samples_ms": wall_samples,
             "tick_cpu_samples_ms": cpu_samples,
+            "cpu_clock": "thread_time" if hasattr(time, "thread_time") else "process_time",
             "tick_wall_p95_ms": round(wall_p95_ms, 2),
             "tick_cpu_p95_ms": round(cpu_p95_ms, 2),
             "python_memory_current_bytes": memory_current,
