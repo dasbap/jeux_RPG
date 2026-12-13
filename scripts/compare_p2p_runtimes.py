@@ -134,6 +134,16 @@ def compare_reports(scenario, native, pyodide):
         or native_entity_count != pyodide_entity_count
     ):
         raise ValueError("Le nombre d'entités diffère entre les runtimes.")
+    native_session_count = native.get("session_count")
+    pyodide_session_count = pyodide.get("sessionCount")
+    if (
+        type(native_session_count) is not int
+        or type(pyodide_session_count) is not int
+        or native_session_count <= 0
+        or pyodide_session_count <= 0
+        or native_session_count != pyodide_session_count
+    ):
+        raise ValueError("Le nombre de sessions diffère entre les runtimes.")
     native_memory = native.get("python_memory_peak_bytes")
     pyodide_memory = pyodide.get("pythonMemoryPeakBytes")
     if any(
@@ -157,7 +167,11 @@ def compare_reports(scenario, native, pyodide):
             "register_latency_ms": round(native_startup[0], 4),
             "create_latency_ms": round(create_latencies[0], 4),
             "resume_latency_ms": round(native_startup[1], 4),
+            "session_count": native_session_count,
             "entity_count": native_entity_count,
+            "tick_cpu_p95_per_session_ms": round(
+                native_cpu_p95 / native_session_count, 4
+            ),
             "tick_cpu_p95_per_entity_ms": round(
                 native_cpu_p95 / native_entity_count, 4
             ),
@@ -173,7 +187,11 @@ def compare_reports(scenario, native, pyodide):
             "register_latency_ms": round(pyodide_startup[0], 4),
             "create_latency_ms": round(create_latencies[1], 4),
             "resume_latency_ms": round(pyodide_startup[1], 4),
+            "session_count": pyodide_session_count,
             "entity_count": pyodide_entity_count,
+            "tick_cpu_p95_per_session_ms": round(
+                pyodide_cpu_p95 / pyodide_session_count, 4
+            ),
             "tick_cpu_p95_per_entity_ms": round(
                 pyodide_cpu_p95 / pyodide_entity_count, 4
             ),
