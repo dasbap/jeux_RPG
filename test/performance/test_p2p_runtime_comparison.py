@@ -47,13 +47,17 @@ def reports():
     )
 
 
-def test_runtime_comparison_requires_identical_scenario_and_reports_ratios(scenario, reports):
+def test_runtime_comparison_requires_identical_scenario_and_reports_ratios(
+    scenario, reports
+):
     result = compare_reports(scenario, *reports)
 
     assert result["same_scenario"] is True
     assert result["native_python"]["tick_wall_p95_ms"] == 12
     assert result["pyodide_sharedworker"]["tick_wall_p95_ms"] == 22
-    assert result["pyodide_over_native"]["tick_wall_p95_ratio"] == pytest.approx(22 / 12)
+    assert result["pyodide_over_native"]["tick_wall_p95_ratio"] == pytest.approx(
+        22 / 12
+    )
     assert result["pyodide_over_native"]["python_memory_peak_ratio"] == 1.5
 
 
