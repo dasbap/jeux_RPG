@@ -7,6 +7,7 @@ from scripts.compare_p2p_runtimes import compare_reports
 def scenario():
     return {
         "scenario_id": "shared",
+        "random_seed": 20261213,
         "actions": [
             "create:first",
             "join:second",
@@ -30,6 +31,7 @@ def reports():
         {
             "runtime": "native-python",
             "scenario_id": "shared",
+            "random_seed": 20261213,
             "actions": [
                 "create:first",
                 "join:second",
@@ -52,6 +54,7 @@ def reports():
             "runtime": "pyodide-sharedworker",
             "browser": "chromium",
             "scenarioId": "shared",
+            "randomSeed": 20261213,
             "actions": [
                 "create:first",
                 "join:second",
