@@ -4,10 +4,15 @@ from pathlib import Path
 
 import pytest
 
+from jeuxRPG.multiplayer import (
+    living_world,
+    living_world_service,
+    simulation_contracts,
+    simulation_engine,
+)
 from jeuxRPG.multiplayer.clock import GameClock
 from jeuxRPG.multiplayer.service import GameService
 from jeuxRPG.multiplayer.simulation_contracts import Event
-from jeuxRPG.multiplayer import living_world, living_world_service, simulation_contracts, simulation_engine
 from jeuxRPG.multiplayer.simulation_persistence import SQLiteSimulationStore
 
 
