@@ -298,6 +298,7 @@ async function send(page, type, payload) {
       resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
       tickWallSamplesMs: tickSamples.map(sample => Number(sample.tickAndSyncMs.toFixed(4))),
       tickCpuSamplesMs: tickSamples.map(sample => Number(sample.tickCpuMs.toFixed(4))),
+      cpuClock: "process_time",
       tickWallP95Ms: Number(tickWallP95Ms.toFixed(2)),
       tickCpuP95Ms: Number(tickCpuP95Ms.toFixed(2)),
       pythonMemoryCurrentBytes: tickMemoryCurrentBytes,
