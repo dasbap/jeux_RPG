@@ -180,6 +180,29 @@ class SQLiteSimulationStore:
             self.append_events(state.session_id, events)
         return saved_state
 
+    def append_message_event(self, session_id, game_time, message):
+        with self._atomic():
+            sequence = self.connection.execute(
+                "SELECT COALESCE(MAX(sequence), 0) + 1 FROM events WHERE session_id=?",
+                (session_id,),
+            ).fetchone()[0]
+            revision = self.connection.execute(
+                "SELECT revision FROM sessions WHERE id=?",
+                (session_id,),
+            ).fetchone()
+            if revision is None:
+                raise ValueError("Session d'événement introuvable")
+            event = Event(
+                event_id=f"{session_id}:{sequence}",
+                session_id=session_id,
+                sequence=sequence,
+                tick=revision["revision"],
+                event_type="message",
+                payload={"game_time": game_time, "message": message},
+            )
+            self.append_events(session_id, (event,))
+        return event
+
     def append_events(self, session_id, events):
         events = tuple(events)
         if not events:
