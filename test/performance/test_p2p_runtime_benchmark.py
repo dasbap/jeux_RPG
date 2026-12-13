@@ -1,4 +1,3 @@
-import importlib
 import json
 import os
 import pathlib
@@ -6,8 +5,6 @@ import time
 import tracemalloc
 
 import pytest
-
-from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
 SCENARIO = json.loads(
     (pathlib.Path(__file__).with_name("p2p_runtime_scenario.json")).read_text(
@@ -18,10 +15,14 @@ SCENARIO = json.loads(
 
 @pytest.mark.performance
 def test_native_p2p_runtime_benchmark(record_property, tmp_path):
-    os.environ.pop("RPG_MAPS_FILE", None)
-    from jeuxRPG.multiplayer import fields
+    os.environ["RPG_MAPS_FILE"] = str(
+        pathlib.Path(__file__).resolve().parents[2]
+        / "test"
+        / "fixtures"
+        / "reference_world"
+    )
+    from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
-    importlib.reload(fields)
     first, second = SCENARIO["clients"]
     assert SCENARIO["actions"] == [
         "create:first",
