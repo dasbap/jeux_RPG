@@ -83,7 +83,7 @@ async function initialize() {
   if (archive.error) throw archive.error;
   python.unpackArchive(archive.buffer, "zip", {extractDir: "/engine"});
   python.runPython(
-    `import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\nhost = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True)`,
+    `import sys\nsys.path.insert(0, '/engine')\nfrom jeuxRPG.multiplayer.p2p_host import P2PHostRuntime\nhost = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True, random_source=lambda: 0.1)`,
   );
   startTicker(python);
   return python;
