@@ -140,6 +140,14 @@ function sharedWorker() {
   return {
     connect,
     getRuntime: () => context.runtime(),
+    async getRuntimeError() {
+      try {
+        await context.runtime();
+        return null;
+      } catch (error) {
+        return String(error.stack || error);
+      }
+    },
     async runScheduledTick() {
       const timer = timers[0];
       assert.ok(timer);
@@ -172,7 +180,11 @@ function sharedWorker() {
       class_name: "Mage",
     }),
   ]);
-  assert.equal(registeredFirst.status, 200, JSON.stringify(registeredFirst.body));
+  assert.equal(
+    registeredFirst.status,
+    200,
+    JSON.stringify(registeredFirst.body) + "\\n" + await worker.getRuntimeError(),
+  );
   assert.equal(registeredSecond.status, 200, JSON.stringify(registeredSecond.body));
   assert.equal(registeredFirst.body.player.name, "Joueur local 1");
   assert.equal("token" in registeredFirst.body, false);
