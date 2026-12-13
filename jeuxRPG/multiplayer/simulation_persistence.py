@@ -216,8 +216,7 @@ class SQLiteSimulationStore:
             if cursor.rowcount != 1:
                 raise ValueError("Tutoriel introuvable")
             cursor = self.connection.execute(
-                "UPDATE sessions SET revision=revision+1 "
-                "WHERE id=? AND revision=?",
+                "UPDATE sessions SET revision=revision+1 WHERE id=? AND revision=?",
                 (session_id, expected_revision),
             )
             if cursor.rowcount != 1:
