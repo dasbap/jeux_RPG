@@ -290,6 +290,7 @@ async function send(page, type, payload) {
       runtime: "pyodide-sharedworker",
       browser: browserName,
       scenarioId: benchmarkScenario.scenario_id,
+      actions: benchmarkScenario.actions,
       clientCount: 2,
       tickCount: tickSamples.length,
       tickIntervalMs: benchmarkScenario.tick_interval_ms,
