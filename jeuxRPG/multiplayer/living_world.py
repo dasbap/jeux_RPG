@@ -770,7 +770,7 @@ def route_position(path, distance, loop=True):
 
 
 class LivingWorld:
-    """SQLite transaction participant; meta rows also use existing fenced D1 batches."""
+    """Shared world simulation backed by an injected persistence port."""
 
     def __init__(
         self,
@@ -809,13 +809,8 @@ class LivingWorld:
         return self.cache[realm][1]
 
     def save(self, realm, state):
-        if not self.db.in_transaction:
-            raise RuntimeError("Le monde doit être sauvegardé dans une transaction")
         raw = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False)
-        self.db.execute(
-            "INSERT INTO meta VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            (f"world_life:{realm}", raw),
-        )
+        self.store.save(realm, raw)
 
     def advance(self, realm, now):
         state = self.load(realm, now)
