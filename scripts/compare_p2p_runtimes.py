@@ -138,6 +138,7 @@ def compare_reports(scenario, native, pyodide):
             "final_revision": native_progress[1],
             "tick_wall_p95_ms": round(native_wall_p95, 4),
             "tick_cpu_p95_ms": round(native_cpu_p95, 4),
+            "cpu_clock": native.get("cpu_clock"),
             "python_memory_peak_bytes": native_memory,
         },
         "pyodide_sharedworker": {
@@ -149,6 +150,7 @@ def compare_reports(scenario, native, pyodide):
             "final_revision": pyodide_progress[1],
             "tick_wall_p95_ms": round(pyodide_wall_p95, 4),
             "tick_cpu_p95_ms": round(pyodide_cpu_p95, 4),
+            "cpu_clock": pyodide.get("cpuClock"),
             "python_memory_peak_bytes": pyodide_memory,
             "wasm_heap_bytes": wasm_heap,
         },
