@@ -88,6 +88,28 @@ def compare_reports(scenario, native, pyodide):
         if len(values) != scenario["tick_count"]:
             raise ValueError(f"Nombre d'échantillons incorrect : {label}")
 
+    native_startup = (
+        native.get("register_latency_ms"),
+        native.get("resume_latency_ms"),
+    )
+    pyodide_startup = (
+        pyodide.get("registerLatencyMs"),
+        pyodide.get("resumeLatencyMs"),
+    )
+    create_latencies = (
+        native.get("create_latency_ms"),
+        pyodide.get("createLatencyMs"),
+    )
+    startup_values = (*native_startup, *pyodide_startup, *create_latencies)
+    if any(
+        type(value) not in (int, float) or not math.isfinite(value) or value < 0
+        for value in startup_values
+    ):
+        raise ValueError("Mesures de démarrage ou création absentes ou invalides.")
+    wasm_heap = pyodide.get("wasmHeapBytes")
+    if type(wasm_heap) is not int or wasm_heap <= 0:
+        raise ValueError("Mesure du tas WebAssembly absente ou invalide.")
+
     native_memory = native.get("python_memory_peak_bytes")
     pyodide_memory = pyodide.get("pythonMemoryPeakBytes")
     if any(
@@ -103,9 +125,15 @@ def compare_reports(scenario, native, pyodide):
         "tick_wall_ms": scenario["max_tick_wall_ms"],
         "tick_cpu_ms": scenario["max_tick_cpu_ms"],
         "python_memory_bytes": scenario["max_python_memory_bytes"],
+        "startup_ms": scenario["max_startup_ms"],
+        "create_ms": scenario["max_create_ms"],
+        "wasm_heap_bytes": scenario["max_wasm_heap_bytes"],
     }
     measured = {
         "native_python": {
+            "register_latency_ms": round(native_startup[0], 4),
+            "create_latency_ms": round(create_latencies[0], 4),
+            "resume_latency_ms": round(native_startup[1], 4),
             "initial_revision": native_progress[0],
             "final_revision": native_progress[1],
             "tick_wall_p95_ms": round(native_wall_p95, 4),
@@ -114,12 +142,15 @@ def compare_reports(scenario, native, pyodide):
         },
         "pyodide_sharedworker": {
             "browser": pyodide.get("browser"),
+            "register_latency_ms": round(pyodide_startup[0], 4),
+            "create_latency_ms": round(create_latencies[1], 4),
+            "resume_latency_ms": round(pyodide_startup[1], 4),
             "initial_revision": pyodide_progress[0],
             "final_revision": pyodide_progress[1],
             "tick_wall_p95_ms": round(pyodide_wall_p95, 4),
             "tick_cpu_p95_ms": round(pyodide_cpu_p95, 4),
             "python_memory_peak_bytes": pyodide_memory,
-            "wasm_heap_bytes": pyodide.get("wasmHeapBytes"),
+            "wasm_heap_bytes": wasm_heap,
         },
         "pyodide_over_native": {
             "tick_wall_p95_ratio": round(pyodide_wall_p95 / native_wall_p95, 4)
@@ -148,6 +179,12 @@ def compare_reports(scenario, native, pyodide):
         or pyodide_memory >= limits["python_memory_bytes"]
     ):
         raise ValueError("Le pic mémoire Python dépasse le budget partagé.")
+    if max(*native_startup, *pyodide_startup) >= limits["startup_ms"]:
+        raise ValueError("Le démarrage ou la reprise dépasse le budget partagé.")
+    if max(create_latencies) >= limits["create_ms"]:
+        raise ValueError("La création de session dépasse le budget partagé.")
+    if wasm_heap >= limits["wasm_heap_bytes"]:
+        raise ValueError("Le tas WebAssembly dépasse le budget partagé.")
     return measured
 
 
