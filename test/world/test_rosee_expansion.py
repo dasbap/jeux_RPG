@@ -11,6 +11,7 @@ from world_checks import assert_connected_world
 
 from jeuxRPG.multiplayer import fields, guard_patrols, tactics, world
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
+from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
 from jeuxRPG.multiplayer.living_world_catalog import build_catalog
 from jeuxRPG.multiplayer.map_playability import issues
 from jeuxRPG.multiplayer.world_topology import compile_world
@@ -116,7 +117,7 @@ def test_district_guards_share_the_village_raid_and_migration_is_persisted(expan
     maps, catalog = expanded
     db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT)")
-    life = LivingWorld(db, catalog)
+    life = LivingWorld(catalog, store=SQLiteWorldStore(db))
     service = SimpleNamespace(world_life=life, runtime_presence={})
     try:
         db.execute("BEGIN")
