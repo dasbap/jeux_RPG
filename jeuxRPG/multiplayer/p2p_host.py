@@ -17,6 +17,7 @@ class P2PHostRuntime:
         database_path=":memory:",
         living_world=False,
         simulation_rules=None,
+        random_source=None,
     ):
         self.db = sqlite3.connect(
             database_path,
@@ -34,6 +35,7 @@ class P2PHostRuntime:
             presence_registry=PresenceRegistry(),
             living_world=living_world,
             simulation_rules=simulation_rules,
+            random_source=random_source,
         )
         self.db.execute(
             """
