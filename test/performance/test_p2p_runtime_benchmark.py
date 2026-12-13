@@ -105,6 +105,20 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                             for character in party.get("characters", {}).values()
                         ),
                         "rng_state": party.get("_simulation_rng", {}).get("state"),
+                        "spawner_count": len(
+                            __import__(
+                                "jeuxRPG.multiplayer.map_building",
+                                fromlist=["spawners"],
+                            ).spawners(
+                                __import__(
+                                    "jeuxRPG.multiplayer.fields",
+                                    fromlist=["MAPS"],
+                                ).MAPS["clearing"]
+                            )
+                        ),
+                        "rpg_maps_file": __import__("os").environ.get(
+                            "RPG_MAPS_FILE"
+                        ),
                     }
                 )
             memory_current, memory_peak = tracemalloc.get_traced_memory()
