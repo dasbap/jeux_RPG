@@ -12,7 +12,7 @@ from copy import deepcopy
 
 from . import progression
 from .living_world_catalog import fingerprint
-from .living_world_persistence import SQLiteWorldStore, WorldPersistencePort
+from .living_world_persistence import WorldPersistencePort
 
 
 def roll(seed, identity, upper):
@@ -774,13 +774,12 @@ class LivingWorld:
 
     def __init__(
         self,
-        connection,
         catalog,
         *,
         allow_unlisted_catalog=False,
-        store: WorldPersistencePort | None = None,
+        store: WorldPersistencePort,
     ):
-        self.store = store or SQLiteWorldStore(connection)
+        self.store = store
         self.allow_unlisted_catalog = allow_unlisted_catalog
         self.simulation = WorldSimulation(catalog)
         self.speed = catalog["speed"]
