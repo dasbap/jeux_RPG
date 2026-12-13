@@ -7,6 +7,7 @@ from scripts.compare_p2p_runtimes import compare_reports
 def scenario():
     return {
         "scenario_id": "shared",
+        "actions": ["create:first", "join:second", "start:first", "attack:second"],
         "clients": [{}, {}],
         "tick_count": 2,
         "tick_interval_ms": 200,
@@ -22,6 +23,7 @@ def reports():
         {
             "runtime": "native-python",
             "scenario_id": "shared",
+            "actions": ["create:first", "join:second", "start:first", "attack:second"],
             "client_count": 2,
             "tick_count": 2,
             "tick_interval_ms": 200,
@@ -33,6 +35,7 @@ def reports():
             "runtime": "pyodide-sharedworker",
             "browser": "chromium",
             "scenarioId": "shared",
+            "actions": ["create:first", "join:second", "start:first", "attack:second"],
             "clientCount": 2,
             "tickCount": 2,
             "tickIntervalMs": 200,
