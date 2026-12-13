@@ -285,14 +285,20 @@ async function send(page, type, payload) {
     assert(Number.isFinite(registerLatencyMs) && registerLatencyMs < 8000);
     assert(Number.isFinite(createLatencyMs) && createLatencyMs < 200);
     assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs < 8000);
-    process.stdout.write(JSON.stringify({
+    const report = {
+      runtime: "pyodide-sharedworker",
       browser: browserName,
-      clients: 2,
-      sharedRevision: firstRestoredView.body.revision,
+      scenarioId: benchmarkScenario.scenario_id,
+      clientCount: 2,
+      tickCount: tickSamples.length,
+      tickIntervalMs: benchmarkScenario.tick_interval_ms,
+      finalRevision: firstRestoredView.body.revision,
       registerLatencyMs: Number(registerLatencyMs.toFixed(2)),
       createLatencyMs: Number(createLatencyMs.toFixed(2)),
       resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
-      tickAndSyncP95Ms: Number(tickWallP95Ms.toFixed(2)),
+      tickWallSamplesMs: tickSamples.map(sample => Number(sample.tickAndSyncMs.toFixed(4))),
+      tickCpuSamplesMs: tickSamples.map(sample => Number(sample.tickCpuMs.toFixed(4))),
+      tickWallP95Ms: Number(tickWallP95Ms.toFixed(2)),
       tickCpuP95Ms: Number(tickCpuP95Ms.toFixed(2)),
       pythonMemoryCurrentBytes: tickMemoryCurrentBytes,
       pythonMemoryPeakBytes: tickMemoryPeakBytes,
@@ -300,7 +306,14 @@ async function send(page, type, payload) {
       storageUsageBytes: storage.usage,
       storageQuotaBytes: storage.quota,
       storagePersistenceGranted: storage.persisted,
-    }) + "\n");
+    };
+    if (process.env.P2P_BENCHMARK_OUTPUT) {
+      fs.writeFileSync(
+        process.env.P2P_BENCHMARK_OUTPUT,
+        JSON.stringify(report, null, 2) + "\n",
+      );
+    }
+    process.stdout.write(JSON.stringify(report) + "\n");
     await context.close();
   } finally {
     await browser.close();
