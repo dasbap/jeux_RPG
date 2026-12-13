@@ -383,7 +383,6 @@ def test_tutorial_data_port_saves_atomically_with_optimistic_revision(tmp_path):
         service.close()
 
 
-
 def test_simulation_and_world_layers_do_not_access_sqlite_directly():
     modules = (
         living_world,
