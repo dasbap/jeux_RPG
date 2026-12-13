@@ -154,30 +154,19 @@ async function send(page, type, payload) {
     assert.equal(joined.body.session.players.length, 2);
 
     const started = await send(firstPage, "command", {
-      request_id: "browser-p2p-start",
-      action: "start",
-      params: {
-        session_id: sessionId,
-        revision: joined.body.session.revision,
-      },
+      request_id: "browser-p2p-tutorial",
+      action: "tutorial",
+      params: {field_mode: true},
     });
     assert.equal(started.status, 200);
-    const attacked = await send(secondPage, "command", {
-      request_id: "browser-p2p-attack",
-      action: "attack",
-      params: {
-        session_id: sessionId,
-        revision: started.body.session.revision,
-      },
-    });
-    assert.equal(attacked.status, 200);
+    assert.equal(started.body.session.state, "running");
     const firstView = await send(firstPage, "state", {session_id: sessionId});
     const secondView = await send(secondPage, "state", {session_id: sessionId});
     assert.equal(firstView.status, 200);
     assert.equal(secondView.status, 200);
     assert.equal(firstView.body.revision, secondView.body.revision);
-    assert.equal(firstView.body.revision, attacked.body.session.revision);
-    assert(firstView.body.events.some(event => event.message.toLowerCase().includes("attaque")));
+    assert.equal(firstView.body.revision, started.body.session.revision);
+    assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
 
     const tickSamples = [];
     const measuredSequences = new Set();
@@ -209,6 +198,9 @@ async function send(page, type, payload) {
     assert(tickWallP95Ms < benchmarkScenario.max_tick_wall_ms, `Le tick + IDBFS p95 (${tickWallP95Ms.toFixed(2)} ms) dépasse la cadence de 200 ms.`);
     assert(tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
 
+    const postTicks = await send(firstPage, "state", {session_id: sessionId});
+    assert.equal(postTicks.status, 200);
+    assert(postTicks.body.revision > started.body.session.revision);
     const secondResumeToken = registeredSecond.body.resume_token;
     await firstPage.evaluate(() => window.p2pPort.close());
     await secondPage.evaluate(() => window.p2pPort.close());
@@ -225,7 +217,7 @@ async function send(page, type, payload) {
     });
     const resumeLatencyMs = performance.now() - resumeStarted;
     assert.equal(resumedFirst.status, 200);
-    assert.equal(resumedFirst.body.state.revision, attacked.body.session.revision);
+    assert.equal(resumedFirst.body.state.revision, postTicks.body.revision);
     assert.notEqual(resumedFirst.body.resume_token, firstResumeToken);
 
     const restartedSecondPage = await context.newPage();
@@ -236,7 +228,7 @@ async function send(page, type, payload) {
       session_id: sessionId,
     });
     assert.equal(resumedSecond.status, 200);
-    assert.equal(resumedSecond.body.state.revision, attacked.body.session.revision);
+    assert.equal(resumedSecond.body.state.revision, postTicks.body.revision);
     assert.notEqual(resumedSecond.body.resume_token, secondResumeToken);
 
     const firstRestoredView = await send(restartedPage, "state", {session_id: sessionId});
@@ -244,7 +236,7 @@ async function send(page, type, payload) {
     assert.equal(firstRestoredView.status, 200);
     assert.equal(secondRestoredView.status, 200);
     assert.equal(firstRestoredView.body.revision, secondRestoredView.body.revision);
-    assert.equal(firstRestoredView.body.revision, attacked.body.session.revision);
+    assert.equal(firstRestoredView.body.revision, postTicks.body.revision);
 
     process.stdout.write("P2P browser: validation du stockage navigateur.\\n");
     const storage = await restartedPage.evaluate(async () => {
