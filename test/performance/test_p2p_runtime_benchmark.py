@@ -116,6 +116,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         record_property("native_python_memory_peak_bytes", memory_peak)
         report = {
             "runtime": "native-python",
+            "initial_revision": started["session"]["revision"],
             "scenario_id": SCENARIO["scenario_id"],
             "actions": SCENARIO["actions"],
             "client_count": len(SCENARIO["clients"]),
