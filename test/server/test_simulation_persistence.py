@@ -264,7 +264,6 @@ def test_sqlite_simulation_store_owns_clock_configuration(tmp_path):
         service.close()
 
 
-
 class RecordingSimulationStore:
     def __init__(self, connection):
         self.store = SQLiteSimulationStore(connection)
