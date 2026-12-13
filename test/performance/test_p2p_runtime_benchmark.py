@@ -1,4 +1,5 @@
 import json
+import random
 import os
 import pathlib
 import time
@@ -25,7 +26,8 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     ]
     register_started = time.perf_counter()
     database_path = tmp_path / "p2p-host.sqlite3"
-    host = P2PHostRuntime(database_path=database_path)
+    random_source = random.Random(SCENARIO["random_seed"]).random
+    host = P2PHostRuntime(database_path=database_path, random_source=random_source)
     try:
         host.register(
             first["client_id"],
@@ -81,7 +83,10 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         assert final_revision > started["session"]["revision"]
         host.close()
         resume_started = time.perf_counter()
-        host = P2PHostRuntime(database_path=database_path)
+        host = P2PHostRuntime(
+            database_path=database_path,
+            random_source=random.Random(SCENARIO["random_seed"]).random,
+        )
         resumed_first = host.resume(
             first["client_id"],
             first["resume_token"],
@@ -118,6 +123,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         record_property("native_python_memory_peak_bytes", memory_peak)
         report = {
             "runtime": "native-python",
+            "random_seed": SCENARIO["random_seed"],
             "initial_revision": started["session"]["revision"],
             "scenario_id": SCENARIO["scenario_id"],
             "actions": SCENARIO["actions"],
