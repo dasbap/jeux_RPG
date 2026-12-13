@@ -25,7 +25,11 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     ]
     register_started = time.perf_counter()
     database_path = tmp_path / "p2p-host.sqlite3"
-    host = P2PHostRuntime(database_path=database_path, living_world=True)
+    host = P2PHostRuntime(
+        database_path=database_path,
+        living_world=True,
+        random_source=lambda: 0.1,
+    )
     try:
         host.register(
             first["client_id"],
@@ -58,6 +62,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             {"field_mode": True},
         )
         assert started["session"]["state"] == "running"
+        host.service.random_source = None
         party = host.service.simulation_store.load_tutorial_data(session_id)
         party["_simulation_rng"] = {
             "version": 1,
