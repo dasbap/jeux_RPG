@@ -323,6 +323,6 @@ def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
         assert "save_transition" in store.calls
         restored = store.load_state(created["session"]["id"], game_time=clock.now())
         assert restored is not None
-        assert restored.tick == 1
+        assert restored.tick == created["session"]["revision"] + 1
     finally:
         service.close()
