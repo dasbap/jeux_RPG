@@ -34,6 +34,7 @@ def reports():
             "random_seed": 20261213,
             "entity_count": 8,
             "entity_counts": {"characters": 2, "mobs": 6},
+            "session_count": 1,
             "actions": [
                 "create:first",
                 "join:second",
@@ -59,6 +60,7 @@ def reports():
             "randomSeed": 20261213,
             "entityCount": 8,
             "entityCounts": {"characters": 2, "mobs": 6},
+            "sessionCount": 1,
             "actions": [
                 "create:first",
                 "join:second",
@@ -151,4 +153,11 @@ def test_runtime_comparison_rejects_different_entity_counts(scenario, reports):
     reports[1]["entityCount"] += 1
 
     with pytest.raises(ValueError, match="nombre d'entités diffère"):
+        compare_reports(scenario, *reports)
+
+
+def test_runtime_comparison_rejects_different_session_counts(scenario, reports):
+    reports[1]["sessionCount"] += 1
+
+    with pytest.raises(ValueError, match="nombre de sessions diffère"):
         compare_reports(scenario, *reports)
