@@ -659,3 +659,19 @@ L'issue #126 a rempli son rôle d'audit transversal : les preuves existantes son
 - Le test de service avec port instrumenté vérifie que l'événement de création du tutoriel emprunte bien cette frontière.
 
 **Validation restante :** tests unitaires, shards serveur/performance, navigateur et CI complète sur le nouveau HEAD.
+
+
+## O.10 Scénario comparatif avec simulation effective — 13 décembre 2026
+
+Le scénario initial create/join/start/attack ne déclenchait pas de progression de l'agrégat tutoriel : `P2PHostRuntime.tick` pouvait mesurer un tick sans transition métier. Ses premières mesures ne sont donc pas retenues.
+
+Le scénario a été remplacé par `p2p-two-clients-field-simulation-12-ticks-v2` :
+- deux clients rejoignent le même salon ;
+- le propriétaire démarre le tutoriel en mode terrain ;
+- les ticks passent par `GameService.tick`, `SimulationEngine` et `SQLiteSimulationStore` ;
+- le benchmark vérifie que la révision progresse avant la fermeture puis après restauration ;
+- le comparateur rejette tout rapport dans lequel les révisions initiale et finale sont identiques.
+
+Le benchmark Python natif utilise un fichier SQLite durable et redémarre le runtime avant la reprise ; le benchmark navigateur redémarre le SharedWorker avant la reprise. Les deux rapports contiennent la séquence de commandes, le nombre de ticks, les échantillons, les révisions et les mesures mémoire.
+
+**Validation restante :** exécuter les deux parcours et le comparateur sur le nouveau scénario, puis valider les tests et la CI complète sur le SHA final. Les mesures précédentes issues du parcours sans progression ne doivent pas être utilisées.
