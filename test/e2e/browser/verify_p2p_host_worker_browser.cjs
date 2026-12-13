@@ -288,6 +288,7 @@ async function send(page, type, payload) {
     const report = {
       runtime: "pyodide-sharedworker",
       randomSeed: benchmarkScenario.random_seed,
+      entityCount: tickSamples[0].entityCount,
       browser: browserName,
       scenarioId: benchmarkScenario.scenario_id,
       actions: benchmarkScenario.actions,
