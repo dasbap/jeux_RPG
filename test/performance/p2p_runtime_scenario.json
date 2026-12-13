@@ -1,5 +1,5 @@
 {
-  "scenario_id": "p2p-two-clients-12-ticks-v1",
+  "scenario_id": "p2p-two-clients-field-simulation-12-ticks-v2",
   "clients": [
     {
       "client_id": "benchmark-first",
