@@ -78,6 +78,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         wall_samples = []
         cpu_samples = []
         entity_counts = []
+        simulation_diagnostics = []
         cpu_clock = getattr(time, "thread_time", time.process_time)
         tracemalloc.start()
         try:
@@ -89,6 +90,18 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 cpu_samples.append((cpu_clock() - cpu_started) * 1000)
                 wall_samples.append((time.perf_counter() - wall_started) * 1000)
                 entity_counts.append(host.service.simulation_entity_counts())
+                party = host.service.simulation_store.load_tutorial_data(session_id)
+                simulation_diagnostics.append(
+                    {
+                        "position": party.get("position"),
+                        "step": party.get("step"),
+                        "levels": sorted(
+                            character.get("level")
+                            for character in party.get("characters", {}).values()
+                        ),
+                        "rng_state": party.get("_simulation_rng", {}).get("state"),
+                    }
+                )
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
@@ -138,6 +151,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "random_seed": SCENARIO["random_seed"],
             "entity_count": entity_count,
             "entity_counts": entity_counts[0],
+            "simulation_diagnostics": simulation_diagnostics[0],
             "initial_revision": initial_revision,
             "scenario_id": SCENARIO["scenario_id"],
             "actions": SCENARIO["actions"],
