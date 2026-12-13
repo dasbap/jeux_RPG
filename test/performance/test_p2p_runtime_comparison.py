@@ -117,9 +117,7 @@ def test_runtime_comparison_rejects_ticks_without_simulation_progress(
 
 
 
-def test_runtime_comparison_enforces_startup_and_wasm_heap_budgets(
-    scenario, reports
-):
+def test_runtime_comparison_enforces_startup_and_wasm_heap_budgets(scenario, reports):
     reports[1]["wasmHeapBytes"] = scenario["max_wasm_heap_bytes"]
 
     with pytest.raises(ValueError, match="tas WebAssembly"):
