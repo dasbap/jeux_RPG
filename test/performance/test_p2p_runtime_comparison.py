@@ -138,7 +138,6 @@ def test_runtime_comparison_enforces_the_startup_budget(scenario, reports):
         compare_reports(scenario, *reports)
 
 
-
 def test_runtime_comparison_rejects_different_entity_counts(scenario, reports):
     reports[1]["entityCount"] += 1
 
