@@ -333,7 +333,6 @@ def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
         service.close()
 
 
-
 def test_tutorial_data_port_saves_atomically_with_optimistic_revision(tmp_path):
     service = GameService(
         tmp_path / "tutorial-port.sqlite3",
@@ -360,9 +359,12 @@ def test_tutorial_data_port_saves_atomically_with_optimistic_revision(tmp_path):
         )
 
         assert next_revision == expected_revision + 1
-        assert service.simulation_store.load_tutorial_data(session_id)[
-            "_tutorial_port_probe"
-        ] is True
+        assert (
+            service.simulation_store.load_tutorial_data(session_id)[
+                "_tutorial_port_probe"
+            ]
+            is True
+        )
         with pytest.raises(ValueError, match="obsolète"):
             service.simulation_store.save_tutorial_data(
                 session_id,
