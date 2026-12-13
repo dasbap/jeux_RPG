@@ -35,6 +35,28 @@ jobs:
         env:
           P2P_BENCHMARK_OUTPUT: p2p-pyodide-benchmark.json
         run: node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+      - name: Démarrer un relais TURN local pour les tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes coturn
+          sudo systemctl stop coturn || true
+          sudo turnserver --daemon --listening-ip=127.0.0.1 --relay-ip=127.0.0.1 --listening-port=3478 --min-port=49160 --max-port=49200 --fingerprint --lt-cred-mech --user=rpg-ci:rpg-ci-secret --realm=localhost --allow-loopback-peers --no-cli --no-tls --no-dtls --log-file=/tmp/coturn.log --pidfile=/tmp/coturn.pid
+          for attempt in {1..20}; do
+            if nc -z 127.0.0.1 3478; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/coturn.log
+          exit 1
+      - name: Vérifier le transport WebRTC direct et TURN entre deux navigateurs
+        env:
+          P2P_TURN_URL: turn:127.0.0.1:3478?transport=udp
+          P2P_TURN_USERNAME: rpg-ci
+          P2P_TURN_CREDENTIAL: rpg-ci-secret
+        run: node test/e2e/browser/verify_p2p_transport_browser.cjs
+      - name: Diagnostiquer le relais TURN
+        if: always()
+        run: |
+          if [ -f /tmp/coturn.log ]; then tail -n 200 /tmp/coturn.log; fi
       - name: Comparer les runtimes sur le même scénario
         run: python scripts/compare_p2p_runtimes.py --native p2p-native-benchmark.json --pyodide p2p-pyodide-benchmark.json --scenario test/performance/p2p_runtime_scenario.json --output p2p-runtime-comparison.json
       - run: python test/checks/verify_path_equivalence.py --baseline 0e4f42e57e80b4097da631d66f9c30756e28212f --output path-comparison.json

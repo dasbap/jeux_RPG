@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: '24'
       - run: node test/e2e/node/verify_d1_worker.mjs
+      - run: node test/e2e/node/verify_p2p_transport.cjs
   builder:
     needs: init
     runs-on: windows-latest
