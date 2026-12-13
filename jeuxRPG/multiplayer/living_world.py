@@ -12,6 +12,7 @@ from copy import deepcopy
 
 from . import progression
 from .living_world_catalog import fingerprint
+from .living_world_persistence import SQLiteWorldStore, WorldPersistencePort
 
 
 def roll(seed, identity, upper):
@@ -771,21 +772,26 @@ def route_position(path, distance, loop=True):
 class LivingWorld:
     """SQLite transaction participant; meta rows also use existing fenced D1 batches."""
 
-    def __init__(self, connection, catalog, *, allow_unlisted_catalog=False):
-        self.db = connection
+    def __init__(
+        self,
+        connection,
+        catalog,
+        *,
+        allow_unlisted_catalog=False,
+        store: WorldPersistencePort | None = None,
+    ):
+        self.store = store or SQLiteWorldStore(connection)
         self.allow_unlisted_catalog = allow_unlisted_catalog
         self.simulation = WorldSimulation(catalog)
         self.speed = catalog["speed"]
         self.cache = {}
 
     def load(self, realm, now):
-        key = f"world_life:{realm}"
-        row = self.db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
-        if row is None:
+        raw = self.store.load(realm)
+        if raw is None:
             state = self.simulation.create(now * self.speed, realm)
             self.save(realm, state)
             return state
-        raw = row[0]
         cached = self.cache.get(realm)
         if cached is None or cached[0] != raw:
             state = json.loads(raw)
