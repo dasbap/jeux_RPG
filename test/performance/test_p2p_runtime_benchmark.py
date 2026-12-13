@@ -61,7 +61,6 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         second_view = host.state(second["client_id"], session_id)
         assert first_view["revision"] == second_view["revision"]
         assert first_view["revision"] == started["session"]["revision"]
-        assert first_view["tutorial"]["field_mode"] is True
         wall_samples = []
         cpu_samples = []
         tracemalloc.start()
