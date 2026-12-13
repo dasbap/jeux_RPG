@@ -25,7 +25,6 @@
   "actions": [
     "create:first",
     "join:second",
-    "start:first",
-    "attack:second"
+    "tutorial:first:field_mode=true"
   ]
 }
