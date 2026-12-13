@@ -24,6 +24,16 @@ const workerSource = fs.readFileSync(
     `    const python = await runtime();
     if (persistenceDegraded)`,
     `    const python = await runtime();
+    if (message.type === "benchmark_seed_rng") {
+      python.globals.set("p2p_benchmark_client_id", clientId);
+      python.globals.set("p2p_benchmark_session_id", payload.session_id);
+      python.globals.set("p2p_benchmark_rng_seed", payload.random_seed);
+      python.runPython("party = host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id); party['_simulation_rng'] = {'version': 1, 'algorithm': 'splitmix64', 'state': p2p_benchmark_rng_seed}; expected_revision = host.state(p2p_benchmark_client_id, p2p_benchmark_session_id)['revision']; host.service.simulation_store.save_tutorial_data(p2p_benchmark_session_id, party, expected_revision=expected_revision)");
+      await synchronize(python);
+      const revision = Number(python.runPython("host.state(p2p_benchmark_client_id, p2p_benchmark_session_id).get('revision')"));
+      port.postMessage({id, result: {status: 200, body: {revision}}});
+      return;
+    }
     if (message.type === "benchmark_tick") {
       const tickStarted = performance.now();
       python.runPython("import time, tracemalloc\\nif not tracemalloc.is_tracing(): tracemalloc.start()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\n__p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()");
@@ -80,7 +90,7 @@ async function connect(page, origin, runtimeId) {
   await page.goto(origin);
   await page.evaluate(({runtimeId, seed}) => {
     const shared = new SharedWorker(
-      `/p2p_host_worker.js?runtime=${runtimeId}&benchmark_seed=${seed}`,
+      `/p2p_host_worker.js?runtime=${runtimeId}`,
     );
     const port = shared.port;
     const pending = new Map();
@@ -192,12 +202,17 @@ async function send(page, type, payload) {
     });
     assert.equal(started.status, 200);
     assert.equal(started.body.session.state, "running");
+    const seeded = await send(firstPage, "benchmark_seed_rng", {
+      session_id: sessionId,
+      random_seed: benchmarkScenario.random_seed,
+    });
+    assert.equal(seeded.status, 200);
     const firstView = await send(firstPage, "state", {session_id: sessionId});
     const secondView = await send(secondPage, "state", {session_id: sessionId});
     assert.equal(firstView.status, 200);
     assert.equal(secondView.status, 200);
-    assert(firstView.body.revision >= started.body.session.revision);
-    assert(secondView.body.revision >= started.body.session.revision);
+    assert.equal(firstView.body.revision, started.body.session.revision + 1);
+    assert.equal(secondView.body.revision, firstView.body.revision);
     assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
 
     const tickSamples = [];
@@ -225,7 +240,10 @@ async function send(page, type, payload) {
 
     const postTicks = await send(firstPage, "state", {session_id: sessionId});
     assert.equal(postTicks.status, 200);
-    assert(postTicks.body.revision > started.body.session.revision);
+    assert.equal(
+      postTicks.body.revision,
+      firstView.body.revision + benchmarkScenario.tick_count,
+    );
     const secondResumeToken = registeredSecond.body.resume_token;
     await firstPage.evaluate(() => window.p2pPort.close());
     await secondPage.evaluate(() => window.p2pPort.close());
@@ -318,7 +336,7 @@ async function send(page, type, payload) {
       clientCount: 2,
       tickCount: tickSamples.length,
       tickIntervalMs: benchmarkScenario.tick_interval_ms,
-      initialRevision: started.body.session.revision,
+      initialRevision: firstView.body.revision,
       finalRevision: secondRestoredView.body.revision,
       registerLatencyMs: Number(registerLatencyMs.toFixed(2)),
       createLatencyMs: Number(createLatencyMs.toFixed(2)),
