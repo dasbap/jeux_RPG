@@ -180,6 +180,50 @@ class SQLiteSimulationStore:
             self.append_events(state.session_id, events)
         return saved_state
 
+    def load_tutorial_data(self, session_id):
+        row = self.connection.execute(
+            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        try:
+            party = json.loads(row["data"])
+        except (TypeError, ValueError) as error:
+            raise ValueError("Données de tutoriel invalides") from error
+        if not isinstance(party, dict):
+            raise ValueError("Données de tutoriel invalides")
+        return party
+
+    def save_tutorial_data(self, session_id, party, *, expected_revision):
+        if not isinstance(party, dict) or type(expected_revision) is not int:
+            raise ValueError("Transition de tutoriel invalide")
+        try:
+            serialized = json.dumps(
+                party, sort_keys=True, separators=(",", ":"), allow_nan=False
+            )
+        except (TypeError, ValueError) as error:
+            raise ValueError("Données de tutoriel invalides") from error
+        with self._atomic():
+            session = self.connection.execute(
+                "SELECT revision FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()
+            if session is None or session["revision"] != expected_revision:
+                raise ValueError("Révision de tutoriel obsolète")
+            cursor = self.connection.execute(
+                "UPDATE tutorials SET data=? WHERE session_id=?",
+                (serialized, session_id),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("Tutoriel introuvable")
+            cursor = self.connection.execute(
+                "UPDATE sessions SET revision=revision+1 "
+                "WHERE id=? AND revision=?",
+                (session_id, expected_revision),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("Révision de tutoriel obsolète")
+        return expected_revision + 1
+
     def append_message_event(self, session_id, game_time, message):
         with self._atomic():
             sequence = self.connection.execute(
