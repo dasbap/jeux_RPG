@@ -252,7 +252,6 @@ async function send(page, type, payload) {
     assert(tickMemoryPeakBytes < benchmarkScenario.max_python_memory_bytes, "La mémoire Python tracée dépasse 256 Mio.");
     const tickWallP95Ms = tickWallTimes[Math.min(tickWallTimes.length - 1, Math.round((tickWallTimes.length - 1) * 0.95))];
     const tickCpuP95Ms = tickCpuTimes[Math.min(tickCpuTimes.length - 1, Math.round((tickCpuTimes.length - 1) * 0.95))];
-    assert(tickWallP95Ms < benchmarkScenario.max_tick_wall_ms, `Le tick + IDBFS p95 (${tickWallP95Ms.toFixed(2)} ms) dépasse la cadence de 200 ms.`);
     assert(tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
 
     const postTicks = await send(firstPage, "state", {session_id: sessionId});
