@@ -52,8 +52,10 @@ const server = http.createServer((request, response) => {
 
 async function connect(page, origin, runtimeId) {
   await page.goto(origin);
-  await page.evaluate(runtimeId => {
-    const shared = new SharedWorker(`/p2p_host_worker.js?runtime=${runtimeId}`);
+  await page.evaluate(({runtimeId, seed}) => {
+    const shared = new SharedWorker(
+      `/p2p_host_worker.js?runtime=${runtimeId}&benchmark_seed=${seed}`,
+    );
     const port = shared.port;
     const pending = new Map();
     let sequence = 0;
@@ -90,7 +92,7 @@ async function connect(page, origin, runtimeId) {
         port.postMessage({id, type, payload});
       });
     };
-  }, runtimeId);
+  }, {runtimeId, seed: benchmarkScenario.random_seed});
 }
 
 async function send(page, type, payload) {
@@ -285,6 +287,7 @@ async function send(page, type, payload) {
     assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs < 8000);
     const report = {
       runtime: "pyodide-sharedworker",
+      randomSeed: benchmarkScenario.random_seed,
       browser: browserName,
       scenarioId: benchmarkScenario.scenario_id,
       actions: benchmarkScenario.actions,
