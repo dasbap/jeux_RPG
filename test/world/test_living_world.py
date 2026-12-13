@@ -5,6 +5,7 @@ from copy import deepcopy
 import pytest
 
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
+from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
 from jeuxRPG.multiplayer.living_world_catalog import DEFAULT_RULES, build_catalog
 
 
@@ -372,7 +373,7 @@ def test_persistent_calendar_is_atomic_and_recovers_after_transaction_rollback(
     db = sqlite3.connect(tmp_path / "world.sqlite3", isolation_level=None)
     db.row_factory = sqlite3.Row
     db.execute("CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT)")
-    world = LivingWorld(db, catalog)
+    world = LivingWorld(catalog, store=SQLiteWorldStore(db))
     db.execute("BEGIN")
     world.advance(1, 0)
     db.commit()
@@ -388,7 +389,7 @@ def test_persistent_calendar_is_atomic_and_recovers_after_transaction_rollback(
     db.close()
     db = sqlite3.connect(tmp_path / "world.sqlite3", isolation_level=None)
     db.row_factory = sqlite3.Row
-    assert LivingWorld(db, catalog).load(1, 100) == final
+    assert LivingWorld(catalog, store=SQLiteWorldStore(db)).load(1, 100) == final
     db.close()
 
 
@@ -769,11 +770,11 @@ class MemoryWorldStore:
 def test_living_world_uses_an_injected_persistence_port():
     store = MemoryWorldStore()
     catalog = build_catalog()
-    world = LivingWorld(None, catalog, store=store)
+    world = LivingWorld(catalog, store=store)
     state = world.load(1, 0)
 
     assert 1 in store.states
     assert world.simulation.validate(state) is None
 
-    restored = LivingWorld(None, catalog, store=store)
+    restored = LivingWorld(catalog, store=store)
     assert restored.load(1, 0) == state
