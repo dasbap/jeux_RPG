@@ -115,6 +115,17 @@ def compare_reports(scenario, native, pyodide):
 
     native_entity_count = native.get("entity_count")
     pyodide_entity_count = pyodide.get("entityCount")
+    native_entity_counts = native.get("entity_counts")
+    pyodide_entity_counts = pyodide.get("entityCounts")
+    if (
+        not isinstance(native_entity_counts, dict)
+        or not isinstance(pyodide_entity_counts, dict)
+        or native_entity_counts != pyodide_entity_counts
+    ):
+        raise ValueError(
+            "La répartition des entités diffère entre les runtimes : "
+            f"{native_entity_counts!r} != {pyodide_entity_counts!r}"
+        )
     if (
         type(native_entity_count) is not int
         or type(pyodide_entity_count) is not int
