@@ -21,5 +21,11 @@
   "measurement_timeout_ms": 10000,
   "max_tick_wall_ms": 200,
   "max_tick_cpu_ms": 100,
-  "max_python_memory_bytes": 268435456
+  "max_python_memory_bytes": 268435456,
+  "actions": [
+    "create:first",
+    "join:second",
+    "start:first",
+    "attack:second"
+  ]
 }
