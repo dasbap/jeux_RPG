@@ -5,8 +5,8 @@ from copy import deepcopy
 import pytest
 
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
-from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
 from jeuxRPG.multiplayer.living_world_catalog import DEFAULT_RULES, build_catalog
+from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
 
 
 @pytest.fixture(autouse=True)

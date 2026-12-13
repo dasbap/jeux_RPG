@@ -7,8 +7,8 @@ from test_tactics import party
 
 from jeuxRPG.multiplayer import map_building, tactics, tutorial
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
-from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
 from jeuxRPG.multiplayer.living_world_catalog import build_catalog
+from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
 from jeuxRPG.multiplayer.mob_rules import validate_mobs
 
 

@@ -540,7 +540,6 @@ def test_living_world_commands_use_the_simulation_persistence_port(game):
     assert calls == ["load_tutorial_data", "save_tutorial_data"]
 
 
-
 def test_game_service_injects_the_world_persistence_port(tmp_path):
     class MemoryWorldStore:
         def __init__(self):

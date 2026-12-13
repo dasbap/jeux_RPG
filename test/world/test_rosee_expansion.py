@@ -11,8 +11,8 @@ from world_checks import assert_connected_world
 
 from jeuxRPG.multiplayer import fields, guard_patrols, tactics, world
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
-from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
 from jeuxRPG.multiplayer.living_world_catalog import build_catalog
+from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
 from jeuxRPG.multiplayer.map_playability import issues
 from jeuxRPG.multiplayer.world_topology import compile_world
 
