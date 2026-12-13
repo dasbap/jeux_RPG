@@ -17,7 +17,7 @@ const workerSource = fs.readFileSync(
   "utf8",
 )
   .replace(
-    "  startTicker(python);\\n  return python;",
+    "  startTicker(python);\n  return python;",
     "  return python;",
   )
   .replace(
