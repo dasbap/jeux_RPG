@@ -244,6 +244,9 @@ class GameService(AccountMixin, LivingWorldMixin):
         counts = self.simulation_entity_counts()
         return sum(counts.values())
 
+    def simulation_session_count(self):
+        return len(self.simulation_store.list_running_sessions())
+
     def tick(self, session_id=None, prepare_views=True, active_players=None):
         tick_delta = self.prepare_tick()
         candidates = self.tick_authoritative(
