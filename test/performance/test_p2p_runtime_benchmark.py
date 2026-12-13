@@ -81,7 +81,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
-        entity_count = max(entity_counts)
+        entity_count = entity_counts[0]
         assert entity_count > 0
         final_revision = host.state(first["client_id"], session_id)["revision"]
         assert final_revision > started["session"]["revision"]
