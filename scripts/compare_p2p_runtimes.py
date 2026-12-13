@@ -1,0 +1,124 @@
+import argparse
+import json
+import math
+from pathlib import Path
+
+
+def _value(report, snake, camel=None):
+    if snake in report:
+        return report[snake]
+    return report.get(camel or snake)
+
+
+def _samples(report, snake, camel):
+    values = _value(report, snake, camel)
+    if not isinstance(values, list) or not values:
+        raise ValueError(f"Mesures absentes : {snake}")
+    if any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in values):
+        raise ValueError(f"Mesures invalides : {snake}")
+    return values
+
+
+def _p95(values):
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, round((len(ordered) - 1) * 0.95))
+    return ordered[index]
+
+
+def compare_reports(scenario, native, pyodide):
+    expected = {
+        "scenario_id": scenario["scenario_id"],
+        "client_count": len(scenario["clients"]),
+        "tick_count": scenario["tick_count"],
+        "tick_interval_ms": scenario["tick_interval_ms"],
+    }
+    native_actual = {
+        "scenario_id": native.get("scenario_id"),
+        "client_count": native.get("client_count"),
+        "tick_count": native.get("tick_count"),
+        "tick_interval_ms": native.get("tick_interval_ms"),
+    }
+    pyodide_actual = {
+        "scenario_id": pyodide.get("scenarioId"),
+        "client_count": pyodide.get("clientCount"),
+        "tick_count": pyodide.get("tickCount"),
+        "tick_interval_ms": pyodide.get("tickIntervalMs"),
+    }
+    if native_actual != expected or pyodide_actual != expected:
+        raise ValueError("Les deux mesures ne correspondent pas au scénario P2P partagé.")
+    if native.get("runtime") != "native-python" or pyodide.get("runtime") != "pyodide-sharedworker":
+        raise ValueError("Identifiant de runtime invalide.")
+
+    native_wall = _samples(native, "tick_wall_samples_ms", "tickWallSamplesMs")
+    native_cpu = _samples(native, "tick_cpu_samples_ms", "tickCpuSamplesMs")
+    pyodide_wall = _samples(pyodide, "tickWallSamplesMs", "tickWallSamplesMs")
+    pyodide_cpu = _samples(pyodide, "tickCpuSamplesMs", "tickCpuSamplesMs")
+    for label, values in (
+        ("Python natif wall", native_wall),
+        ("Python natif CPU", native_cpu),
+        ("Pyodide wall", pyodide_wall),
+        ("Pyodide CPU", pyodide_cpu),
+    ):
+        if len(values) != scenario["tick_count"]:
+            raise ValueError(f"Nombre d'échantillons incorrect : {label}")
+
+    native_memory = native.get("python_memory_peak_bytes")
+    pyodide_memory = pyodide.get("pythonMemoryPeakBytes")
+    if any(type(value) is not int or value <= 0 for value in (native_memory, pyodide_memory)):
+        raise ValueError("Mesure mémoire Python absente ou invalide.")
+    native_wall_p95 = _p95(native_wall)
+    native_cpu_p95 = _p95(native_cpu)
+    pyodide_wall_p95 = _p95(pyodide_wall)
+    pyodide_cpu_p95 = _p95(pyodide_cpu)
+    limits = {
+        "tick_wall_ms": scenario["max_tick_wall_ms"],
+        "tick_cpu_ms": scenario["max_tick_cpu_ms"],
+        "python_memory_bytes": scenario["max_python_memory_bytes"],
+    }
+    measured = {
+        "native_python": {
+            "tick_wall_p95_ms": round(native_wall_p95, 4),
+            "tick_cpu_p95_ms": round(native_cpu_p95, 4),
+            "python_memory_peak_bytes": native_memory,
+        },
+        "pyodide_sharedworker": {
+            "browser": pyodide.get("browser"),
+            "tick_wall_p95_ms": round(pyodide_wall_p95, 4),
+            "tick_cpu_p95_ms": round(pyodide_cpu_p95, 4),
+            "python_memory_peak_bytes": pyodide_memory,
+            "wasm_heap_bytes": pyodide.get("wasmHeapBytes"),
+        },
+        "pyodide_over_native": {
+            "tick_wall_p95_ratio": round(pyodide_wall_p95 / native_wall_p95, 4) if native_wall_p95 else None,
+            "tick_cpu_p95_ratio": round(pyodide_cpu_p95 / native_cpu_p95, 4) if native_cpu_p95 else None,
+            "python_memory_peak_ratio": round(pyodide_memory / native_memory, 4),
+        },
+        "limits": limits,
+        "same_scenario": True,
+    }
+    if native_wall_p95 >= limits["tick_wall_ms"] or pyodide_wall_p95 >= limits["tick_wall_ms"]:
+        raise ValueError("Le p95 du tick dépasse le budget de cadence partagé.")
+    if native_cpu_p95 >= limits["tick_cpu_ms"] or pyodide_cpu_p95 >= limits["tick_cpu_ms"]:
+        raise ValueError("Le p95 CPU dépasse le budget partagé.")
+    if native_memory >= limits["python_memory_bytes"] or pyodide_memory >= limits["python_memory_bytes"]:
+        raise ValueError("Le pic mémoire Python dépasse le budget partagé.")
+    return measured
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--native", required=True)
+    parser.add_argument("--pyodide", required=True)
+    parser.add_argument("--scenario", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    scenario = json.loads(Path(args.scenario).read_text(encoding="utf-8"))
+    native = json.loads(Path(args.native).read_text(encoding="utf-8"))
+    pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
+    report = compare_reports(scenario, native, pyodide)
+    Path(args.output).write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    print(json.dumps(report, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
