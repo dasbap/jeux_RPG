@@ -28,7 +28,7 @@ const workerSource = fs.readFileSync(
       python.globals.set("p2p_benchmark_client_id", clientId);
       python.globals.set("p2p_benchmark_session_id", payload.session_id);
       python.globals.set("p2p_benchmark_rng_seed", payload.random_seed);
-      python.runPython("party = host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id); party['_simulation_rng'] = {'version': 1, 'algorithm': 'splitmix64', 'state': p2p_benchmark_rng_seed}; expected_revision = host.state(p2p_benchmark_client_id, p2p_benchmark_session_id)['revision']; host.service.simulation_store.save_tutorial_data(p2p_benchmark_session_id, party, expected_revision=expected_revision)");
+      python.runPython("party = host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id); party['_simulation_rng'] = {'version': 1, 'algorithm': 'splitmix64', 'state': int(p2p_benchmark_rng_seed)}; expected_revision = host.state(p2p_benchmark_client_id, p2p_benchmark_session_id)['revision']; host.service.simulation_store.save_tutorial_data(p2p_benchmark_session_id, party, expected_revision=expected_revision)");
       await synchronize(python);
       const revision = Number(python.runPython("host.state(p2p_benchmark_client_id, p2p_benchmark_session_id).get('revision')"));
       port.postMessage({id, result: {status: 200, body: {revision}}});
