@@ -172,8 +172,8 @@ function sharedWorker() {
       class_name: "Mage",
     }),
   ]);
-  assert.equal(registeredFirst.status, 200);
-  assert.equal(registeredSecond.status, 200);
+  assert.equal(registeredFirst.status, 200, JSON.stringify(registeredFirst.body));
+  assert.equal(registeredSecond.status, 200, JSON.stringify(registeredSecond.body));
   assert.equal(registeredFirst.body.player.name, "Joueur local 1");
   assert.equal("token" in registeredFirst.body, false);
   assert.equal(registeredSecond.body.player.name, "Joueur local 2");
