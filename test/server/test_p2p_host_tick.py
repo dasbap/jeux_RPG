@@ -187,6 +187,7 @@ def test_projection_preparation_uses_an_isolated_party_copy(monkeypatch):
 
 
 
+
 def test_p2p_host_uses_wal_with_full_synchronous_durability(tmp_path):
     host = P2PHostRuntime(database_path=tmp_path / "host-wal.sqlite3")
     try:
