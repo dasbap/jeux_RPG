@@ -8,6 +8,7 @@ def scenario():
     return {
         "scenario_id": "shared",
         "random_seed": 20261213,
+        "entity_count": 8,
         "actions": [
             "create:first",
             "join:second",
@@ -32,6 +33,7 @@ def reports():
             "runtime": "native-python",
             "scenario_id": "shared",
             "random_seed": 20261213,
+            "entity_count": 8,
             "actions": [
                 "create:first",
                 "join:second",
@@ -55,6 +57,7 @@ def reports():
             "browser": "chromium",
             "scenarioId": "shared",
             "randomSeed": 20261213,
+            "entityCount": 8,
             "actions": [
                 "create:first",
                 "join:second",
@@ -132,4 +135,12 @@ def test_runtime_comparison_enforces_the_startup_budget(scenario, reports):
     reports[1]["resumeLatencyMs"] = scenario["max_startup_ms"]
 
     with pytest.raises(ValueError, match="démarrage ou la reprise"):
+        compare_reports(scenario, *reports)
+
+
+
+def test_runtime_comparison_rejects_different_entity_counts(scenario, reports):
+    reports[1]["entityCount"] += 1
+
+    with pytest.raises(ValueError, match="nombre d'entités diffère"):
         compare_reports(scenario, *reports)
