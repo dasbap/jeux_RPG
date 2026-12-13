@@ -52,6 +52,7 @@ const workerSource = fs.readFileSync(
         memoryPeakBytes: Number(python.runPython("__p2p_tick_memory_peak")),
         wasmHeapBytes: Number(python._module?.HEAP8?.buffer?.byteLength || 0),
         entityCount: Number(python.runPython("host.service.simulation_entity_count()")),
+        sessionCount: Number(python.runPython("host.service.simulation_session_count()")),
         characterCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[0]")),
         mobCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[1]")),
         position: String(python.runPython("host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['position']")),
@@ -342,6 +343,7 @@ async function send(page, type, payload) {
       runtime: "pyodide-sharedworker",
       randomSeed: benchmarkScenario.random_seed,
       entityCount: tickSamples[0].entityCount,
+      sessionCount: tickSamples[0].sessionCount,
       entityCounts: {
         characters: tickSamples[0].characterCount,
         mobs: tickSamples[0].mobCount,
