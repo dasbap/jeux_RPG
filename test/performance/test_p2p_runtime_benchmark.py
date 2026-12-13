@@ -1,7 +1,6 @@
 import json
 import os
 import pathlib
-import random
 import time
 import tracemalloc
 
@@ -26,13 +25,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     ]
     register_started = time.perf_counter()
     database_path = tmp_path / "p2p-host.sqlite3"
-    random.seed(SCENARIO["random_seed"])
-    random_source = random.Random(SCENARIO["random_seed"]).random
-    host = P2PHostRuntime(
-        database_path=database_path,
-        living_world=True,
-        random_source=random_source,
-    )
+    host = P2PHostRuntime(database_path=database_path, living_world=True)
     try:
         host.register(
             first["client_id"],
@@ -65,10 +58,23 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             {"field_mode": True},
         )
         assert started["session"]["state"] == "running"
+        party = host.service.simulation_store.load_tutorial_data(session_id)
+        party["_simulation_rng"] = {
+            "version": 1,
+            "algorithm": "splitmix64",
+            "state": SCENARIO["random_seed"],
+        }
+        expected_revision = host.state(first["client_id"], session_id)["revision"]
+        host.service.simulation_store.save_tutorial_data(
+            session_id,
+            party,
+            expected_revision=expected_revision,
+        )
+        initial_revision = host.state(first["client_id"], session_id)["revision"]
         first_view = host.state(first["client_id"], session_id)
         second_view = host.state(second["client_id"], session_id)
         assert first_view["revision"] == second_view["revision"]
-        assert first_view["revision"] == started["session"]["revision"]
+        assert first_view["revision"] == started["session"]["revision"] + 1
         wall_samples = []
         cpu_samples = []
         entity_counts = []
@@ -92,11 +98,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         assert final_revision > started["session"]["revision"]
         host.close()
         resume_started = time.perf_counter()
-        random.seed(SCENARIO["random_seed"])
-        host = P2PHostRuntime(
-            database_path=database_path,
-            random_source=random.Random(SCENARIO["random_seed"]).random,
-        )
+        host = P2PHostRuntime(database_path=database_path, living_world=True)
         resumed_first = host.resume(
             first["client_id"],
             first["resume_token"],
@@ -136,7 +138,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "random_seed": SCENARIO["random_seed"],
             "entity_count": entity_count,
             "entity_counts": entity_counts[0],
-            "initial_revision": started["session"]["revision"],
+            "initial_revision": initial_revision,
             "scenario_id": SCENARIO["scenario_id"],
             "actions": SCENARIO["actions"],
             "client_count": len(SCENARIO["clients"]),
