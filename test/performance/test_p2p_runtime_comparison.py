@@ -115,15 +115,11 @@ def test_runtime_comparison_rejects_ticks_without_simulation_progress(
     with pytest.raises(ValueError, match="n'a pas fait progresser"):
         compare_reports(scenario, *reports)
 
-
-
 def test_runtime_comparison_enforces_startup_and_wasm_heap_budgets(scenario, reports):
     reports[1]["wasmHeapBytes"] = scenario["max_wasm_heap_bytes"]
 
     with pytest.raises(ValueError, match="tas WebAssembly"):
         compare_reports(scenario, *reports)
-
-
 
 def test_runtime_comparison_enforces_the_startup_budget(scenario, reports):
     reports[1]["resumeLatencyMs"] = scenario["max_startup_ms"]
