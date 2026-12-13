@@ -16,7 +16,7 @@ SCENARIO = json.loads(
 
 
 @pytest.mark.performance
-def test_native_p2p_runtime_benchmark(record_property):
+def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     first, second = SCENARIO["clients"]
     assert SCENARIO["actions"] == [
         "create:first",
@@ -25,7 +25,8 @@ def test_native_p2p_runtime_benchmark(record_property):
         "attack:second",
     ]
     register_started = time.perf_counter()
-    host = P2PHostRuntime()
+    database_path = tmp_path / "p2p-host.sqlite3"
+    host = P2PHostRuntime(database_path=database_path)
     try:
         host.register(
             first["client_id"],
@@ -81,7 +82,9 @@ def test_native_p2p_runtime_benchmark(record_property):
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
+        host.close()
         resume_started = time.perf_counter()
+        host = P2PHostRuntime(database_path=database_path)
         resumed_first = host.resume(
             first["client_id"],
             first["resume_token"],
@@ -110,6 +113,7 @@ def test_native_p2p_runtime_benchmark(record_property):
         cpu_p95_ms = cpu_samples[p95_index]
         record_property("native_register_latency_ms", round(register_latency_ms, 2))
         record_property("native_create_latency_ms", round(create_latency_ms, 2))
+        record_property("native_resume_latency_ms", round(resume_latency_ms, 2))
         record_property("native_tick_wall_p95_ms", round(wall_p95_ms, 2))
         record_property("native_tick_cpu_p95_ms", round(cpu_p95_ms, 2))
         record_property("native_python_memory_current_bytes", memory_current)
