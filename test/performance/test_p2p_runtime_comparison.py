@@ -18,6 +18,9 @@ def scenario():
         "max_tick_wall_ms": 200,
         "max_tick_cpu_ms": 100,
         "max_python_memory_bytes": 1024,
+        "max_startup_ms": 1000,
+        "max_create_ms": 200,
+        "max_wasm_heap_bytes": 64 * 1024 * 1024,
     }
 
 
@@ -40,6 +43,9 @@ def reports():
             "python_memory_peak_bytes": 400,
             "initial_revision": 2,
             "final_revision": 4,
+            "register_latency_ms": 10,
+            "create_latency_ms": 2,
+            "resume_latency_ms": 12,
         },
         {
             "runtime": "pyodide-sharedworker",
@@ -58,6 +64,9 @@ def reports():
             "pythonMemoryPeakBytes": 600,
             "initialRevision": 2,
             "finalRevision": 4,
+            "registerLatencyMs": 20,
+            "createLatencyMs": 3,
+            "resumeLatencyMs": 30,
             "wasmHeapBytes": 32 * 1024 * 1024,
         },
     )
@@ -104,4 +113,14 @@ def test_runtime_comparison_rejects_ticks_without_simulation_progress(
     reports[1]["finalRevision"] = reports[1]["initialRevision"]
 
     with pytest.raises(ValueError, match="n'a pas fait progresser"):
+        compare_reports(scenario, *reports)
+
+
+
+def test_runtime_comparison_enforces_startup_and_wasm_heap_budgets(
+    scenario, reports
+):
+    reports[1]["wasmHeapBytes"] = scenario["max_wasm_heap_bytes"]
+
+    with pytest.raises(ValueError, match="tas WebAssembly"):
         compare_reports(scenario, *reports)
