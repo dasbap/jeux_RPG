@@ -637,3 +637,15 @@ L'issue #126 a rempli son rôle d'audit transversal : les preuves existantes son
 **Test ajouté :** `test_projection_preparation_uses_an_isolated_party_copy` vérifie que la fonction de vue reçoit une copie distincte, que sa mutation ne modifie ni le candidat autoritaire ni le JSON persisté, et que la projection produite est bien mise en cache.
 
 **Validation :** le test est ajouté et reste à exécuter dans la CI du nouveau SHA. Cette correction ne prouve pas à elle seule la séparation exhaustive des vues, des mutations métier et des adaptateurs SQLite ; les autres critères de l'issue #120 restent ouverts.
+
+
+## O.8 Comparaison reproductible Python natif / Pyodide — 13 décembre 2026
+
+- Le scénario `p2p-two-clients-12-ticks-v1` définit les deux clients, la séquence create/join/start/attack, le nombre de ticks, leur cadence et les budgets communs.
+- Le benchmark Python natif et le parcours navigateur SharedWorker consomment ce même scénario et exportent chacun leurs échantillons de latence murale, CPU, mémoire Python et révision finale.
+- Le workflow performance exécute les deux runtimes sur le même runner, produit les deux rapports et appelle `scripts/compare_p2p_runtimes.py`.
+- La comparaison échoue si le scénario, la séquence de commandes, le nombre d'échantillons ou les budgets diffèrent. Elle publie les ratios Pyodide/Python natif et la taille du tas WebAssembly.
+- Tests de contrat ajoutés pour le scénario divergent, les échantillons incomplets et le dépassement de budget.
+- Le port `PersistencePort` expose maintenant les opérations d'horloge/checkpoint utilisées par le service ; `GameService` accepte une implémentation injectée au lieu de construire obligatoirement l'adaptateur SQLite. Un test exerce le tick via un port instrumenté.
+
+**Validation restante :** exécuter la suite performance enrichie et les cinq workflows sur le HEAD qui contient ces changements. Les chiffres comparatifs ne seront documentés qu'à partir de l'artefact CI réel. Cette évolution ne ferme pas les limites d'analyse statique dynamique ni toutes les frontières de l'agrégat monde vivant.
