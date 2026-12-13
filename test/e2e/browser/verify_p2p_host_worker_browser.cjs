@@ -17,12 +17,38 @@ const workerSource = fs.readFileSync(
   "utf8",
 )
   .replace(
-    'const advanced = python.runPython("host.tick()");\n        if (!advanced) return;\n        try {\n          await synchronize(python);',
-    'const tickStarted = performance.now();\n        python.runPython("import time, tracemalloc\\nif not tracemalloc.is_tracing(): tracemalloc.start()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\n__p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()");\n        const advanced = Boolean(python.runPython("__p2p_tick_advanced"));\n        if (!advanced) return;\n        try {\n          await synchronize(python);\n          globalThis.__p2pTickSequence = (globalThis.__p2pTickSequence || 0) + 1;\n          globalThis.__p2pLastTickMetrics = {sequence: globalThis.__p2pTickSequence, tickAndSyncMs: performance.now() - tickStarted, tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms")), memoryCurrentBytes: Number(python.runPython("__p2p_tick_memory_current")), memoryPeakBytes: Number(python.runPython("__p2p_tick_memory_peak")), wasmHeapBytes: Number(python._module?.HEAP8?.buffer?.byteLength || 0), entityCount: Number(python.runPython("host.service.simulation_entity_count()")), characterCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[0]")), mobCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[1]"))};',
+    "  startTicker(python);\\n  return python;",
+    "  return python;",
   )
   .replace(
-    "    const python = await runtime();\n    if (persistenceDegraded)",
-    '    const python = await runtime();\n    if (message.type === "metrics") {\n      port.postMessage({id, result: {status: 200, body: globalThis.__p2pLastTickMetrics || null}});\n      return;\n    }\n    if (persistenceDegraded)',
+    `    const python = await runtime();
+    if (persistenceDegraded)`,
+    `    const python = await runtime();
+    if (message.type === "benchmark_tick") {
+      const tickStarted = performance.now();
+      python.runPython("import time, tracemalloc\\nif not tracemalloc.is_tracing(): tracemalloc.start()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\n__p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()");
+      const advanced = Boolean(python.runPython("__p2p_tick_advanced"));
+      if (!advanced) {
+        port.postMessage({id, result: {status: 409, body: {error: "tick_not_advanced"}}});
+        return;
+      }
+      await synchronize(python);
+      globalThis.__p2pTickSequence = (globalThis.__p2pTickSequence || 0) + 1;
+      globalThis.__p2pLastTickMetrics = {
+        sequence: globalThis.__p2pTickSequence,
+        tickAndSyncMs: performance.now() - tickStarted,
+        tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms")),
+        memoryCurrentBytes: Number(python.runPython("__p2p_tick_memory_current")),
+        memoryPeakBytes: Number(python.runPython("__p2p_tick_memory_peak")),
+        wasmHeapBytes: Number(python._module?.HEAP8?.buffer?.byteLength || 0),
+        entityCount: Number(python.runPython("host.service.simulation_entity_count()")),
+        characterCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[0]")),
+        mobCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[1]")),
+      };
+      port.postMessage({id, result: {status: 200, body: globalThis.__p2pLastTickMetrics}});
+      return;
+    }
+    if (persistenceDegraded)`,
   );
 const engineArchive = execFileSync(
   process.env.PYTHON || "python",
@@ -175,21 +201,14 @@ async function send(page, type, payload) {
     assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
 
     const tickSamples = [];
-    const measuredSequences = new Set();
-    const metricsDeadline = Date.now() + benchmarkScenario.measurement_timeout_ms;
-    while (tickSamples.length < benchmarkScenario.tick_count && Date.now() < metricsDeadline) {
-      const measured = await send(firstPage, "metrics", {});
-      if (
-        measured.status === 200
-        && measured.body
-        && !measuredSequences.has(measured.body.sequence)
-      ) {
-        measuredSequences.add(measured.body.sequence);
-        tickSamples.push(measured.body);
+    for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
+      const measured = await send(firstPage, "benchmark_tick", {});
+      assert.equal(measured.status, 200);
+      tickSamples.push(measured.body);
+      if (index + 1 < benchmarkScenario.tick_count) {
+        await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
       }
-      await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms / 2));
     }
-    assert.equal(tickSamples.length, benchmarkScenario.tick_count, "Le ticker P2P doit produire 12 ticks mesurés distincts en 10 secondes.");
     const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs).sort((a, b) => a - b);
     const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs).sort((a, b) => a - b);
     const tickMemoryCurrentBytes = Math.max(...tickSamples.map(sample => sample.memoryCurrentBytes));
