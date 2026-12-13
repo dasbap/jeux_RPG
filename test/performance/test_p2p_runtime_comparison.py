@@ -100,7 +100,6 @@ def test_runtime_comparison_rejects_incomplete_tick_samples(scenario, reports):
         compare_reports(scenario, *reports)
 
 
-
 def test_runtime_comparison_enforces_the_shared_tick_budget(scenario, reports):
     reports[1]["tickWallSamplesMs"] = [201.0, 202.0]
 
