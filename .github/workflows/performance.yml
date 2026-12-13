@@ -36,7 +36,7 @@ jobs:
           P2P_BENCHMARK_OUTPUT: p2p-pyodide-benchmark.json
         run: node test/e2e/browser/verify_p2p_host_worker_browser.cjs
       - name: Comparer les runtimes sur le même scénario
-        run: python test/performance/compare_p2p_runtimes.py --native p2p-native-benchmark.json --pyodide p2p-pyodide-benchmark.json --scenario test/performance/p2p_runtime_scenario.json --output p2p-runtime-comparison.json
+        run: python scripts/compare_p2p_runtimes.py --native p2p-native-benchmark.json --pyodide p2p-pyodide-benchmark.json --scenario test/performance/p2p_runtime_scenario.json --output p2p-runtime-comparison.json
       - run: python test/checks/verify_path_equivalence.py --baseline 0e4f42e57e80b4097da631d66f9c30756e28212f --output path-comparison.json
       - run: python test/checks/verify_load.py --seconds 5 --users 10 --combat-users 5 --poll-interval 1 --max-p95 500 --output test/load/ci_smoke.json
       - run: python scripts/measure_p2p_phase0.py --ticks 25 --output phase0-benchmark.json
