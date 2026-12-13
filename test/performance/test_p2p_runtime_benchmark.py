@@ -1,7 +1,7 @@
 import json
-import random
 import os
 import pathlib
+import random
 import time
 import tracemalloc
 
