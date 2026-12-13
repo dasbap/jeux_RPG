@@ -229,16 +229,20 @@ class GameService(AccountMixin, LivingWorldMixin):
         self._save_session_random(party, rng, persistent_rng, initial_rng_state)
         return party, list(transition.messages)
 
-    def simulation_entity_count(self):
-        entity_count = 0
+    def simulation_entity_counts(self):
+        counts = {"characters": 0, "mobs": 0}
         for session_id in self.simulation_store.list_running_sessions():
             state = self.simulation_store.load_state(session_id)
             if state is None:
                 continue
             party = state.data.get("party", {})
-            entity_count += len(party.get("characters", {}))
-            entity_count += len(party.get("mobs", ()))
-        return entity_count
+            counts["characters"] += len(party.get("characters", {}))
+            counts["mobs"] += len(party.get("mobs", ()))
+        return counts
+
+    def simulation_entity_count(self):
+        counts = self.simulation_entity_counts()
+        return sum(counts.values())
 
     def tick(self, session_id=None, prepare_views=True, active_players=None):
         tick_delta = self.prepare_tick()
