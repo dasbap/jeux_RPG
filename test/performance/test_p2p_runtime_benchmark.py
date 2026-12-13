@@ -50,6 +50,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "join",
             {"invite": created["invite"]},
         )
+        assert len(joined["session"]["players"]) == 2
         started = host.command(
             first["client_id"],
             "benchmark-tutorial",
