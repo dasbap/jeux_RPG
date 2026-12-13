@@ -106,7 +106,11 @@ async function send(page, type, payload) {
 }
 
 (async () => {
-  assert.deepEqual(benchmarkScenario.actions, ["create:first", "join:second", "tutorial:first:field_mode=true"]);
+  assert.deepEqual(benchmarkScenario.actions, [
+    "create:first",
+    "join:second",
+    "tutorial:first:field_mode=true",
+  ]);
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   const origin = `http://127.0.0.1:${address.port}/`;
