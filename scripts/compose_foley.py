@@ -61,10 +61,15 @@ def compose(directory, output, client):
     recordings = {}
     for key, source in provenance.items():
         path = directory / source["file"]
-        if (
-            source["license"] != "CC0-1.0"
-            or hashlib.sha256(path.read_bytes()).hexdigest() != source["sha256"]
-        ):
+        raw = path.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        git_blob_sha = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        valid_hash = (
+            source.get("sha256") == digest
+            if source.get("sha256")
+            else source.get("git_blob_sha") == git_blob_sha
+        )
+        if source.get("license") != "CC0-1.0" or not valid_hash:
             raise ValueError(f"Invalid source licence or hash: {key}")
         samples, rate = sf.read(path, dtype="float64")
         if rate != RATE or samples.ndim != 1:
@@ -85,29 +90,31 @@ def compose(directory, output, client):
         mixed = np.zeros(RATE * 4)
         sources = []
         for layer in layers:
+            if isinstance(layer, str):
+                layer = {"source": layer}
             identifier = layer["source"]
             samples = (
                 texture(identifier[9:])
                 if identifier.startswith("original:")
                 else recordings[identifier].copy()
             )
-            start = round(layer["start"] * RATE)
+            start = round(layer.get("start", 0) * RATE)
             stop = (
                 start + round(layer["seconds"] * RATE)
-                if layer["seconds"] is not None
+                if layer.get("seconds") is not None
                 else len(samples)
             )
             samples = samples[start:stop]
-            if layer["reverse"]:
+            if layer.get("reverse", False):
                 samples = samples[::-1]
-            samples = bandpass(samples, layer["low"], layer["high"])
+            samples = bandpass(samples, layer.get("low", 30), layer.get("high", 10000))
             samples = np.interp(
-                np.arange(0, len(samples), layer["speed"]),
+                np.arange(0, len(samples), layer.get("speed", 1.0)),
                 np.arange(len(samples)),
                 samples,
             )
-            samples *= layer["gain"] / max(0.001, float(np.max(np.abs(samples))))
-            offset = round(layer["offset"] * RATE)
+            samples *= layer.get("gain", 1.0) / max(0.001, float(np.max(np.abs(samples))))
+            offset = round(layer.get("offset", 0) * RATE)
             count = min(len(samples), len(mixed) - offset)
             mixed[offset : offset + count] += samples[:count]
             sources.append(identifier)
