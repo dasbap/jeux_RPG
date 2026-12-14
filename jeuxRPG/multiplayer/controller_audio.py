@@ -5,13 +5,13 @@ import shutil
 import subprocess
 import sys
 import wave
-from pathlib import Path
+import pathlib
 
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[2]
 AUDIO_ROOT = REPOSITORY_ROOT / "projects" / "audio" / "foley"
 def load_audio_catalog(root=AUDIO_ROOT):
-    root = Path(root).resolve()
+    root = pathlib.Path(root).resolve()
     catalog_path = root / "catalog.json"
     sources_path = root / "sources.json"
     recipes_path = root / "recipes.json"
@@ -29,7 +29,7 @@ def load_audio_catalog(root=AUDIO_ROOT):
 
 
 def resolve_audio_path(root, relative_path):
-    root = Path(root).resolve()
+    root = pathlib.Path(root).resolve()
     path = (root / relative_path).resolve()
     if not path.is_relative_to(root):
         raise ValueError("Le chemin audio sort du dossier de la bibliothèque.")
@@ -37,7 +37,7 @@ def resolve_audio_path(root, relative_path):
 
 
 def validate_wav(path):
-    path = Path(path)
+    path = pathlib.Path(path)
     if path.suffix.lower() != ".wav":
         raise ValueError("Seuls les fichiers WAV sont actuellement pris en charge.")
     try:
@@ -55,7 +55,7 @@ def validate_wav(path):
 
 
 def audio_identifier(filename):
-    value = Path(filename).stem.lower()
+    value = pathlib.Path(filename).stem.lower()
     value = re.sub(r"[^a-z0-9]+", "_", value).strip("_")
     return value[:56] or "audio"
 
@@ -74,14 +74,14 @@ def build_audio_layer(source, gain=1.0, speed=1.0, offset=0.0):
 
 
 def write_json(path, value):
-    path = Path(path)
+    path = pathlib.Path(path)
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(path)
 
 
 def write_audio_indexes(root, catalog, sources):
-    paths = (Path(root) / "catalog.json", Path(root) / "sources.json")
+    paths = (pathlib.Path(root) / "catalog.json", pathlib.Path(root) / "sources.json")
     previous = {path: path.read_bytes() if path.exists() else None for path in paths}
     try:
         write_json(paths[0], catalog)
@@ -219,7 +219,7 @@ class ControllerAudioMixin:
             except (OSError, ValueError):
                 duration_label = "Manquant / invalide"
             self.audio_table.insert(
-                "", "end", iid=identifier, text=f"{identifier} · {Path(asset['file']).name}",
+                "", "end", iid=identifier, text=f"{identifier} · {pathlib.Path(asset['file']).name}",
                 values=(asset.get("category", "—"), duration_label, asset.get("license", "—"))
             )
 
@@ -307,7 +307,7 @@ class ControllerAudioMixin:
                 return
             author = self.simpledialog.askstring("Provenance", "Auteur ou origine (laisser vide si inconnu)", initialvalue="", parent=self.root) or "À renseigner"
             source_url = self.simpledialog.askstring("Provenance", "URL de la source (laisser vide si inconnue)", initialvalue="", parent=self.root) or ""
-            target_relative = Path("recordings") / "imported" / category / f"{identifier}.wav"
+            target_relative = pathlib.Path("recordings") / "imported" / category / f"{identifier}.wav"
             target = resolve_audio_path(self.audio_root, target_relative)
             target.parent.mkdir(parents=True, exist_ok=True)
             if target.exists():
