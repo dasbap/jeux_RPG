@@ -63,6 +63,19 @@ def audio_identifier(filename):
     return value[:56] or "audio"
 
 
+def build_audio_layer(source, gain=1.0, speed=1.0, offset=0.0):
+    gain, speed, offset = float(gain), float(speed), float(offset)
+    if not 0 <= gain <= 2:
+        raise ValueError("Le gain doit être compris entre 0 et 2.")
+    if not 0.25 <= speed <= 3:
+        raise ValueError("La vitesse doit être comprise entre 0,25 et 3.")
+    if not 0 <= offset <= 10:
+        raise ValueError("Le décalage doit être compris entre 0 et 10 secondes.")
+    if not isinstance(source, str) or not source:
+        raise ValueError("Identifiant de source audio invalide.")
+    return {"source": source, "gain": gain, "speed": speed, "offset": offset}
+
+
 def write_json(path, value):
     path = Path(path)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -103,6 +116,9 @@ class ControllerAudioMixin:
         self.audio_status = self.tk.StringVar(value="")
         self.audio_recipe = self.tk.StringVar()
         self.audio_recipe_new = self.tk.StringVar()
+        self.audio_gain = self.tk.StringVar(value="1.0")
+        self.audio_speed = self.tk.StringVar(value="1.0")
+        self.audio_offset = self.tk.StringVar(value="0.0")
         self.ttk.Label(
             page,
             text="Bibliothèque de fichiers audio — prévisualisez les WAV et construisez les recettes utilisées par le jeu.",
@@ -155,8 +171,19 @@ class ControllerAudioMixin:
         self.audio_recipe_combo.grid(row=1, column=0, sticky="ew", pady=(3, 8))
         self.ttk.Label(recipe_box, text="Ou créer une recette").grid(row=2, column=0, sticky="w")
         self.ttk.Entry(recipe_box, textvariable=self.audio_recipe_new).grid(row=3, column=0, sticky="ew", pady=(3, 8))
-        self.ttk.Button(recipe_box, text="Ajouter le son sélectionné", command=self.add_audio_to_recipe).grid(row=4, column=0, sticky="ew")
-        self.ttk.Label(recipe_box, text="Le son est ajouté comme couche indépendante. Les réglages avancés restent modifiables dans recipes.json.", wraplength=320, justify="left").grid(row=5, column=0, sticky="w", pady=(8, 0))
+        layer_controls = self.ttk.Frame(recipe_box)
+        layer_controls.grid(row=4, column=0, sticky="ew", pady=(0, 8))
+        for column, (label, variable, low, high, increment) in enumerate((
+            ("Gain", self.audio_gain, 0, 2, 0.05),
+            ("Vitesse", self.audio_speed, 0.25, 3, 0.05),
+            ("Décalage (s)", self.audio_offset, 0, 10, 0.05),
+        )):
+            group = self.ttk.Frame(layer_controls)
+            group.pack(side="left", fill="x", expand=True, padx=(0, 5))
+            self.ttk.Label(group, text=label).pack(anchor="w")
+            self.ttk.Spinbox(group, textvariable=variable, from_=low, to=high, increment=increment, width=8).pack(fill="x")
+        self.ttk.Button(recipe_box, text="Ajouter le son sélectionné", command=self.add_audio_to_recipe).grid(row=5, column=0, sticky="ew")
+        self.ttk.Label(recipe_box, text="Chaque ajout crée une couche indépendante. Les filtres et découpes avancés restent modifiables dans recipes.json.", wraplength=320, justify="left").grid(row=6, column=0, sticky="w", pady=(8, 0))
         self.ttk.Label(page, textvariable=self.audio_status, wraplength=1000).grid(row=2, column=0, columnspan=2, sticky="w", pady=(8, 0))
         self.reload_audio_library()
 
@@ -353,7 +380,12 @@ class ControllerAudioMixin:
         if not isinstance(recipe, list):
             self.messagebox.showerror("Recette audio", "La recette sélectionnée n'est pas une liste de couches.", parent=self.root)
             return
-        recipe.append({"source": identifier, "gain": 1.0, "speed": 1.0, "offset": 0.0})
+        try:
+            layer = build_audio_layer(identifier, self.audio_gain.get(), self.audio_speed.get(), self.audio_offset.get())
+        except ValueError as error:
+            self.messagebox.showerror("Recette audio", str(error), parent=self.root)
+            return
+        recipe.append(layer)
         try:
             write_json(self.audio_root / "recipes.json", self.audio_recipes)
             self.audio_recipe_new.set("")
