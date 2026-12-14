@@ -1,5 +1,8 @@
+import ast
+from pathlib import Path
 import time
 
+from jeuxRPG.multiplayer import p2p_host
 from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 from jeuxRPG.multiplayer.p2p_host_persistence import SQLiteP2PHostStore
 
@@ -44,9 +47,10 @@ def test_p2p_host_routes_client_persistence_through_injected_port():
         assert resumed["resume_token"] == "b" * 64
         host.revoke("port-client")
 
-        assert store.calls.count("find") == 3
+        assert store.calls.count("ensure_schema") == 0
+        assert store.calls.count("find") == 2
         assert store.calls.count("create") == 1
-        assert store.calls.count("update_player_token") == 2
+        assert store.calls.count("update_player_token") == 1
         assert store.calls.count("rotate") == 1
         assert store.calls.count("revoke") == 1
     finally:
@@ -88,3 +92,23 @@ def test_sqlite_p2p_host_store_rejects_reuse_after_revocation():
         assert client["expires_at"] > time.time()
     finally:
         host.close()
+
+
+def test_p2p_host_orchestration_does_not_issue_client_storage_sql():
+    tree = ast.parse(Path(p2p_host.__file__).read_text(encoding="utf-8"))
+    sql_calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "execute"
+        and isinstance(node.func.value, ast.Attribute)
+        and node.func.value.attr == "db"
+    ]
+    assert len(sql_calls) == 3
+    assert all(
+        isinstance(node.args[0], ast.Constant)
+        and isinstance(node.args[0].value, str)
+        and node.args[0].value.startswith("PRAGMA ")
+        for node in sql_calls
+    )
