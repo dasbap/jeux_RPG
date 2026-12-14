@@ -220,10 +220,7 @@ class P2PHostRuntime:
         with self.service._lock:
             if self.closed:
                 raise GameError("host_closed", "L'hôte local est fermé.", 503)
-            active = self.db.execute(
-                "SELECT 1 FROM sessions WHERE state IN ('lobby', 'running') LIMIT 1"
-            ).fetchone()
-            if active is None:
+            if not self.service.simulation_store.has_active_sessions():
                 return False
             self.service.tick(prepare_views=False)
         return True
