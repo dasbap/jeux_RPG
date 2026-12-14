@@ -285,6 +285,25 @@ def test_passive_treasury_income_stops_at_cap_without_removing_trade_income(cata
     assert town["gold"] == 512
 
 
+def test_daytime_settlement_view_shows_moving_guard_patrols_and_residents(catalog):
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    first = simulation.view(state, 1, "a")
+    later = simulation.view(state, 2, "a")
+    first_guards = [actor for actor in first["nearby"] if actor["kind"] == "guards"]
+    later_guards = [actor for actor in later["nearby"] if actor["kind"] == "guards"]
+    first_residents = [actor for actor in first["nearby"] if actor["kind"] == "resident"]
+    later_residents = [actor for actor in later["nearby"] if actor["kind"] == "resident"]
+    assert first_guards and later_guards
+    assert first_residents and later_residents
+    assert first_guards[0]["activity"] == "patrouille"
+    assert first_guards[0]["position"] != later_guards[0]["position"]
+    assert any(
+        before["position"] != after["position"]
+        for before, after in zip(first_residents, later_residents, strict=True)
+    )
+
+
 def test_active_positions_move_without_changing_the_dormant_simulation(catalog):
     simulation = WorldSimulation(catalog)
     state = simulation.create(0)
