@@ -361,6 +361,40 @@ class RecordingSimulationStore:
         self.calls.append("find_session_opponent")
         return self.store.find_session_opponent(session_id, player_id)
 
+    def create_session(
+        self, session_id, scope, owner, invite_hash, deadline, created_at
+    ):
+        self.calls.append("create_session")
+        return self.store.create_session(
+            session_id, scope, owner, invite_hash, deadline, created_at
+        )
+
+    def add_session_member(self, session_id, player_id, hp):
+        self.calls.append("add_session_member")
+        return self.store.add_session_member(session_id, player_id, hp)
+
+    def increment_session_revision(self, session_id):
+        self.calls.append("increment_session_revision")
+        return self.store.increment_session_revision(session_id)
+
+    def start_session(self, session_id, deadline):
+        self.calls.append("start_session")
+        return self.store.start_session(session_id, deadline)
+
+    def finish_session(self, session_id, winner, *, increment_revision=True):
+        self.calls.append("finish_session")
+        return self.store.finish_session(
+            session_id, winner, increment_revision=increment_revision
+        )
+
+    def update_member_hp(self, session_id, player_id, hp):
+        self.calls.append("update_member_hp")
+        return self.store.update_member_hp(session_id, player_id, hp)
+
+    def update_member_ready_at(self, session_id, player_id, ready_at):
+        self.calls.append("update_member_ready_at")
+        return self.store.update_member_ready_at(session_id, player_id, ready_at)
+
     def find_active_session(self, player_id):
         self.calls.append("find_active_session")
         return self.store.find_active_session(player_id)
@@ -574,8 +608,23 @@ def test_game_service_delegates_duel_membership_reads_to_simulation_port(tmp_pat
             session_id=started["session"]["id"],
             revision=started["session"]["revision"],
         )
+        left = service.command(
+            alice["token"],
+            "duel-leave-001",
+            "leave",
+            session_id=attacked["session"]["id"],
+            revision=attacked["session"]["revision"],
+        )
 
         assert attacked["session"]["revision"] > started["session"]["revision"]
+        assert left["session"]["state"] == "finished"
+        assert "create_session" in store.calls
+        assert store.calls.count("add_session_member") == 2
+        assert "increment_session_revision" in store.calls
+        assert "start_session" in store.calls
+        assert "update_member_hp" in store.calls
+        assert "update_member_ready_at" in store.calls
+        assert "finish_session" in store.calls
         assert "find_invited_session" in store.calls
         assert store.calls.count("count_session_members") >= 2
         assert store.calls.count("has_tutorial") >= 2

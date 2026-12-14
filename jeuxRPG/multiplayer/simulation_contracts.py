@@ -114,6 +114,32 @@ class PersistencePort(Protocol):
         self, session_id: str, player_id: str
     ) -> Mapping[str, object] | None: ...
 
+    def create_session(
+        self,
+        session_id: str,
+        scope: str,
+        owner: str,
+        invite_hash: str,
+        deadline: float,
+        created_at: float,
+    ) -> None: ...
+
+    def add_session_member(self, session_id: str, player_id: str, hp: int) -> None: ...
+
+    def increment_session_revision(self, session_id: str) -> None: ...
+
+    def start_session(self, session_id: str, deadline: float) -> None: ...
+
+    def finish_session(
+        self, session_id: str, winner: str | None, *, increment_revision: bool = True
+    ) -> None: ...
+
+    def update_member_hp(self, session_id: str, player_id: str, hp: int) -> None: ...
+
+    def update_member_ready_at(
+        self, session_id: str, player_id: str, ready_at: float
+    ) -> None: ...
+
     def find_active_session(self, player_id: str) -> Mapping[str, object] | None: ...
 
     def find_member_session(

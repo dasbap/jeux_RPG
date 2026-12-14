@@ -110,6 +110,51 @@ class SQLiteSimulationStore:
         ).fetchone()
         return dict(row) if row is not None else None
 
+    def create_session(
+        self, session_id, scope, owner, invite_hash, deadline, created_at
+    ):
+        self.connection.execute(
+            "INSERT INTO sessions VALUES (?, ?, ?, ?, 'lobby', 1, ?, NULL, ?)",
+            (session_id, scope, owner, invite_hash, deadline, created_at),
+        )
+
+    def add_session_member(self, session_id, player_id, hp):
+        self.connection.execute(
+            "INSERT INTO members VALUES (?, ?, ?, 0)",
+            (session_id, player_id, hp),
+        )
+
+    def increment_session_revision(self, session_id):
+        self.connection.execute(
+            "UPDATE sessions SET revision=revision+1 WHERE id=?",
+            (session_id,),
+        )
+
+    def start_session(self, session_id, deadline):
+        self.connection.execute(
+            "UPDATE sessions SET state='running', deadline=?, revision=revision+1 WHERE id=?",
+            (deadline, session_id),
+        )
+
+    def finish_session(self, session_id, winner, *, increment_revision=True):
+        revision = ", revision=revision+1" if increment_revision else ""
+        self.connection.execute(
+            f"UPDATE sessions SET state='finished', winner=?{revision} WHERE id=?",
+            (winner, session_id),
+        )
+
+    def update_member_hp(self, session_id, player_id, hp):
+        self.connection.execute(
+            "UPDATE members SET hp=? WHERE session_id=? AND player_id=?",
+            (hp, session_id, player_id),
+        )
+
+    def update_member_ready_at(self, session_id, player_id, ready_at):
+        self.connection.execute(
+            "UPDATE members SET ready_at=? WHERE session_id=? AND player_id=?",
+            (ready_at, session_id, player_id),
+        )
+
     def find_active_session(self, player_id):
         row = self.connection.execute(
             """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id

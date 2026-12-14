@@ -1497,20 +1497,16 @@ class GameService(AccountMixin, LivingWorldMixin):
             raise GameError("capacity", "Capacité des sessions atteinte.", 429)
         session_id = secrets.token_hex(16)
         invite = secrets.token_urlsafe(16)
-        self.db.execute(
-            "INSERT INTO sessions VALUES (?, ?, ?, ?, 'lobby', 1, ?, NULL, ?)",
-            (
-                session_id,
-                player["scope"],
-                player_id,
-                digest(invite),
-                now + self.lobby_duration,
-                now,
-            ),
+        self.simulation_store.create_session(
+            session_id,
+            player["scope"],
+            player_id,
+            digest(invite),
+            now + self.lobby_duration,
+            now,
         )
-        self.db.execute(
-            "INSERT INTO members VALUES (?, ?, ?, 0)",
-            (session_id, player_id, player["hp"]),
+        self.simulation_store.add_session_member(
+            session_id, player_id, player["hp"]
         )
         self._event(
             session_id,
@@ -1543,13 +1539,10 @@ class GameService(AccountMixin, LivingWorldMixin):
         )
         if count >= limit:
             raise GameError("full", f"Le salon contient déjà {limit} joueurs.", 409)
-        self.db.execute(
-            "INSERT INTO members VALUES (?, ?, ?, 0)",
-            (session["id"], player_id, player["hp"]),
+        self.simulation_store.add_session_member(
+            session["id"], player_id, player["hp"]
         )
-        self.db.execute(
-            "UPDATE sessions SET revision=revision+1 WHERE id=?", (session["id"],)
-        )
+        self.simulation_store.increment_session_revision(session["id"])
         self._event(session["id"], now, f"{player['name']} a rejoint le salon.")
         session = self._session(player, session["id"])
         return {"session": self._snapshot(player, session, now, compact=compact)}
@@ -1582,9 +1575,8 @@ class GameService(AccountMixin, LivingWorldMixin):
                 raise GameError(
                     "not_ready", "Deux joueurs doivent rejoindre le salon.", 409
                 )
-            self.db.execute(
-                "UPDATE sessions SET state='running', deadline=?, revision=revision+1 WHERE id=?",
-                (now + self.match_duration, session["id"]),
+            self.simulation_store.start_session(
+                session["id"], now + self.match_duration
             )
             self._event(
                 session["id"],
@@ -1596,10 +1588,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 session["id"], player_id
             )
             winner = opponent["player_id"] if session["state"] == "running" and opponent else None
-            self.db.execute(
-                "UPDATE sessions SET state='finished', winner=?, revision=revision+1 WHERE id=?",
-                (winner, session["id"]),
-            )
+            self.simulation_store.finish_session(session["id"], winner)
             self._event(session["id"], now, f"{player['name']} quitte la session.")
         elif action == "attack":
             if session["state"] != "running":
@@ -1622,27 +1611,21 @@ class GameService(AccountMixin, LivingWorldMixin):
                     "cooldown", "Votre attaque n'est pas encore disponible.", 409
                 )
             hp = max(0, target["hp"] - player["damage"])
-            self.db.execute(
-                "UPDATE members SET hp=? WHERE session_id=? AND player_id=?",
-                (hp, session["id"], target["player_id"]),
+            self.simulation_store.update_member_hp(
+                session["id"], target["player_id"], hp
             )
-            self.db.execute(
-                "UPDATE members SET ready_at=? WHERE session_id=? AND player_id=?",
-                (now + self.cooldown, session["id"], player_id),
+            self.simulation_store.update_member_ready_at(
+                session["id"], player_id, now + self.cooldown
             )
-            self.db.execute(
-                "UPDATE sessions SET revision=revision+1 WHERE id=?",
-                (session["id"],),
-            )
+            self.simulation_store.increment_session_revision(session["id"])
             self._event(
                 session["id"],
                 now,
                 f"{player['name']} attaque : {min(player['damage'], target['hp'])} dégâts.",
             )
             if hp == 0:
-                self.db.execute(
-                    "UPDATE sessions SET state='finished', winner=? WHERE id=?",
-                    (player_id, session["id"]),
+                self.simulation_store.finish_session(
+                    session["id"], player_id, increment_revision=False
                 )
                 self._event(session["id"], now, f"{player['name']} remporte le duel.")
         session = self._session(player, session["id"])
