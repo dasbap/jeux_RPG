@@ -74,7 +74,7 @@ async function openCharacterRoster(){
     await soloTransport?.flush();
     accountState=await api("/api/account/me");renderCharacters();
   }catch(error){message(error.message,true);if($("characters").hidden)soloTransport?.subscribe(true)?.catch?.(()=>{});}
-  finally{busy=false;loading?.finish();scheduleRefresh();}
+  finally{busy=false;for(const button of $("character-list").querySelectorAll(".character-delete"))button.disabled=false;loading?.finish();scheduleRefresh();}
 }
 async function selectCharacter(body) {
   if(busy)return;
