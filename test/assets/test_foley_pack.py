@@ -49,6 +49,7 @@ def test_catalog_indexes_every_recording_and_keeps_stable_paths():
         assert asset["category"] == source["category"]
         assert asset["source"] == source["page"]
 
+
 def test_shipped_effects_cover_every_editable_recipe_and_keep_a_valid_build_fingerprint():
     sources = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
     recipes = json.loads((ROOT / "recipes.json").read_text(encoding="utf-8"))
