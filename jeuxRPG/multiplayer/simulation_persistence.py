@@ -271,10 +271,7 @@ class SQLiteSimulationStore:
         ).fetchone()
         if row is None:
             return None
-        try:
-            party = json.loads(row["data"])
-        except (TypeError, ValueError) as error:
-            raise ValueError("Données de tutoriel invalides") from error
+        party = json.loads(row["data"])
         if not isinstance(party, dict):
             raise ValueError("Données de tutoriel invalides")
         return party

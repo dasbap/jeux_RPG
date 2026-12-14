@@ -417,6 +417,13 @@ def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
         assert explicit["id"] == created["session"]["id"]
         assert explicit["revision"] == state["session"]["revision"]
         assert explicit["tutorial"]
+        service.db.execute(
+            "UPDATE sessions SET state='finished' WHERE id=?",
+            (created["session"]["id"],),
+        )
+        historical = service.state(player["token"])
+        assert historical["session"]["id"] == created["session"]["id"]
+        assert historical["session"]["state"] == "finished"
         assert "find_active_session" in store.calls
         assert "find_member_session" in store.calls
         assert "find_latest_member_session" in store.calls
