@@ -123,3 +123,11 @@ Les composants fonctionnels prévus pour la phase 1 sont implémentés : hôte l
 La capture D1/Turso a été corrigée pour ne pas écarter une session explicitement marquée dirty lorsque sa signature de progression est inchangée. Le test des patrouilles de garde avait détecté cette perte de lot durable.
 
 **Il ne reste que la validation** : exécuter la matrice exhaustive des commandes et refus, comparer systématiquement réponses, événements, RNG, révisions et données persistées, vérifier les scénarios de panne navigateur, puis obtenir une CI complète verte sur un même SHA. Les quotas réellement saturés, les coupures physiques arbitraires et Safari natif sont des validations d'environnement à documenter ; aucun résultat n'est présumé. Ne pas commencer la phase WebRTC (#118) avant la clôture validée de la phase 1.
+
+## Revalidation du HEAD — 14 décembre 2026
+
+- HEAD de branche contrôlé : `8a14001da6a487037b6671507f49159e5bb61db2`.
+- Les cinq workflows associés à ce SHA sont verts : tests du moteur et du POC, client Windows, performance du moteur, lint/syntaxe, installation/lancement.
+- Cette CI valide les modifications présentes sur ce SHA, mais ne clôt pas la phase 2 : l'audit des frontières SQLite/services/runtime/configuration et les mesures CPU par tick/session sur plusieurs tailles de charge restent à produire.
+- Le benchmark natif/Pyodide actuel est reproductible et valide le scénario terrain à deux clients ; il ne suffit pas à démontrer le comportement lorsque le nombre de sessions et d'entités augmente.
+- Aucun WebRTC, transport réseau, bascule d'autorité ou déploiement de production n'est activé. La phase 3 reste bloquée jusqu'à la validation formelle de la phase 2.
