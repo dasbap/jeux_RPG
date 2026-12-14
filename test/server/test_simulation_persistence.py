@@ -431,6 +431,18 @@ class RecordingSimulationStore:
         self.calls.append("list_running_sessions")
         return self.store.list_running_sessions(session_id, active_players)
 
+    def load_latest_tutorial_for_player(self, player_id):
+        self.calls.append("load_latest_tutorial_for_player")
+        return self.store.load_latest_tutorial_for_player(player_id)
+
+    def save_tutorial_pair(
+        self, source_session_id, source_party, target_session_id, target_party
+    ):
+        self.calls.append("save_tutorial_pair")
+        return self.store.save_tutorial_pair(
+            source_session_id, source_party, target_session_id, target_party
+        )
+
     def load_state(self, session_id, game_time=None):
         self.calls.append("load_state")
         return self.store.load_state(session_id, game_time)
@@ -645,5 +657,61 @@ def test_game_service_delegates_duel_membership_reads_to_simulation_port(tmp_pat
         assert store.calls.count("has_tutorial") >= 2
         assert "find_session_member" in store.calls
         assert "find_session_opponent" in store.calls
+    finally:
+        service.close()
+
+
+
+def test_simulation_store_saves_trade_parties_and_increments_each_session_once(
+    tmp_path,
+):
+    service = GameService(
+        tmp_path / "tutorial-trade-persistence.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        alice = service.register("Trade Alice", "Knight")
+        bob = service.register("Trade Bob", "Knight")
+        created = service.command(alice["token"], "trade-session-001", "create")
+        joined = service.command(
+            bob["token"],
+            "trade-session-002",
+            "join",
+            invite=created["invite"],
+        )
+        started = service.command(
+            alice["token"],
+            "trade-tutorial-001",
+            "tutorial",
+            field_mode=True,
+        )
+        session_id = started["session"]["id"]
+        alice_party = service.simulation_store.load_tutorial_data(session_id)
+        bob_state = service.simulation_store.load_latest_tutorial_for_player(
+            bob["player"]["id"]
+        )
+        assert bob_state["session_id"] == session_id
+        revision = service.db.execute(
+            "SELECT revision FROM sessions WHERE id=?",
+            (session_id,),
+        ).fetchone()["revision"]
+        alice_party["_trade_probe"] = "shared"
+        service.simulation_store.save_tutorial_pair(
+            session_id,
+            alice_party,
+            session_id,
+            alice_party,
+        )
+
+        assert (
+            service.simulation_store.load_tutorial_data(session_id)["_trade_probe"]
+            == "shared"
+        )
+        updated_revision = service.db.execute(
+            "SELECT revision FROM sessions WHERE id=?",
+            (session_id,),
+        ).fetchone()["revision"]
+        assert updated_revision == revision + 1
     finally:
         service.close()

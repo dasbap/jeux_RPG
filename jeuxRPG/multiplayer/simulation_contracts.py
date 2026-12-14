@@ -198,6 +198,18 @@ class PersistencePort(Protocol):
         self, session_id: str, game_time: float, message: str
     ) -> Event: ...
 
+    def load_latest_tutorial_for_player(
+        self, player_id: str
+    ) -> Mapping[str, object] | None: ...
+
+    def save_tutorial_pair(
+        self,
+        source_session_id: str,
+        source_party: Mapping[str, object],
+        target_session_id: str,
+        target_party: Mapping[str, object],
+    ) -> None: ...
+
     def load_tutorial_data(self, session_id: str) -> Mapping[str, object] | None: ...
 
     def save_tutorial_data(

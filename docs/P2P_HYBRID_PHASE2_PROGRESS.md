@@ -19,7 +19,7 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 - La présence est isolée derrière `PresencePersistencePort` et `SQLitePresenceStore` : rafraîchissement du dernier passage et liste des joueurs récents dans le même périmètre.
 - Les lectures du cycle de vie des sessions passent maintenant par `PersistencePort` : recherche d'une invitation active, comptage des membres, détection d'un tutoriel et chargement des participants d'un duel.
 - Les règles d'autorisation, de capacité, de cooldown et de victoire restent dans `GameService`; le store ne fait que lire les enregistrements.
-- La création du tutoriel et le chargement des participants d'une session sont délégués au store ; le service ne lit plus directement les tables `players`, `members` et `tutorials` pour ces parcours.
+- La création du tutoriel et le chargement des participants d'une session sont délégués au store. Les données de tutoriel utilisées pour les échanges entre personnages sont chargées et sauvegardées par le même port, avec incrément atomique des révisions concernées.
 - Les écritures du cycle de vie des sessions sont également déléguées : création, ajout d'un membre, incrément de révision, démarrage, fin, points de vie et cooldown. Le contrôle de capacité des salons est lui aussi porté par le store.
 - Le store conserve la différence historique de révision : quitter incrémente la révision, tandis que la victoire par mise à zéro des PV s'appuie sur l'incrément déjà réalisé par l'attaque.
 

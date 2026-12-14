@@ -1303,21 +1303,17 @@ class GameService(AccountMixin, LivingWorldMixin):
                 "Rapprochez-vous de votre allié pour échanger.",
                 409,
             )
-        source_row = self.db.execute(
-            "SELECT data FROM tutorials WHERE session_id=?", (session["id"],)
-        ).fetchone()
-        target_row = self.db.execute(
-            """SELECT t.session_id,t.data FROM tutorials t JOIN members m ON m.session_id=t.session_id
-            JOIN sessions s ON s.id=t.session_id WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1""",
-            (target_id,),
-        ).fetchone()
-        if source_row is None or target_row is None:
+        source_party = self.simulation_store.load_tutorial_data(session["id"])
+        target_state = self.simulation_store.load_latest_tutorial_for_player(
+            target_id
+        )
+        if source_party is None or target_state is None:
             raise GameError("not_tutorial", "Aventure introuvable.", 409)
-        source_party = json.loads(source_row[0])
+        target_session_id = target_state["session_id"]
         target_party = (
             source_party
-            if target_row["session_id"] == session["id"]
-            else json.loads(target_row["data"])
+            if target_session_id == session["id"]
+            else target_state["data"]
         )
         economy.migrate(source_party)
         economy.migrate(target_party)
@@ -1348,19 +1344,13 @@ class GameService(AccountMixin, LivingWorldMixin):
 
         carrying.sync(source_party, now)
         carrying.sync(target_party, now)
-        self.db.execute(
-            "UPDATE tutorials SET data=? WHERE session_id=?",
-            (json.dumps(source_party), session["id"]),
+        self.simulation_store.save_tutorial_pair(
+            session["id"],
+            source_party,
+            target_session_id,
+            target_party,
         )
-        self.db.execute(
-            "UPDATE tutorials SET data=? WHERE session_id=?",
-            (json.dumps(target_party), target_row["session_id"]),
-        )
-        self.db.execute(
-            "UPDATE sessions SET revision=revision+1 WHERE id IN (?,?)",
-            (session["id"], target_row["session_id"]),
-        )
-        self.dirty_sessions.add(target_row["session_id"])
+        self.dirty_sessions.add(target_session_id)
         label = economy.prices().get(item, {}).get("name", item) if quantity else ""
         self._event(
             session["id"],

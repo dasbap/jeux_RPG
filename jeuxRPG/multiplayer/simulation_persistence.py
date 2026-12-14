@@ -372,6 +372,45 @@ class SQLiteSimulationStore:
             self.append_events(state.session_id, events)
         return saved_state
 
+    def load_latest_tutorial_for_player(self, player_id):
+        row = self.connection.execute(
+            "SELECT t.session_id, t.data FROM tutorials t "
+            "JOIN members m ON m.session_id=t.session_id "
+            "JOIN sessions s ON s.id=t.session_id "
+            "WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
+            (player_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        party = json.loads(row["data"])
+        if not isinstance(party, dict):
+            raise ValueError("Données de tutoriel invalides")
+        return {"session_id": row["session_id"], "data": party}
+
+    def save_tutorial_pair(
+        self, source_session_id, source_party, target_session_id, target_party
+    ):
+        if not isinstance(source_party, dict) or not isinstance(target_party, dict):
+            raise ValueError("Données de tutoriel invalides")
+        try:
+            source_data = json.dumps(source_party)
+            target_data = json.dumps(target_party)
+        except (TypeError, ValueError) as error:
+            raise ValueError("Données de tutoriel invalides") from error
+        with self._atomic():
+            self.connection.execute(
+                "UPDATE tutorials SET data=? WHERE session_id=?",
+                (source_data, source_session_id),
+            )
+            self.connection.execute(
+                "UPDATE tutorials SET data=? WHERE session_id=?",
+                (target_data, target_session_id),
+            )
+            self.connection.execute(
+                "UPDATE sessions SET revision=revision+1 WHERE id IN (?,?)",
+                (source_session_id, target_session_id),
+            )
+
     def load_tutorial_data(self, session_id):
         row = self.connection.execute(
             "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
