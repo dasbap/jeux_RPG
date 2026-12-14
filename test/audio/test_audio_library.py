@@ -5,6 +5,7 @@ import pytest
 
 from jeuxRPG.multiplayer.controller_audio import (
     audio_identifier,
+    build_audio_layer,
     load_audio_catalog,
     resolve_audio_path,
     validate_wav,
@@ -69,3 +70,25 @@ def test_load_audio_catalog_rejects_path_traversal(tmp_path):
     (tmp_path / "recipes.json").write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="sort du dossier"):
         load_audio_catalog(tmp_path)
+
+
+def test_build_audio_layer_validates_and_preserves_parameters():
+    assert build_audio_layer("arrow_hit", "0.5", "1.25", "0.2") == {
+        "source": "arrow_hit",
+        "gain": 0.5,
+        "speed": 1.25,
+        "offset": 0.2,
+    }
+
+
+@pytest.mark.parametrize(
+    ("gain", "speed", "offset"),
+    [
+        ("2.1", "1", "0"),
+        ("1", "0.1", "0"),
+        ("1", "1", "10.1"),
+    ],
+)
+def test_build_audio_layer_rejects_out_of_range_parameters(gain, speed, offset):
+    with pytest.raises(ValueError):
+        build_audio_layer("sound", gain, speed, offset)
