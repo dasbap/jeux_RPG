@@ -4,8 +4,15 @@ import re
 import shutil
 import subprocess
 import sys
-import wave
 from pathlib import Path
+
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import wave
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -173,11 +180,11 @@ class ControllerAudioMixin:
         self.ttk.Entry(recipe_box, textvariable=self.audio_recipe_new).grid(row=3, column=0, sticky="ew", pady=(3, 8))
         layer_controls = self.ttk.Frame(recipe_box)
         layer_controls.grid(row=4, column=0, sticky="ew", pady=(0, 8))
-        for column, (label, variable, low, high, increment) in enumerate((
+        for label, variable, low, high, increment in (
             ("Gain", self.audio_gain, 0, 2, 0.05),
             ("Vitesse", self.audio_speed, 0.25, 3, 0.05),
             ("Décalage (s)", self.audio_offset, 0, 10, 0.05),
-        )):
+        ):
             group = self.ttk.Frame(layer_controls)
             group.pack(side="left", fill="x", expand=True, padx=(0, 5))
             self.ttk.Label(group, text=label).pack(anchor="w")
