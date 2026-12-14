@@ -404,7 +404,7 @@ def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
         explicit = service.state(player["token"], session_id=created["session"]["id"])
         assert explicit["id"] == created["session"]["id"]
         assert explicit["revision"] == state["session"]["revision"]
-        assert explicit["acknowledged"] is True
+        assert explicit["tutorial"]
         assert "find_active_session" in store.calls
         assert "find_member_session" in store.calls
         assert "list_running_sessions" in store.calls
