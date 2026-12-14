@@ -15,9 +15,12 @@ def load_audio_catalog(root=AUDIO_ROOT):
     catalog_path = os.path.join(root, "catalog.json")
     sources_path = os.path.join(root, "sources.json")
     recipes_path = os.path.join(root, "recipes.json")
-    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-    sources = json.loads(sources_path.read_text(encoding="utf-8"))
-    recipes = json.loads(recipes_path.read_text(encoding="utf-8"))
+    with open(catalog_path, encoding="utf-8") as stream:
+        catalog = json.load(stream)
+    with open(sources_path, encoding="utf-8") as stream:
+        sources = json.load(stream)
+    with open(recipes_path, encoding="utf-8") as stream:
+        recipes = json.load(stream)
     assets = catalog.get("assets")
     if not isinstance(assets, dict) or not isinstance(sources, dict) or not isinstance(recipes, dict):
         raise ValueError("Catalogue audio invalide : assets, sources et recettes doivent être des objets.")
@@ -228,7 +231,7 @@ class ControllerAudioMixin:
             except (OSError, ValueError):
                 duration_label = "Manquant / invalide"
             self.audio_table.insert(
-                "", "end", iid=identifier, text=f"{identifier} · {pathlib.Path(asset['file']).name}",
+                "", "end", iid=identifier, text=f"{identifier} · {os.path.basename(asset['file'])}",
                 values=(asset.get("category", "—"), duration_label, asset.get("license", "—"))
             )
 
@@ -316,19 +319,21 @@ class ControllerAudioMixin:
                 return
             author = self.simpledialog.askstring("Provenance", "Auteur ou origine (laisser vide si inconnu)", initialvalue="", parent=self.root) or "À renseigner"
             source_url = self.simpledialog.askstring("Provenance", "URL de la source (laisser vide si inconnue)", initialvalue="", parent=self.root) or ""
-            target_relative = pathlib.Path("recordings") / "imported" / category / f"{identifier}.wav"
+            target_relative = os.path.join("recordings", "imported", category, f"{identifier}.wav")
             target = resolve_audio_path(self.audio_root, target_relative)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if target.exists():
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            if os.path.exists(target):
                 raise ValueError(f"Le fichier cible existe déjà : {target_relative}")
             shutil.copy2(source_path, target)
-            digest = hashlib.sha256(target.read_bytes()).hexdigest()
+            with open(target, "rb") as stream:
+                digest = hashlib.sha256(stream.read()).hexdigest()
+            target_relative = target_relative.replace(os.sep, "/")
             asset = {
-                "file": target_relative.as_posix(), "category": category,
+                "file": target_relative, "category": category,
                 "tags": [], "author": author, "license": "UNVERIFIED", "source": source_url
             }
             source = {
-                "file": target_relative.as_posix(), "author": author, "page": source_url,
+                "file": target_relative, "author": author, "page": source_url,
                 "license": "UNVERIFIED", "sha256": digest, "category": category
             }
             self.audio_catalog["assets"][identifier] = asset
