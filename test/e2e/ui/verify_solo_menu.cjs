@@ -32,7 +32,7 @@ w.createRpgSoloTransport = async () => ({
     return {ok: true, json: async () => ({account, characters, selected, token: selected ? "local-token" : ""})};
   },
 });
-w.eval(require("../support/client_source.cjs")() + ';window.mode = () => gameMode; window.localToken = () => token; window.switchMode = switchGameMode;');
+w.eval(require("../support/client_source.cjs")() + ';window.mode = () => gameMode; window.localToken = () => token; window.switchMode = switchGameMode; window.openRoster = openCharacterRoster;');
 (async () => {
   await new Promise(resolve => setImmediate(resolve));
   onlineCalls = 0;
@@ -44,6 +44,10 @@ w.eval(require("../support/client_source.cjs")() + ';window.mode = () => gameMod
   assert.equal(localCalls, 2);
   assert.equal(w.document.getElementById("characters").hidden, false);
   assert.match(w.document.getElementById("character-list").textContent, /Local/);
+  await w.openRoster();
+  const deleteButton = w.document.querySelector(".character-delete");
+  assert(deleteButton);
+  assert.equal(deleteButton.disabled, false);
   assert.equal(w.document.getElementById("show-social").hidden, true);
   const reset = w.document.getElementById("solo-reset");
   w.confirm = () => false;
