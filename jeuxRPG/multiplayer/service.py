@@ -40,6 +40,7 @@ from .simulation_contracts import (
 )
 from .simulation_engine import SimulationEngine
 from .simulation_persistence import SQLiteSimulationStore
+from .presence_persistence import SQLitePresenceStore
 
 
 class GameError(Exception):
@@ -94,6 +95,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         simulation_rules=None,
         simulation_store: PersistencePort | None = None,
         world_store=None,
+        presence_store=None,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -125,6 +127,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         self.runtime_presence = (
             presence_registry if presence_registry is not None else PresenceRegistry()
         )
+        self.presence_store = presence_store
         self.rallies = {}
         self.location_cache = {}
         self.dirty_sessions = set()
@@ -151,6 +154,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         if initialize_schema:
             initialize(self.db)
         self.simulation_store = simulation_store or SQLiteSimulationStore(self.db)
+        self.presence_store = self.presence_store or SQLitePresenceStore(self.db)
         self._initialize_clock(clock)
         self.simulation_engine = SimulationEngine(simulation_rules)
         self.world_life = None
@@ -657,14 +661,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             now = self._now(persist=False)
             self._touch_chat(player, now, chat_connection)
             self._expire(now)
-            seen = self.db.execute(
-                "SELECT seen FROM presence WHERE player_id=?", (player["id"],)
-            ).fetchone()
-            if seen is None or now - seen[0] >= 10 * GameClock.ratio:
-                self.db.execute(
-                    "INSERT INTO presence VALUES(?,?) ON CONFLICT(player_id) DO UPDATE SET seen=excluded.seen",
-                    (player["id"], now),
-                )
+            self.presence_store.touch(player["id"], now, 10 * GameClock.ratio)
             if session_id is not None:
                 return self._snapshot(
                     player, self._session(player, session_id), now, prepared
@@ -759,13 +756,7 @@ class GameService(AccountMixin, LivingWorldMixin):
     def chat_view(self, player, now, session_id=None, chat_connection=None):
         stream = self._touch_chat(player, now, chat_connection)
         session_id = self._chat_team_session(player, session_id)
-        online = [
-            dict(row)
-            for row in self.db.execute(
-                "SELECT p.id,p.name FROM players p JOIN presence o ON o.player_id=p.id WHERE p.scope=? AND o.seen>=? ORDER BY p.name",
-                (player["scope"], now - 60 * GameClock.ratio),
-            )
-        ]
+        online = self.presence_store.list_online(player["scope"], now - 60 * GameClock.ratio)
         group = (
             [
                 dict(row)
