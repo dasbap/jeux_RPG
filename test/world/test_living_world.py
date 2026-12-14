@@ -292,8 +292,12 @@ def test_daytime_settlement_view_shows_moving_guard_patrols_and_residents(catalo
     later = simulation.view(state, 2, "a")
     first_guards = [actor for actor in first["nearby"] if actor["kind"] == "guards"]
     later_guards = [actor for actor in later["nearby"] if actor["kind"] == "guards"]
-    first_residents = [actor for actor in first["nearby"] if actor["kind"] == "resident"]
-    later_residents = [actor for actor in later["nearby"] if actor["kind"] == "resident"]
+    first_residents = [
+        actor for actor in first["nearby"] if actor["kind"] == "resident"
+    ]
+    later_residents = [
+        actor for actor in later["nearby"] if actor["kind"] == "resident"
+    ]
     assert first_guards and later_guards
     assert first_residents and later_residents
     assert first_guards[0]["activity"] == "patrouille"
