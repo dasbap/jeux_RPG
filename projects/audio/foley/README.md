@@ -33,6 +33,19 @@ foley/
 - `catalog.json` est l'index lisible par les outils : catégories, tags, chemins et licences.
 - `recipes.json` définit les effets recomposés utilisés par le jeu.
 
+## Utiliser la bibliothèque dans le Builder
+
+L'onglet **Audio / Foley** de l'Atelier de création lit directement `catalog.json`, `sources.json` et `recipes.json`.
+
+- La recherche filtre les identifiants, noms de fichiers, auteurs et tags ; le filtre de catégorie réduit la liste.
+- La sélection affiche le chemin, la durée, la fréquence, les canaux, la provenance et la licence.
+- La prévisualisation lit le WAV sélectionné ; le bouton Arrêter coupe la lecture.
+- Importer un WAV copie le fichier dans `recordings/imported/<catégorie>/` et enregistre ses métadonnées dans les deux index.
+- Un son importé reçoit la licence `UNVERIFIED` tant que sa licence exacte n'a pas été renseignée dans Métadonnées. Le compositeur refuse les sources qui ne sont pas déclarées `CC0-1.0`.
+- Ajouter le son à une recette crée une couche indépendante avec un gain et une vitesse neutres. Les réglages avancés restent disponibles dans `recipes.json`.
+
+Les changements du catalogue et des recettes sont enregistrés directement dans la bibliothèque audio, indépendamment de la sauvegarde du projet de carte et des catalogues de jeu.
+
 ## Ajouter un son
 
 1. Place le fichier dans le sous-dossier correspondant à sa provenance et à son usage.
