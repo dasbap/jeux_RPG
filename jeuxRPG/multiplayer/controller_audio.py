@@ -131,8 +131,8 @@ class ControllerAudioMixin:
         filters = self.ttk.Frame(browser)
         filters.grid(row=0, column=0, sticky="ew", pady=(0, 8))
         self.ttk.Entry(filters, textvariable=self.audio_search).pack(side="left", fill="x", expand=True)
-        categories = ["Toutes", "combat", "creatures", "ambience", "interactions", "interface", "movement", "magic", "rpg", "impacts", "fantasy", "nature", "imported", "foley"]
-        self.ttk.Combobox(filters, textvariable=self.audio_category, values=categories, state="readonly", width=16).pack(side="left", padx=(8, 0))
+        self.audio_category_combo = self.ttk.Combobox(filters, textvariable=self.audio_category, values=["Toutes"], state="readonly", width=16)
+        self.audio_category_combo.pack(side="left", padx=(8, 0))
         self.audio_search.trace_add("write", lambda *_: self.refresh_audio_list())
         self.audio_category.trace_add("write", lambda *_: self.refresh_audio_list())
         columns = ("category", "duration", "license")
@@ -191,6 +191,10 @@ class ControllerAudioMixin:
         try:
             self.audio_catalog, self.audio_sources, self.audio_recipes = load_audio_catalog(self.audio_root)
             self.audio_recipe_combo.configure(values=sorted(self.audio_recipes))
+            categories = sorted({asset.get("category", "—") for asset in self.audio_catalog["assets"].values()})
+            self.audio_category_combo.configure(values=["Toutes", *categories])
+            if self.audio_category.get() not in ("Toutes", *categories):
+                self.audio_category.set("Toutes")
             self.refresh_audio_list()
             self.audio_status.set(
                 f"{len(self.audio_catalog['assets'])} fichier(s) référencé(s) · {len(self.audio_recipes)} recette(s) · {self.audio_root}"
@@ -240,6 +244,7 @@ class ControllerAudioMixin:
             f"Identifiant : {identifier}",
             f"Fichier : {asset['file']}",
             f"Catégorie : {asset.get('category', '—')}",
+            f"Tags : {', '.join(asset.get('tags', [])) or '—'}",
             f"Auteur : {source.get('author', asset.get('author', '—'))}",
             f"Licence : {source.get('license', asset.get('license', '—'))}",
             f"Source : {source.get('page', asset.get('source', '—'))}",
