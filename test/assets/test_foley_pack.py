@@ -36,6 +36,19 @@ def test_all_licensed_reference_files_are_present_and_unchanged():
             assert digest == source["git_blob_sha"]
 
 
+
+def test_catalog_indexes_every_recording_and_keeps_stable_paths():
+    sources = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
+    catalog = json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))
+    assert set(catalog["assets"]) == set(sources)
+    for identifier, source in sources.items():
+        asset = catalog["assets"][identifier]
+        assert asset["file"] == source["file"]
+        assert asset["author"] == source["author"]
+        assert asset["license"] == source["license"]
+        assert asset["category"] == source["category"]
+        assert asset["source"] == source["page"]
+
 def test_shipped_effects_cover_every_editable_recipe_and_keep_a_valid_build_fingerprint():
     sources = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
     recipes = json.loads((ROOT / "recipes.json").read_text(encoding="utf-8"))

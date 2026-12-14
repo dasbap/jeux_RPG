@@ -104,7 +104,7 @@ test("background and newly entered scenes do not replay animal motion, injury or
  doc.hidden=false;await api.unlock();api.sync(a,"hero");assert.equal(api.inspect().effects,0);
  a.battle.map.id="two";a.mobs[0].position=[3,1];a.mobs[0].calling_until=5;context.currentTime+=1;api.sync(a,"hero");assert.equal(api.inspect().effects,0);api.destroy();
 });
-test("all 47 recomposed effects play real PCM recordings and retain their own source family",async()=>{
+test("all registered recomposed effects play real PCM recordings and retain their own source family",async()=>{
  const {api,context}=setup(),recipes=JSON.parse(fs.readFileSync("projects/audio/foley/recipes.json","utf8"));
  assert(Object.keys(recipes).length > 0);await api.unlock();
  for(const [kind,layers] of Object.entries(recipes)){
