@@ -106,7 +106,7 @@ test("background and newly entered scenes do not replay animal motion, injury or
 });
 test("outdoor soundscapes periodically use the bird recording without adding it to indoor zones",async()=>{
  const {api,context}=setup(),a={players:[{id:"hero",hp:20}],battle:{map:{id:"forest",biome:"forest"},players:{hero:{position:[0,0]}},visual_events:[]}};
- await api.unlock();api.sync(a,"hero");context.currentTime=20;api.sync(a,"hero");
+ await api.unlock();api.sync(a,"hero");assert.equal(api.inspect().effects,0);context.currentTime=30;api.sync(a,"hero");
  assert(api.inspect().recentEffects.some(event=>event.kind==="bird_ambient"&&event.sample==="bird_ambient"));
  const count=api.inspect().effects;a.battle.map={id:"crypt",biome:"cave"};context.currentTime=50;api.sync(a,"hero");
  assert.equal(api.inspect().effects,count);api.destroy();
