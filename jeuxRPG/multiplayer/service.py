@@ -1389,9 +1389,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         session = self._session(player, params["session_id"])
         if session["state"] != "running" and not (
             session["state"] == "finished"
-            and self.db.execute(
-                "SELECT 1 FROM tutorials WHERE session_id=?", (session["id"],)
-            ).fetchone()
+            and self.simulation_store.has_tutorial(session["id"])
         ):
             raise GameError("not_running", "Le tutoriel n'est pas en cours.", 409)
         row = self.db.execute(
@@ -1530,15 +1528,12 @@ class GameService(AccountMixin, LivingWorldMixin):
         invite = params["invite"]
         if not isinstance(invite, str) or not 16 <= len(invite) <= 64:
             raise GameError("invalid_invite", "Invitation invalide.", 404)
-        session = self.db.execute(
-            "SELECT * FROM sessions WHERE invite_hash=? AND scope=? AND state='lobby'",
-            (digest(invite), player["scope"]),
-        ).fetchone()
+        session = self.simulation_store.find_invited_session(
+            digest(invite), player["scope"]
+        )
         if session is None:
             raise GameError("invalid_invite", "Invitation invalide ou expirée.", 404)
-        count = self.db.execute(
-            "SELECT COUNT(*) FROM members WHERE session_id=?", (session["id"],)
-        ).fetchone()[0]
+        count = self.simulation_store.count_session_members(session["id"])
         limit = (
             tutorial.content.DATA["gameplay"]["rules"]["social"]["team_capacity"]
             if self.db.execute(
@@ -1582,9 +1577,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 raise GameError(
                     "forbidden", "Seul le créateur peut démarrer le duel.", 403
                 )
-            count = self.db.execute(
-                "SELECT COUNT(*) FROM members WHERE session_id=?", (session["id"],)
-            ).fetchone()[0]
+            count = self.simulation_store.count_session_members(session["id"])
             if session["state"] != "lobby" or count != 2:
                 raise GameError(
                     "not_ready", "Deux joueurs doivent rejoindre le salon.", 409
@@ -1599,11 +1592,10 @@ class GameService(AccountMixin, LivingWorldMixin):
                 "Le duel commence. Une action toutes les 1,2 seconde réelle.",
             )
         elif action == "leave":
-            opponent = self.db.execute(
-                "SELECT player_id FROM members WHERE session_id=? AND player_id<>?",
-                (session["id"], player_id),
-            ).fetchone()
-            winner = opponent[0] if session["state"] == "running" and opponent else None
+            opponent = self.simulation_store.find_session_opponent(
+                session["id"], player_id
+            )
+            winner = opponent["player_id"] if session["state"] == "running" and opponent else None
             self.db.execute(
                 "UPDATE sessions SET state='finished', winner=?, revision=revision+1 WHERE id=?",
                 (winner, session["id"]),
@@ -1612,14 +1604,12 @@ class GameService(AccountMixin, LivingWorldMixin):
         elif action == "attack":
             if session["state"] != "running":
                 raise GameError("not_running", "Le duel n'a pas commencé.", 409)
-            actor = self.db.execute(
-                "SELECT * FROM members WHERE session_id=? AND player_id=?",
-                (session["id"], player_id),
-            ).fetchone()
-            target = self.db.execute(
-                "SELECT * FROM members WHERE session_id=? AND player_id<>?",
-                (session["id"], player_id),
-            ).fetchone()
+            actor = self.simulation_store.find_session_member(
+                session["id"], player_id
+            )
+            target = self.simulation_store.find_session_opponent(
+                session["id"], player_id
+            )
             if actor["hp"] <= 0 or not target or target["hp"] <= 0:
                 raise GameError("invalid_target", "Aucune cible vivante.", 409)
             if "target" in params and params["target"] != target["player_id"]:

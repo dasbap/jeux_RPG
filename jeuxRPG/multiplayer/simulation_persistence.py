@@ -77,6 +77,39 @@ class SQLiteSimulationStore:
         ).fetchone()
         return row is not None
 
+    def find_invited_session(self, invite_hash, scope):
+        row = self.connection.execute(
+            "SELECT * FROM sessions WHERE invite_hash=? AND scope=? AND state='lobby'",
+            (invite_hash, scope),
+        ).fetchone()
+        return dict(row) if row is not None else None
+
+    def count_session_members(self, session_id):
+        return self.connection.execute(
+            "SELECT COUNT(*) FROM members WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+
+    def has_tutorial(self, session_id):
+        return self.connection.execute(
+            "SELECT 1 FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone() is not None
+
+    def find_session_member(self, session_id, player_id):
+        row = self.connection.execute(
+            "SELECT * FROM members WHERE session_id=? AND player_id=?",
+            (session_id, player_id),
+        ).fetchone()
+        return dict(row) if row is not None else None
+
+    def find_session_opponent(self, session_id, player_id):
+        row = self.connection.execute(
+            "SELECT * FROM members WHERE session_id=? AND player_id<>?",
+            (session_id, player_id),
+        ).fetchone()
+        return dict(row) if row is not None else None
+
     def find_active_session(self, player_id):
         row = self.connection.execute(
             """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id

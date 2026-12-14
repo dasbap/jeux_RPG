@@ -16,10 +16,13 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 - Les tests vérifient notamment l'absence de projection dans la transaction autoritaire et le rollback intégral lorsqu'un événement est invalide.
 - La persistance des clients P2P est isolée derrière `P2PHostPersistencePort`; le runtime ne réalise plus de requêtes SQL sur les identités clientes.
 - L'adaptateur SQLite conserve la création de schéma, la rotation des jetons, la révocation et les mises à jour du jeton interne. Ces opérations restent dans la transaction orchestrée par l'hôte.
+- La présence est isolée derrière `PresencePersistencePort` et `SQLitePresenceStore` : rafraîchissement du dernier passage et liste des joueurs récents dans le même périmètre.
+- Les lectures du cycle de vie des sessions passent maintenant par `PersistencePort` : recherche d'une invitation active, comptage des membres, détection d'un tutoriel et chargement des participants d'un duel.
+- Les règles d'autorisation, de capacité, de cooldown et de victoire restent dans `GameService`; le store ne fait que lire les enregistrements.
 
 ## Validation et correction en cours
 
-La campagne CI doit être exécutée sur le HEAD courant après l'extraction de la persistance des clients P2P. Les tests ajoutés contrôlent l'injection du port, la révocation, l'absence de SQL client dans l'orchestration et le rollback d'une reprise interrompue.
+Les tests ajoutés pour cette étape contrôlent la délégation des lectures de session vers le port injecté et le maintien du parcours créer → rejoindre → démarrer → attaquer. La CI est volontairement différée jusqu'à la fin de la série de modifications.
 
 Aucune validation n'est présumée avant la fin des workflows.
 

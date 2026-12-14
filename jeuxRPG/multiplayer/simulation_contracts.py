@@ -98,6 +98,22 @@ class TickContext:
 
 
 class PersistencePort(Protocol):
+    def find_invited_session(
+        self, invite_hash: str, scope: str
+    ) -> Mapping[str, object] | None: ...
+
+    def count_session_members(self, session_id: str) -> int: ...
+
+    def has_tutorial(self, session_id: str) -> bool: ...
+
+    def find_session_member(
+        self, session_id: str, player_id: str
+    ) -> Mapping[str, object] | None: ...
+
+    def find_session_opponent(
+        self, session_id: str, player_id: str
+    ) -> Mapping[str, object] | None: ...
+
     def find_active_session(self, player_id: str) -> Mapping[str, object] | None: ...
 
     def find_member_session(

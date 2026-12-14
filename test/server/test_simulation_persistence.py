@@ -341,6 +341,26 @@ class RecordingSimulationStore:
     def __getattr__(self, name):
         return getattr(self.store, name)
 
+    def find_invited_session(self, invite_hash, scope):
+        self.calls.append("find_invited_session")
+        return self.store.find_invited_session(invite_hash, scope)
+
+    def count_session_members(self, session_id):
+        self.calls.append("count_session_members")
+        return self.store.count_session_members(session_id)
+
+    def has_tutorial(self, session_id):
+        self.calls.append("has_tutorial")
+        return self.store.has_tutorial(session_id)
+
+    def find_session_member(self, session_id, player_id):
+        self.calls.append("find_session_member")
+        return self.store.find_session_member(session_id, player_id)
+
+    def find_session_opponent(self, session_id, player_id):
+        self.calls.append("find_session_opponent")
+        return self.store.find_session_opponent(session_id, player_id)
+
     def find_active_session(self, player_id):
         self.calls.append("find_active_session")
         return self.store.find_active_session(player_id)
@@ -516,3 +536,50 @@ def test_simulation_and_world_layers_do_not_access_sqlite_directly():
             and node.value.id == "connection"
             for node in ast.walk(tree)
         )
+
+
+
+def test_game_service_delegates_duel_membership_reads_to_simulation_port(tmp_path):
+    clock = FakeClock()
+    connection = sqlite3.connect(":memory:", isolation_level=None)
+    connection.row_factory = sqlite3.Row
+    store = RecordingSimulationStore(connection)
+    service = GameService(
+        clock=clock,
+        connection=connection,
+        simulation_store=store,
+        log_directory=tmp_path,
+    )
+    try:
+        alice = service.register("P2P duel Alice", "Knight")
+        bob = service.register("P2P duel Bob", "Knight")
+        created = service.command(alice["token"], "duel-create-001", "create")
+        joined = service.command(
+            bob["token"],
+            "duel-join-001",
+            "join",
+            invite=created["invite"],
+        )
+        started = service.command(
+            alice["token"],
+            "duel-start-001",
+            "start",
+            session_id=joined["session"]["id"],
+            revision=joined["session"]["revision"],
+        )
+        attacked = service.command(
+            bob["token"],
+            "duel-attack-001",
+            "attack",
+            session_id=started["session"]["id"],
+            revision=started["session"]["revision"],
+        )
+
+        assert attacked["session"]["revision"] > started["session"]["revision"]
+        assert "find_invited_session" in store.calls
+        assert store.calls.count("count_session_members") >= 2
+        assert store.calls.count("has_tutorial") >= 2
+        assert "find_session_member" in store.calls
+        assert "find_session_opponent" in store.calls
+    finally:
+        service.close()
