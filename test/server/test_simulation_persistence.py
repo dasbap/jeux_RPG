@@ -674,7 +674,7 @@ def test_simulation_store_saves_trade_parties_and_increments_each_session_once(
         alice = service.register("Trade Alice", "Knight")
         bob = service.register("Trade Bob", "Knight")
         created = service.command(alice["token"], "trade-session-001", "create")
-        joined = service.command(
+        service.command(
             bob["token"],
             "trade-session-002",
             "join",
@@ -713,5 +713,62 @@ def test_simulation_store_saves_trade_parties_and_increments_each_session_once(
             (session_id,),
         ).fetchone()["revision"]
         assert updated_revision == revision + 1
+    finally:
+        service.close()
+
+
+
+def test_simulation_store_trade_pair_rolls_back_both_parties_on_revision_failure(
+    tmp_path,
+):
+    service = GameService(
+        tmp_path / "tutorial-trade-rollback.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        alice = service.register("Trade rollback Alice", "Knight")
+        bob = service.register("Trade rollback Bob", "Knight")
+        alice_session = service.command(
+            alice["token"], "trade-rollback-a", "tutorial", field_mode=True
+        )["session"]["id"]
+        bob_session = service.command(
+            bob["token"], "trade-rollback-b", "tutorial", field_mode=True
+        )["session"]["id"]
+        alice_party = service.simulation_store.load_tutorial_data(alice_session)
+        bob_party = service.simulation_store.load_tutorial_data(bob_session)
+        alice_before = json.dumps(alice_party, sort_keys=True)
+        bob_before = json.dumps(bob_party, sort_keys=True)
+        alice_party["_trade_rollback_probe"] = True
+        bob_party["_trade_rollback_probe"] = True
+        service.db.execute(
+            """
+            CREATE TRIGGER reject_trade_revision
+            BEFORE UPDATE OF revision ON sessions
+            BEGIN
+                SELECT RAISE(ABORT, 'forced trade revision failure');
+            END
+            """
+        )
+
+        with pytest.raises(
+            sqlite3.IntegrityError,
+            match="forced trade revision failure",
+        ):
+            service.simulation_store.save_tutorial_pair(
+                alice_session,
+                alice_party,
+                bob_session,
+                bob_party,
+            )
+
+        assert json.dumps(
+            service.simulation_store.load_tutorial_data(alice_session),
+            sort_keys=True,
+        ) == alice_before
+        assert json.dumps(
+            service.simulation_store.load_tutorial_data(bob_session),
+            sort_keys=True,
+        ) == bob_before
     finally:
         service.close()
