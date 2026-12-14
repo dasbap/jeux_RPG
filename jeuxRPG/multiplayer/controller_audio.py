@@ -1,11 +1,11 @@
 import hashlib
 import json
+import pathlib
 import re
 import shutil
 import subprocess
 import sys
 import wave
-import pathlib
 
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[2]
