@@ -71,6 +71,12 @@ class SQLiteSimulationStore:
             raise ValueError("Checkpoint de simulation invalide")
         self.save_clock_metadata(last_game=game_time)
 
+    def has_active_sessions(self):
+        row = self.connection.execute(
+            "SELECT 1 FROM sessions WHERE state IN ('lobby', 'running') LIMIT 1"
+        ).fetchone()
+        return row is not None
+
     def list_running_sessions(self, session_id=None, active_players=None):
         query = (
             "SELECT t.session_id FROM tutorials t "
