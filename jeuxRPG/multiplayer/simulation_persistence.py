@@ -77,6 +77,22 @@ class SQLiteSimulationStore:
         ).fetchone()
         return row is not None
 
+    def find_active_session(self, player_id):
+        row = self.connection.execute(
+            """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
+            WHERE m.player_id=? AND s.state IN ('lobby', 'running')""",
+            (player_id,),
+        ).fetchone()
+        return dict(row) if row is not None else None
+
+    def find_member_session(self, session_id, scope, player_id):
+        row = self.connection.execute(
+            """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
+            WHERE s.id=? AND s.scope=? AND m.player_id=?""",
+            (session_id, scope, player_id),
+        ).fetchone()
+        return dict(row) if row is not None else None
+
     def list_running_sessions(self, session_id=None, active_players=None):
         query = (
             "SELECT t.session_id FROM tutorials t "

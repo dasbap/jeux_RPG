@@ -341,6 +341,14 @@ class RecordingSimulationStore:
     def __getattr__(self, name):
         return getattr(self.store, name)
 
+    def find_active_session(self, player_id):
+        self.calls.append("find_active_session")
+        return self.store.find_active_session(player_id)
+
+    def find_member_session(self, session_id, scope, player_id):
+        self.calls.append("find_member_session")
+        return self.store.find_member_session(session_id, scope, player_id)
+
     def list_running_sessions(self, session_id=None, active_players=None):
         self.calls.append("list_running_sessions")
         return self.store.list_running_sessions(session_id, active_players)
@@ -391,6 +399,12 @@ def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
         service.tick()
 
         assert service.simulation_store is store
+        state = service.state(player["token"])
+        assert state["session"]["id"] == created["session"]["id"]
+        explicit = service.state(player["token"], session_id=created["session"]["id"])
+        assert explicit["session"]["id"] == created["session"]["id"]
+        assert "find_active_session" in store.calls
+        assert "find_member_session" in store.calls
         assert "list_running_sessions" in store.calls
         assert "load_state" in store.calls
         assert "save_transition" in store.calls

@@ -497,11 +497,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         return player
 
     def _active(self, player_id):
-        return self.db.execute(
-            """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
-            WHERE m.player_id=? AND s.state IN ('lobby', 'running')""",
-            (player_id,),
-        ).fetchone()
+        return self.simulation_store.find_active_session(player_id)
 
     def _event(self, session_id, now, message):
         self.simulation_store.append_message_event(session_id, now, message)
@@ -514,11 +510,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             r"[a-f0-9]{32}", session_id
         ):
             raise GameError("not_found", "Session introuvable.", 404)
-        session = self.db.execute(
-            """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
-            WHERE s.id=? AND s.scope=? AND m.player_id=?""",
-            (session_id, player["scope"], player["id"]),
-        ).fetchone()
+        session = self.simulation_store.find_member_session(
+            session_id, player["scope"], player["id"]
+        )
         if session is None:
             raise GameError("not_found", "Session introuvable.", 404)
         return session
