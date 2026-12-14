@@ -36,7 +36,6 @@ def test_all_licensed_reference_files_are_present_and_unchanged():
             assert digest == source["git_blob_sha"]
 
 
-
 def test_catalog_indexes_every_recording_and_keeps_stable_paths():
     sources = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
     catalog = json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))
