@@ -1,6 +1,6 @@
 # P2P hybride — progression de la phase 2
 
-Dernière mise à jour : 13 décembre 2026.
+Dernière mise à jour : 14 décembre 2026.
 
 Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/jeux_RPG/issues/120).
 
@@ -14,16 +14,14 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 - `SQLiteSimulationStore.save_transition()` enregistre l'état et les événements dans une même transaction.
 - L'horloge est échantillonnée une seule fois pour l'ensemble des sessions d'un tick.
 - Les tests vérifient notamment l'absence de projection dans la transaction autoritaire et le rollback intégral lorsqu'un événement est invalide.
+- La persistance des clients P2P est isolée derrière `P2PHostPersistencePort`; le runtime ne réalise plus de requêtes SQL sur les identités clientes.
+- L'adaptateur SQLite conserve la création de schéma, la rotation des jetons, la révocation et les mises à jour du jeton interne. Ces opérations restent dans la transaction orchestrée par l'hôte.
 
 ## Validation et correction en cours
 
-La campagne CI du 13 décembre a identifié un dépassement du délai de 180 secondes dans le test navigateur complet du journal. Le test vérifie les vues, la carte, les transactions d'inventaire et d'équipement ainsi que plusieurs tailles d'écran.
+La campagne CI doit être exécutée sur le HEAD courant après l'extraction de la persistance des clients P2P. Les tests ajoutés contrôlent l'injection du port, la révocation, l'absence de SQL client dans l'orchestration et le rollback d'une reprise interrompue.
 
-Le délai du processus de test est porté à 300 secondes sans retirer de parcours ni d'assertion. En cas de dépassement, les sorties partielles du navigateur sont maintenant imprimées pour rendre le point de blocage diagnostiquable.
-
-Les mêmes exécutions ont aussi révélé des imports non triés et un espacement non conforme dans des tests du monde vivant. Ces écarts de lint et de formatage ont été corrigés.
-
-**Ces corrections ne sont pas déclarées validées tant que la CI complète n'a pas terminé sur le HEAD courant.**
+Aucune validation n'est présumée avant la fin des workflows.
 
 ## Points encore ouverts
 
