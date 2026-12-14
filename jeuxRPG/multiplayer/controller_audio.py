@@ -264,6 +264,7 @@ class ControllerAudioMixin:
             row=2, column=0, columnspan=2, sticky="w", pady=(8, 0)
         )
         self.reload_audio_library()
+        return page
 
     def reload_audio_library(self):
         try:
