@@ -1,0 +1,90 @@
+import time
+
+from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
+from jeuxRPG.multiplayer.p2p_host_persistence import SQLiteP2PHostStore
+
+
+class RecordingP2PHostStore:
+    def __init__(self, store):
+        self.store = store
+        self.calls = []
+
+    def ensure_schema(self):
+        self.calls.append("ensure_schema")
+        self.store.ensure_schema()
+
+    def find(self, client_id):
+        self.calls.append("find")
+        return self.store.find(client_id)
+
+    def create(self, *values):
+        self.calls.append("create")
+        return self.store.create(*values)
+
+    def update_player_token(self, *values):
+        self.calls.append("update_player_token")
+        return self.store.update_player_token(*values)
+
+    def rotate(self, *values):
+        self.calls.append("rotate")
+        return self.store.rotate(*values)
+
+    def revoke(self, *values):
+        self.calls.append("revoke")
+        return self.store.revoke(*values)
+
+
+def test_p2p_host_routes_client_persistence_through_injected_port():
+    host = P2PHostRuntime()
+    store = RecordingP2PHostStore(SQLiteP2PHostStore(host.db))
+    host.client_store = store
+    try:
+        host.register("port-client", "Client port", "Knight", "a" * 64)
+        resumed = host.resume("port-client", "a" * 64, "b" * 64)
+        assert resumed["resume_token"] == "b" * 64
+        host.revoke("port-client")
+
+        assert store.calls.count("find") == 3
+        assert store.calls.count("create") == 1
+        assert store.calls.count("update_player_token") == 2
+        assert store.calls.count("rotate") == 1
+        assert store.calls.count("revoke") == 1
+    finally:
+        host.close()
+
+
+def test_p2p_host_resume_rolls_back_token_rotation_when_state_loading_fails(monkeypatch):
+    host = P2PHostRuntime()
+    try:
+        host.register("rollback-client", "Client rollback", "Knight", "c" * 64)
+
+        def fail_state(*args, **kwargs):
+            raise RuntimeError("state unavailable")
+
+        monkeypatch.setattr(host.service, "state", fail_state)
+        try:
+            host.resume("rollback-client", "c" * 64, "d" * 64)
+        except RuntimeError as error:
+            assert str(error) == "state unavailable"
+        else:
+            raise AssertionError("La reprise devait échouer")
+
+        monkeypatch.undo()
+        resumed = host.resume("rollback-client", "c" * 64, "e" * 64)
+        assert resumed["resume_token"] == "e" * 64
+    finally:
+        host.close()
+
+
+def test_sqlite_p2p_host_store_rejects_reuse_after_revocation():
+    host = P2PHostRuntime()
+    try:
+        host.register("revoke-client", "Client révoqué", "Knight", "f" * 64)
+        host.revoke("revoke-client")
+
+        client = host.client_store.find("revoke-client")
+        assert client["revoked"] == 1
+        assert client["resume_token_hash"] != "f" * 64
+        assert client["expires_at"] > time.time()
+    finally:
+        host.close()
