@@ -1,13 +1,6 @@
 import hashlib
 import json
-import re
-import shutil
-import subprocess
-import sys
 from pathlib import Path
-
-import hashlib
-import json
 import re
 import shutil
 import subprocess
@@ -17,9 +10,6 @@ import wave
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 AUDIO_ROOT = REPOSITORY_ROOT / "projects" / "audio" / "foley"
-SUPPORTED_AUDIO = {".wav"}
-
-
 def load_audio_catalog(root=AUDIO_ROOT):
     root = Path(root).resolve()
     catalog_path = root / "catalog.json"
