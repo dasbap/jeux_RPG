@@ -679,17 +679,16 @@ class GameService(AccountMixin, LivingWorldMixin):
                     (player["id"], now),
                 )
             if session_id is not None:
-                return self._snapshot(
-                    player, self._session(player, session_id), now, prepared
-                )
-            session = self._active(player["id"])
-            if session is None:
-                session = self.db.execute(
-                    """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
-                    JOIN tutorials t ON t.session_id=s.id WHERE m.player_id=?
-                    ORDER BY s.created DESC LIMIT 1""",
-                    (player["id"],),
-                ).fetchone()
+                session = self._session(player, session_id)
+            else:
+                session = self._active(player["id"])
+                if session is None:
+                    session = self.db.execute(
+                        """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
+                        JOIN tutorials t ON t.session_id=s.id WHERE m.player_id=?
+                        ORDER BY s.created DESC LIMIT 1""",
+                        (player["id"],),
+                    ).fetchone()
             return {
                 "player": {
                     "id": player["id"],
