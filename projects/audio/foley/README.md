@@ -40,7 +40,7 @@ foley/
 3. Ajoute son entrée dans `catalog.json` (catégorie et tags).
 4. Utilise son identifiant dans une recette de `recipes.json`.
 
-Les chemins sont relatifs à ce dossier. Les identifiants de source ne dépendent pas du nom de fichier : tu peux renommer ou déplacer un WAV en ne mettant à jour que son champ `file`.
+Les chemins sont relatifs à ce dossier. Les identifiants de source ne dépendent pas du nom de fichier : tu peux renommer ou déplacer un WAV en ne mettant à jour que son champ `file`. L'empreinte embarquée dans `audio.js` décrit la dernière composition publiée ; ajouter un son au catalogue sans l'utiliser dans une recette ne nécessite pas de reconstruire les PCM.
 
 ## Écrire une recette
 
