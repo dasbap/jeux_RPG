@@ -144,6 +144,7 @@
     if(geometry!==mapKey){
       mapKey=geometry;solids=new Set([...map.cover,...(map.blocked||[]),...(map.water||[]).filter(p=>!map.bridges?.some(b=>b[0]===p[0]&&b[1]===p[1]))].map(p=>p.join()));
     }
+    if(predicted&&controlled&&!correctionPending)sample(adventure,me,now);
     cachedUnit=unit;
     positionSequence=Math.max(positionSequence,unit.position_sequence||0);
     if(Number.isFinite(stamp))clockOffset=Math.min(clockOffset,now-stamp/ratio*1000);
