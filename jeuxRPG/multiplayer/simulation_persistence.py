@@ -165,6 +165,25 @@ class SQLiteSimulationStore:
             (ready_at, session_id, player_id),
         )
 
+    def list_session_players(self, session_id):
+        rows = self.connection.execute(
+            "SELECT p.* FROM players p JOIN members m ON m.player_id=p.id "
+            "WHERE m.session_id=?",
+            (session_id,),
+        ).fetchall()
+        return tuple(dict(row) for row in rows)
+
+    def create_tutorial(self, session_id, party):
+        encoded = json.dumps(party)
+        self.connection.execute(
+            "INSERT INTO tutorials VALUES (?, ?)",
+            (session_id, encoded),
+        )
+        self.connection.execute(
+            "UPDATE sessions SET state='running', revision=revision+1 WHERE id=?",
+            (session_id,),
+        )
+
     def find_active_session(self, player_id):
         row = self.connection.execute(
             """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id

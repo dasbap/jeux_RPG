@@ -399,6 +399,14 @@ class RecordingSimulationStore:
         self.calls.append("update_member_ready_at")
         return self.store.update_member_ready_at(session_id, player_id, ready_at)
 
+    def list_session_players(self, session_id):
+        self.calls.append("list_session_players")
+        return self.store.list_session_players(session_id)
+
+    def create_tutorial(self, session_id, party):
+        self.calls.append("create_tutorial")
+        return self.store.create_tutorial(session_id, party)
+
     def find_active_session(self, player_id):
         self.calls.append("find_active_session")
         return self.store.find_active_session(player_id)
@@ -483,6 +491,8 @@ def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
         assert historical["session"]["id"] == created["session"]["id"]
         assert historical["session"]["state"] == "finished"
         assert "find_active_session" in store.calls
+        assert "list_session_players" in store.calls
+        assert "create_tutorial" in store.calls
         assert "find_member_session" in store.calls
         assert "find_latest_member_session" in store.calls
         assert "list_session_members" in store.calls

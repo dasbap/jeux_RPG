@@ -1208,21 +1208,11 @@ class GameService(AccountMixin, LivingWorldMixin):
                 "Le créateur peut commencer le tutoriel depuis son salon.",
                 409,
             )
-        players = self.db.execute(
-            "SELECT p.* FROM players p JOIN members m ON m.player_id=p.id WHERE m.session_id=?",
-            (session["id"],),
-        ).fetchall()
+        players = self.simulation_store.list_session_players(session["id"])
         party = tutorial.new_party(players)
         if params.get("field_mode"):
             tutorial.fields.start(party, now)
-        self.db.execute(
-            "INSERT INTO tutorials VALUES (?, ?)",
-            (session["id"], json.dumps(party)),
-        )
-        self.db.execute(
-            "UPDATE sessions SET state='running', revision=revision+1 WHERE id=?",
-            (session["id"],),
-        )
+        self.simulation_store.create_tutorial(session["id"], party)
         self._event(
             session["id"],
             now,
@@ -1392,12 +1382,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             and self.simulation_store.has_tutorial(session["id"])
         ):
             raise GameError("not_running", "Le tutoriel n'est pas en cours.", 409)
-        row = self.db.execute(
-            "SELECT data FROM tutorials WHERE session_id=?", (session["id"],)
-        ).fetchone()
-        if row is None:
+        party = self.simulation_store.load_tutorial_data(session["id"])
+        if party is None:
             raise GameError("not_tutorial", "Cette session n'est pas un tutoriel.", 409)
-        party = json.loads(row[0])
         same_encounter = (
             type(params.get("encounter")) is int
             and params["encounter"] == party.get("encounter_number")
@@ -1552,9 +1539,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         session = self._session(player, params["session_id"])
         if (
             action in ("attack", "start")
-            and self.db.execute(
-                "SELECT 1 FROM tutorials WHERE session_id=?", (session["id"],)
-            ).fetchone()
+            and self.simulation_store.has_tutorial(session["id"])
         ):
             raise GameError("not_duel", "Utilisez les actions du tutoriel.", 409)
         if session["state"] == "finished":
