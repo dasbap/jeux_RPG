@@ -1,6 +1,6 @@
 import hashlib
 import json
-import pathlib
+import os
 import re
 import shutil
 import subprocess
@@ -8,13 +8,13 @@ import sys
 import wave
 
 
-REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[2]
-AUDIO_ROOT = REPOSITORY_ROOT / "projects" / "audio" / "foley"
+REPOSITORY_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+AUDIO_ROOT = os.path.join(REPOSITORY_ROOT, "projects", "audio", "foley")
 def load_audio_catalog(root=AUDIO_ROOT):
-    root = pathlib.Path(root).resolve()
-    catalog_path = root / "catalog.json"
-    sources_path = root / "sources.json"
-    recipes_path = root / "recipes.json"
+    root = os.path.realpath(root)
+    catalog_path = os.path.join(root, "catalog.json")
+    sources_path = os.path.join(root, "sources.json")
+    recipes_path = os.path.join(root, "recipes.json")
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     sources = json.loads(sources_path.read_text(encoding="utf-8"))
     recipes = json.loads(recipes_path.read_text(encoding="utf-8"))
@@ -29,16 +29,16 @@ def load_audio_catalog(root=AUDIO_ROOT):
 
 
 def resolve_audio_path(root, relative_path):
-    root = pathlib.Path(root).resolve()
-    path = (root / relative_path).resolve()
-    if not path.is_relative_to(root):
+    root = os.path.realpath(root)
+    path = os.path.realpath(os.path.join(root, relative_path))
+    if os.path.commonpath((root, path)) != root:
         raise ValueError("Le chemin audio sort du dossier de la bibliothèque.")
     return path
 
 
 def validate_wav(path):
-    path = pathlib.Path(path)
-    if path.suffix.lower() != ".wav":
+    path = os.fspath(path)
+    if os.path.splitext(path)[1].lower() != ".wav":
         raise ValueError("Seuls les fichiers WAV sont actuellement pris en charge.")
     try:
         with wave.open(str(path), "rb") as audio:
@@ -55,7 +55,7 @@ def validate_wav(path):
 
 
 def audio_identifier(filename):
-    value = pathlib.Path(filename).stem.lower()
+    value = os.path.splitext(os.path.basename(filename))[0].lower()
     value = re.sub(r"[^a-z0-9]+", "_", value).strip("_")
     return value[:56] or "audio"
 
@@ -74,24 +74,33 @@ def build_audio_layer(source, gain=1.0, speed=1.0, offset=0.0):
 
 
 def write_json(path, value):
-    path = pathlib.Path(path)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    path = os.fspath(path)
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as stream:
+        stream.write(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+    os.replace(temporary, path)
 
 
 def write_audio_indexes(root, catalog, sources):
-    paths = (pathlib.Path(root) / "catalog.json", pathlib.Path(root) / "sources.json")
-    previous = {path: path.read_bytes() if path.exists() else None for path in paths}
+    paths = (os.path.join(root, "catalog.json"), os.path.join(root, "sources.json"))
+    previous = {}
+    for path in paths:
+        if os.path.exists(path):
+            with open(path, "rb") as stream:
+                previous[path] = stream.read()
+        else:
+            previous[path] = None
     try:
         write_json(paths[0], catalog)
         write_json(paths[1], sources)
     except OSError:
-        for path, content in previous.items():
-            if content is None:
-                path.unlink(missing_ok=True)
+        for path, previous_content in previous.items():
+            if previous_content is None:
+                if os.path.exists(path):
+                    os.remove(path)
             else:
-                path.write_bytes(content)
+                with open(path, "wb") as stream:
+                    stream.write(previous_content)
         raise
 
 
@@ -327,7 +336,8 @@ class ControllerAudioMixin:
             try:
                 write_audio_indexes(self.audio_root, self.audio_catalog, self.audio_sources)
             except OSError:
-                target.unlink(missing_ok=True)
+                if os.path.exists(target):
+                    os.remove(target)
                 self.reload_audio_library()
                 raise
             self.reload_audio_library()
@@ -356,7 +366,8 @@ class ControllerAudioMixin:
         source.update(author=author, license=license_name, page=page, file=asset["file"], category=asset.get("category", "imported"))
         asset.update(author=author, license=license_name, source=page)
         path = resolve_audio_path(self.audio_root, asset["file"])
-        source["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        with open(path, "rb") as stream:
+            source["sha256"] = hashlib.sha256(stream.read()).hexdigest()
         try:
             write_audio_indexes(self.audio_root, self.audio_catalog, self.audio_sources)
             self.reload_audio_library()
@@ -389,7 +400,7 @@ class ControllerAudioMixin:
             return
         recipe.append(layer)
         try:
-            write_json(self.audio_root / "recipes.json", self.audio_recipes)
+            write_json(os.path.join(self.audio_root, "recipes.json"), self.audio_recipes)
             self.audio_recipe_new.set("")
             self.reload_audio_library()
             self.audio_recipe.set(recipe_name)
