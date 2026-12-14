@@ -93,6 +93,32 @@ class SQLiteSimulationStore:
         ).fetchone()
         return dict(row) if row is not None else None
 
+    def find_latest_member_session(self, player_id):
+        row = self.connection.execute(
+            """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
+            JOIN tutorials t ON t.session_id=s.id WHERE m.player_id=?
+            ORDER BY s.created DESC LIMIT 1""",
+            (player_id,),
+        ).fetchone()
+        return dict(row) if row is not None else None
+
+    def list_session_members(self, session_id):
+        rows = self.connection.execute(
+            """SELECT p.id, p.name, p.class_name, p.hp AS max_hp, p.damage,
+            m.hp, m.ready_at FROM members m JOIN players p ON p.id=m.player_id
+            WHERE m.session_id=? ORDER BY p.id""",
+            (session_id,),
+        ).fetchall()
+        return tuple(dict(row) for row in rows)
+
+    def list_session_events(self, session_id):
+        rows = self.connection.execute(
+            """SELECT id, sequence, tick, event_type, game_time, message
+            FROM events WHERE session_id=? ORDER BY sequence""",
+            (session_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
     def list_running_sessions(self, session_id=None, active_players=None):
         query = (
             "SELECT t.session_id FROM tutorials t "

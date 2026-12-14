@@ -349,6 +349,18 @@ class RecordingSimulationStore:
         self.calls.append("find_member_session")
         return self.store.find_member_session(session_id, scope, player_id)
 
+    def find_latest_member_session(self, player_id):
+        self.calls.append("find_latest_member_session")
+        return self.store.find_latest_member_session(player_id)
+
+    def list_session_members(self, session_id):
+        self.calls.append("list_session_members")
+        return self.store.list_session_members(session_id)
+
+    def list_session_events(self, session_id):
+        self.calls.append("list_session_events")
+        return self.store.list_session_events(session_id)
+
     def list_running_sessions(self, session_id=None, active_players=None):
         self.calls.append("list_running_sessions")
         return self.store.list_running_sessions(session_id, active_players)
@@ -407,6 +419,9 @@ def test_game_service_uses_an_injected_simulation_persistence_port(tmp_path):
         assert explicit["tutorial"]
         assert "find_active_session" in store.calls
         assert "find_member_session" in store.calls
+        assert "find_latest_member_session" in store.calls
+        assert "list_session_members" in store.calls
+        assert "list_session_events" in store.calls
         assert "list_running_sessions" in store.calls
         assert "load_state" in store.calls
         assert "save_transition" in store.calls

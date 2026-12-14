@@ -550,12 +550,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 "me": player["id"],
                 "acknowledged": True,
             }
-        members = self.db.execute(
-            """SELECT p.id, p.name, p.class_name, p.hp AS max_hp, p.damage,
-            m.hp, m.ready_at FROM members m JOIN players p ON p.id=m.player_id
-            WHERE m.session_id=? ORDER BY p.id""",
-            (session["id"],),
-        ).fetchall()
+        members = self.simulation_store.list_session_members(session["id"])
         result = {
             "id": session["id"],
             "state": session["state"],
@@ -575,17 +570,9 @@ class GameService(AccountMixin, LivingWorldMixin):
                 }
                 for m in members
             ],
-            "events": [
-                dict(e)
-                for e in self.db.execute(
-                    "SELECT id, sequence, tick, event_type, game_time, message FROM events WHERE session_id=? ORDER BY sequence",
-                    (session["id"],),
-                )
-            ],
+            "events": self.simulation_store.list_session_events(session["id"]),
         }
-        adventure = self.db.execute(
-            "SELECT data FROM tutorials WHERE session_id=?", (session["id"],)
-        ).fetchone()
+        adventure = self.simulation_store.load_tutorial_data(session["id"])
         if adventure:
             cached = (
                 self._prepared_views.get((session["id"], player["id"]))
@@ -600,7 +587,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             ):
                 result["tutorial"] = json.loads(cached[2])
             else:
-                party = json.loads(adventure[0])
+                party = adventure
                 self.record_party_locations(party)
                 life = self._living_view(player, party, now)
                 result["tutorial"] = tutorial.view(
@@ -684,12 +671,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 )
             session = self._active(player["id"])
             if session is None:
-                session = self.db.execute(
-                    """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
-                    JOIN tutorials t ON t.session_id=s.id WHERE m.player_id=?
-                    ORDER BY s.created DESC LIMIT 1""",
-                    (player["id"],),
-                ).fetchone()
+                session = self.simulation_store.find_latest_member_session(player["id"])
             return {
                 "player": {
                     "id": player["id"],
