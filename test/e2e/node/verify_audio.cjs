@@ -104,6 +104,13 @@ test("background and newly entered scenes do not replay animal motion, injury or
  doc.hidden=false;await api.unlock();api.sync(a,"hero");assert.equal(api.inspect().effects,0);
  a.battle.map.id="two";a.mobs[0].position=[3,1];a.mobs[0].calling_until=5;context.currentTime+=1;api.sync(a,"hero");assert.equal(api.inspect().effects,0);api.destroy();
 });
+test("outdoor soundscapes periodically use the bird recording without adding it to indoor zones",async()=>{
+ const {api,context}=setup(),a={players:[{id:"hero",hp:20}],battle:{map:{id:"forest",biome:"forest"},players:{hero:{position:[0,0]}},visual_events:[]}};
+ await api.unlock();api.sync(a,"hero");context.currentTime=20;api.sync(a,"hero");
+ assert(api.inspect().recentEffects.some(event=>event.kind==="bird_ambient"&&event.sample==="bird_ambient"));
+ const count=api.inspect().effects;a.battle.map={id:"crypt",biome:"cave"};context.currentTime=50;api.sync(a,"hero");
+ assert.equal(api.inspect().effects,count);api.destroy();
+});
 test("all registered recomposed effects play real PCM recordings and retain their own source family",async()=>{
  const {api,context}=setup(),recipes=JSON.parse(fs.readFileSync("projects/audio/foley/recipes.json","utf8"));
  assert(Object.keys(recipes).length > 0);await api.unlock();
