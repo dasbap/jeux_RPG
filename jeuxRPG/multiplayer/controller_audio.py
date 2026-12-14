@@ -70,6 +70,21 @@ def write_json(path, value):
     temporary.replace(path)
 
 
+def write_audio_indexes(root, catalog, sources):
+    paths = (Path(root) / "catalog.json", Path(root) / "sources.json")
+    previous = {path: path.read_bytes() if path.exists() else None for path in paths}
+    try:
+        write_json(paths[0], catalog)
+        write_json(paths[1], sources)
+    except OSError:
+        for path, content in previous.items():
+            if content is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(content)
+        raise
+
+
 class ControllerAudioMixin:
     def create_audio_tab(self, notebook):
         page = self.ttk.Frame(notebook, padding=12)
@@ -281,8 +296,7 @@ class ControllerAudioMixin:
             self.audio_catalog["assets"][identifier] = asset
             self.audio_sources[identifier] = source
             try:
-                write_json(self.audio_root / "catalog.json", self.audio_catalog)
-                write_json(self.audio_root / "sources.json", self.audio_sources)
+                write_audio_indexes(self.audio_root, self.audio_catalog, self.audio_sources)
             except OSError:
                 target.unlink(missing_ok=True)
                 self.reload_audio_library()
@@ -315,12 +329,12 @@ class ControllerAudioMixin:
         path = resolve_audio_path(self.audio_root, asset["file"])
         source["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
         try:
-            write_json(self.audio_root / "catalog.json", self.audio_catalog)
-            write_json(self.audio_root / "sources.json", self.audio_sources)
+            write_audio_indexes(self.audio_root, self.audio_catalog, self.audio_sources)
             self.reload_audio_library()
             self.audio_table.selection_set(identifier)
             self.select_audio()
         except (OSError, ValueError) as error:
+            self.reload_audio_library()
             self.messagebox.showerror("Métadonnées audio", str(error), parent=self.root)
 
     def add_audio_to_recipe(self):
