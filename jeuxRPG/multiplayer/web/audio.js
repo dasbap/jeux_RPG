@@ -48,7 +48,7 @@ Object.assign(RPGSoundscape,{
 globalThis.createRpgAudio=({storage,document:doc=globalThis.document,contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),random=Math.random,setTimer=setInterval,clearTimer=clearInterval}={})=>{
  const defaults={enabled:true,master:.75,music:.65,sfx:.65,ui:.45},settings={...defaults};
  try{const saved=JSON.parse(storage?.getItem("rpg-audio-v1")||"null");for(const name of ["master","music","sfx","ui"])if(Number.isFinite(saved?.[name]))settings[name]=Math.max(0,Math.min(1,saved[name]));if(typeof saved?.enabled==="boolean")settings.enabled=saved.enabled;}catch{}
- let context=null,buses=null,duck=null,timer=null,unlocked=false,destroyed=false,active=false,mode="forest",pendingMode="forest",nextBeat=0,beat=0,lastStep=-Infinity,lastUi=-Infinity,sceneKey="",sequence=0,lastPosition=null,dialogue=false,root=null,lastCombat=-Infinity,intense=false,lastAmbient=-Infinity;
+ let context=null,buses=null,duck=null,timer=null,unlocked=false,destroyed=false,active=false,mode="forest",pendingMode="forest",nextBeat=0,beat=0,lastStep=-Infinity,lastUi=-Infinity,sceneKey="",sequence=0,lastPosition=null,dialogue=false,root=null,lastCombat=-Infinity,intense=false,lastAmbient=0;
  const scores=RPGChiptuneScores.scores,pulses=new Map(),musicVoices=new Map();
  const voices=new Set(),recentEffects=[],foleyBuffers=new Map();let played=0,effects=0,discardCues=false,previousUnits=new Map();
  function gains(){if(!buses)return;for(const name of ["master","music","sfx","ui"])buses[name].gain.setTargetAtTime(name==="master"&&!settings.enabled?0:settings[name]**2,context.currentTime,.025);duck.gain.setTargetAtTime(dialogue?.38:1,context.currentTime,.12);}
