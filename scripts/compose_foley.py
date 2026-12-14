@@ -60,7 +60,9 @@ def compose(directory, output, client):
     recipes = json.loads((directory / "recipes.json").read_text(encoding="utf-8"))
     recordings = {}
     for key, source in provenance.items():
-        path = directory / source["file"]
+        path = (directory / source["file"]).resolve()
+        if not path.is_relative_to(directory.resolve()):
+            raise ValueError(f"Source path escapes the library: {key}")
         raw = path.read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
         git_blob_sha = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
@@ -72,8 +74,14 @@ def compose(directory, output, client):
         if source.get("license") != "CC0-1.0" or not valid_hash:
             raise ValueError(f"Invalid source licence or hash: {key}")
         samples, rate = sf.read(path, dtype="float64")
-        if rate != RATE or samples.ndim != 1:
+        if samples.ndim == 2:
+            samples = np.mean(samples, axis=1)
+        if samples.ndim != 1 or rate <= 0 or not len(samples):
             raise ValueError(f"Unsupported source format: {key}")
+        if rate != RATE:
+            count = max(1, round(len(samples) * RATE / rate))
+            positions = np.arange(count, dtype="float64") * rate / RATE
+            samples = np.interp(positions, np.arange(len(samples)), samples)
         recordings[key] = samples
     fingerprint = hashlib.sha256(
         json.dumps(

@@ -26,7 +26,14 @@ def test_all_licensed_reference_files_are_present_and_unchanged():
         assert path.is_relative_to(ROOT.resolve())
         assert source["license"] == "CC0-1.0"
         assert source["author"] and source["page"].startswith("https://")
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == source["sha256"]
+        raw = path.read_bytes()
+        if source.get("sha256"):
+            assert hashlib.sha256(raw).hexdigest() == source["sha256"]
+        else:
+            digest = hashlib.sha1(
+                b"blob " + str(len(raw)).encode() + b"\0" + raw
+            ).hexdigest()
+            assert digest == source["git_blob_sha"]
 
 
 def test_shipped_effects_match_the_editable_recipes_and_provenance():
@@ -46,13 +53,14 @@ def test_shipped_effects_match_the_editable_recipes_and_provenance():
     assert recipes
     for kind, layers in recipes.items():
         for layer in layers:
-            assert layer["source"] in sources or layer["source"] in {
+            identifier = layer if isinstance(layer, str) else layer["source"]
+            assert identifier in sources or identifier in {
                 "original:water",
                 "original:rumble",
                 "original:wingbeat",
             }
             if kind.startswith("stone_"):
-                assert layer["source"] not in {
+                assert identifier not in {
                     "wolf",
                     "boar",
                     "rat_pain",
