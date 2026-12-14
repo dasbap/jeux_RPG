@@ -114,6 +114,8 @@ class PersistencePort(Protocol):
         self, session_id: str, player_id: str
     ) -> Mapping[str, object] | None: ...
 
+    def count_sessions(self) -> int: ...
+
     def create_session(
         self,
         session_id: str,

@@ -361,6 +361,10 @@ class RecordingSimulationStore:
         self.calls.append("find_session_opponent")
         return self.store.find_session_opponent(session_id, player_id)
 
+    def count_sessions(self):
+        self.calls.append("count_sessions")
+        return self.store.count_sessions()
+
     def create_session(
         self, session_id, scope, owner, invite_hash, deadline, created_at
     ):
@@ -618,6 +622,7 @@ def test_game_service_delegates_duel_membership_reads_to_simulation_port(tmp_pat
 
         assert attacked["session"]["revision"] > started["session"]["revision"]
         assert left["session"]["state"] == "finished"
+        assert "count_sessions" in store.calls
         assert "create_session" in store.calls
         assert store.calls.count("add_session_member") == 2
         assert "increment_session_revision" in store.calls

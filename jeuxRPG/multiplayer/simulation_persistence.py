@@ -110,6 +110,11 @@ class SQLiteSimulationStore:
         ).fetchone()
         return dict(row) if row is not None else None
 
+    def count_sessions(self):
+        return self.connection.execute(
+            "SELECT COUNT(*) FROM sessions"
+        ).fetchone()[0]
+
     def create_session(
         self, session_id, scope, owner, invite_hash, deadline, created_at
     ):
@@ -137,11 +142,16 @@ class SQLiteSimulationStore:
         )
 
     def finish_session(self, session_id, winner, *, increment_revision=True):
-        revision = ", revision=revision+1" if increment_revision else ""
-        self.connection.execute(
-            f"UPDATE sessions SET state='finished', winner=?{revision} WHERE id=?",
-            (winner, session_id),
-        )
+        if increment_revision:
+            self.connection.execute(
+                "UPDATE sessions SET state='finished', winner=?, revision=revision+1 WHERE id=?",
+                (winner, session_id),
+            )
+        else:
+            self.connection.execute(
+                "UPDATE sessions SET state='finished', winner=? WHERE id=?",
+                (winner, session_id),
+            )
 
     def update_member_hp(self, session_id, player_id, hp):
         self.connection.execute(

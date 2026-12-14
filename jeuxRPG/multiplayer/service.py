@@ -1493,7 +1493,7 @@ class GameService(AccountMixin, LivingWorldMixin):
 
     def _execute_create(self, player, action, params, now, compact):
         player_id = player["id"]
-        if self.db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] >= 2000:
+        if self.simulation_store.count_sessions() >= 2000:
             raise GameError("capacity", "Capacité des sessions atteinte.", 429)
         session_id = secrets.token_hex(16)
         invite = secrets.token_urlsafe(16)
@@ -1587,7 +1587,11 @@ class GameService(AccountMixin, LivingWorldMixin):
             opponent = self.simulation_store.find_session_opponent(
                 session["id"], player_id
             )
-            winner = opponent["player_id"] if session["state"] == "running" and opponent else None
+            winner = (
+                opponent["player_id"]
+                if session["state"] == "running" and opponent
+                else None
+            )
             self.simulation_store.finish_session(session["id"], winner)
             self._event(session["id"], now, f"{player['name']} quitte la session.")
         elif action == "attack":
