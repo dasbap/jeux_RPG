@@ -11,6 +11,13 @@ from jeuxRPG.multiplayer.service import GameError
 def test_p2p_host_owns_tick_scheduling_and_skips_idle_sessions(monkeypatch):
     host = P2PHostRuntime()
     calls = []
+    active_checks = []
+    has_active_sessions = host.service.simulation_store.has_active_sessions
+    monkeypatch.setattr(
+        host.service.simulation_store,
+        "has_active_sessions",
+        lambda: active_checks.append(has_active_sessions()) or active_checks[-1],
+    )
     monkeypatch.setattr(host.service, "tick", lambda **kwargs: calls.append(kwargs))
     try:
         assert host.tick() is False
@@ -38,6 +45,7 @@ def test_p2p_host_owns_tick_scheduling_and_skips_idle_sessions(monkeypatch):
         )
         assert started["session"]["state"] == "running"
         assert host.tick() is True
+        assert active_checks == [False, True, True]
         assert calls == [
             {"prepare_views": False},
             {"prepare_views": False},
