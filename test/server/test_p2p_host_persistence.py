@@ -57,7 +57,9 @@ def test_p2p_host_routes_client_persistence_through_injected_port():
         host.close()
 
 
-def test_p2p_host_resume_rolls_back_token_rotation_when_state_loading_fails(monkeypatch):
+def test_p2p_host_resume_rolls_back_token_rotation_when_state_loading_fails(
+    monkeypatch,
+):
     host = P2PHostRuntime()
     try:
         host.register("rollback-client", "Client rollback", "Knight", "c" * 64)

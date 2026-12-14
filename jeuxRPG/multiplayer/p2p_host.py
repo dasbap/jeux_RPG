@@ -40,9 +40,7 @@ class P2PHostRuntime:
             random_source=random_source,
         )
         self.client_store = (
-            client_store
-            if client_store is not None
-            else SQLiteP2PHostStore(self.db)
+            client_store if client_store is not None else SQLiteP2PHostStore(self.db)
         )
         self.client_store.ensure_schema()
         self.clients = {}
