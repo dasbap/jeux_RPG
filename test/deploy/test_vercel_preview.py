@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from dotenv import dotenv_values
@@ -79,3 +80,9 @@ def test_preview_refuses_to_retarget_an_existing_project(tmp_path, preview_envir
         prepare(tmp_path, preview_environment)
     assert project.read_bytes() == before
     assert not (folder / ".env.preview.local").exists()
+
+
+def test_vercel_git_deployments_are_manual_only():
+    config_path = Path(__file__).resolve().parents[2] / "vercel.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    assert config.get("git", {}).get("deploymentEnabled") is False

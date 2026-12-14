@@ -1,6 +1,5 @@
 name: Vercel preview et parcours navigateur
 on:
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,7 +25,7 @@ jobs:
       - run: node --test test/e2e/node/verify_vercel_target.test.cjs
   preview:
     needs: configuration
-    if: vars.VERCEL_PREVIEW_ENABLED == '1' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch' && vars.VERCEL_PREVIEW_ENABLED == '1'
     environment: vercel-preview
     runs-on: ubuntu-24.04
     timeout-minutes: 20

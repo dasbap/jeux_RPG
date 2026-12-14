@@ -16,6 +16,7 @@ window.approachNpc=destination=>moveControlled(session.tutorial,session.tutorial
 const el = id => dom.window.document.getElementById(id);
 (async () => {
   const adventure = JSON.parse(JSON.stringify(fixtures.combat));
+  adventure.players[0].in_combat = true;
   dom.window.mountHud(adventure);
   const attack = el('skill-main-attack').firstElementChild;
   const favorite = el('skill-offense').firstElementChild;

@@ -1,3 +1,5 @@
+POLICY_VERSION = 1
+
 RELATIONS = ("allied", "friendly", "neutral", "rival", "hostile")
 
 

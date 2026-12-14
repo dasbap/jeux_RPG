@@ -1,0 +1,415 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const {execFileSync} = require("node:child_process");
+const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/playwright");
+
+const benchmarkScenario = JSON.parse(fs.readFileSync("test/performance/p2p_runtime_scenario.json", "utf8"));
+const [firstClient, secondClient] = benchmarkScenario.clients;
+const browserName = process.env.PLAYWRIGHT_BROWSER || "chromium";
+const browserType = {chromium, firefox, webkit}[browserName];
+if (!browserType) throw new Error("Navigateur Playwright non pris en charge.");
+
+const workerSource = fs.readFileSync(
+  "jeuxRPG/multiplayer/web/p2p_host_worker.js",
+  "utf8",
+)
+  .replace(
+    "  startTicker(python);\n  return python;",
+    "  return python;",
+  )
+  .replace(
+    `    runtimePromise = initialize().catch(error => {
+      hostUnavailable = true;
+      globalThis.__p2pStartupError = String(error.stack || error);
+      throw error;
+    });`,
+    `    runtimePromise = initialize().catch(error => {
+      hostUnavailable = true;
+      globalThis.__p2pStartupError = String(error.stack || error);
+      throw error;
+    });`,
+  )
+  .replace(
+    `message: "L'hôte local n'a pas pu démarrer.",`,
+    `message: "L'hôte local n'a pas pu démarrer.", diagnostic: globalThis.__p2pStartupError || null,`,
+  )
+  .replace(
+    `    const python = await runtime();
+    if (persistenceDegraded)`,
+    `    const python = await runtime();
+    if (message.type === "benchmark_seed_rng") {
+      python.globals.set("p2p_benchmark_client_id", clientId);
+      python.globals.set("p2p_benchmark_session_id", payload.session_id);
+      python.globals.set("p2p_benchmark_rng_seed", payload.random_seed);
+      python.runPython("party = host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id); party['_simulation_rng'] = {'version': 1, 'algorithm': 'splitmix64', 'state': int(p2p_benchmark_rng_seed)}; expected_revision = host.state(p2p_benchmark_client_id, p2p_benchmark_session_id)['revision']; host.service.simulation_store.save_tutorial_data(p2p_benchmark_session_id, party, expected_revision=expected_revision)");
+      await synchronize(python);
+      const revision = Number(python.runPython("host.state(p2p_benchmark_client_id, p2p_benchmark_session_id).get('revision')"));
+      port.postMessage({id, result: {status: 200, body: {revision}}});
+      return;
+    }
+    if (message.type === "benchmark_tick") {
+      const tickStarted = performance.now();
+      python.runPython("import time, tracemalloc\\nif not tracemalloc.is_tracing(): tracemalloc.start()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\n__p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()");
+      const advanced = Boolean(python.runPython("__p2p_tick_advanced"));
+      if (!advanced) {
+        port.postMessage({id, result: {status: 409, body: {error: "tick_not_advanced"}}});
+        return;
+      }
+      await synchronize(python);
+      globalThis.__p2pTickSequence = (globalThis.__p2pTickSequence || 0) + 1;
+      globalThis.__p2pLastTickMetrics = {
+        sequence: globalThis.__p2pTickSequence,
+        tickAndSyncMs: performance.now() - tickStarted,
+        tickCpuMs: Number(python.runPython("__p2p_tick_cpu_ms")),
+        memoryCurrentBytes: Number(python.runPython("__p2p_tick_memory_current")),
+        memoryPeakBytes: Number(python.runPython("__p2p_tick_memory_peak")),
+        wasmHeapBytes: Number(python._module?.HEAP8?.buffer?.byteLength || 0),
+        entityCount: Number(python.runPython("host.service.simulation_entity_count()")),
+        sessionCount: Number(python.runPython("host.service.simulation_session_count()")),
+        characterCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[0]")),
+        mobCount: Number(python.runPython("list(host.service.simulation_entity_counts().values())[1]")),
+        position: String(python.runPython("host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['position']")),
+        step: String(python.runPython("host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['step']")),
+        levels: String(python.runPython("str(sorted(character.get('level') for character in host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['characters'].values()))")),
+        rngState: String(python.runPython("str(host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['_simulation_rng']['state'])")),
+        spawnerCount: Number(python.runPython("len(__import__('jeuxRPG.multiplayer.map_building', fromlist=['spawners']).spawners(__import__('jeuxRPG.multiplayer.fields', fromlist=['MAPS']).MAPS['clearing']))")),
+        mapsFile: String(python.runPython("str(__import__('os').environ.get('RPG_MAPS_FILE', ''))")),
+      };
+      port.postMessage({id, result: {status: 200, body: globalThis.__p2pLastTickMetrics}});
+      return;
+    }
+    if (persistenceDegraded)`,
+  );
+const engineArchive = execFileSync(
+  process.env.PYTHON || "python",
+  [
+    "-c",
+    `import io
+import pathlib
+import sys
+import zipfile
+from jeuxRPG.multiplayer.browser_solo_assets import engine_archive
+
+data = io.BytesIO(engine_archive())
+with zipfile.ZipFile(data, "a", zipfile.ZIP_DEFLATED) as archive:
+    root = pathlib.Path("test/fixtures/reference_world")
+    for path in sorted(root.glob("*.json")):
+        archive.write(path, f"test/fixtures/reference_world/{path.name}")
+sys.stdout.buffer.write(data.getvalue())`,
+  ],
+);
+
+const server = http.createServer((request, response) => {
+  if (request.url.startsWith("/p2p_host_worker.js")) {
+    response.writeHead(200, {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.7/full/; worker-src 'self'; base-uri 'none'",
+    });
+    response.end(workerSource);
+    return;
+  }
+  if (request.url === "/solo-engine.zip") {
+    response.writeHead(200, {"Content-Type": "application/zip"});
+    response.end(engineArchive);
+    return;
+  }
+  response.writeHead(200, {"Content-Type": "text/html; charset=utf-8"});
+  response.end("<!doctype html><meta charset=utf-8><title>P2P host test</title>");
+});
+
+async function connect(page, origin, runtimeId) {
+  await page.goto(origin);
+  await page.evaluate(({runtimeId, seed}) => {
+    const shared = new SharedWorker(
+      `/p2p_host_worker.js?runtime=${runtimeId}`,
+    );
+    const port = shared.port;
+    const pending = new Map();
+    let sequence = 0;
+    port.addEventListener("message", ({data}) => {
+      const task = pending.get(data.id);
+      if (!task) return;
+      pending.delete(data.id);
+      task.resolve(data.result || {
+        status: 500,
+        error: data.error || "worker_error",
+      });
+    });
+    port.start();
+    window.p2pPort = port;
+    window.p2pSend = (type, payload = {}) => {
+      const id = ++sequence;
+      return new Promise(resolve => {
+        const timeout = setTimeout(() => {
+          pending.delete(id);
+          resolve({
+            status: 504,
+            body: {
+              error: "worker_timeout",
+              message: `L'hôte P2P n'a pas répondu à la requête ${type} après 120 secondes.`,
+            },
+          });
+        }, 120000);
+        pending.set(id, {
+          resolve: result => {
+            clearTimeout(timeout);
+            resolve(result);
+          },
+        });
+        port.postMessage({id, type, payload});
+      });
+    };
+  }, {runtimeId, seed: benchmarkScenario.random_seed});
+}
+
+async function send(page, type, payload) {
+  const started = Date.now();
+  const result = await page.evaluate(
+    ({messageType, messagePayload}) => window.p2pSend(messageType, messagePayload),
+    {messageType: type, messagePayload: payload},
+  );
+  process.stdout.write(`P2P browser: ${type} terminé en ${Date.now() - started} ms (HTTP ${result.status})${result.status >= 400 ? ` ${JSON.stringify(result.body || result.error)}` : ""}.\\n`);
+  if (result.status === 504) throw new Error(result.body.message);
+  if (result.error) throw new Error(result.error);
+  return result;
+}
+
+(async () => {
+  assert.deepEqual(benchmarkScenario.actions, [
+    "create:first",
+    "join:second",
+    "tutorial:first:field_mode=true",
+  ]);
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  const origin = `http://127.0.0.1:${address.port}/`;
+  const browser = await browserType.launch({headless: true, timeout: 30000});
+  try {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(30000);
+    const firstPage = await context.newPage();
+    await connect(firstPage, origin, "shared");
+    const registerStarted = performance.now();
+    const registeredFirst = await send(firstPage, "register", {
+      client_id: firstClient.client_id,
+      name: firstClient.name,
+      class_name: firstClient.class_name,
+    });
+    const registerLatencyMs = performance.now() - registerStarted;
+    assert.equal(registeredFirst.status, 200);
+    const createStarted = performance.now();
+    const created = await send(firstPage, "command", {
+      request_id: "browser-p2p-create",
+      action: "create",
+      params: {},
+    });
+    const createLatencyMs = performance.now() - createStarted;
+    assert.equal(created.status, 200);
+    const sessionId = created.body.session.id;
+    const invite = created.body.invite;
+    const firstResumeToken = registeredFirst.body.resume_token;
+
+    const secondPage = await context.newPage();
+    await connect(secondPage, origin, "shared");
+    const registeredSecond = await send(secondPage, "register", {
+      client_id: secondClient.client_id,
+      name: secondClient.name,
+      class_name: secondClient.class_name,
+    });
+    assert.equal(registeredSecond.status, 200);
+    const joined = await send(secondPage, "command", {
+      request_id: "browser-p2p-join",
+      action: "join",
+      params: {invite},
+    });
+    assert.equal(joined.status, 200);
+    assert.equal(joined.body.session.id, sessionId);
+    assert.equal(joined.body.session.players.length, 2);
+
+    const started = await send(firstPage, "command", {
+      request_id: "browser-p2p-tutorial",
+      action: "tutorial",
+      params: {field_mode: true},
+    });
+    assert.equal(started.status, 200);
+    assert.equal(started.body.session.state, "running");
+    const seeded = await send(firstPage, "benchmark_seed_rng", {
+      session_id: sessionId,
+      random_seed: benchmarkScenario.random_seed,
+    });
+    assert.equal(seeded.status, 200);
+    const firstView = await send(firstPage, "state", {session_id: sessionId});
+    const secondView = await send(secondPage, "state", {session_id: sessionId});
+    assert.equal(firstView.status, 200);
+    assert.equal(secondView.status, 200);
+    assert.equal(firstView.body.revision, started.body.session.revision + 1);
+    assert.equal(secondView.body.revision, firstView.body.revision);
+    assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
+
+    const tickSamples = [];
+    for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
+      const measured = await send(firstPage, "benchmark_tick", {});
+      assert.equal(measured.status, 200);
+      tickSamples.push(measured.body);
+      if (index + 1 < benchmarkScenario.tick_count) {
+        await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
+      }
+    }
+    const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs).sort((a, b) => a - b);
+    const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs).sort((a, b) => a - b);
+    const tickMemoryCurrentBytes = Math.max(...tickSamples.map(sample => sample.memoryCurrentBytes));
+    const tickMemoryPeakBytes = Math.max(...tickSamples.map(sample => sample.memoryPeakBytes));
+    const tickWasmHeapBytes = Math.max(...tickSamples.map(sample => sample.wasmHeapBytes));
+    assert(tickWasmHeapBytes > 0, "La taille du tas WebAssembly Pyodide doit être mesurable.");
+    assert(tickWasmHeapBytes < 512 * 1024 * 1024, "Le tas WebAssembly dépasse 512 Mio.");
+    assert(tickMemoryCurrentBytes > 0 && tickMemoryPeakBytes >= tickMemoryCurrentBytes, "La mémoire Python du runtime Pyodide doit être mesurable.");
+    assert(tickMemoryPeakBytes < benchmarkScenario.max_python_memory_bytes, "La mémoire Python tracée dépasse 256 Mio.");
+    const tickWallP95Ms = tickWallTimes[Math.min(tickWallTimes.length - 1, Math.round((tickWallTimes.length - 1) * 0.95))];
+    const tickCpuP95Ms = tickCpuTimes[Math.min(tickCpuTimes.length - 1, Math.round((tickCpuTimes.length - 1) * 0.95))];
+    assert(tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
+
+    const postTicks = await send(firstPage, "state", {session_id: sessionId});
+    assert.equal(postTicks.status, 200);
+    assert.equal(
+      postTicks.body.revision,
+      firstView.body.revision + benchmarkScenario.tick_count,
+    );
+    const secondResumeToken = registeredSecond.body.resume_token;
+    await firstPage.evaluate(() => window.p2pPort.close());
+    await secondPage.evaluate(() => window.p2pPort.close());
+    await firstPage.close();
+    await secondPage.close();
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    const restartedPage = await context.newPage();
+    await connect(restartedPage, origin, "restarted");
+    const resumeStarted = performance.now();
+    const resumedFirst = await send(restartedPage, "resume", {
+      client_id: firstClient.client_id,
+      resume_token: firstResumeToken,
+      session_id: sessionId,
+    });
+    const resumeLatencyMs = performance.now() - resumeStarted;
+    assert.equal(resumedFirst.status, 200);
+    assert(resumedFirst.body.state.revision >= postTicks.body.revision);
+    assert.notEqual(resumedFirst.body.resume_token, firstResumeToken);
+
+    const restartedSecondPage = await context.newPage();
+    await connect(restartedSecondPage, origin, "restarted");
+    const resumedSecond = await send(restartedSecondPage, "resume", {
+      client_id: secondClient.client_id,
+      resume_token: secondResumeToken,
+      session_id: sessionId,
+    });
+    assert.equal(resumedSecond.status, 200);
+    assert(resumedSecond.body.state.revision >= resumedFirst.body.state.revision);
+    assert.notEqual(resumedSecond.body.resume_token, secondResumeToken);
+
+    const firstRestoredView = await send(restartedPage, "state", {session_id: sessionId});
+    const secondRestoredView = await send(restartedSecondPage, "state", {session_id: sessionId});
+    assert.equal(firstRestoredView.status, 200);
+    assert.equal(secondRestoredView.status, 200);
+    assert(firstRestoredView.body.revision >= resumedFirst.body.state.revision);
+    assert(secondRestoredView.body.revision >= resumedSecond.body.state.revision);
+    assert(secondRestoredView.body.revision >= firstRestoredView.body.revision);
+
+    process.stdout.write("P2P browser: validation du stockage navigateur.\\n");
+    const storage = await restartedPage.evaluate(async () => {
+      const within = async (operation, label) => {
+        let timeout;
+        try {
+          return await Promise.race([
+            operation,
+            new Promise((_, reject) => {
+              timeout = setTimeout(
+                () => reject(new Error(`navigator.storage.${label} n'a pas répondu après 10 secondes.`)),
+                10000,
+              );
+            }),
+          ]);
+        } finally {
+          clearTimeout(timeout);
+        }
+      };
+      if (typeof navigator.storage?.estimate !== "function") {
+        return {usage: null, quota: null, persisted: null};
+      }
+      const estimate = await within(navigator.storage.estimate(), "estimate");
+      const persisted = typeof navigator.storage.persisted === "function"
+        ? await within(navigator.storage.persisted(), "persisted")
+        : null;
+      return {
+        usage: Number.isFinite(estimate.usage) ? estimate.usage : null,
+        quota: Number.isFinite(estimate.quota) ? estimate.quota : null,
+        persisted,
+      };
+    });
+    assert(storage.usage === null || Number.isFinite(storage.usage));
+    assert(storage.quota === null || Number.isFinite(storage.quota));
+    if (storage.usage !== null && storage.quota !== null) {
+      assert(storage.quota >= storage.usage);
+    }
+    assert(storage.persisted === null || typeof storage.persisted === "boolean");
+    assert(Number.isFinite(registerLatencyMs) && registerLatencyMs < 8000);
+    assert(Number.isFinite(createLatencyMs) && createLatencyMs < 200);
+    assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs < 8000);
+    const report = {
+      runtime: "pyodide-sharedworker",
+      randomSeed: benchmarkScenario.random_seed,
+      entityCount: tickSamples[0].entityCount,
+      sessionCount: tickSamples[0].sessionCount,
+      entityCounts: {
+        characters: tickSamples[0].characterCount,
+        mobs: tickSamples[0].mobCount,
+      },
+      simulationDiagnostics: {
+        position: tickSamples[0].position,
+        step: tickSamples[0].step,
+        levels: tickSamples[0].levels,
+        rng_state: tickSamples[0].rngState,
+        spawner_count: tickSamples[0].spawnerCount,
+        rpg_maps_file: tickSamples[0].mapsFile,
+      },
+      browser: browserName,
+      scenarioId: benchmarkScenario.scenario_id,
+      actions: benchmarkScenario.actions,
+      clientCount: 2,
+      tickCount: tickSamples.length,
+      tickIntervalMs: benchmarkScenario.tick_interval_ms,
+      initialRevision: firstView.body.revision,
+      finalRevision: secondRestoredView.body.revision,
+      registerLatencyMs: Number(registerLatencyMs.toFixed(2)),
+      createLatencyMs: Number(createLatencyMs.toFixed(2)),
+      resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
+      tickWallSamplesMs: tickSamples.map(sample => Number(sample.tickAndSyncMs.toFixed(4))),
+      tickCpuSamplesMs: tickSamples.map(sample => Number(sample.tickCpuMs.toFixed(4))),
+      cpuClock: "process_time",
+      tickWallP95Ms: Number(tickWallP95Ms.toFixed(2)),
+      tickCpuP95Ms: Number(tickCpuP95Ms.toFixed(2)),
+      pythonMemoryCurrentBytes: tickMemoryCurrentBytes,
+      pythonMemoryPeakBytes: tickMemoryPeakBytes,
+      wasmHeapBytes: tickWasmHeapBytes,
+      storageUsageBytes: storage.usage,
+      storageQuotaBytes: storage.quota,
+      storagePersistenceGranted: storage.persisted,
+    };
+    if (process.env.P2P_BENCHMARK_OUTPUT) {
+      fs.writeFileSync(
+        process.env.P2P_BENCHMARK_OUTPUT,
+        JSON.stringify(report, null, 2) + "\n",
+      );
+    }
+    process.stdout.write(JSON.stringify(report) + "\n");
+    await context.close();
+  } finally {
+    await browser.close();
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+})().catch(error => {
+  process.exitCode = 1;
+  process.stderr.write(String(error.stack || error) + "\n");
+});

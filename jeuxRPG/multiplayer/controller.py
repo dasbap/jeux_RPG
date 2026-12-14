@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from .content import CONDITIONS, QUEST_CATEGORIES, QUEST_TYPES, quest_type
+from .controller_audio import ControllerAudioMixin
 from .controller_editors import ControllerEditorsMixin
 from .controller_fields import RANKS, display_field, form_choices
 from .controller_fields import parse_field as parse_field
@@ -20,6 +21,7 @@ from .mob_rules import validate_mobs as validate_mobs
 
 class Controller(
     ControllerInterfaceMixin,
+    ControllerAudioMixin,
     ControllerNarrativeMixin,
     ControllerGameplayMixin,
     ControllerEditorsMixin,
@@ -126,6 +128,8 @@ class Controller(
             text="Appliquer modifie le projet en mémoire. Enregistrer le projet conserve les sprites, leurs animations et leurs associations. Annuler / Rétablir s'applique aussi aux sprites.",
             wraplength=900,
         ).pack(anchor="w", pady=12)
+        audio_page = self.create_audio_tab(notebook)
+        self.page_ids["audio"] = str(audio_page)
         self.workspace.finish(self.page_ids)
         self.refresh()
 
@@ -1400,6 +1404,7 @@ class Controller(
             self.messagebox.showerror("Enregistrement", str(exc), parent=self.root)
 
     def close(self):
+        self.stop_audio()
         maker = getattr(self, "sprite_maker", None)
         if maker is not None and maker.window.winfo_exists() and not maker.discard():
             return

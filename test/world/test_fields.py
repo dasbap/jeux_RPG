@@ -677,3 +677,27 @@ def test_legacy_forge_save_can_return_to_walkable_map():
         fields.MAPS["rosee"], data["battle"]["players"]["p"]["position"]
     )
     assert data["characters"] == characters
+
+
+def test_repop_identifiers_are_reproducible_and_sequence_survives_reloads():
+    first = party()
+    second = party()
+    first["mobs"] = []
+    second["mobs"] = []
+
+    fields.repop(first, "clearing", 10)
+    fields.repop(second, "clearing", 10)
+
+    first_ids = [mob["combat_id"] for mob in first["mobs"]]
+    second_ids = [mob["combat_id"] for mob in second["mobs"]]
+    assert first_ids == second_ids
+    assert first["spawn_sequence"] == len(first_ids)
+
+    resumed = deepcopy(first)
+    resumed["mobs"] = []
+    fields.repop(resumed, "clearing", 20)
+
+    assert resumed["spawn_sequence"] > first["spawn_sequence"]
+    assert len({mob["combat_id"] for mob in first["mobs"] + resumed["mobs"]}) == (
+        len(first["mobs"]) + len(resumed["mobs"])
+    )

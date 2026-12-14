@@ -9,5 +9,8 @@
       "maxDuration": 300,
       "excludeFiles": "{!(app.py|jeuxRPG|pyproject.toml|requirements.txt|constraints.txt|uv.lock),!(jeuxRPG)/**,**/.env*,**/*.{sqlite3,sqlite3-*,db,db-*,log,pem,key,pyc}}"
     }
+  },
+  "git": {
+    "deploymentEnabled": false
   }
 }

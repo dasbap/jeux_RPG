@@ -26,7 +26,7 @@ GROUPS = (
         ("economy", "materials", "recipes", "equipment_sets", "slots", "rare_costs"),
     ),
     ("Religion", ("deities", "churches", "worship_sites")),
-    ("Configuration et apparence", ("rules", "interface", "sprites")),
+    ("Configuration et apparence", ("rules", "interface", "sprites", "audio")),
 )
 
 DESCRIPTIONS = {
@@ -60,6 +60,7 @@ DESCRIPTIONS = {
     "rules": "Régler l’endurance, les déplacements, les combats, le temps et les autres systèmes du jeu.",
     "interface": "Personnaliser les menus et l’affichage du jeu.",
     "sprites": "Créer et associer les apparences et animations des entités.",
+    "audio": "Parcourir les fichiers WAV, les écouter, importer des sons et les ajouter aux recettes de bruitages.",
 }
 
 

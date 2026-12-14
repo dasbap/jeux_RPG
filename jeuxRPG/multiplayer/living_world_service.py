@@ -1,6 +1,5 @@
 """Authenticated player interactions with a realm's shared simulation."""
 
-import json
 from copy import deepcopy
 
 from . import money
@@ -65,8 +64,6 @@ class LivingWorldMixin:
         # Simulation internals are not a player's remote municipal records.
         view["towns"] = []
         view["events"] = []
-        if "administration" not in access and not view["can_trade"]:
-            view["local_news"] = []
         view["patrols"] = [
             group for group in view["patrols"] if group.get("map") == map_id
         ]
@@ -83,12 +80,9 @@ class LivingWorldMixin:
         session = self._session(player, params["session_id"])
         if params["revision"] > session["revision"]:
             raise GameError("stale_revision", "État du personnage à actualiser.", 409)
-        row = self.db.execute(
-            "SELECT data FROM tutorials WHERE session_id=?", (session["id"],)
-        ).fetchone()
-        if row is None:
+        party = self.simulation_store.load_tutorial_data(session["id"])
+        if party is None:
             raise GameError("not_tutorial", "Commencez votre aventure.", 409)
-        party = json.loads(row[0])
         if party.get("transit") or any(
             mob_rules.is_hostile(mob) for mob in party.get("mobs", [])
         ):
@@ -116,13 +110,14 @@ class LivingWorldMixin:
         # fenced batch as the shared city's new state.
         party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
         life.save(realm, state)
-        self.db.execute(
-            "UPDATE tutorials SET data=? WHERE session_id=?",
-            (json.dumps(party), session["id"]),
-        )
-        self.db.execute(
-            "UPDATE sessions SET revision=revision+1 WHERE id=?", (session["id"],)
-        )
+        try:
+            self.simulation_store.save_tutorial_data(
+                session["id"], party, expected_revision=session["revision"]
+            )
+        except ValueError as error:
+            raise GameError(
+                "stale_revision", "État du personnage à actualiser.", 409
+            ) from error
         self._event(session["id"], now, message)
         return {
             "session": self._snapshot(

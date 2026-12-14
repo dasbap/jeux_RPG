@@ -12,6 +12,7 @@ from copy import deepcopy
 
 from . import progression
 from .living_world_catalog import fingerprint
+from .living_world_persistence import WorldPersistencePort
 
 
 def roll(seed, identity, upper):
@@ -60,6 +61,7 @@ class WorldSimulation:
             "towns": {},
             "patrols": {},
             "merchant": None,
+            "reporters": {},
             "events": [],
         }
         for key in sorted(self.catalog["towns"]):
@@ -124,6 +126,30 @@ class WorldSimulation:
                 "caravan",
                 0,
             )
+            routes = self.catalog.get("journeys", {})
+            adventurer_towns = [
+                key for key in sorted(state["towns"]) if routes.get(key)
+            ]
+            if adventurer_towns:
+                state["reporters"]["adventurer"] = {
+                    "town": adventurer_towns[0],
+                    "destination": None,
+                }
+                schedule(
+                    state,
+                    origin + self.rules["merchant_stay"],
+                    "adventurer_depart",
+                    "adventurer",
+                    0,
+                )
+            for town_id in sorted(state["towns"]):
+                schedule(
+                    state,
+                    origin + self.rules["merchant_stay"],
+                    "bard_tell",
+                    town_id,
+                    0,
+                )
         return state
 
     def validate(self, state):
@@ -196,6 +222,34 @@ class WorldSimulation:
             )
         heapq.heapify(state["queue"])
 
+    def _ensure_news_relays(self, state):
+        queued = {(event[2], event[3]) for event in state["queue"]}
+        missing_bards = [
+            town for town in state["towns"] if ("bard_tell", town) not in queued
+        ]
+        reporter = state.get("reporters", {}).get("adventurer")
+        has_adventurer_event = any(
+            event[2] in {"adventurer_depart", "adventurer_arrive"}
+            for event in state["queue"]
+        )
+        needs_adventurer = not reporter and not has_adventurer_event
+        if not missing_bards and not needs_adventurer:
+            return state
+        updated = deepcopy(state)
+        at = updated["time"] + self.rules["merchant_stay"]
+        for town in missing_bards:
+            schedule(updated, at, "bard_tell", town, 0)
+        if needs_adventurer:
+            routes = self.catalog.get("journeys", {})
+            towns = [town for town in sorted(updated["towns"]) if routes.get(town)]
+            if towns:
+                updated.setdefault("reporters", {})["adventurer"] = {
+                    "town": towns[0],
+                    "destination": None,
+                }
+                schedule(updated, at, "adventurer_depart", "adventurer", 0)
+        return updated
+
     def advance(self, state, target, budget=None):
         self.validate(state)
         if not math.isfinite(target) or target < 0:
@@ -205,6 +259,7 @@ class WorldSimulation:
             raise ValueError("Budget de rattrapage invalide")
         original = state
         state = self._repair_patrols(state)
+        state = self._ensure_news_relays(state)
         from .guard_patrols import settle_offscreen
 
         for key, group in state["patrols"].items():
@@ -288,7 +343,60 @@ class WorldSimulation:
         elif kind.startswith("raid_"):
             self._raid(state, at, identity, kind, entity, cycle)
         elif kind.startswith("merchant_"):
-            self._merchant(state, at, identity, kind, cycle)
+            self._merchant(state, at, identity, kind, entity, cycle)
+        elif kind == "adventurer_depart":
+            from . import world_news
+
+            reporter = state.get("reporters", {}).get("adventurer")
+            if reporter:
+                source = reporter["town"]
+                choices = sorted(self.catalog.get("journeys", {}).get(source, {}))
+                if choices:
+                    destination = choices[cycle % len(choices)]
+                    route = self.catalog["journeys"][source][destination]
+                    world_news.relay_depart(
+                        state, "adventurer", source, self.rules["history_limit"]
+                    )
+                    reporter["destination"] = destination
+                    schedule(
+                        state,
+                        at + route["duration"],
+                        "adventurer_arrive",
+                        "adventurer",
+                        cycle,
+                    )
+        elif kind == "adventurer_arrive":
+            from . import world_news
+
+            reporter = state.get("reporters", {}).get("adventurer")
+            if reporter and reporter.get("destination"):
+                destination = reporter["destination"]
+                world_news.relay_arrive(
+                    state,
+                    "adventurer",
+                    destination,
+                    at,
+                    self.rules["history_limit"],
+                )
+                reporter.update(town=destination, destination=None)
+                schedule(
+                    state,
+                    at + self.rules["merchant_stay"],
+                    "adventurer_depart",
+                    "adventurer",
+                    cycle + 1,
+                )
+        elif kind == "bard_tell":
+            from . import world_news
+
+            world_news.bard_tell(state, entity, at, self.rules["history_limit"])
+            schedule(
+                state,
+                at + self.rules["merchant_stay"],
+                "bard_tell",
+                entity,
+                cycle + 1,
+            )
         else:
             raise ValueError("Type d'événement inconnu")
 
@@ -361,7 +469,7 @@ class WorldSimulation:
             town["raid"] = None
         record(state, at, identity, kind, entity, message, self.rules["history_limit"])
 
-    def _merchant(self, state, at, identity, kind, cycle):
+    def _merchant(self, state, at, identity, kind, entity, cycle):
         merchant = state["merchant"]
         if kind == "merchant_depart":
             choices = sorted(self.catalog["journeys"].get(merchant["town"], {}))
@@ -662,23 +770,27 @@ def route_position(path, distance, loop=True):
 
 
 class LivingWorld:
-    """SQLite transaction participant; meta rows also use existing fenced D1 batches."""
+    """Shared world simulation backed by an injected persistence port."""
 
-    def __init__(self, connection, catalog, *, allow_unlisted_catalog=False):
-        self.db = connection
+    def __init__(
+        self,
+        catalog,
+        *,
+        allow_unlisted_catalog=False,
+        store: WorldPersistencePort,
+    ):
+        self.store = store
         self.allow_unlisted_catalog = allow_unlisted_catalog
         self.simulation = WorldSimulation(catalog)
         self.speed = catalog["speed"]
         self.cache = {}
 
     def load(self, realm, now):
-        key = f"world_life:{realm}"
-        row = self.db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
-        if row is None:
+        raw = self.store.load(realm)
+        if raw is None:
             state = self.simulation.create(now * self.speed, realm)
             self.save(realm, state)
             return state
-        raw = row[0]
         cached = self.cache.get(realm)
         if cached is None or cached[0] != raw:
             state = json.loads(raw)
@@ -696,13 +808,8 @@ class LivingWorld:
         return self.cache[realm][1]
 
     def save(self, realm, state):
-        if not self.db.in_transaction:
-            raise RuntimeError("Le monde doit être sauvegardé dans une transaction")
         raw = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False)
-        self.db.execute(
-            "INSERT INTO meta VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            (f"world_life:{realm}", raw),
-        )
+        self.store.save(realm, raw)
 
     def advance(self, realm, now):
         state = self.load(realm, now)

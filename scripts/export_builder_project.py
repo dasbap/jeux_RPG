@@ -27,24 +27,17 @@ def catalog_identity(directory):
     ).stdout.strip()
 
 
-def remember_previous_catalog(project, source, destination):
-    if not all(
-        (destination / name).is_file()
-        for name in ("world.json", "content.json", "classes.json", "mobs.json")
-    ):
-        return
+def previous_catalog_identity(source, destination):
+    names = ("world.json", "content.json", "classes.json", "mobs.json")
+    if not all((destination / name).is_file() for name in names):
+        return None
     if all(
         (source / name).read_bytes() == (destination / name).read_bytes()
-        for name in ("world.json", "content.json", "classes.json", "mobs.json")
+        for name in names
     ):
-        return
+        return None
     previous = catalog_identity(destination)
-    if previous == catalog_identity(source):
-        return
-    history = project.maps["clearing"].setdefault("previous_world_catalogs", [])
-    if previous not in history:
-        history.append(previous)
-        project.save()
+    return None if previous == catalog_identity(source) else previous
 
 
 def export_builder_project(root):
@@ -55,12 +48,16 @@ def export_builder_project(root):
     source = root / "projects" / "authored"
     if not source.is_dir():
         return
-    # Validate the complete project before replacing any delivered catalogue.
-    project = Project(source)
-    project.validate()
     destination = root / "jeuxRPG" / "maps"
     destination.mkdir(parents=True, exist_ok=True)
-    remember_previous_catalog(project, source, destination)
+    previous = previous_catalog_identity(source, destination)
+    project = Project(source)
+    project.validate()
+    if previous:
+        history = project.maps["clearing"].setdefault("previous_world_catalogs", [])
+        if previous not in history:
+            history.append(previous)
+            project.save()
     for name in CATALOG_NAMES:
         current, target = source / name, destination / name
         if not target.exists() or current.read_bytes() != target.read_bytes():

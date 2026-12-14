@@ -5,6 +5,9 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'../../..');
 const fixtures=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const fixture=fixtures.combat;
+const controlledPlayer=fixture.players.find(player=>player.id==='p0');
+assert(controlledPlayer,'Le fixture HUD doit contenir le personnage contrôlé p0');
+controlledPlayer.in_combat=true;
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.RPG_BROWSER_EXECUTABLE});
  try{

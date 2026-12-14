@@ -297,3 +297,55 @@ def test_multiple_solo_characters_keep_separate_adventures_after_reload():
         assert knight["gold"] == 123
     finally:
         restored.close()
+
+
+def test_solo_can_delete_one_character_without_affecting_other_adventures():
+    game = SoloGame()
+    first = game.choose({"action": "create", "name": "Premier", "class_name": "Knight"})
+    first_id, first_token = first["selected"], first["token"]
+    first_session = game.dispatch(
+        "/api/commands",
+        {
+            "request_id": "solo-delete-first",
+            "action": "tutorial",
+            "params": {"field_mode": True},
+        },
+        first_token,
+    )["session"]
+    second = game.choose({"action": "create", "name": "Second", "class_name": "Mage"})
+    second_id, second_token = second["selected"], second["token"]
+    second_session = game.dispatch(
+        "/api/commands",
+        {
+            "request_id": "solo-delete-second",
+            "action": "tutorial",
+            "params": {"field_mode": True},
+        },
+        second_token,
+    )["session"]
+    assert len(second["characters"]) == 2
+
+    remaining = game.choose({"action": "delete", "player_id": first_id})
+    assert [item["id"] for item in remaining["characters"]] == [second_id]
+    assert remaining["selected"] == second_id
+    assert remaining["token"] == second_token
+    assert (
+        game.dispatch("/api/state", token=second_token)["session"]["id"]
+        == second_session["id"]
+    )
+    with pytest.raises(GameError, match="Choisissez"):
+        game.dispatch("/api/state", token=first_token)
+    assert (
+        game.db.execute(
+            "SELECT 1 FROM sessions WHERE id=?", (first_session["id"],)
+        ).fetchone()
+        is None
+    )
+
+    empty = game.choose({"action": "delete", "player_id": second_id})
+    assert empty["characters"] == []
+    assert empty["selected"] is None
+    assert empty["token"] == ""
+    with pytest.raises(GameError, match="Choisissez"):
+        game.dispatch("/api/state", token=second_token)
+    game.close()

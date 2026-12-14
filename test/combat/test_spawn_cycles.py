@@ -63,6 +63,33 @@ def test_cycle_persists_after_reload_and_catches_up_only_to_capacity(group):
     assert len(party["mobs"]) == 3
 
 
+def test_repop_ids_are_deterministic_after_checkpoint_reload(group):
+    _, party = group
+    kill_all(party, 10)
+    first = json.loads(json.dumps(party))
+    second = json.loads(json.dumps(party))
+
+    spawn_cycles.advance(first, "clearing", 130)
+    spawn_cycles.advance(second, "clearing", 130)
+    initial_ids = [mob["combat_id"] for mob in first["mobs"]]
+    assert initial_ids == [mob["combat_id"] for mob in second["mobs"]]
+    assert first["spawn_sequence"] == second["spawn_sequence"]
+
+    resumed = json.loads(json.dumps(first))
+    comparison = json.loads(json.dumps(first))
+    kill_all(resumed, 250)
+    kill_all(comparison, 250)
+    spawn_cycles.advance(resumed, "clearing", 250)
+    spawn_cycles.advance(comparison, "clearing", 250)
+
+    resumed_ids = [mob["combat_id"] for mob in resumed["mobs"]]
+    comparison_ids = [mob["combat_id"] for mob in comparison["mobs"]]
+    assert resumed_ids == comparison_ids
+    assert len(resumed_ids) == len(set(resumed_ids))
+    assert resumed["spawn_sequence"] == comparison["spawn_sequence"]
+    assert resumed["spawn_sequence"] > first["spawn_sequence"]
+
+
 def test_profile_override_disable_and_remote_survivor_are_respected(group):
     project, party = group
     config = project.maps["clearing"]["spawners"][0]

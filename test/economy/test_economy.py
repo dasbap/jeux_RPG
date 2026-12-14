@@ -311,3 +311,65 @@ def test_configured_merchant_refuses_empty_stock_and_wallet():
             economy.execute(party, "p", merchant, action, "peau", 1, GameError)
         assert failure.value.code == code
         assert json.dumps(party, sort_keys=True) == before
+
+
+def test_trade_rolls_back_both_saves_when_target_persistence_fails(tmp_path):
+    import sqlite3
+
+    game = GameService(
+        tmp_path / "trade-rollback.sqlite3", Clock(), random_source=lambda: 0.5
+    )
+    try:
+        alice, bob = account(game, "RollbackAlice"), account(game, "RollbackBob")
+        aroom, broom = start(game, alice), start(game, bob)
+        team(game, alice, bob)
+        set_party(game, aroom, alice["player_id"], item=5, gold=100)
+        set_party(game, broom, bob["player_id"], item=0, gold=10)
+        game.state(alice["token"])
+        game.state(bob["token"])
+        revision = game.state(alice["token"])["session"]["revision"]
+        before = {
+            room: game.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (room,)
+            ).fetchone()[0]
+            for room in (aroom, broom)
+        }
+        revisions = {
+            room: game.db.execute(
+                "SELECT revision FROM sessions WHERE id=?", (room,)
+            ).fetchone()[0]
+            for room in (aroom, broom)
+        }
+        game.db.execute(
+            "CREATE TRIGGER reject_target_trade BEFORE UPDATE OF data ON tutorials "
+            f"WHEN OLD.session_id='{broom}' "
+            "BEGIN SELECT RAISE(ABORT, 'target save failed'); END"
+        )
+        params = {
+            "session_id": aroom,
+            "revision": revision,
+            "target_player": bob["player_id"],
+            "item": "peau",
+            "quantity": 2,
+            "gold": 25,
+        }
+
+        with pytest.raises(sqlite3.IntegrityError, match="target save failed"):
+            game.command(alice["token"], uuid.uuid4().hex, "trade", **params)
+
+        after = {
+            room: game.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (room,)
+            ).fetchone()[0]
+            for room in (aroom, broom)
+        }
+        after_revisions = {
+            room: game.db.execute(
+                "SELECT revision FROM sessions WHERE id=?", (room,)
+            ).fetchone()[0]
+            for room in (aroom, broom)
+        }
+        assert after == before
+        assert after_revisions == revisions
+    finally:
+        game.close()

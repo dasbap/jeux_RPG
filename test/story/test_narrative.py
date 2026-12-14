@@ -114,6 +114,37 @@ def test_long_topic_waits_for_availability_before_revealing_text_or_facts(story)
     assert "mira_rusk" not in narrative.state(p, "q")["facts"]
 
 
+def test_npc_reactions_only_use_facts_heard_by_the_same_player(story):
+    npc = content.DATA["narrative"]["npcs"]["mira"]
+    npc["topics"].append(
+        {
+            "id": "private_report",
+            "label": "Le rapport confidentiel",
+            "text": "Le passage nord est surveillé.",
+            "facts": ["north_passage_watched"],
+        }
+    )
+    npc["greetings"].append(
+        {
+            "requires_facts": ["north_passage_watched"],
+            "text": "Je vois que vous avez entendu mon rapport.",
+        }
+    )
+    p = party(("p", "q"))
+    baseline = narrative.greeting(p, "p", "mira")
+    assert narrative.greeting(p, "q", "mira") == baseline
+
+    read(p, "mira", "private_report")
+
+    assert "north_passage_watched" in narrative.state(p, "p")["facts"]
+    assert "north_passage_watched" not in narrative.state(p, "q")["facts"]
+    assert (
+        narrative.greeting(p, "p", "mira")
+        == "Je vois que vous avez entendu mon rapport."
+    )
+    assert narrative.greeting(p, "q", "mira") == baseline
+
+
 def test_declining_a_long_topic_does_not_advance_the_story(story):
     content.DATA["narrative"]["npcs"]["mira"]["topics"].append(
         {
@@ -673,3 +704,263 @@ def test_npc_greeting_recognizes_only_the_returning_character(story):
     assert second["text"].startswith("Nous nous sommes déjà rencontrés.")
     visit(p, "mira", "q")
     assert not narrative.view(p, "q")["conversation"]["recognition"]["recognized"]
+
+
+def test_trust_milestone_submitted_by_another_player_stays_personal(story):
+    from jeuxRPG.multiplayer import social_memory
+
+    p = party(("p", "q"))
+    accept(p, "mira", "mira_hunt_1", "q")
+    fields.enter(p, "hunt", [2, 20], 0)
+    for _ in range(4):
+        content.quest_event(p, "kill", "goblin", "zone_lisiere", player="q")
+
+    assert narrative.journal(p, "q")[0]["status"] == "ready"
+    claim(p, "mira", "mira_hunt_1", "q")
+
+    assert social_memory.recognition(p, "q", "mira")["trusted"]
+    assert not social_memory.recognition(p, "p", "mira")["trusted"]
+    assert narrative.journal(p, "p") == []
+
+    visit(p, "mira", "p")
+    other_player_greeting = narrative.state(p, "p")["conversation"]["text"]
+    assert "compter sur vous" not in other_player_greeting
+    assert "souviens de votre aide" not in other_player_greeting
+
+    visit(p, "mira", "q")
+    submitting_player_greeting = narrative.state(p, "q")["conversation"]["text"]
+    assert "compter sur vous" in submitting_player_greeting
+
+
+@pytest.mark.parametrize(
+    "quest_id",
+    [
+        "mira_hunt_1",
+        "trois_silences",
+        "prix_outil",
+        "rusk_temoin",
+        "ceux_qu_on_garde",
+        "accord_vivants",
+    ],
+)
+def test_each_authored_trust_milestone_requires_its_own_completed_quest(
+    story, quest_id
+):
+    from jeuxRPG.multiplayer import social_memory
+
+    p = party()
+    quest = next(item for item in content.DATA["quests"] if item["id"] == quest_id)
+    personal = narrative.state(p, "p")
+    for prerequisite in quest.get("requirements", {}).get("quests", []):
+        personal["quests"][prerequisite] = {"status": "completed", "progress": 1}
+    character = tutorial.pack(tutorial.blueprint("Knight", 20))
+    character["id"] = "p"
+    character["name"] = "p"
+    p["characters"]["p"] = character
+    p["_merchant_ledger"] = {quest["npc"]: {"gold": 100000, "stock": {}}}
+
+    accept(p, quest["npc"], quest_id)
+
+    if quest["kind"] == "kill":
+        fields.enter(p, "hunt", [2, 20], 0)
+        for _ in range(quest["count"]):
+            content.quest_event(
+                p,
+                "kill",
+                quest["target"],
+                quest["zone"],
+                player="p",
+            )
+    else:
+        topics = content.DATA["narrative"]["npcs"][quest["npc"]]["topics"]
+        for index, objective in enumerate(quest["objectives"]):
+            topic_id = f"test_trust_{quest_id}_{index}"
+            topics.append(
+                {
+                    "id": topic_id,
+                    "label": "Écouter le témoignage",
+                    "text": "Le témoignage est maintenant connu.",
+                    "facts": [objective],
+                }
+            )
+            read(p, quest["npc"], topic_id)
+
+    assert (
+        narrative.progress(p, "p", quest, personal["quests"][quest_id])
+        == quest["count"]
+    )
+    assert not social_memory.recognition(p, "p", quest["npc"])["trusted"]
+
+    claim(p, quest["npc"], quest_id)
+
+    assert personal["quests"][quest_id]["status"] == "completed"
+    assert social_memory.recognition(p, "p", quest["npc"])["trusted"]
+
+    restored = json.loads(json.dumps(p))
+    restored_quest = next(
+        entry for entry in narrative.journal(restored, "p") if entry["id"] == quest_id
+    )
+    assert restored_quest["status"] == "completed"
+    assert social_memory.recognition(restored, "p", quest["npc"])["trusted"]
+
+
+def test_personal_dialogue_knowledge_and_reactions_survive_restore_without_leaking(
+    story,
+):
+    npc = content.DATA["narrative"]["npcs"]["mira"]
+    npc["topics"].append(
+        {
+            "id": "private_report",
+            "label": "Le rapport confidentiel",
+            "text": "Le passage nord est surveillé.",
+            "facts": ["north_passage_watched"],
+        }
+    )
+    npc["greetings"].append(
+        {
+            "requires_facts": ["north_passage_watched"],
+            "text": "Je vois que vous avez entendu mon rapport.",
+        }
+    )
+    p = party(("p", "q"))
+    baseline = narrative.greeting(p, "q", "mira")
+
+    read(p, "mira", "private_report")
+    restored = json.loads(json.dumps(p))
+
+    assert narrative.greeting(restored, "p", "mira") == (
+        "Je vois que vous avez entendu mon rapport."
+    )
+    assert narrative.greeting(restored, "q", "mira") == baseline
+    assert "north_passage_watched" in narrative.state(restored, "p")["facts"]
+    assert "north_passage_watched" not in narrative.state(restored, "q")["facts"]
+
+
+def test_dialogue_projects_personal_faction_discovery_after_restore(story):
+    from jeuxRPG.multiplayer import npc_notes
+
+    p = party(("p", "q"))
+    guild_records = next(
+        site
+        for site in fields.MAPS["rosee"]["sites"]
+        if site["id"] == "guild_records_rosee"
+    )
+    npc_notes.remember(p, "p", guild_records, "rosee", "Rosée")
+    visit(p, "mira")
+
+    restored = json.loads(json.dumps(p))
+    relations = narrative.view(restored, "p")["conversation"]["faction_relations"]
+
+    assert relations == [
+        {
+            "faction": "Guilde des aventuriers de Rosée",
+            "relation": "neutral",
+        }
+    ]
+    assert narrative.view(restored, "q")["conversation"] is None
+
+
+@pytest.mark.parametrize(
+    ("quest_id", "npc", "prerequisites"),
+    [
+        ("mira_hunt_1", "mira", ()),
+        ("trois_silences", "neran", ()),
+        ("prix_outil", "forge", ("trois_silences",)),
+        ("rusk_temoin", "rusk", ("rusk_rencontre",)),
+        (
+            "ceux_qu_on_garde",
+            "elyne",
+            ("garde_sans_releve", "hunt_veilleur_des_brumes"),
+        ),
+        ("accord_vivants", "oriel", ("voix_commande",)),
+    ],
+)
+def test_each_authored_trust_milestone_completes_the_personal_journey(
+    story, quest_id, npc, prerequisites
+):
+    from jeuxRPG.multiplayer import social_memory
+
+    p = party(("p", "q"))
+    for player in ("p", "q"):
+        personal = narrative.state(p, player)
+        for prerequisite in prerequisites:
+            personal["quests"][prerequisite] = {
+                "status": "completed",
+                "progress": 1,
+            }
+
+    accept(p, npc, quest_id)
+
+    if quest_id == "mira_hunt_1":
+        fields.enter(p, "hunt", [2, 20], 0)
+        for _ in range(4):
+            narrative.event(p, "kill", "goblin", "zone_lisiere", player="p")
+    elif quest_id == "trois_silences":
+        read(p, "inscription_veille", "lire")
+        read(p, "forge", "inscription")
+    elif quest_id == "prix_outil":
+        read(p, "forge", "aveu")
+        choose(p, "forge", "answer:colere")
+    elif quest_id == "rusk_temoin":
+        read(p, "ancien_chargement", "lire")
+        read(p, "oriel", "rusk")
+    elif quest_id == "ceux_qu_on_garde":
+        read(p, "oriel", "noms")
+    else:
+        read(p, "mira", "accord")
+        read(p, "forge", "accord")
+        read(p, "elyne", "accord")
+        read(p, "oriel", "accord")
+        choose(p, "oriel", "answer:restaurer")
+
+    saved = narrative.state(p, "p")["quests"][quest_id]
+    definition = next(
+        quest for quest in content.DATA["quests"] if quest["id"] == quest_id
+    )
+    assert narrative.progress(p, "p", definition, saved) == definition["count"]
+
+    claim(p, npc, quest_id)
+
+    assert saved["status"] == "completed"
+    assert social_memory.recognition(p, "p", npc)["trusted"]
+    assert not social_memory.recognition(p, "q", npc)["trusted"]
+    with pytest.raises(GameError, match="n’est pas prête"):
+        claim(p, npc, quest_id, "q")
+
+    visit(p, npc)
+    assert (
+        "Je sais que je peux compter sur vous."
+        in narrative.view(p, "p")["conversation"]["text"]
+    )
+
+
+def test_faction_relations_remain_personal_in_dialogue_after_snapshot_restore(story):
+    from jeuxRPG.multiplayer import npc_notes
+    from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
+
+    p = party(("p", "q"))
+    guild = next(
+        site
+        for definition in fields.MAPS.values()
+        for site in definition["sites"]
+        if site["id"] == "guild_records_rosee"
+    )
+    npc_notes.remember(p, "p", guild, "rosee", "Rosée")
+
+    visit(p, "mira")
+    expected = [{"faction": "Guilde des aventuriers de Rosée", "relation": "neutral"}]
+    assert narrative.view(p, "p")["conversation"]["faction_relations"] == expected
+
+    visit(p, "mira", "q")
+    assert narrative.view(p, "q")["conversation"]["faction_relations"] == []
+
+    restored = decode_snapshot(
+        encode_snapshot("faction-dialogue", 3, 12.0, {"party": p}),
+        expected_session_id="faction-dialogue",
+    )["state"]["party"]
+    visit(restored, "mira")
+    assert (
+        narrative.view(restored, "p")["conversation"]["faction_relations"] == expected
+    )
+    visit(restored, "mira", "q")
+    assert narrative.view(restored, "q")["conversation"]["faction_relations"] == []

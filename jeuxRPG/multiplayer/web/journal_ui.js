@@ -153,7 +153,9 @@
   function biography(){
    const past=$("biography-past"),present=$("biography-present"),me=state.actor,adventure=state.adventure;if(!past||!present||!me||!adventure)return;
    const entries=(adventure.quest_journal||[]).filter(q=>{const type=q.quest_type||q.category;return ["main","class","story"].includes(type)||(type!=="side"&&(q.category==="class"||q.kind==="story"));});
-   const signature=JSON.stringify([me.name,me.class_name,adventure.location,entries]);if(past.dataset.signature===signature)return;past.dataset.signature=signature;
+   const notebook=adventure.npc_notebook||{people:[],adventurers:[],bards:[],news:[]};
+   const localNews=adventure.living_world?.local_news||[];
+   const signature=JSON.stringify([me.name,me.class_name,adventure.location,entries,notebook,localNews]);if(past.dataset.signature===signature)return;past.dataset.signature=signature;
    past.replaceChildren(make("h3","","Mon parcours"),make("p","",me.name),make("p","",`Classe : ${me.class_name}`),make("h4","","Chapitres accomplis"));
    present.replaceChildren(make("h3","","Ma situation actuelle"),make("p","",adventure.location||"En aventure"),make("h4","","La suite de mon histoire"));
    const done=entries.filter(q=>q.status==="completed"),active=entries.filter(q=>["active","ready","locked"].includes(q.status));
@@ -161,6 +163,37 @@
    if(!done.length)past.append(make("p","","Mon histoire commence. Aucun chapitre majeur n’est encore accompli."));
    for(const quest of active){const chapter=make("article","quest-card");chapter.append(make("h4","",quest.name),make("p","",quest.journal_note||quest.description||""),make("p","",quest.status==="ready"?"Je dois retourner auprès de la personne qui m’a confié cette mission.":quest.status==="locked"?"Certains engagements doivent encore être remplis.":`Objectif : ${quest.progress||0} / ${quest.count||1}`));for(const step of quest.steps||[]){if(step.done)chapter.append(make("p","",step.text||step.name||step.label||"Indice découvert."));}present.append(chapter);}
    if(!active.length)present.append(make("p","","Aucun engagement majeur en cours. Je peux poursuivre mon exploration et rencontrer de nouveaux interlocuteurs."));
+   present.append(make("h4","","Carnet personnel des rencontres"));
+   const people=notebook.people||[];
+   if(!people.length)present.append(make("p","","Je n’ai encore consigné aucune rencontre. Les personnes visibles et les informations entendues seront ajoutées ici."));
+   for(const person of people){
+    const card=make("article","quest-card");
+    card.append(make("h4","",person.name||"Personne rencontrée"),make("p","",(person.role||"Habitant")+" · "+(person.place||"Lieu inconnu")));
+    if(person.known_affiliations?.length)card.append(make("p","","Affiliations connues : "+person.known_affiliations.join(" · ")));
+    if(person.trust?.label)card.append(make("p","",person.trust.label));
+    for(const quest of person.completed_quests||[])card.append(make("p","","Service accompli : "+quest.name));
+    present.append(card);
+   }
+   const travellers=notebook.adventurers||[];
+   if(travellers.length){
+    present.append(make("h4","","Aventuriers rencontrés"));
+    for(const traveller of travellers)present.append(make("p","",(traveller.name||"Voyageur")+" · dernière nouvelle : "+(traveller.location||"lieu inconnu")+(traveller.affiliation?" · "+traveller.affiliation:"")));
+   }
+   const bards=notebook.bards||[];
+   if(bards.length){
+    present.append(make("h4","","Bardes rencontrés"));
+    for(const bard of bards)present.append(make("p","",(bard.name||"Barde")+" · dernière rencontre : "+(bard.location||"lieu inconnu")));
+   }
+   const reports=[...(notebook.news||[]),...(adventure.living_world?.local_news||[])];
+   if(reports.length){
+    present.append(make("h4","","Nouvelles entendues"));
+    const sources={world:"Monde",adventurer:"Aventurier",bard:"Barde",caravan:"Caravane"};
+    const confidence={observed:"Observé",reported:"Rapporté",rumour:"Rumeur"};
+    for(const report of reports){
+     const details=[sources[report.source]||report.source,report.carrier?"via "+(sources[report.carrier]||report.carrier):"",confidence[report.confidence]||""].filter(Boolean).join(" · ");
+     present.append(make("article","quest-card",(report.message||report.text||"Une nouvelle a été rapportée.")+(details?" · "+details:"")));
+    }
+   }
   }
   function refresh(){
    if(!state.open||!activeRoot)return;

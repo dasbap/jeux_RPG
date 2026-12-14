@@ -174,7 +174,12 @@ def test_builder_widgets_save_reopen_and_export_current_topology(tmp_path, monke
         ("simpledialog", simpledialog),
     ):
         monkeypatch.setattr(map_editor, name, module, raising=False)
-    root = tk.Tk()
+    try:
+        root = tk.Tk()
+    except tk.TclError as error:
+        if "init.tcl" in str(error):
+            pytest.skip("Runtime Tcl/Tk indisponible sur le runner Windows")
+        raise
     root.withdraw()
     try:
         editor = map_editor.MapEditor(root, project_dir / "world.json")

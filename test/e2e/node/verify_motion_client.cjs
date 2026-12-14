@@ -214,6 +214,20 @@ test("compact movement acknowledgements update fog without rewinding the player"
 });
 
 
+test("a stamina speed change preserves movement elapsed at the previous speed", () => {
+  const s = setup();
+  s.motion.set([1, 0]);
+  const next = JSON.parse(JSON.stringify(s.adventure));
+  next.battle.players.hero.fatigue_speed_factor = 0.5;
+  s.adventure = next;
+  s.context.session.tutorial = next;
+  s.setTime(116);
+  s.motion.sync(next, s.me, 116);
+  assert(Math.abs(s.frame()[0] - 4.04) < 1e-7);
+  s.setTime(132);
+  assert(Math.abs(s.frame()[0] - 4.06) < 1e-7);
+});
+
 test("directional prediction combines fatigue, running and load", () => {
   for (const fatigue of [1 / 3, 1, 1.5]) {
     for (const load of [0, 0.5, 1]) {

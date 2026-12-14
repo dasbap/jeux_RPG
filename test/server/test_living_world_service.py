@@ -468,3 +468,101 @@ def test_caravan_repurchase_conserves_money_and_goods(game, funded):
     assert after["gold"][player] == 1000 + price
     assert merchant["gold"] == 0
     assert merchant["stock"][item] == state["merchant"]["stock"][item] + 1
+
+
+def test_public_news_is_visible_without_municipal_or_market_access(game):
+    from jeuxRPG.multiplayer import world_news
+
+    player, session, home = prepare(game)
+    towns = sorted(game.world_life.simulation.catalog["towns"])
+    destination = next(town for town in towns if town != home)
+    state = game.world_life.load(1, 0)
+    world_news.publish(
+        state,
+        destination,
+        {
+            "id": "public-town-report",
+            "at": 0,
+            "town": destination,
+            "message": "La route est de nouveau ouverte.",
+            "source": "adventurer",
+            "confidence": "reported",
+        },
+    )
+    with game._transaction():
+        game.world_life.save(1, state)
+    party = party_of(game, session)
+    party["position"] = destination
+    game.db.execute(
+        "UPDATE tutorials SET data=? WHERE session_id=?",
+        (json.dumps(party), session["id"]),
+    )
+    life = game.state(player["token"])["session"]["tutorial"]["living_world"]
+    assert life["can_trade"] is False
+    assert life["administration"] is None
+    assert any(report["id"] == "public-town-report" for report in life["local_news"])
+
+
+def test_living_world_commands_use_the_simulation_persistence_port(game):
+    alice, session, town = prepare(game)
+    snapshot = game.state(alice["token"])
+    offer = snapshot["session"]["tutorial"]["living_world"]["merchant"]["stock"][0]
+    revision = snapshot["session"]["revision"]
+    calls = []
+    delegate = game.simulation_store
+
+    class RecordingStore:
+        def __getattr__(self, name):
+            return getattr(delegate, name)
+
+        def load_tutorial_data(self, session_id):
+            calls.append("load_tutorial_data")
+            return delegate.load_tutorial_data(session_id)
+
+        def save_tutorial_data(self, session_id, party, *, expected_revision):
+            calls.append("save_tutorial_data")
+            return delegate.save_tutorial_data(
+                session_id, party, expected_revision=expected_revision
+            )
+
+    game.simulation_store = RecordingStore()
+    game.command(
+        alice["token"],
+        uuid.uuid4().hex,
+        "world_buy",
+        session_id=session["id"],
+        revision=revision,
+        item=offer["id"],
+        quantity=1,
+        unit_price=offer["unit_price"],
+    )
+
+    assert calls == ["load_tutorial_data", "save_tutorial_data"]
+
+
+def test_game_service_injects_the_world_persistence_port(tmp_path):
+    class MemoryWorldStore:
+        def __init__(self):
+            self.states = {}
+
+        def load(self, realm):
+            return self.states.get(realm)
+
+        def save(self, realm, raw):
+            self.states[realm] = raw
+
+    store = MemoryWorldStore()
+    service = GameService(
+        tmp_path / "world-port.sqlite3",
+        clock=Clock(),
+        living_world=True,
+        world_store=store,
+        log_directory="-",
+    )
+    try:
+        state = service.world_life.load(1, 0)
+        assert service.world_life.store is store
+        assert 1 in store.states
+        assert service.world_life.simulation.validate(state) is None
+    finally:
+        service.close()

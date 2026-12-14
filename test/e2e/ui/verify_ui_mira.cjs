@@ -80,7 +80,7 @@ async function waitFor(check) {
   mira().dispatchEvent(new w.MouseEvent('click', {bubbles:true}));
   assert.equal(calls.length, 0);
   assert.match(get('message').textContent, /Approchez-vous de Mira/);
-  assert.equal(get('message').parentElement.id, 'combat-action-panel');
+  assert.notEqual(get('message').parentElement.id, 'combat-action-panel');
   assert.equal(get('field-move-selected').disabled, false);
   const restoreMovement = w.stubMovement();
   get('field-move-selected').click();

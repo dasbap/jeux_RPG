@@ -95,13 +95,11 @@ def test_sprite_data_survives_delta_and_is_packaged_without_external_images():
 
 
 def test_tk_editor_paint_frames_png_association_rename_and_reopen(tmp_path):
-    tk = pytest.importorskip("tkinter")
+    import tkinter as tk
+
     from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
 
-    try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("Tk nécessite un affichage local")
+    root = tk.Tk()
     root.withdraw()
     project = Project(tmp_path / "project")
     history = []
@@ -153,14 +151,12 @@ def test_tk_editor_paint_frames_png_association_rename_and_reopen(tmp_path):
 
 
 def test_controller_sprite_tab_and_global_undo_redo(tmp_path):
-    tk = pytest.importorskip("tkinter")
+    import tkinter as tk
+
     from jeuxRPG.multiplayer.controller import Controller
     from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
 
-    try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("Tk nécessite un affichage local")
+    root = tk.Tk()
     root.withdraw()
     maker = None
     try:

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from jeuxRPG.multiplayer import fatigue
+from jeuxRPG.multiplayer import fatigue, progression, tactics
 
 TIME = {
     "resource_interval_real": 1,
@@ -152,6 +152,19 @@ def test_physical_costs_and_exhaustion_refusal_are_atomic(party):
         fatigue.spend_attack(party, "p", knight, None, 0, Refusal)
     assert failure.value.code == "stamina_empty"
     assert party == before
+
+
+def test_tactical_action_cooldown_scales_with_remaining_stamina(party):
+    tactics.schedule_action(party, "p", 10)
+    factor = fatigue.duration_factor(party, "p")
+    assert party["ready"]["p"] == pytest.approx(
+        10 + progression.ACTION_SECONDS * progression.RATIO * factor
+    )
+    party["fatigue"]["p"]["current"] = party["fatigue"]["p"]["max"]
+    tactics.schedule_action(party, "p", 20)
+    assert party["ready"]["p"] == pytest.approx(
+        20 + progression.ACTION_SECONDS * progression.RATIO
+    )
 
 
 def test_fatigue_curve_keeps_slow_movement_possible(party):

@@ -108,6 +108,62 @@ class SoloGame:
             if row is None:
                 raise GameError("not_found", "Personnage solo introuvable.", 404)
             token = row[0]
+        elif action == "delete":
+            player_id = body.get("player_id")
+            row = self.db.execute(
+                "SELECT token FROM browser_characters WHERE player_id=?",
+                (player_id,),
+            ).fetchone()
+            if row is None:
+                raise GameError("not_found", "Personnage solo introuvable.", 404)
+            deleted_token = row[0]
+            selected_token = self.selected_token()
+            session_ids = [
+                item[0]
+                for item in self.db.execute(
+                    "SELECT id FROM sessions WHERE owner=? UNION SELECT session_id FROM members WHERE player_id=?",
+                    (player_id, player_id),
+                )
+            ]
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                for session_id in session_ids:
+                    self.db.execute(
+                        "DELETE FROM events WHERE session_id=?", (session_id,)
+                    )
+                    self.db.execute(
+                        "DELETE FROM tutorials WHERE session_id=?", (session_id,)
+                    )
+                    self.db.execute(
+                        "DELETE FROM members WHERE session_id=?", (session_id,)
+                    )
+                    self.db.execute("DELETE FROM sessions WHERE id=?", (session_id,))
+                    self.service.dirty_sessions.discard(session_id)
+                    self.service.checkpoint_sessions.discard(session_id)
+                    self.service.rallies.pop(session_id, None)
+                for table in (
+                    "receipts",
+                    "presence",
+                    "chat_streams",
+                    "chat",
+                    "account_status",
+                    "admin_audit",
+                ):
+                    self.db.execute(
+                        f"DELETE FROM {table} WHERE player_id=?", (player_id,)
+                    )
+                self.db.execute(
+                    "DELETE FROM browser_characters WHERE player_id=?", (player_id,)
+                )
+                self.db.execute("DELETE FROM players WHERE id=?", (player_id,))
+                if selected_token == deleted_token:
+                    self.db.execute("DELETE FROM browser_settings WHERE key='selected'")
+                self.db.execute("COMMIT")
+            except BaseException:
+                self.db.execute("ROLLBACK")
+                raise
+            self.service.location_cache.pop(player_id, None)
+            return self.characters()
         else:
             raise GameError("invalid_action", "Choix de personnage invalide.")
         self.db.execute(

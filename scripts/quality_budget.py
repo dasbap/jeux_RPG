@@ -76,8 +76,17 @@ def main():
         check=False,
     )
     if process.returncode not in (0, 1):
-        raise RuntimeError(process.stderr)
-    current_lint = json.loads(process.stdout)
+        raise RuntimeError(
+            f"Ruff a échoué avec le code {process.returncode}: "
+            f"{process.stderr.strip() or process.stdout.strip() or 'aucune sortie'}"
+        )
+    try:
+        current_lint = json.loads(process.stdout)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(
+            "Ruff n'a pas produit de JSON valide: "
+            f"{process.stderr.strip() or process.stdout.strip() or 'sortie vide'}"
+        ) from error
     if current_lint:
         issues.append(
             f"Lint: {len(current_lint)} diagnostics ; aucun diagnostic autorisé."

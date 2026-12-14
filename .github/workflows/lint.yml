@@ -21,4 +21,6 @@ jobs:
       - run: python -m pip install ruff==0.16.10
       - run: python -m ruff check jeuxRPG scripts test
       - run: python -m ruff format --check jeuxRPG scripts test
+      - name: Diagnostiquer les fenêtres AST dupliquées
+        run: python -c "from scripts.quality_budget import duplicate_windows; report=duplicate_windows(); print('\\n'.join(' | '.join(group) for group in report['locations']))"
       - run: python scripts/quality_budget.py

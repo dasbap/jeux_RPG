@@ -1,5 +1,6 @@
 """Catalog exports retain the fingerprints required by existing saved worlds."""
 
+import gc
 from pathlib import Path
 from shutil import copytree
 
@@ -17,10 +18,14 @@ def test_export_records_previous_world_identity_and_is_repeatable(tmp_path):
     project = Project(source)
     project.maps["cave_1"]["name"] += " nouvelle version"
     project.save()
+    del project
+    gc.collect()
     export_builder_project(tmp_path)
     updated = Project(source)
     assert previous in updated.maps["clearing"]["previous_world_catalogs"]
     assert (source / "world.json").read_bytes() == (shipped / "world.json").read_bytes()
+    del updated
+    gc.collect()
     first = {p.name: p.read_bytes() for p in source.glob("*.json")}
     export_builder_project(tmp_path)
     assert {p.name: p.read_bytes() for p in source.glob("*.json")} == first

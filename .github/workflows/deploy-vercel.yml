@@ -1,8 +1,5 @@
 name: Publication Vercel jeux-rpg
 on:
-  push:
-    branches:
-      - prod
   workflow_dispatch:
 permissions:
   contents: read

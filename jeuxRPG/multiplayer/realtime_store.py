@@ -94,9 +94,12 @@ def progress_signature(party):
         "endgame": party.get("endgame", {}),
         "narrative": party.get("narrative_state", {}),
         "social_memory": party.get("social_memory", {}),
+        "npc_notes": party.get("npc_notes", {}),
         "kill_experience": party.get("kill_experience", {}),
         "zone": zone_of(party.get("position")) or zone_of(party.get("field_map")),
         "checkpoint": party.get("autosave_checkpoint"),
+        "simulation_rng": party.get("_simulation_rng"),
+        "spawn_sequence": party.get("spawn_sequence", 0),
     }
     return json.dumps(value, sort_keys=True, separators=(",", ":"))
 
@@ -320,15 +323,26 @@ class RuntimeStore:
                     self.pending[(table, key)] = row
                     old[key] = row
             self.durable[table] = list(old.values())
-        updates = self.session_signatures(
-            self.service.dirty_sessions if dirty_only else None
-        )
+        dirty_sessions = set(self.service.dirty_sessions) if dirty_only else None
+        checkpoint_sessions = set(self.service.checkpoint_sessions)
+        updates = self.session_signatures(dirty_sessions)
         self.service.dirty_sessions.clear()
+        self.service.checkpoint_sessions.clear()
         signatures = {**self.signatures, **updates} if dirty_only else updates
         for session_id, signature in signatures.items():
-            if self.signatures.get(session_id) == signature:
+            signature_changed = self.signatures.get(session_id) != signature
+            if not signature_changed and (
+                (dirty_sessions is None or session_id not in dirty_sessions)
+                and session_id not in checkpoint_sessions
+            ):
                 continue
             for table in ("sessions", "members", "tutorials", "events"):
+                if (
+                    table == "tutorials"
+                    and not signature_changed
+                    and session_id not in checkpoint_sessions
+                ):
+                    continue
                 old = {
                     tuple(row[key] for key in KEYS[table]): row
                     for row in self.durable[table]
@@ -422,6 +436,170 @@ class RuntimeStore:
 
     def snapshot(self):
         return json.dumps(self.durable, separators=(",", ":"))
+
+    def restore_simulation_snapshot(self, payload):
+        from .simulation_snapshot import decode_snapshot
+
+        envelope = decode_snapshot(payload)
+        session_id = envelope["session_id"]
+        state = envelope["state"]
+        session = state.get("session")
+        members = state.get("members")
+        party = state.get("party")
+        world_life = state.get("world_life")
+        if (
+            not isinstance(session, dict)
+            or session.get("id") != session_id
+            or session.get("revision") != envelope["revision"]
+            or not isinstance(members, list)
+            or not isinstance(party, dict)
+            or not isinstance(world_life, list)
+        ):
+            raise ValueError("État de snapshot incomplet")
+        rng_state = party.get("_simulation_rng")
+        if rng_state is not None:
+            from .simulation_rng import SimulationRNG
+
+            SimulationRNG.from_state(rng_state, session_id)
+        spawn_sequence = party.get("spawn_sequence", 0)
+        if type(spawn_sequence) is not int or spawn_sequence < 0:
+            raise ValueError("Compteur de génération du snapshot invalide")
+        snapshot_members = sorted(
+            member.get("player_id")
+            for member in members
+            if isinstance(member, dict) and isinstance(member.get("player_id"), str)
+        )
+        if len(snapshot_members) != len(members):
+            raise ValueError("Liste de membres invalide")
+        world_rows = {}
+        for row in world_life:
+            if (
+                not isinstance(row, dict)
+                or not isinstance(row.get("key"), str)
+                or not row["key"].startswith("world_life:")
+                or not isinstance(row.get("value"), str)
+                or row["key"] in world_rows
+            ):
+                raise ValueError("État du monde persistant invalide")
+            world_rows[row["key"]] = row["value"]
+        with self.service._transaction():
+            current = self.db.execute(
+                "SELECT owner,revision FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()
+            if current is None:
+                raise KeyError(session_id)
+            if current["owner"] != session.get("owner"):
+                raise ValueError("Le propriétaire de session ne correspond pas")
+            if current["revision"] > envelope["revision"]:
+                raise ValueError("Le snapshot est plus ancien que la session courante")
+            current_game_time = self.db.execute(
+                "SELECT value FROM meta WHERE key='last_game'"
+            ).fetchone()
+            if (
+                current_game_time is not None
+                and float(current_game_time["value"]) > envelope["game_time"]
+            ):
+                raise ValueError(
+                    "Le snapshot est plus ancien que l'horloge de simulation"
+                )
+            current_members = sorted(
+                row["player_id"]
+                for row in self.db.execute(
+                    "SELECT player_id FROM members WHERE session_id=?",
+                    (session_id,),
+                )
+            )
+            if current_members != snapshot_members:
+                raise ValueError("Les membres de session ne correspondent pas")
+            current_world_life = {
+                row["key"]: row["value"]
+                for row in self.db.execute(
+                    "SELECT key,value FROM meta WHERE substr(key,1,11)='world_life:'"
+                )
+            }
+            if current_world_life != world_rows:
+                raise ValueError("Le monde persistant a changé depuis le snapshot")
+            if (
+                self.db.execute(
+                    "SELECT 1 FROM tutorials WHERE session_id=?", (session_id,)
+                ).fetchone()
+                is None
+            ):
+                raise ValueError("L'agrégat d'aventure est absent")
+            self.db.execute(
+                "UPDATE sessions SET state=?,deadline=?,revision=?,winner=? WHERE id=?",
+                (
+                    session["state"],
+                    session["deadline"],
+                    envelope["revision"],
+                    session["winner"],
+                    session_id,
+                ),
+            )
+            self.db.execute(
+                "UPDATE tutorials SET data=? WHERE session_id=?",
+                (json.dumps(party), session_id),
+            )
+            self.db.execute(
+                "INSERT INTO meta(key,value) VALUES('epoch_wall',?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (str(time.time()),),
+            )
+            self.db.execute(
+                "INSERT INTO meta(key,value) VALUES('epoch_game',?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (str(envelope["game_time"]),),
+            )
+            self.db.execute(
+                "INSERT INTO meta(key,value) VALUES('last_game',?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (str(envelope["game_time"]),),
+            )
+            self.service.dirty_sessions.add(session_id)
+        restore_clock = getattr(self.service.clock, "restore", None)
+        if callable(restore_clock):
+            restore_clock(envelope["game_time"])
+        self.service._last_game = envelope["game_time"]
+        self.signatures.pop(session_id, None)
+        self.capture()
+        return envelope["revision"]
+
+    def simulation_snapshot(self, session_id):
+        session = self.db.execute(
+            "SELECT * FROM sessions WHERE id=?", (session_id,)
+        ).fetchone()
+        tutorial_row = self.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+        ).fetchone()
+        if session is None or tutorial_row is None:
+            raise KeyError(session_id)
+        members = [
+            dict(row)
+            for row in self.db.execute(
+                "SELECT * FROM members WHERE session_id=? ORDER BY player_id",
+                (session_id,),
+            )
+        ]
+        world_life = [
+            dict(row)
+            for row in self.db.execute(
+                "SELECT key,value FROM meta WHERE substr(key,1,11)='world_life:' ORDER BY key"
+            )
+        ]
+        from .simulation_snapshot import encode_snapshot
+
+        state = {
+            "session": dict(session),
+            "members": members,
+            "party": json.loads(tutorial_row["data"]),
+            "world_life": world_life,
+        }
+        return encode_snapshot(
+            session_id,
+            session["revision"],
+            self.service._now(persist=False),
+            state,
+        )
 
     def pending_batch(self) -> PendingBatch:
         return deepcopy(self.pending)
