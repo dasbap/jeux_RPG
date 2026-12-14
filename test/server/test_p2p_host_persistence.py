@@ -1,6 +1,6 @@
 import ast
-from pathlib import Path
 import time
+from pathlib import Path
 
 from jeuxRPG.multiplayer import p2p_host
 from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime

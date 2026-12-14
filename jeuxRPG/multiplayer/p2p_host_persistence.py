@@ -87,7 +87,8 @@ class SQLiteP2PHostStore:
         client = self.find(client_id)
         if client is None:
             return False
-        self.update_player_token(client["player_id"], player_token_hash)
+        if not self.update_player_token(client["player_id"], player_token_hash):
+            return False
         cursor = self.connection.execute(
             "UPDATE p2p_clients SET revoked=1 WHERE client_id=?",
             (client_id,),

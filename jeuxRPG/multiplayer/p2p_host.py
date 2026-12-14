@@ -5,7 +5,7 @@ import sqlite3
 import time
 
 from .local_state import PresenceRegistry
-from .p2p_host_persistence import SQLiteP2PHostStore
+from .p2p_host_persistence import P2PHostPersistencePort, SQLiteP2PHostStore
 from .service import GameError, GameService, digest
 
 RESUME_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
@@ -19,7 +19,7 @@ class P2PHostRuntime:
         living_world=False,
         simulation_rules=None,
         random_source=None,
-        client_store=None,
+        client_store: P2PHostPersistencePort | None = None,
     ):
         self.db = sqlite3.connect(
             database_path,
@@ -39,7 +39,11 @@ class P2PHostRuntime:
             simulation_rules=simulation_rules,
             random_source=random_source,
         )
-        self.client_store = client_store or SQLiteP2PHostStore(self.db)
+        self.client_store = (
+            client_store
+            if client_store is not None
+            else SQLiteP2PHostStore(self.db)
+        )
         self.client_store.ensure_schema()
         self.clients = {}
         self.closed = False
