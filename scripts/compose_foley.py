@@ -65,7 +65,9 @@ def compose(directory, output, client):
             raise ValueError(f"Source path escapes the library: {key}")
         raw = path.read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
-        git_blob_sha = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        git_blob_sha = hashlib.sha1(
+            b"blob " + str(len(raw)).encode() + b"\0" + raw
+        ).hexdigest()
         valid_hash = (
             source.get("sha256") == digest
             if source.get("sha256")
@@ -121,7 +123,9 @@ def compose(directory, output, client):
                 np.arange(len(samples)),
                 samples,
             )
-            samples *= layer.get("gain", 1.0) / max(0.001, float(np.max(np.abs(samples))))
+            samples *= layer.get("gain", 1.0) / max(
+                0.001, float(np.max(np.abs(samples)))
+            )
             offset = round(layer.get("offset", 0) * RATE)
             count = min(len(samples), len(mixed) - offset)
             mixed[offset : offset + count] += samples[:count]
