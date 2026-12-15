@@ -619,6 +619,7 @@ def test_team_invitation_from_departed_owner_cannot_create_membership(game):
     assert failure.value.code == "not_found"
     assert game.social_view(bob["token"])["team"] is None
 
+
 @pytest.mark.parametrize("allied", [False, True])
 def test_inn_occupancy_hides_other_session_without_disconnect(game, allied):
     alice, bob = [account(game, name) for name in ("InnAlice", "InnBob")]
@@ -650,6 +651,7 @@ def test_inn_occupancy_hides_other_session_without_disconnect(game, allied):
     assert identifier not in nearby()
     party(game, second, fatigue={identifier: {"mode": "idle"}})
     assert identifier in nearby()
+
 
 @pytest.mark.parametrize("automatic", [False, True])
 def test_inn_presence_returns_after_interruption(game, monkeypatch, automatic):

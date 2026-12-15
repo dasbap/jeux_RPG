@@ -312,6 +312,7 @@ def test_disabled_world_preserves_the_existing_game_and_creates_no_calendar(tmp_
     finally:
         service.close()
 
+
 @pytest.mark.parametrize("quantity", [-1, 0, 11, True, 1.5, "1"])
 def test_invalid_quantity_cannot_change_shared_stock_or_gold(game, quantity):
     alice, session, _ = prepare(game)
@@ -456,6 +457,7 @@ def test_living_world_changes_survive_the_delta_protocol(game):
     assert delta["bundles"][key]["towns"] == []
     assert delta["bundles"][key]["administration"] is None
     assert game.world_life.view(1, game.clock.now())["towns"][0]["raid"]
+
 
 @pytest.mark.parametrize("funded", [True, False])
 def test_caravan_repurchase_conserves_money_and_goods(game, funded):

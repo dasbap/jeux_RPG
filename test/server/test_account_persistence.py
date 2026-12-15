@@ -250,9 +250,7 @@ def test_guild_membership_writes_use_injected_account_persistence():
             "guild_kick",
             {"account_id": bob["account"]["id"]},
         )
-        game.social_action(
-            alice["token"], "guild_invite", {"username": "guildb"}
-        )
+        game.social_action(alice["token"], "guild_invite", {"username": "guildb"})
         invitation = game.social_view(bob["token"])["guild_invitations"][0]
         game.social_action(
             bob["token"], "guild_accept", {"invite_id": invitation["id"]}
