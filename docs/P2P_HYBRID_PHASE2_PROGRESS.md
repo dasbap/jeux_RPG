@@ -16,7 +16,7 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 - Les tests vérifient notamment l'absence de projection dans la transaction autoritaire et le rollback intégral lorsqu'un événement est invalide.
 - La persistance des clients P2P est isolée derrière `P2PHostPersistencePort`; le runtime ne réalise plus de requêtes SQL sur les identités clientes.
 - L'adaptateur SQLite conserve la création de schéma, la rotation des jetons, la révocation et les mises à jour du jeton interne. Ces opérations restent dans la transaction orchestrée par l'hôte.
-- La présence est isolée derrière `PresencePersistencePort` et `SQLitePresenceStore` : rafraîchissement du dernier passage et liste des joueurs récents dans le même périmètre.
+- La présence est isolée derrière `PresencePersistencePort` et `SQLitePresenceStore` : rafraîchissement du dernier passage et liste des joueurs récents dans le même périmètre. La révocation de présence lors d'une déconnexion ou d'un changement de personnage passe également par cet adaptateur.
 - Les lectures du cycle de vie des sessions passent maintenant par `PersistencePort` : recherche d'une invitation active, comptage des membres, détection d'un tutoriel et chargement des participants d'un duel.
 - Les règles d'autorisation, de capacité, de cooldown et de victoire restent dans `GameService`; le store ne fait que lire les enregistrements.
 - La création du tutoriel et le chargement des participants d'une session sont délégués au store. Les données de tutoriel utilisées pour les échanges entre personnages sont chargées et sauvegardées par le même port, avec incrément atomique des révisions concernées. Un test force l'échec de la mise à jour des révisions et vérifie le rollback des deux personnages.
@@ -26,14 +26,14 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 - La localisation d'un personnage charge désormais le dernier tutoriel via `PersistencePort.load_latest_tutorial_for_player()` au lieu d'interroger directement les tables `tutorials`, `members` et `sessions` depuis `AccountMixin`.
 - Les actions de déplacement/ralliement social chargent et sauvegardent désormais les tutoriels via `PersistencePort`, avec contrôle optimiste de la révision pour éviter d'écraser une transition concurrente.
 - Les lectures de rattachement joueur-compte, de membres d'équipe actifs et de visibilité des personnages en ligne passent désormais par `AccountPersistencePort`.
-- Les lectures de vue sociale (équipes, guildes, amitiés, invitations et membres) sont déléguées au store de comptes ; le calcul de présence en ligne reste dans le runtime.
+- Les lectures de vue sociale (équipes, guildes, amitiés, invitations et membres) sont déléguées au store de comptes ; le calcul de présence en ligne reste dans le runtime. Les opérations d'ajout, d'acceptation et de retrait d'amitié ainsi que le contrôle de capacité sont également délégués.
 - Les identités joueur sont progressivement sorties de `GameService` derrière `SQLitePlayerStore` : création, comptage, authentification legacy, recherche de session de compte, résolution Discord et rotation du jeton. Les liaisons personnage-compte utilisées par le service sont également déléguées. Un test couvre l'injection du port dans `GameService`.
 - Les patrouilles de gardes ne reçoivent plus `GameService` directement : elles reçoivent explicitement le runtime du monde et le registre de présence. Leur accès au service d'orchestration est réduit. Les règles de validation, de débit et la diffusion du chat global restent dans le service ; les écritures restent dans sa transaction.
 - Le store conserve la différence historique de révision : quitter incrémente la révision, tandis que la victoire par mise à zéro des PV s'appuie sur l'incrément déjà réalisé par l'attaque.
 
 ## Validation et correction en cours
 
-Les tests ajoutés pour cette étape contrôlent la délégation des lectures de session vers le port injecté et le maintien du parcours créer → rejoindre → démarrer → attaquer. La CI est volontairement différée jusqu'à la fin de la série de modifications.
+Les tests ajoutés pour cette étape contrôlent la délégation des lectures de session, de compte, de présence et d'amitié vers les ports injectés, ainsi que les rollbacks sur conflits de révision du déplacement social et des mutations du monde vivant. La CI est volontairement différée jusqu'à la fin de la série de modifications.
 
 Aucune validation n'est présumée avant la fin des workflows.
 
