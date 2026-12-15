@@ -2,6 +2,7 @@ import sqlite3
 
 from jeuxRPG.multiplayer.account_persistence import SQLiteAccountStore
 from jeuxRPG.multiplayer.service import GameService
+from jeuxRPG.multiplayer.simulation_persistence import SQLiteSimulationStore
 
 
 class RecordingAccountStore:
@@ -62,5 +63,43 @@ def test_account_service_uses_injected_persistence_for_account_reads():
         game.account_logout(created["token"])
         assert "revoke_session" in store.calls
         assert "has_active_sessions" in store.calls
+    finally:
+        game.close()
+
+
+
+class RecordingSimulationStore:
+    def __init__(self, connection):
+        self.store = SQLiteSimulationStore(connection)
+        self.calls = []
+
+    def __getattr__(self, name):
+        method = getattr(self.store, name)
+        if not callable(method):
+            return method
+
+        def record(*args, **kwargs):
+            self.calls.append(name)
+            return method(*args, **kwargs)
+
+        return record
+
+
+def test_character_location_loads_tutorial_through_simulation_persistence(tmp_path):
+    connection = sqlite3.connect(":memory:", check_same_thread=False, isolation_level=None)
+    connection.row_factory = sqlite3.Row
+    store = RecordingSimulationStore(connection)
+    game = GameService(
+        connection=connection,
+        simulation_store=store,
+        log_directory=tmp_path,
+    )
+    try:
+        player = game.register("Location persistence", "Knight")
+        location = game._character_location(player["player"]["id"])
+
+        assert location["mode"] == "lobby"
+        assert location["location"] == "Choix du tutoriel"
+        assert "load_latest_tutorial_for_player" in store.calls
     finally:
         game.close()

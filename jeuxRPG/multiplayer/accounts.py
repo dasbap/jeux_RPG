@@ -1,6 +1,5 @@
 import hashlib
 import hmac
-import json
 import re
 import secrets
 import time
@@ -248,11 +247,8 @@ class AccountMixin:
         cached = self.location_cache.get(player_id)
         if cached and time.monotonic() - cached[0] < 2:
             return dict(cached[1])
-        row = self.db.execute(
-            "SELECT t.session_id,t.data FROM tutorials t JOIN members m ON m.session_id=t.session_id JOIN sessions s ON s.id=t.session_id WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
-            (player_id,),
-        ).fetchone()
-        if not row:
+        row = self.simulation_store.load_latest_tutorial_for_player(player_id)
+        if row is None:
             return {
                 "zone": None,
                 "map": None,
@@ -260,7 +256,7 @@ class AccountMixin:
                 "mode": "lobby",
                 "location": "Choix du tutoriel",
             }
-        party = json.loads(row["data"])
+        party = row["data"]
         self.record_party_locations(party)
         return dict(self.location_cache[player_id][1])
 
