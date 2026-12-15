@@ -55,7 +55,7 @@ def test_command_journal_store_owns_receipt_reads_writes_and_expiry(tmp_path):
         assert store.find_receipt(player_id, "request") is not None
 
         store.prune_expired(20)
-        assert store.find_receipt("player", "request") is None
+        assert store.find_receipt(player_id, "request") is None
         assert (
             game.db.execute(
                 "SELECT 1 FROM receipt_expiry WHERE player_id=? AND request_id='request'",
