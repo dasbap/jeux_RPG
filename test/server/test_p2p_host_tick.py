@@ -201,3 +201,46 @@ def test_p2p_host_uses_portable_journal_with_full_synchronous_durability(tmp_pat
         assert host.db.execute("PRAGMA synchronous").fetchone()[0] == 2
     finally:
         host.close()
+
+def test_projection_sanitizes_private_fields_at_every_nested_level():
+    projection = {
+        "tutorial": {
+            "bank_permission": ["withdraw"],
+            "characters": {
+                "first": {
+                    "npc_notes": {"guard": "secret"},
+                    "social_memory": {"merchant": "secret"},
+                }
+            },
+            "battle": [
+                {"_simulation_rng": {"state": 42}},
+                {"bank_accounts": [{"balance": 500}]},
+                {"bank_permissions": {"vault": True}},
+            ],
+        },
+        "state": {
+            "session": {
+                "players": [
+                    {
+                        "tutorial": {
+                            "npc_notes": {"smith": "private"},
+                            "public_progress": 3,
+                        }
+                    }
+                ]
+            }
+        },
+        "public": {"name": "Alice"},
+    }
+
+    sanitized = P2PHostRuntime._sanitize_projection(projection)
+
+    assert sanitized["tutorial"] == {
+        "characters": {"first": {}},
+        "battle": [{}, {}, {}],
+    }
+    assert sanitized["state"]["session"]["players"] == [
+        {"tutorial": {"public_progress": 3}}
+    ]
+    assert sanitized["public"] == {"name": "Alice"}
+

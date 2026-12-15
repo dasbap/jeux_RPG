@@ -62,22 +62,21 @@ class P2PHostRuntime:
 
     @staticmethod
     def _sanitize_projection(value):
-        if not isinstance(value, dict):
-            return value
-        tutorial = value.get("tutorial")
-        if isinstance(tutorial, dict):
-            for key in (
-                "bank_permission",
-                "bank_accounts",
-                "bank_permissions",
-                "_simulation_rng",
-                "npc_notes",
-                "social_memory",
-            ):
-                tutorial.pop(key, None)
-        for key in ("session", "state"):
-            nested = value.get(key)
-            if isinstance(nested, dict):
+        private_fields = {
+            "bank_permission",
+            "bank_accounts",
+            "bank_permissions",
+            "_simulation_rng",
+            "npc_notes",
+            "social_memory",
+        }
+        if isinstance(value, dict):
+            for key in private_fields:
+                value.pop(key, None)
+            for nested in value.values():
+                P2PHostRuntime._sanitize_projection(nested)
+        elif isinstance(value, list):
+            for nested in value:
                 P2PHostRuntime._sanitize_projection(nested)
         return value
 
