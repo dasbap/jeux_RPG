@@ -2,6 +2,7 @@ import sqlite3
 
 from jeuxRPG.multiplayer.presence_persistence import SQLitePresenceStore
 
+
 def test_presence_store_refreshes_only_after_the_configured_interval(tmp_path):
     connection = sqlite3.connect(tmp_path / "presence.sqlite3")
     connection.row_factory = sqlite3.Row

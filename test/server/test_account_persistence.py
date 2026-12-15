@@ -4,6 +4,7 @@ from jeuxRPG.multiplayer.account_persistence import SQLiteAccountStore
 from jeuxRPG.multiplayer.service import GameService
 from jeuxRPG.multiplayer.simulation_persistence import SQLiteSimulationStore
 
+
 class RecordingAccountStore:
     def __init__(self, connection):
         self.store = SQLiteAccountStore(connection)

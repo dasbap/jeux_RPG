@@ -10,6 +10,7 @@ from jeuxRPG.multiplayer.local_state import PresenceRegistry
 from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 from jeuxRPG.multiplayer.service import GameError, GameService
 
+
 class Clock:
     ratio = 3
     value = 0

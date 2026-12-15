@@ -775,6 +775,31 @@ class AccountMixin:
         player = self._authenticate(token)
         self._admit(player["id"], params["realm"])
 
+    def _social_travel_wait_resume(self, party, action, now):
+        from .service import GameError
+
+        transit = party.get("transit")
+        if not transit or party.get("battle"):
+            raise GameError(
+                "not_travelling",
+                "Cette action nécessite un trajet hors combat.",
+                409,
+            )
+        if action == "wait" and transit.get("paused_at") is None:
+            transit["paused_at"] = now
+            transit["waiting"] = True
+            transit["next_encounter"] = now + 150
+        elif action == "resume" and transit.get("waiting"):
+            delay = now - transit.pop("paused_at")
+            transit["started_at"] += delay
+            transit["ready_at"] += delay
+            transit.pop("waiting", None)
+            party["field_mode"] = transit.pop(
+                "resume_field_mode", party.get("field_mode", False)
+            )
+        else:
+            raise GameError("invalid_travel", "Le trajet a déjà changé.", 409)
+
     def _social_travel(self, account, team, action, params):
         from . import tutorial, world
         from .service import GameError
@@ -788,28 +813,7 @@ class AccountMixin:
         party = row["data"]
         now = self._now()
         if action in ("wait", "resume"):
-            transit = party.get("transit")
-            if not transit or party.get("battle"):
-                raise GameError(
-                    "not_travelling",
-                    "Cette action nécessite un trajet hors combat.",
-                    409,
-                )
-            if action == "wait" and transit.get("paused_at") is None:
-                transit["paused_at"] = now
-                transit["waiting"] = True
-                transit["next_encounter"] = now + 150
-            elif action == "resume" and transit.get("waiting"):
-                delay = now - transit.pop("paused_at")
-                transit["started_at"] += delay
-                transit["ready_at"] += delay
-                transit.pop("waiting", None)
-                party["field_mode"] = transit.pop(
-                    "resume_field_mode", party.get("field_mode", False)
-                )
-            else:
-                raise GameError("invalid_travel", "Le trajet a déjà changé.", 409)
-        else:
+            self._social_travel_wait_resume(party, action, now)
             if not team:
                 raise GameError("not_in_team", "Rejoignez une équipe.", 409)
             if party.get("battle") or party.get("mobs"):
