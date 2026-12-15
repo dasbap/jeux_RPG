@@ -145,6 +145,7 @@ def test_p2p_host_store_rotation_rejects_a_stale_resume_token():
     finally:
         host.close()
 
+
 def test_sqlite_p2p_host_store_rejects_reuse_after_revocation():
     host = P2PHostRuntime()
     try:

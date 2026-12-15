@@ -45,6 +45,13 @@ Les tests ajoutés contrôlent également l'injection du port du journal de comm
 - Audit ciblé : `WorldSimulation` ne dépend pas de SQLite ; `LivingWorld` passe par `WorldPersistencePort` et `SQLiteWorldStore.save()` exige une transaction ouverte. `P2PHostRuntime` conserve uniquement ses trois réglages `PRAGMA` directs ; les opérations de stockage client passent par `P2PHostPersistencePort`.
 - Validation de référence : tous les jobs CI du HEAD `6e9cc360782c364256490a59180606e1389e1cf6` sont verts (lint/syntaxe, installation, Windows, moteur/POC, performance). Les changements de reprise ajoutés ensuite culminent au HEAD `7c97bf898194fc60ab99652314dfbf7b7f4dd897` ; aucun workflow CI associé à ce nouveau HEAD n'est encore remonté. Ils ne sont donc pas déclarés validés.
 
+## Accélération de la diffusion temps réel — 15 décembre 2026
+
+- Les abonnements WebSocket ne dépendent plus uniquement d'un polling fixe : une commande autoritaire réussie notifie immédiatement les sockets abonnés du même runtime ; le ticker notifie également après chaque tick.
+- Les notifications sont coalescées dans une file bornée à un élément : plusieurs mutations rapprochées ne créent pas de backlog et la dernière lecture d'état reste prioritaire.
+- Un polling de secours reste actif pour les changements provenant d'autres instances : 250 ms pour le runtime persistant et 150 ms pour D1. Les onglets masqués conservent leur rafraîchissement réduit.
+- Cette modification supprime l'attente du prochain intervalle pour les mutations locales au runtime. Le facteur réel d'accélération bout en bout reste à mesurer sous charge et sur le backend de déploiement ; il n'est pas déclaré ×3/×4 avant benchmark.
+
 ## Points encore ouverts
 
 - Terminer l'audit des dépendances SQLite hors de `GameService`, notamment les adaptateurs du monde vivant et les chemins de reprise runtime.
