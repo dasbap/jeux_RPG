@@ -320,10 +320,8 @@ async def _push_socket_state(state, websocket, coordinator, send, updates):
             wait = max(0, state.hidden_refresh_at - time.monotonic())
         else:
             wait = 0.25 if coordinator.owner() else 0.15
-        try:
+        with suppress(TimeoutError):
             await asyncio.wait_for(updates.get(), timeout=wait)
-        except TimeoutError:
-            pass
         if state.subscription is None:
             continue
         if state.paused and time.monotonic() < state.hidden_refresh_at:
@@ -351,6 +349,13 @@ async def _push_socket_state(state, websocket, coordinator, send, updates):
             state.subscription["headers"]["x-rpg-bundle-hashes"] = json.dumps(
                 result["body"]["hashes"]
             )
+
+
+def _set_socket_visibility(state, active, updates):
+    state.paused = not active
+    state.hidden_refresh_at = time.monotonic() + HIDDEN_REFRESH_SECONDS
+    if not state.paused and updates.empty():
+        updates.put_nowait(True)
 
 
 async def _socket_connection(websocket, coordinator, environment, trusted):
@@ -408,10 +413,7 @@ async def _socket_connection(websocket, coordinator, environment, trusted):
                 return
             item = object_json(raw)
             if item.get("type") == "visibility" and type(item.get("active")) is bool:
-                state.paused = not item["active"]
-                state.hidden_refresh_at = time.monotonic() + HIDDEN_REFRESH_SECONDS
-                if not state.paused and updates.empty():
-                    updates.put_nowait(True)
+                _set_socket_visibility(state, item["active"], updates)
                 await send({"type": "visibility", "active": not state.paused})
                 continue
             if item.get("type") == "ping":
