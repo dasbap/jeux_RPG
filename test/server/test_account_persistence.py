@@ -216,7 +216,7 @@ def test_team_membership_writes_use_injected_account_persistence():
         game.social_action(alice["token"], "team_leave", {})
 
         team = game.social_view(bob["token"])["team"]
-        assert team["owner"] == alice["account"]["id"] or team["owner"] == bob["account"]["id"]
+        assert team["owner"] == bob["account"]["id"]
         assert "create_team" in store.calls
         assert "count_active_team_members" in store.calls
         assert "replace_pending_team_invitation" in store.calls
