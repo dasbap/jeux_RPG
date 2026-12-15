@@ -137,7 +137,7 @@ def test_account_store_reads_world_presence_relationships(tmp_path):
     connection.close()
 
 
-def test_social_view_reads_through_injected_account_persistence(tmp_path):
+def test_social_view_reads_through_injected_account_persistence():
     connection = sqlite3.connect(
         ":memory:", check_same_thread=False, isolation_level=None
     )
@@ -163,7 +163,6 @@ def test_social_view_reads_through_injected_account_persistence(tmp_path):
         game.close()
 
 
-
 def test_friendship_rules_use_injected_account_persistence():
     connection = sqlite3.connect(
         ":memory:", check_same_thread=False, isolation_level=None
@@ -175,9 +174,7 @@ def test_friendship_rules_use_injected_account_persistence():
         alice = game.account_login("friendalice", "password-12345", signup=True)
         bob = game.account_login("friendbob", "password-12345", signup=True)
 
-        game.social_action(
-            alice["token"], "friend_add", {"username": "friendbob"}
-        )
+        game.social_action(alice["token"], "friend_add", {"username": "friendbob"})
         assert "find_friendship" in store.calls
         assert "count_friendships" in store.calls
         assert "create_friend_request" in store.calls
