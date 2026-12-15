@@ -71,13 +71,13 @@ class P2PHostRuntime:
             "social_memory",
         }
         if isinstance(value, dict):
-            for key in private_fields:
-                value.pop(key, None)
-            for nested in value.values():
-                P2PHostRuntime._sanitize_projection(nested)
-        elif isinstance(value, list):
-            for nested in value:
-                P2PHostRuntime._sanitize_projection(nested)
+            return {
+                key: P2PHostRuntime._sanitize_projection(nested)
+                for key, nested in value.items()
+                if key not in private_fields
+            }
+        if isinstance(value, list):
+            return [P2PHostRuntime._sanitize_projection(nested) for nested in value]
         return value
 
     def register(self, client_id, name, class_name, resume_token):
