@@ -98,6 +98,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         presence_store=None,
         chat_store=None,
         player_store=None,
+        account_store=None,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -159,6 +160,9 @@ class GameService(AccountMixin, LivingWorldMixin):
         from .player_persistence import SQLitePlayerStore
 
         self.player_store = player_store or SQLitePlayerStore(self.db)
+        from .account_persistence import SQLiteAccountStore
+
+        self.account_store = account_store or SQLiteAccountStore(self.db)
         self.presence_store = self.presence_store or SQLitePresenceStore(self.db)
         from .chat_persistence import SQLiteChatStore
 

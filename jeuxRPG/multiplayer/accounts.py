@@ -36,10 +36,7 @@ class AccountMixin:
 
         if not isinstance(token, str) or not 32 <= len(token) <= 128:
             raise GameError("unauthorized", "Connectez-vous à votre compte.", 401)
-        row = self.db.execute(
-            "SELECT a.id,a.username,a.suspended,s.player_id FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires>?",
-            (digest(token), time.time()),
-        ).fetchone()
+        row = self.account_store.find_identity(digest(token), time.time())
         if row is None:
             raise GameError("unauthorized", "Connectez-vous à votre compte.", 401)
         if row["suspended"]:
@@ -51,10 +48,7 @@ class AccountMixin:
             account = self.account_identity(token)
             characters = [
                 dict(row)
-                for row in self.db.execute(
-                    "SELECT p.id,p.name,p.class_name FROM account_characters c JOIN players p ON p.id=c.player_id WHERE c.account_id=? ORDER BY p.class_name",
-                    (account["id"],),
-                )
+                for row in self.account_store.list_characters(account["id"])
             ]
             return {
                 "account": {"id": account["id"], "username": account["username"]},
@@ -73,10 +67,7 @@ class AccountMixin:
                 "Nom de compte : 3 à 24 lettres, chiffres ou underscores.",
             )
         with self._lock:
-            row = self.db.execute(
-                "SELECT password_hash FROM accounts WHERE username_key=?",
-                (username.casefold(),),
-            ).fetchone()
+            row = self.account_store.find_password_hash(username.casefold())
         expected = row[0] if row else None
         calculated = password_hash(
             password, expected.split("$")[1] if expected and not signup else None
