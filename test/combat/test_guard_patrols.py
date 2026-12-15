@@ -418,10 +418,7 @@ def test_guard_attack_cooldown_uses_the_shared_game_time_scale(arena):
 def test_guards_resume_patrol_and_move_after_the_last_hostile_dies(arena):
     data, squad, _ = arena
     data["mobs"][0]["stats"]["hp"]["current"] = 1
-    before = {
-        key: member["position"][:]
-        for key, member in squad["members"].items()
-    }
+    before = {key: member["position"][:] for key, member in squad["members"].items()}
 
     tactics.advance(data, 0, lambda: 0.5)
 
@@ -430,6 +427,5 @@ def test_guards_resume_patrol_and_move_after_the_last_hostile_dies(arena):
     assert squad.get("target") is None
     assert all(member.get("aim") is None for member in squad["members"].values())
     assert any(
-        member["position"] != before[key]
-        for key, member in squad["members"].items()
+        member["position"] != before[key] for key, member in squad["members"].items()
     )
