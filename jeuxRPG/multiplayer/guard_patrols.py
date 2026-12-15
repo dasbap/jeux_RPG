@@ -335,6 +335,8 @@ def _fight(party, squad, actors, players, enemies, preset, now, random, messages
                 _guard_kill(party, target, players, now, random, messages)
         else:
             _move(member, target["position"], squad, actors, preset, now)
+    if not _visible_hostiles(party, squad, preset, actors):
+        _resume_patrol(squad, actors, now)
 
 
 def _withdraw(squad, actors, enemies, preset, now, messages):

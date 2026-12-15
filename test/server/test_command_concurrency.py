@@ -42,21 +42,24 @@ def test_command_journal_store_owns_receipt_reads_writes_and_expiry(tmp_path):
 
     game = GameService(tmp_path / "receipt-store.sqlite3", random_source=lambda: 0.5)
     try:
+        game.register("Receipt store", "Knight")
+        player_id = game.db.execute("SELECT id FROM players").fetchone()["id"]
         store = SQLiteCommandJournalStore(game.db)
-        store.save_receipt("player", "request", "fingerprint", '{"ok":true}', 20)
-        receipt = store.find_receipt("player", "request")
+        store.save_receipt(player_id, "request", "fingerprint", '{"ok":true}', 20)
+        receipt = store.find_receipt(player_id, "request")
 
         assert receipt["fingerprint"] == "fingerprint"
         assert receipt["response"] == '{"ok":true}'
 
         store.prune_expired(19)
-        assert store.find_receipt("player", "request") is not None
+        assert store.find_receipt(player_id, "request") is not None
 
         store.prune_expired(20)
         assert store.find_receipt("player", "request") is None
         assert (
             game.db.execute(
-                "SELECT 1 FROM receipt_expiry WHERE player_id='player' AND request_id='request'"
+                "SELECT 1 FROM receipt_expiry WHERE player_id=? AND request_id='request'",
+                (player_id,),
             ).fetchone()
             is None
         )
