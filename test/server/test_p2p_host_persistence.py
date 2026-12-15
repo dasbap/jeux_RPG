@@ -6,8 +6,8 @@ from pathlib import Path
 
 from jeuxRPG.multiplayer import p2p_host
 from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
-from jeuxRPG.multiplayer.service import GameError, digest
 from jeuxRPG.multiplayer.p2p_host_persistence import SQLiteP2PHostStore
+from jeuxRPG.multiplayer.service import GameError, digest
 
 
 class RecordingP2PHostStore:
@@ -118,8 +118,6 @@ def test_p2p_host_resume_token_is_single_use_under_concurrent_retries():
 
 
 def test_p2p_host_store_rotation_rejects_a_stale_resume_token():
-    from jeuxRPG.multiplayer.service import digest
-
     host = P2PHostRuntime()
     try:
         host.register("stale-resume", "Client stale", "Knight", "a" * 64)
