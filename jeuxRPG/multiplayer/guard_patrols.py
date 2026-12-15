@@ -71,11 +71,17 @@ def create(identifier, definition, preset, now):
 
 
 def _reset(squad, now):
+    from . import progression
+
     for member in squad["members"].values():
         member["character"]["stats"]["hp"]["current"] = health(member)["max"]
         member["character"]["effects"] = []
         member.update(
-            position=member["home"][:], route=[], next_attack=now + 3, next_move=now
+            position=member["home"][:],
+            route=[],
+            aim=None,
+            next_attack=now + 3 * progression.RATIO,
+            next_move=now,
         )
     squad.update(mode="patrol", owner=None, lease_until=0, next_step=now, target=None)
 
@@ -259,11 +265,19 @@ def _guard_kill(party, mob, players, now, random, messages):
     tutorial.sync_mobs(party)
 
 
+def _resume_patrol(squad, actors, now):
+    squad.update(mode="patrol", target=None)
+    for key, member in squad["members"].items():
+        member["aim"] = None
+        if actors[key].is_alive():
+            member["next_move"] = min(member.get("next_move", now), now)
+
+
 def _fight(party, squad, actors, players, enemies, preset, now, random, messages):
-    from . import tactics, tutorial
+    from . import progression, tactics, tutorial
 
     if not enemies:
-        squad.update(mode="patrol", target=None)
+        _resume_patrol(squad, actors, now)
         return
     if squad["mode"] != "combat":
         leader = next(
@@ -310,7 +324,8 @@ def _fight(party, squad, actors, players, enemies, preset, now, random, messages
                 amount=before - enemy.hp.current_value,
             )
             tactics.damaged(party, target, key, now)
-            member["next_attack"] = now + (4.5 if archer else 3)
+            cooldown = 4.5 if archer else 3
+            member["next_attack"] = now + cooldown * progression.RATIO
             messages.append(
                 f"{actor.name} attaque {target['name']} : {max(0, before - enemy.hp.current_value)} dégâts."
             )

@@ -7,7 +7,7 @@ from test_living_world_service import Clock, game, party_of, prepare  # noqa: F4
 from test_single_runtime import d1  # noqa: F401
 from test_tactics import party
 
-from jeuxRPG.multiplayer import fields, guard_patrols, tactics
+from jeuxRPG.multiplayer import fields, guard_patrols, progression, tactics
 
 
 @pytest.fixture
@@ -402,3 +402,34 @@ def test_guard_patrol_tick_replays_from_checkpoint():
             resumed.close()
 
     assert outcomes[0] == outcomes[1]
+
+
+def test_guard_attack_cooldown_uses_the_shared_game_time_scale(arena):
+    data, squad, _ = arena
+    archer = next(
+        member for member in squad["members"].values() if member["role"] == "archer"
+    )
+
+    tactics.advance(data, 0, lambda: 0.5)
+
+    assert archer["next_attack"] == pytest.approx(4.5 * progression.RATIO)
+
+
+def test_guards_resume_patrol_and_move_after_the_last_hostile_dies(arena):
+    data, squad, _ = arena
+    data["mobs"][0]["stats"]["hp"]["current"] = 1
+    before = {
+        key: member["position"][:]
+        for key, member in squad["members"].items()
+    }
+
+    tactics.advance(data, 0, lambda: 0.5)
+
+    assert not data["mobs"]
+    assert squad["mode"] == "patrol"
+    assert squad.get("target") is None
+    assert all(member.get("aim") is None for member in squad["members"].values())
+    assert any(
+        member["position"] != before[key]
+        for key, member in squad["members"].items()
+    )
