@@ -22,17 +22,16 @@ from jeuxRPG._class.res.character.class_models import playable
 from . import money, tutorial
 from .accounts import AccountMixin
 from .clock import GameClock
-from .command_journal_persistence import SQLiteCommandJournalStore
 from .command_journal import (
     RETENTION_SECONDS,
     compact_receipt,
     decode_receipt,
     encode_receipt,
 )
+from .command_journal_persistence import SQLiteCommandJournalStore
 from .living_world_service import LivingWorldMixin
 from .local_state import PresenceRegistry
 from .network_log import create_chat_logger
-from .command_journal_persistence import SQLiteCommandJournalStore
 from .presence_persistence import SQLitePresenceStore
 from .simulation_contracts import (
     Command,
