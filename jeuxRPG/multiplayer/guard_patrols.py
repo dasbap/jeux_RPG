@@ -26,7 +26,8 @@ def create(identifier, definition, preset, now):
     from . import progression, tactics, tutorial
 
     route = definition["route"]
-    rally = route[len(route) // 2]
+    route_index = len(route) // 2
+    rally = route[route_index]
     members = {}
     occupied = []
     for index in range(SIZE):
@@ -62,8 +63,9 @@ def create(identifier, definition, preset, now):
         "next_step": now,
         "next_heal": now,
         "fallback_at": now + OFFSCREEN_RECOVERY,
-        "route_index": 0,
+        "route_index": route_index,
         "direction": 1,
+        "patrol_route_initialized": True,
         "rally": list(rally),
         "origin": list(rally),
         "members": members,
@@ -471,7 +473,7 @@ def finish(party, squad, actors, now, messages):
 
 def attach(world_life, runtime_presence, party, session_id, now):
     """Claim one shared patrol; another adventure may observe but never double-tick it."""
-    from . import fields
+    from . import fields, tactics
 
     life = world_life
     map_id = party.get("field_map")
@@ -512,6 +514,15 @@ def attach(world_life, runtime_presence, party, session_id, now):
     settlement = simulation.catalog["maps"][map_id].get("settlement", map_id)
     raid = state["towns"].get(settlement, {}).get("raid")
     squad["defending_raid"] = bool(raid and raid["phase"] == "siege")
+    route = simulation.catalog["maps"][map_id]["route"]
+    if not squad.get("patrol_route_initialized"):
+        leader = next(iter(squad["members"].values()))
+        squad["route_index"] = min(
+            range(len(route)),
+            key=lambda index: tactics.distance(leader["position"], route[index]),
+        )
+        squad["direction"] = 1
+        squad["patrol_route_initialized"] = True
     for index, member in enumerate(squad["members"].values()):
         member.setdefault("role", "archer" if index == 1 else "knight")
     _repair_positions(squad, fields.MAPS[map_id])
