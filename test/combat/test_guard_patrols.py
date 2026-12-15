@@ -262,7 +262,6 @@ def test_offscreen_patrols_move_and_light_torches_without_a_tactical_session(are
     assert squad["torches"]["12,10"]["by"] in squad["members"]
 
 
-
 @pytest.mark.parametrize("raid", [False, True])
 def test_damage_during_a_monster_turn_only_orders_retreat_outside_raids(arena, raid):
     data, squad, _ = arena
