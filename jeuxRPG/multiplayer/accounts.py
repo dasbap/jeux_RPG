@@ -1060,11 +1060,16 @@ class AccountMixin:
             )
             for message in messages:
                 self._event(row["session_id"], now, message)
-        self.simulation_store.save_tutorial_data(
-            row["session_id"],
-            party,
-            expected_revision=row["revision"],
-        )
+        try:
+            self.simulation_store.save_tutorial_data(
+                row["session_id"],
+                party,
+                expected_revision=row["revision"],
+            )
+        except ValueError as error:
+            raise GameError(
+                "stale_revision", "État du personnage à actualiser.", 409
+            ) from error
         self.record_party_locations(party)
         self.dirty_sessions.add(row["session_id"])
 

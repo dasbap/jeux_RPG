@@ -362,6 +362,45 @@ def test_rallies_are_optional_and_require_same_zone_outside_exploration(game):
     assert game.state(bob["token"])["session"]["id"] == rooms[1]
 
 
+
+
+def test_social_travel_rolls_back_when_tutorial_revision_changes(game, monkeypatch):
+    alice = account(game, "TravelConflict")
+    session_id = start(game, alice)
+    party(
+        game,
+        session_id,
+        transit={
+            "paused_at": None,
+            "started_at": 0,
+            "ready_at": 120,
+            "next_encounter": 90,
+            "waiting": False,
+        },
+    )
+    before = game.simulation_store.load_state(session_id)
+    original_save = game.simulation_store.save_tutorial_data
+
+    def conflict(session, value, *, expected_revision):
+        game.db.execute(
+            "UPDATE sessions SET revision=revision+1 WHERE id=?",
+            (session,),
+        )
+        return original_save(
+            session, value, expected_revision=expected_revision
+        )
+
+    monkeypatch.setattr(game.simulation_store, "save_tutorial_data", conflict)
+
+    with pytest.raises(GameError) as failure:
+        game.social_action(alice["token"], "wait", {})
+
+    assert failure.value.code == "stale_revision"
+    restored = game.simulation_store.load_state(session_id)
+    assert restored.revision == before.revision
+    assert restored.data["party"]["transit"]["paused_at"] is None
+
+
 def test_wait_on_road_does_not_resume_on_refresh_and_allows_encounters(game):
     alice, bob = [account(game, name) for name in ("Alice", "Bob")]
     rooms = [start(game, p) for p in (alice, bob)]
