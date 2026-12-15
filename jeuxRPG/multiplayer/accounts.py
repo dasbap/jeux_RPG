@@ -169,7 +169,7 @@ class AccountMixin:
             self.account_store.revoke_account_sessions(account["id"])
             for player_id in self.account_store.list_character_ids(account["id"]):
                 self.runtime_presence.pop(player_id, None)
-                self.db.execute("DELETE FROM presence WHERE player_id=?", (player_id,))
+                self.presence_store.remove(player_id)
             self.persistent_social_changed = True
             return {"ok": True}
 
@@ -208,7 +208,7 @@ class AccountMixin:
             for old in previous:
                 if old != identifier:
                     self.runtime_presence.pop(old, None)
-                    self.db.execute("DELETE FROM presence WHERE player_id=?", (old,))
+                    self.presence_store.remove(old)
             self.account_store.assign_active_sessions(
                 account["id"], identifier, time.time()
             )
@@ -224,9 +224,7 @@ class AccountMixin:
             self.account_store.revoke_session(digest(token))
             if not self.account_store.has_active_sessions(account["id"], now):
                 self.runtime_presence.pop(account["player_id"], None)
-                self.db.execute(
-                    "DELETE FROM presence WHERE player_id=?", (account["player_id"],)
-                )
+                self.presence_store.remove(account["player_id"])
             self.persistent_social_changed = True
             return {"ok": True}
 

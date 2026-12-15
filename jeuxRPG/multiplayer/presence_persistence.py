@@ -6,6 +6,8 @@ class PresencePersistencePort(Protocol):
 
     def list_online(self, scope: str, since: float) -> list[dict]: ...
 
+    def remove(self, player_id: str) -> None: ...
+
 
 class SQLitePresenceStore:
     def __init__(self, connection):
@@ -31,3 +33,9 @@ class SQLitePresenceStore:
             (scope, since),
         ).fetchall()
         return [dict(row) for row in rows]
+
+    def remove(self, player_id):
+        self.connection.execute(
+            "DELETE FROM presence WHERE player_id=?",
+            (player_id,),
+        )

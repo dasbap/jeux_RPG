@@ -48,3 +48,23 @@ def test_presence_store_lists_only_recent_players_in_the_same_scope(tmp_path):
 
     assert store.list_online("local", 10) == [{"id": "a", "name": "Alice"}]
     connection.close()
+
+
+
+def test_presence_store_removes_a_disconnected_player(tmp_path):
+    connection = sqlite3.connect(tmp_path / "presence-remove.sqlite3")
+    connection.row_factory = sqlite3.Row
+    connection.execute(
+        "CREATE TABLE presence(player_id TEXT PRIMARY KEY, seen REAL NOT NULL)"
+    )
+    connection.execute(
+        "INSERT INTO presence(player_id, seen) VALUES('player-1', 10)"
+    )
+    store = SQLitePresenceStore(connection)
+
+    store.remove("player-1")
+
+    assert connection.execute(
+        "SELECT 1 FROM presence WHERE player_id='player-1'"
+    ).fetchone() is None
+    connection.close()
