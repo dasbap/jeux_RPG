@@ -760,9 +760,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         session_id = self._chat_team_session(player, session_id)
         online = self.presence_store.list_online(player["scope"], now - 60 * GameClock.ratio)
         group = (
-            [
-                self.chat_store.list_group_messages(player["scope"], session_id)
-            ]
+            self.chat_store.list_group_messages(player["scope"], session_id)
             if session_id
             else []
         )
@@ -803,7 +801,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             saved = self.chat_store.latest_player_message_time(player["id"])
             last = max(
                 self._chat_sent.get(player["id"], -math.inf),
-                saved[0] if saved else -math.inf,
+                saved if saved is not None else -math.inf,
             )
             if now - last < GameClock.ratio:
                 raise GameError(
