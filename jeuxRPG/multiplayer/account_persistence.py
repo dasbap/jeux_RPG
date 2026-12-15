@@ -10,9 +10,18 @@ class AccountPersistencePort(Protocol):
 
     def find_account(self, username_key: str): ...
 
-    def create_account(self, identifier: str, username: str, username_key: str, password_hash: str, created: float): ...
+    def create_account(
+        self,
+        identifier: str,
+        username: str,
+        username_key: str,
+        password_hash: str,
+        created: float,
+    ): ...
 
-    def create_session(self, token_hash: str, account_id: str, player_id: str | None, expires: float): ...
+    def create_session(
+        self, token_hash: str, account_id: str, player_id: str | None, expires: float
+    ): ...
 
     def prune_expired_sessions(self, now: float): ...
 

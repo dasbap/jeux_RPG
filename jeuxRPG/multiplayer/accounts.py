@@ -151,7 +151,8 @@ class AccountMixin:
             account = self.account_identity(token)
             row = self.account_store.find_password_hash_by_account(account["id"])
             expected = row["password_hash"]
-            calculated = password_hash(current_password, expected.split("$")[1])            if not hmac.compare_digest(calculated, expected):
+            calculated = password_hash(current_password, expected.split("$")[1])
+            if not hmac.compare_digest(calculated, expected):
                 raise GameError("unauthorized", "Mot de passe actuel incorrect.", 401)
             replacement = password_hash(new_password)
             new_token = secrets.token_urlsafe(32)
@@ -477,7 +478,8 @@ class AccountMixin:
                     for item in self.rallies.values()
                     if item["team_id"] == team["id"]
                     and item["expires"] > time.time()
-                    and item["sender"] != account["id"]                ]
+                    and item["sender"] != account["id"]
+                ]
             result["guild_invitations"] = [
                 dict(row)
                 for row in self.db.execute(
@@ -656,7 +658,8 @@ class AccountMixin:
             raise GameError(
                 "team_full",
                 f"L’équipe est complète ({SOCIAL_RULES['team_capacity']} joueurs).",
-                409,            )
+                409,
+            )
         self.db.execute(
             "UPDATE team_invites SET status='replaced' WHERE sender=? AND recipient=? AND status='pending'",
             (account["id"], target),
@@ -835,7 +838,8 @@ class AccountMixin:
                 >= WORLD["guild_max_members"]
             ):
                 raise GameError("guild_full", "La guilde est complète.", 409)
-            self.db.execute(                "INSERT INTO guild_members VALUES(?,?,'member',?)",
+            self.db.execute(
+                "INSERT INTO guild_members VALUES(?,?,'member',?)",
                 (account["id"], invite["guild_id"], now),
             )
         self.db.execute(
@@ -1014,7 +1018,8 @@ class AccountMixin:
                 target = next(
                     (
                         m
-                        for m in self.social_view_for_team(team)                        if m["player_id"] == params["player_id"]
+                        for m in self.social_view_for_team(team)
+                        if m["player_id"] == params["player_id"]
                     ),
                     None,
                 )
