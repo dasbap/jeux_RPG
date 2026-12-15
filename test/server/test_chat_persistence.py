@@ -38,7 +38,10 @@ def test_group_history_is_scoped_and_keeps_latest_fifty():
         assert len(history) == 50
         assert history[0]["message"] == "10"
         assert history[-1]["message"] == "59"
-        assert store.list_group_messages("local", "session-b")[0]["message"] == "private"
+        assert (
+            store.list_group_messages("local", "session-b")[0]["message"]
+            == "private"
+        )
         assert store.list_group_messages("discord:1", "session-a") == []
     finally:
         connection.close()

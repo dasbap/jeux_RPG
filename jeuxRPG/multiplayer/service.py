@@ -38,9 +38,9 @@ from .simulation_contracts import (
     SimulationState,
     TickContext,
 )
+from .presence_persistence import SQLitePresenceStore
 from .simulation_engine import SimulationEngine
 from .simulation_persistence import SQLiteSimulationStore
-from .presence_persistence import SQLitePresenceStore
 
 
 class GameError(Exception):
@@ -824,7 +824,12 @@ class GameService(AccountMixin, LivingWorldMixin):
                         stream["messages"].append(item)
             else:
                 self.chat_store.append_group_message(
-                    player["scope"], session_id, player["id"], player["name"], message.strip(), now
+                    player["scope"],
+                    session_id,
+                    player["id"],
+                    player["name"],
+                    message.strip(),
+                    now,
                 )
             self._chat_sent[player["id"]] = now
             return self.chat_view(player, now, session_id, chat_connection)

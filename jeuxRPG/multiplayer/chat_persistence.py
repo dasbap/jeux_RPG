@@ -54,7 +54,9 @@ class SQLiteChatStore:
         ).fetchone()
         return row["sent"] if row is not None else None
 
-    def append_group_message(self, scope, session_id, player_id, name, message, sent):
+    def append_group_message(
+        self, scope, session_id, player_id, name, message, sent
+    ):
         self.connection.execute(
             """
             INSERT INTO chat(scope,session_id,player_id,name,message,sent)
