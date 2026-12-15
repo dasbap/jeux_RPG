@@ -10,14 +10,12 @@ from jeuxRPG.multiplayer.local_state import PresenceRegistry
 from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 from jeuxRPG.multiplayer.service import GameError, GameService
 
-
 class Clock:
     ratio = 3
     value = 0
 
     def now(self):
         return self.value
-
 
 @pytest.fixture
 def game(tmp_path):
@@ -30,7 +28,6 @@ def game(tmp_path):
     )
     yield service
     service.close()
-
 
 def prepare(game, name="Alice"):
     player = game.register(name, "Knight")
@@ -58,14 +55,12 @@ def prepare(game, name="Alice"):
     )
     return player, session, town
 
-
 def party_of(game, session):
     return json.loads(
         game.db.execute(
             "SELECT data FROM tutorials WHERE session_id=?", (session["id"],)
         ).fetchone()[0]
     )
-
 
 def test_shared_market_stock_and_idempotent_purchase(game):
     alice, session, town = prepare(game)
@@ -107,7 +102,6 @@ def test_shared_market_stock_and_idempotent_purchase(game):
     assert party_of(game, bob_session)["gold"][bob["player"]["id"]] == 1000
     assert game.world_life.load(1, 0)["merchant"]["town"] == town
 
-
 def test_market_rejects_remote_purchase_and_changed_price_without_spending(game):
     alice, session, town = prepare(game)
     offer = game.state(alice["token"])["session"]["tutorial"]["living_world"][
@@ -141,7 +135,6 @@ def test_market_rejects_remote_purchase_and_changed_price_without_spending(game)
     assert error.value.code == "merchant_absent"
     assert party_of(game, session)["gold"][alice["player"]["id"]] == 1000
 
-
 def test_failed_receipt_rolls_back_player_currency_and_world_stock(game):
     alice, session, _ = prepare(game)
     offer = game.state(alice["token"])["session"]["tutorial"]["living_world"][
@@ -173,7 +166,6 @@ def test_failed_receipt_rolls_back_player_currency_and_world_stock(game):
     )
     assert game.world_life.load(1, 0)["merchant"]["stock"][offer["id"]] == 5
 
-
 def test_world_moves_without_any_player_and_recovers_after_service_restart(
     game, tmp_path
 ):
@@ -198,8 +190,6 @@ def test_world_moves_without_any_player_and_recovers_after_service_restart(
         assert reopened.world_life.load(1, 8000) == after
     finally:
         reopened.close()
-
-
 
 def test_world_help_rolls_back_world_and_player_when_revision_changes(
     game, monkeypatch
@@ -241,7 +231,6 @@ def test_world_help_rolls_back_world_and_player_when_revision_changes(
     )
     assert restored_session["revision"] == session["revision"]
 
-
 def test_help_is_shared_charged_once_and_checkpoints_gold(game):
     alice, session, town = prepare(game)
     game.clock.value = 7200
@@ -259,7 +248,6 @@ def test_help_is_shared_charged_once_and_checkpoints_gold(game):
     party = party_of(game, session)
     assert party["gold"][alice["player"]["id"]] == 990
     assert party["autosave_checkpoint"] > 0
-
 
 def test_meta_world_calendar_uses_the_existing_fenced_snapshot_batch(d1):  # noqa: F811
     environment = {
@@ -301,7 +289,6 @@ def test_meta_world_calendar_uses_the_existing_fenced_snapshot_batch(d1):  # noq
     finally:
         restored.close()
 
-
 def test_disabled_world_preserves_the_existing_game_and_creates_no_calendar(tmp_path):
     service = GameService(
         tmp_path / "off.sqlite3",
@@ -318,7 +305,6 @@ def test_disabled_world_preserves_the_existing_game_and_creates_no_calendar(tmp_
         ).fetchone()
     finally:
         service.close()
-
 
 @pytest.mark.parametrize("quantity", [-1, 0, 11, True, 1.5, "1"])
 def test_invalid_quantity_cannot_change_shared_stock_or_gold(game, quantity):
@@ -341,7 +327,6 @@ def test_invalid_quantity_cannot_change_shared_stock_or_gold(game, quantity):
     assert error.value.code == "invalid_world_trade"
     assert party_of(game, session)["gold"] == before["gold"]
     assert game.world_life.load(1, 0)["merchant"]["stock"][offer["id"]] == 5
-
 
 def test_physical_caravan_proximity_and_fog_are_authoritative(game):
     from jeuxRPG.multiplayer import fields, tactics
@@ -394,7 +379,6 @@ def test_physical_caravan_proximity_and_fog_are_authoritative(game):
         "can_trade"
     ]
 
-
 def test_realm_mutations_are_isolated(game):
     alice, session, town = prepare(game)
     with game._transaction():
@@ -413,7 +397,6 @@ def test_realm_mutations_are_isolated(game):
         game.world_life.load(1, 0)["towns"][town]["food"]
         == untouched["towns"][town]["food"] + 5
     )
-
 
 def test_gold_only_help_and_calendar_checkpoint_together(d1):  # noqa: F811
     environment = {
@@ -448,7 +431,6 @@ def test_gold_only_help_and_calendar_checkpoint_together(d1):  # noqa: F811
     finally:
         store.close()
 
-
 def test_living_world_changes_survive_the_delta_protocol(game):
     from jeuxRPG.multiplayer.state_bundles import encode
 
@@ -464,7 +446,6 @@ def test_living_world_changes_survive_the_delta_protocol(game):
     assert delta["bundles"][key]["towns"] == []
     assert delta["bundles"][key]["administration"] is None
     assert game.world_life.view(1, game.clock.now())["towns"][0]["raid"]
-
 
 @pytest.mark.parametrize("funded", [True, False])
 def test_caravan_repurchase_conserves_money_and_goods(game, funded):
@@ -511,7 +492,6 @@ def test_caravan_repurchase_conserves_money_and_goods(game, funded):
     assert merchant["gold"] == 0
     assert merchant["stock"][item] == state["merchant"]["stock"][item] + 1
 
-
 def test_public_news_is_visible_without_municipal_or_market_access(game):
     from jeuxRPG.multiplayer import world_news
 
@@ -543,7 +523,6 @@ def test_public_news_is_visible_without_municipal_or_market_access(game):
     assert life["can_trade"] is False
     assert life["administration"] is None
     assert any(report["id"] == "public-town-report" for report in life["local_news"])
-
 
 def test_living_world_commands_use_the_simulation_persistence_port(game):
     alice, session, town = prepare(game)
@@ -584,7 +563,6 @@ def test_living_world_commands_use_the_simulation_persistence_port(game):
         "save_tutorial_data",
         "load_tutorial_data",
     ]
-
 
 def test_game_service_injects_the_world_persistence_port(tmp_path):
     class MemoryWorldStore:

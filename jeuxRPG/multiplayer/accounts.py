@@ -456,10 +456,11 @@ class AccountMixin:
             if guild:
                 members = []
                 for row in self.account_store.list_guild_members(guild["id"]):
+                    character_ids = self.account_store.list_character_ids(row["id"])
                     online = any(
                         player_id in self.runtime_presence
                         and now - self.runtime_presence[player_id]["seen"] < 60
-                        for player_id in self.account_store.list_character_ids(row["id"])
+                        for player_id in character_ids
                     )
                     members.append({**dict(row), "online": online})
                 from .content import WORLD

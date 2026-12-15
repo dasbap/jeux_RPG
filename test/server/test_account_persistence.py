@@ -4,7 +4,6 @@ from jeuxRPG.multiplayer.account_persistence import SQLiteAccountStore
 from jeuxRPG.multiplayer.service import GameService
 from jeuxRPG.multiplayer.simulation_persistence import SQLiteSimulationStore
 
-
 class RecordingAccountStore:
     def __init__(self, connection):
         self.store = SQLiteAccountStore(connection)
@@ -32,7 +31,6 @@ class RecordingAccountStore:
             return method(*args, **kwargs)
 
         return record
-
 
 def test_account_service_uses_injected_persistence_for_account_reads():
     connection = sqlite3.connect(
@@ -84,7 +82,6 @@ class RecordingSimulationStore:
 
         return record
 
-
 def test_character_location_loads_tutorial_through_simulation_persistence(tmp_path):
     connection = sqlite3.connect(
         ":memory:", check_same_thread=False, isolation_level=None
@@ -105,7 +102,6 @@ def test_character_location_loads_tutorial_through_simulation_persistence(tmp_pa
         assert "load_latest_tutorial_for_player" in store.calls
     finally:
         game.close()
-
 
 def test_account_store_reads_world_presence_relationships(tmp_path):
     connection = sqlite3.connect(tmp_path / "account-presence.sqlite3")
@@ -136,7 +132,6 @@ def test_account_store_reads_world_presence_relationships(tmp_path):
     assert store.find_visible_player("player-1") is None
     connection.close()
 
-
 def test_social_view_reads_through_injected_account_persistence():
     connection = sqlite3.connect(
         ":memory:", check_same_thread=False, isolation_level=None
@@ -161,7 +156,6 @@ def test_social_view_reads_through_injected_account_persistence():
         assert "list_guild_invitations" in store.calls
     finally:
         game.close()
-
 
 def test_friendship_rules_use_injected_account_persistence():
     connection = sqlite3.connect(
@@ -194,8 +188,6 @@ def test_friendship_rules_use_injected_account_persistence():
         assert "remove_friendship" in store.calls
     finally:
         game.close()
-
-
 
 def test_team_membership_writes_use_injected_account_persistence():
     connection = sqlite3.connect(
@@ -230,8 +222,6 @@ def test_team_membership_writes_use_injected_account_persistence():
         assert "update_team_owner" in store.calls
     finally:
         game.close()
-
-
 
 def test_guild_membership_writes_use_injected_account_persistence():
     connection = sqlite3.connect(

@@ -8,7 +8,6 @@ import pytest
 from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 from jeuxRPG.multiplayer.service import GameError, GameService
 
-
 class Clock:
     ratio = 3
 
@@ -18,7 +17,6 @@ class Clock:
     def now(self):
         return self.value
 
-
 @pytest.fixture
 def game(tmp_path):
     service = GameService(
@@ -27,7 +25,6 @@ def game(tmp_path):
     yield service
     service.close()
 
-
 def account(game, name, class_name="Knight"):
     data = game.account_login(name, "a-long-test-password", signup=True)
     selected = game.account_character(
@@ -35,12 +32,10 @@ def account(game, name, class_name="Knight"):
     )
     return {**data, "player_id": selected["selected"]}
 
-
 def start(game, account, field=False):
     return game.command(
         account["token"], uuid.uuid4().hex, "tutorial", field_mode=field
     )["session"]["id"]
-
 
 def party(game, session, **changes):
     value = json.loads(
@@ -55,26 +50,22 @@ def party(game, session, **changes):
     game.record_party_locations(value)
     return value
 
-
 def invite(game, sender, target):
     game.social_action(
         sender["token"], "team_invite", {"username": target["account"]["username"]}
     )
     return game.social_view(target["token"])["invitations"][-1]["id"]
 
-
 def team(game, members):
     for target in members[1:]:
         identifier = invite(game, members[0], target)
         game.social_action(target["token"], "team_accept", {"invite_id": identifier})
-
 
 def guild_invite(game, owner, target):
     game.social_action(
         owner["token"], "guild_invite", {"username": target["account"]["username"]}
     )
     return game.social_view(target["token"])["guild_invitations"][-1]["id"]
-
 
 def test_guild_create_invite_permissions_kick_and_unique_name(game):
     alice, bob, eve = [
@@ -101,7 +92,6 @@ def test_guild_create_invite_permissions_kick_and_unique_name(game):
     )
     assert game.social_view(bob["token"])["guild"] is None
 
-
 def test_guild_owner_transfer_and_capacity_are_authoritative(game, monkeypatch):
     from jeuxRPG.multiplayer import content
 
@@ -125,7 +115,6 @@ def test_guild_owner_transfer_and_capacity_are_authoritative(game, monkeypatch):
     assert guild["role"] == "owner"
     assert len(guild["members"]) == 2
 
-
 def test_guild_persists_across_runtime_restart():
     store = RuntimeStore({})
     alice, bob = [
@@ -143,7 +132,6 @@ def test_guild_persists_across_runtime_restart():
     finally:
         restored.close()
         store.close()
-
 
 def test_accounts_password_sessions_and_character_ownership(game):
     alice = account(game, "Alice")
@@ -182,7 +170,6 @@ def test_accounts_password_sessions_and_character_ownership(game):
     with pytest.raises(GameError) as failure:
         game.state(alice["token"])
     assert failure.value.status == 401
-
 
 def test_team_capacity_races_and_independent_tutorials(game):
     players = [account(game, "user_" + str(index)) for index in range(5)]
@@ -227,7 +214,6 @@ def test_team_capacity_races_and_independent_tutorials(game):
         )
     assert failure.value.code == "pvp_disabled"
 
-
 def test_optional_pvp_is_disabled_by_default_for_accounts(game):
     player = account(game, "NoPvp")
     room = start(game, player)
@@ -237,7 +223,6 @@ def test_optional_pvp_is_disabled_by_default_for_accounts(game):
         )
     assert failure.value.code == "pvp_disabled"
     assert game.state(player["token"])["presence"]["pvp"] is False
-
 
 def test_optional_pvp_allows_invited_account_duel_when_enabled(game, monkeypatch):
     from jeuxRPG.multiplayer import content
@@ -275,7 +260,6 @@ def test_optional_pvp_allows_invited_account_duel_when_enabled(game, monkeypatch
     )
     assert game.state(alice["token"])["presence"]["pvp"] is True
 
-
 def test_friends_invites_privacy_and_team_chat(game):
     alice, bob, outsider = [account(game, name) for name in ("Alice", "Bob", "Eve")]
     game.social_action(alice["token"], "friend_add", {"username": "bob"})
@@ -307,7 +291,6 @@ def test_friends_invites_privacy_and_team_chat(game):
     )
     assert not game.social_view(bob["token"])["friends"]
 
-
 def test_presence_across_tutorials_capacity_and_realms(game):
     game.realm_count = 3
     players = [game.register("Player " + str(index), "Knight") for index in range(121)]
@@ -329,7 +312,6 @@ def test_presence_across_tutorials_capacity_and_realms(game):
     game.runtime_presence[players[119]["player"]["id"]]["seen"] = time.monotonic() - 61
     assert game.state(players[120]["token"])["presence"]["realm"] == 3
     assert len(game.runtime_presence) == 120
-
 
 def test_rallies_are_optional_and_require_same_zone_outside_exploration(game):
     alice, bob = [account(game, name) for name in ("Alice", "Bob")]
@@ -360,9 +342,6 @@ def test_rallies_are_optional_and_require_same_zone_outside_exploration(game):
     game.social_action(bob["token"], "realm", {"realm": 1})
     game.social_action(bob["token"], "join_ally", {"player_id": alice["player_id"]})
     assert game.state(bob["token"])["session"]["id"] == rooms[1]
-
-
-
 
 def test_social_travel_rolls_back_when_tutorial_revision_changes(game, monkeypatch):
     alice = account(game, "TravelConflict")
@@ -399,7 +378,6 @@ def test_social_travel_rolls_back_when_tutorial_revision_changes(game, monkeypat
     restored = game.simulation_store.load_state(session_id)
     assert restored.revision == before.revision
     assert restored.data["party"]["transit"]["paused_at"] is None
-
 
 def test_wait_on_road_does_not_resume_on_refresh_and_allows_encounters(game):
     alice, bob = [account(game, name) for name in ("Alice", "Bob")]
@@ -444,7 +422,6 @@ def test_wait_on_road_does_not_resume_on_refresh_and_allows_encounters(game):
     assert game.state(alice["token"])["session"]["tutorial"]["moving"]
     assert not game.state(bob["token"])["session"]["tutorial"]["moving"]
 
-
 def test_account_and_social_persistence_does_not_save_positions(monkeypatch):
     store = RuntimeStore({})
     alice = account(store.service, "Alice")
@@ -466,7 +443,6 @@ def test_account_and_social_persistence_does_not_save_positions(monkeypatch):
     assert not store.pending
     restored.close()
     store.close()
-
 
 def test_authorized_reset_is_atomic_once_and_keeps_new_accounts(game):
     from jeuxRPG.multiplayer.account_rollout import (
@@ -512,7 +488,6 @@ def test_authorized_reset_is_atomic_once_and_keeps_new_accounts(game):
         == "done"
     )
 
-
 def test_waiting_can_spawn_a_hostile_encounter(game):
     from jeuxRPG.multiplayer import tutorial
 
@@ -545,7 +520,6 @@ def test_waiting_can_spawn_a_hostile_encounter(game):
     assert value["battle"] and value["mobs"]
     assert value["transit"]["waiting"]
 
-
 def test_suspension_and_revocation_apply_to_the_account(game):
     from jeuxRPG.multiplayer.admin import update_account
 
@@ -562,7 +536,6 @@ def test_suspension_and_revocation_apply_to_the_account(game):
         with pytest.raises(GameError) as failure:
             game.account_view(token)
         assert failure.value.status == 401
-
 
 def test_production_ticks_only_recently_active_players():
     clock = Clock()
@@ -595,7 +568,6 @@ def test_production_ticks_only_recently_active_players():
     )
     store.close()
 
-
 def test_guild_invitation_cannot_be_accepted_by_another_account(game):
     alice, bob, eve = [
         account(game, name)
@@ -613,7 +585,6 @@ def test_guild_invitation_cannot_be_accepted_by_another_account(game):
         == game.social_view(alice["token"])["guild"]["id"]
     )
 
-
 def test_team_invitation_from_departed_owner_cannot_create_membership(game):
     alice, bob = [account(game, name) for name in ("DepartedOwner", "PendingTarget")]
     identifier = invite(game, alice, bob)
@@ -622,7 +593,6 @@ def test_team_invitation_from_departed_owner_cannot_create_membership(game):
         game.social_action(bob["token"], "team_accept", {"invite_id": identifier})
     assert failure.value.code == "not_found"
     assert game.social_view(bob["token"])["team"] is None
-
 
 @pytest.mark.parametrize("allied", [False, True])
 def test_inn_occupancy_hides_other_session_without_disconnect(game, allied):
@@ -655,7 +625,6 @@ def test_inn_occupancy_hides_other_session_without_disconnect(game, allied):
     assert identifier not in nearby()
     party(game, second, fatigue={identifier: {"mode": "idle"}})
     assert identifier in nearby()
-
 
 @pytest.mark.parametrize("automatic", [False, True])
 def test_inn_presence_returns_after_interruption(game, monkeypatch, automatic):
