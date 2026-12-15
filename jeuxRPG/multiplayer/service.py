@@ -740,7 +740,9 @@ class GameService(AccountMixin, LivingWorldMixin):
     def chat_view(self, player, now, session_id=None, chat_connection=None):
         stream = self._touch_chat(player, now, chat_connection)
         session_id = self._chat_team_session(player, session_id)
-        online = self.presence_store.list_online(player["scope"], now - 60 * GameClock.ratio)
+        online = self.presence_store.list_online(
+            player["scope"], now - 60 * GameClock.ratio
+        )
         group = (
             self.chat_store.list_group_messages(player["scope"], session_id)
             if session_id
@@ -1251,17 +1253,11 @@ class GameService(AccountMixin, LivingWorldMixin):
                 409,
             )
         source_party = self.simulation_store.load_tutorial_data(session["id"])
-        target_state = self.simulation_store.load_latest_tutorial_for_player(
-            target_id
-        )
+        target_state = self.simulation_store.load_latest_tutorial_for_player(target_id)
         if source_party is None or target_state is None:
             raise GameError("not_tutorial", "Aventure introuvable.", 409)
         target_session_id = target_state["session_id"]
-        target_party = (
-            source_party
-            if target_session_id == session["id"]
-            else target_state["data"]
-        )
+        target_party = source_party if target_session_id == session["id"] else target_state["data"]
         economy.migrate(source_party)
         economy.migrate(target_party)
         if economy.lock_reason(source_party, player_id) or economy.lock_reason(
@@ -1429,9 +1425,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             now + self.lobby_duration,
             now,
         )
-        self.simulation_store.add_session_member(
-            session_id, player_id, player["hp"]
-        )
+        self.simulation_store.add_session_member(session_id, player_id, player["hp"])
         self._event(
             session_id,
             now,
@@ -1461,9 +1455,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         )
         if count >= limit:
             raise GameError("full", f"Le salon contient déjà {limit} joueurs.", 409)
-        self.simulation_store.add_session_member(
-            session["id"], player_id, player["hp"]
-        )
+        self.simulation_store.add_session_member(session["id"], player_id, player["hp"])
         self.simulation_store.increment_session_revision(session["id"])
         self._event(session["id"], now, f"{player['name']} a rejoint le salon.")
         session = self._session(player, session["id"])
@@ -1472,9 +1464,8 @@ class GameService(AccountMixin, LivingWorldMixin):
     def _execute_duel(self, player, action, params, now, compact):
         player_id = player["id"]
         session = self._session(player, params["session_id"])
-        if (
-            action in ("attack", "start")
-            and self.simulation_store.has_tutorial(session["id"])
+        if action in ("attack", "start") and self.simulation_store.has_tutorial(
+            session["id"]
         ):
             raise GameError("not_duel", "Utilisez les actions du tutoriel.", 409)
         if session["state"] == "finished":
@@ -1517,9 +1508,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         elif action == "attack":
             if session["state"] != "running":
                 raise GameError("not_running", "Le duel n'a pas commencé.", 409)
-            actor = self.simulation_store.find_session_member(
-                session["id"], player_id
-            )
+            actor = self.simulation_store.find_session_member(session["id"], player_id)
             target = self.simulation_store.find_session_opponent(
                 session["id"], player_id
             )

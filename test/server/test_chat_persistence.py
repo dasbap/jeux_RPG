@@ -38,10 +38,7 @@ def test_group_history_is_scoped_and_keeps_latest_fifty():
         assert len(history) == 50
         assert history[0]["message"] == "10"
         assert history[-1]["message"] == "59"
-        assert (
-            store.list_group_messages("local", "session-b")[0]["message"]
-            == "private"
-        )
+        assert store.list_group_messages("local", "session-b")[0]["message"] == "private"
         assert store.list_group_messages("discord:1", "session-a") == []
     finally:
         connection.close()
@@ -101,8 +98,11 @@ def test_legacy_global_chat_migration_reads_and_deletes_only_global_rows():
         assert [
             row["message"] for row in store.list_group_messages("local", "session-a")
         ] == ["group"]
-        assert connection.execute(
-            "SELECT COUNT(*) FROM chat WHERE session_id IS NULL"
-        ).fetchone()[0] == 0
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM chat WHERE session_id IS NULL"
+            ).fetchone()[0]
+            == 0
+        )
     finally:
         connection.close()

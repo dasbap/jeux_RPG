@@ -13,14 +13,20 @@ def test_presence_store_refreshes_only_after_the_configured_interval(tmp_path):
 
     store.touch("player-1", 10, 5)
     store.touch("player-1", 14, 5)
-    assert connection.execute(
-        "SELECT seen FROM presence WHERE player_id='player-1'"
-    ).fetchone()["seen"] == 10
+    assert (
+        connection.execute(
+            "SELECT seen FROM presence WHERE player_id='player-1'"
+        ).fetchone()["seen"]
+        == 10
+    )
 
     store.touch("player-1", 15, 5)
-    assert connection.execute(
-        "SELECT seen FROM presence WHERE player_id='player-1'"
-    ).fetchone()["seen"] == 15
+    assert (
+        connection.execute(
+            "SELECT seen FROM presence WHERE player_id='player-1'"
+        ).fetchone()["seen"]
+        == 15
+    )
     connection.close()
 
 

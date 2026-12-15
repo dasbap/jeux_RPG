@@ -599,7 +599,6 @@ def test_simulation_and_world_layers_do_not_access_sqlite_directly():
         )
 
 
-
 def test_game_service_delegates_duel_membership_reads_to_simulation_port(tmp_path):
     clock = FakeClock()
     connection = sqlite3.connect(":memory:", isolation_level=None)
@@ -662,7 +661,6 @@ def test_game_service_delegates_duel_membership_reads_to_simulation_port(tmp_pat
         service.close()
 
 
-
 def test_simulation_store_saves_trade_parties_and_increments_each_session_once(
     tmp_path,
 ):
@@ -718,7 +716,6 @@ def test_simulation_store_saves_trade_parties_and_increments_each_session_once(
         service.close()
 
 
-
 def test_simulation_store_trade_pair_rolls_back_both_parties_on_revision_failure(
     tmp_path,
 ):
@@ -763,13 +760,19 @@ def test_simulation_store_trade_pair_rolls_back_both_parties_on_revision_failure
                 bob_party,
             )
 
-        assert json.dumps(
-            service.simulation_store.load_tutorial_data(alice_session),
-            sort_keys=True,
-        ) == alice_before
-        assert json.dumps(
-            service.simulation_store.load_tutorial_data(bob_session),
-            sort_keys=True,
-        ) == bob_before
+        assert (
+            json.dumps(
+                service.simulation_store.load_tutorial_data(alice_session),
+                sort_keys=True,
+            )
+            == alice_before
+        )
+        assert (
+            json.dumps(
+                service.simulation_store.load_tutorial_data(bob_session),
+                sort_keys=True,
+            )
+            == bob_before
+        )
     finally:
         service.close()

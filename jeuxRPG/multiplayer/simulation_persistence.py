@@ -91,10 +91,13 @@ class SQLiteSimulationStore:
         ).fetchone()[0]
 
     def has_tutorial(self, session_id):
-        return self.connection.execute(
-            "SELECT 1 FROM tutorials WHERE session_id=?",
-            (session_id,),
-        ).fetchone() is not None
+        return (
+            self.connection.execute(
+                "SELECT 1 FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()
+            is not None
+        )
 
     def find_session_member(self, session_id, player_id):
         row = self.connection.execute(
@@ -111,9 +114,7 @@ class SQLiteSimulationStore:
         return dict(row) if row is not None else None
 
     def count_sessions(self):
-        return self.connection.execute(
-            "SELECT COUNT(*) FROM sessions"
-        ).fetchone()[0]
+        return self.connection.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
 
     def create_session(
         self, session_id, scope, owner, invite_hash, deadline, created_at

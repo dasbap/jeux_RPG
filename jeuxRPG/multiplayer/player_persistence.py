@@ -5,7 +5,9 @@ class SQLitePlayerStore:
     def count_players(self):
         return self.db.execute("SELECT COUNT(*) FROM players").fetchone()[0]
 
-    def create_player(self, player_id, token_hash, scope, external_id, name, class_name, hp, damage):
+    def create_player(
+        self, player_id, token_hash, scope, external_id, name, class_name, hp, damage
+    ):
         self.db.execute(
             "INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (player_id, token_hash, scope, external_id, name, class_name, hp, damage),

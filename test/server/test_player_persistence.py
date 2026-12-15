@@ -20,8 +20,12 @@ def test_sqlite_player_store_persists_and_resolves_player_identities():
         """
     )
     store = SQLitePlayerStore(db)
-    store.create_player("player-1", "hash-1", "local", None, "Knight", "Knight", 100, 12)
-    db.execute("INSERT INTO account_sessions VALUES('session-hash','account-1','player-1',9999999999)")
+    store.create_player(
+        "player-1", "hash-1", "local", None, "Knight", "Knight", 100, 12
+    )
+    db.execute(
+        "INSERT INTO account_sessions VALUES('session-hash','account-1','player-1',9999999999)"
+    )
     db.execute("INSERT INTO account_characters VALUES('account-1','player-1')")
 
     assert store.count_players() == 1
