@@ -233,6 +233,24 @@
       return {...source,position,phase:index*1.71,flame:source.kind==="torch"?(actor?(globalThis.RPGModels3D?.torchPosition(actor)||[position[0]+.4,.55,position[1]]).map((v,i)=>v+(i===1?.5:0)):[position[0],1.12,position[1]]):null};
     });
   }
+  function predictedVisibility(map,position,radius){
+    const [sx,sy]=position.map(Math.round),cover=new Set((map.cover||[]).map(point=>point.join())),cells=new Set();
+    for(let dx=-radius;dx<=radius;dx++)for(let dy=-radius;dy<=radius;dy++){
+      const tx=sx+dx,ty=sy+dy;
+      if(dx*dx+dy*dy>radius*radius||tx<0||ty<0||tx>=map.width||ty>=map.height)continue;
+      let x=sx,y=sy,clear=true;
+      const ax=Math.abs(tx-sx),ay=Math.abs(ty-sy),stepX=sx<tx?1:-1,stepY=sy<ty?1:-1;
+      let error=ax-ay;
+      while(x!==tx||y!==ty){
+        const twice=error*2;
+        if(twice>-ay){error-=ay;x+=stepX;}
+        if(twice<ax){error+=ax;y+=stepY;}
+        if(cover.has(`${x},${y}`)&&(x!==tx||y!==ty)){clear=false;break;}
+      }
+      if(clear)cells.add(`${tx},${ty}`);
+    }
+    return cells;
+  }
   function visibilityPixels(map,vision){
     const pixels=new Uint8Array(map.width*map.height),show=(x,y)=>{if(x>=0&&y>=0&&x<map.width&&y<map.height)pixels[y*map.width+x]=255;};
     if(!vision){pixels.fill(255);return pixels;}
@@ -631,14 +649,20 @@
       const map=adventure.battle.map,vision=adventure.battle.environment?.enabled&&Array.isArray(adventure.battle.visible_cells)?new Set(adventure.battle.visible_cells.map(p=>p.join())):null;
       if(!sameExploration(this.visibleNow,vision)||this.visionWidth!==map.width||this.visionHeight!==map.height||this.visionTerrain!==map.terrain_version){
         this.visibleNow=vision;this.visionWidth=map.width;this.visionHeight=map.height;
-        this.visionTerrain=map.terrain_version;const pixels=visibilityPixels(map,vision);
-        const gl=this.gl;gl.bindTexture(gl.TEXTURE_2D,this.visibilityTexture);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,map.width,map.height,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,pixels);
+        this.visionTerrain=map.terrain_version;this.predictionCell=null;this.uploadVisibility(vision);
       }
       this.root.dataset.biome=adventure.battle.map.biome||"forest";
       this.attack.textContent=`⚔ Attaquer · portée ${me.attack_range}`;
       this.help.textContent=globalThis.RPGKeybindings?.hint()||`ZQSD / WASD · Espace : attaque · Portée ${me.attack_range}`;
       this.canvas.setAttribute("aria-label", "Monde en 3D. " + this.help.textContent);
       this.attack.disabled=me.hp<=0||me.stunned||me.casting||me.cooldown_real_seconds>0;
+    }
+    uploadVisibility(vision){
+      const map=this.adventure.battle.map,pixels=visibilityPixels(map,vision),gl=this.gl;
+      gl.bindTexture(gl.TEXTURE_2D,this.visibilityTexture);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,map.width,map.height,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,pixels);
     }
     updateTerrain(){
       const map=this.adventure.battle.map,window=terrainWindow(this.camera);
@@ -680,6 +704,17 @@
       const followed=this.items.find(a=>a.hero);
       if(followed&&(typeof fieldCamera==="undefined"||fieldCamera?.follow!==false)){
         this.camera.x=followed.display[0];this.camera.z=followed.display[1];
+      }
+      const environment=this.adventure.battle.environment,map=this.adventure.battle.map;
+      if(this.visibleNow&&environment?.enabled&&followed){
+        const cell=followed.display.map(Math.round).join();
+        if(cell!==this.predictionCell){
+          this.predictionCell=cell;
+          const base=environment.vision_radius??Math.max(1,Math.round(12*(environment.vision_factor??1)*(map.biome==="cave"?.5:1)));
+          const predicted=predictedVisibility(map,followed.display,base);
+          for(const key of this.visibleNow)predicted.add(key);
+          this.uploadVisibility(predicted);
+        }
       }
       for(const a of this.items){
         if(a.unit?.in_inn)continue;
@@ -776,5 +811,5 @@
     };
     canvas.preview3D={stats,dispose};parent.append(canvas);frame=requestAnimationFrame(draw);return canvas;
   }
-  globalThis.RPGScene3D={Mesh,scenery,visibilityPixels,terrainWindow,sameExploration,environment,caveLights,torchFlame,torchLights,preview,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
+  globalThis.RPGScene3D={Mesh,scenery,visibilityPixels,predictedVisibility,terrainWindow,sameExploration,environment,caveLights,torchFlame,torchLights,preview,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
 })();
