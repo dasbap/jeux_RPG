@@ -236,6 +236,32 @@ def test_offscreen_recovery_is_bounded_and_idempotent(arena):
     assert first["character"]["stats"]["hp"]["current"] == 45
     assert not guard_patrols.settle_offscreen(group, 180)
 
+def test_offscreen_patrols_move_and_light_torches_without_a_tactical_session(arena):
+    _, squad, preset = arena
+    route = [[8, 10], [9, 10], [10, 10], [11, 10], [12, 10], [13, 10]]
+    preset["decorations"] = [{"kind": "torch", "position": [12, 10]}]
+    for index, member in enumerate(squad["members"].values()):
+        member["position"] = [8, 10 + index]
+        member["home"] = member["position"][:]
+        member["next_move"] = 0
+    squad.update(route_index=2, direction=1, next_step=0, owner=None, lease_until=0)
+    group = {"map": "guard_arena", "squad": squad}
+    before = {key: member["position"][:] for key, member in squad["members"].items()}
+    now = 600 * progression.RATIO
+
+    for step in range(1, 45):
+        guard_patrols.settle_offscreen(
+            group, now + step * guard_patrols.STEP, route, preset
+        )
+
+    assert any(
+        member["position"] != before[key]
+        for key, member in squad["members"].items()
+    )
+    assert squad["torches"]["12,10"]["lit"]
+    assert squad["torches"]["12,10"]["by"] in squad["members"]
+
+
 
 @pytest.mark.parametrize("raid", [False, True])
 def test_damage_during_a_monster_turn_only_orders_retreat_outside_raids(arena, raid):
