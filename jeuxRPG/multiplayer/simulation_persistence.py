@@ -291,7 +291,7 @@ class SQLiteSimulationStore:
             SELECT s.revision, t.data
             FROM sessions s
             JOIN tutorials t ON t.session_id=s.id
-            WHERE s.id=? AND s.state='running'
+            WHERE s.id=? AND s.state IN ('running', 'finished')
             """,
             (session_id,),
         ).fetchone()
