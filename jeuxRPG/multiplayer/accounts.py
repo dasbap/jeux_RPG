@@ -288,7 +288,7 @@ class AccountMixin:
             "point": party.get("position"),
             "waiting": bool(transit and transit.get("paused_at") is not None),
         }
-    
+
     def _admit(self, player_id, realm=None):
         from .service import GameError
 
@@ -1049,18 +1049,19 @@ class AccountMixin:
         self.dirty_sessions.add(row["session_id"])
 
     def social_view_for_team(self, team):
+        now = time.time()
         result = []
         for player_id in self.account_store.list_active_team_character_ids(
             team["id"]
         ):
             presence = self.runtime_presence.get(player_id)
-            if presence and time.time() - presence["seen"] < 60:
+            if presence and now - presence["seen"] < 60:
                 result.append(
                     {
                         "player_id": player_id,
                         "online": True,
                         "realm": presence["realm"],
-                        **self._character_location(row[0]),
+                        **self._character_location(player_id),
                     }
                 )
         return result
