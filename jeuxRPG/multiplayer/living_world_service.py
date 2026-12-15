@@ -78,7 +78,7 @@ class LivingWorldMixin:
         if self.world_life is None:
             raise GameError("world_disabled", "Le monde vivant n'est pas activé.", 409)
         session = self._session(player, params["session_id"])
-        if params["revision"] != session["revision"]
+        if params["revision"] != session["revision"]:
             raise GameError("stale_revision", "État du personnage à actualiser.", 409)
         party = self.simulation_store.load_tutorial_data(session["id"])
         if party is None:
