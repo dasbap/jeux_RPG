@@ -22,7 +22,7 @@ def test_sqlite_player_store_persists_and_resolves_player_identities():
     )
     store = SQLitePlayerStore(db)
     store.create_player(
-        "player-1", "hash-1", "local", None, "Knight", "Knight", 100, 12
+        "player-1", "hash-1", "discord:1", "123", "Knight", "Knight", 100, 12
     )
     db.execute(
         "INSERT INTO account_sessions VALUES('session-hash','account-1','player-1',9999999999)"
@@ -33,7 +33,7 @@ def test_sqlite_player_store_persists_and_resolves_player_identities():
     assert store.find_account_session("session-hash")["player_id"] == "player-1"
     assert store.find_player_by_id("player-1")["name"] == "Knight"
     assert store.find_player_by_token_hash("hash-1")["id"] == "player-1"
-    assert store.find_external_player("local", None)["id"] == "player-1"
+    assert store.find_external_player("discord:1", "123")["id"] == "player-1"
     assert store.find_account_id("player-1")["account_id"] == "account-1"
     assert store.has_account_character("player-1")
     assert not store.has_account_character("missing")
