@@ -222,12 +222,36 @@ async function main() {
     await waitFor(async () => Object.values((await request(necromancer, "/api/state")).session.tutorial.battle.summons).some(u => u.controlled), "contrôle effectif du squelette");
     const controlledState = (await request(necromancer, "/api/state")).session;
     const controlledId = Object.keys(controlledState.tutorial.battle.summons)[0];
+    await waitFor(() => {
+      const row = [...el(necromancer, "combat-resources").querySelectorAll(".companion-segment")].find(value => value.dataset.vitals === controlledId);
+      return row?.getAttribute("aria-pressed") === "true";
+    }, "contrôle du squelette reçu par l’interface");
+    const controlledSummon = controlledState.tutorial.battle.summons[controlledId];
+    const map = controlledState.tutorial.battle.map;
+    const destinations = [];
+    for (let x = 0; x < map.width; x++) {
+      for (let y = 0; y < map.height; y++) {
+        const point = [x, y];
+        if (point.join(",") === controlledSummon.position.join(",")) continue;
+        if (map.cover.some(value => value.join(",") === point.join(","))) continue;
+        if ((map.water || []).some(value => value.join(",") === point.join(",")) && !(map.bridges || []).some(value => value.join(",") === point.join(","))) continue;
+        const path = necromancer.window.testFns.gridPath(map, controlledSummon.position, point);
+        if (path?.length) destinations.push({point, path});
+      }
+    }
+    destinations.sort((a, b) => a.path.length - b.path.length);
+    assert(destinations.length, "aucune destination accessible pour le squelette contrôlé");
+    const destination = destinations[0].point;
     const originalPosition = controlledState.tutorial.battle.players[controlledState.me].position.join(",");
-    el(necromancer, "world-map").querySelector('[data-cell="1,4"]').dispatchEvent(new necromancer.window.MouseEvent("dblclick", {bubbles: true}));
+    el(necromancer, "world-map").querySelector(`[data-cell="${destination.join(",")}"]`).dispatchEvent(new necromancer.window.MouseEvent("dblclick", {bubbles: true}));
     await waitFor(async () => {
       const state = (await request(necromancer, "/api/state")).session.tutorial;
-      return state.battle.summons[controlledId].route.length > 0 || state.battle.summons[controlledId].position.join(",") === "1,4";
-    }, "ordre de déplacement du squelette par la carte");
+      return state.battle.summons[controlledId].route.length > 0 || state.battle.summons[controlledId].position.join(",") === destination.join(",");
+    }, "ordre de déplacement du squelette par la carte", 10000, () => {
+      const state = necromancer.window.demoSnapshot()?.tutorial;
+      const summon = state?.battle?.summons?.[controlledId];
+      return JSON.stringify({controlled: summon?.controlled, position: summon?.position, route: summon?.route, destination, busy: necromancer.window.testFns.flags().busy});
+    });
     assert.equal((await request(necromancer, "/api/state")).session.tutorial.battle.players[controlledState.me].position.join(","), originalPosition);
     await command(necromancer, "control_units", {units: []});
     assert(!Object.values((await request(necromancer, "/api/state")).session.tutorial.battle.summons).some(u => u.controlled));
