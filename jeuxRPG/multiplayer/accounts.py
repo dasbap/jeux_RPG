@@ -47,8 +47,7 @@ class AccountMixin:
         with self._transaction():
             account = self.account_identity(token)
             characters = [
-                dict(row)
-                for row in self.account_store.list_characters(account["id"])
+                dict(row) for row in self.account_store.list_characters(account["id"])
             ]
             return {
                 "account": {"id": account["id"], "username": account["username"]},

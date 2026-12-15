@@ -35,7 +35,9 @@ class RecordingAccountStore:
 
 
 def test_account_service_uses_injected_persistence_for_account_reads():
-    connection = sqlite3.connect(":memory:", check_same_thread=False, isolation_level=None)
+    connection = sqlite3.connect(
+        ":memory:", check_same_thread=False, isolation_level=None
+    )
     connection.row_factory = sqlite3.Row
     store = RecordingAccountStore(connection)
     game = GameService(connection=connection, account_store=store)
@@ -65,7 +67,6 @@ def test_account_service_uses_injected_persistence_for_account_reads():
         assert "has_active_sessions" in store.calls
     finally:
         game.close()
-
 
 
 class RecordingSimulationStore:
@@ -103,7 +104,6 @@ def test_character_location_loads_tutorial_through_simulation_persistence(tmp_pa
         assert "load_latest_tutorial_for_player" in store.calls
     finally:
         game.close()
-
 
 
 def test_account_store_reads_world_presence_relationships(tmp_path):

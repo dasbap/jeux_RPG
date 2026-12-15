@@ -98,7 +98,9 @@ class SQLiteAccountStore:
             (username_key,),
         ).fetchone()
 
-    def create_account(self, identifier, username, username_key, password_hash, created):
+    def create_account(
+        self, identifier, username, username_key, password_hash, created
+    ):
         self.db.execute(
             "INSERT INTO accounts VALUES(?,?,?,?,?,?)",
             (identifier, username, username_key, password_hash, 0, created),
@@ -159,10 +161,13 @@ class SQLiteAccountStore:
         ]
 
     def has_character_class(self, account_id, class_name):
-        return self.db.execute(
-            "SELECT 1 FROM account_characters WHERE account_id=? AND class_name=?",
-            (account_id, class_name),
-        ).fetchone() is not None
+        return (
+            self.db.execute(
+                "SELECT 1 FROM account_characters WHERE account_id=? AND class_name=?",
+                (account_id, class_name),
+            ).fetchone()
+            is not None
+        )
 
     def add_character(self, account_id, class_name, player_id):
         self.db.execute(
@@ -171,10 +176,13 @@ class SQLiteAccountStore:
         )
 
     def owns_character(self, account_id, player_id):
-        return self.db.execute(
-            "SELECT 1 FROM account_characters WHERE account_id=? AND player_id=?",
-            (account_id, player_id),
-        ).fetchone() is not None
+        return (
+            self.db.execute(
+                "SELECT 1 FROM account_characters WHERE account_id=? AND player_id=?",
+                (account_id, player_id),
+            ).fetchone()
+            is not None
+        )
 
     def list_session_character_ids(self, account_id):
         return [
@@ -199,10 +207,13 @@ class SQLiteAccountStore:
         )
 
     def has_active_sessions(self, account_id, now):
-        return self.db.execute(
-            "SELECT 1 FROM account_sessions WHERE account_id=? AND expires>?",
-            (account_id, now),
-        ).fetchone() is not None
+        return (
+            self.db.execute(
+                "SELECT 1 FROM account_sessions WHERE account_id=? AND expires>?",
+                (account_id, now),
+            ).fetchone()
+            is not None
+        )
 
     def find_player_owner(self, player_id):
         return self.db.execute(
