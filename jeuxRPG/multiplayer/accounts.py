@@ -231,16 +231,10 @@ class AccountMixin:
             return {"ok": True}
 
     def _team(self, account_id):
-        return self.db.execute(
-            "SELECT t.* FROM teams t JOIN team_members m ON m.team_id=t.id WHERE m.account_id=? AND m.active=1",
-            (account_id,),
-        ).fetchone()
+        return self.account_store.find_team(account_id)
 
     def _guild(self, account_id):
-        return self.db.execute(
-            "SELECT g.*,m.role,m.joined FROM guilds g JOIN guild_members m ON m.guild_id=g.id WHERE m.account_id=?",
-            (account_id,),
-        ).fetchone()
+        return self.account_store.find_guild(account_id)
 
     def _character_location(self, player_id):
         cached = self.location_cache.get(player_id)
@@ -382,6 +376,7 @@ class AccountMixin:
             account = self.account_identity(token)
             team = self._team(account["id"])
             guild = self._guild(account["id"])
+            now = time.time()
             result = {
                 "friends": [],
                 "requests": [],
@@ -391,19 +386,13 @@ class AccountMixin:
                 "guild": None,
                 "guild_invitations": [],
             }
-            for row in self.db.execute(
-                "SELECT * FROM friendships WHERE (first_id=? OR second_id=?) AND status IN ('pending','accepted')",
-                (account["id"], account["id"]),
-            ):
+            for row in self.account_store.list_friendships(account["id"]):
                 identifier = (
                     row["second_id"]
                     if row["first_id"] == account["id"]
                     else row["first_id"]
                 )
-                other = self.db.execute(
-                    "SELECT id,username FROM accounts WHERE id=? AND suspended=0",
-                    (identifier,),
-                ).fetchone()
+                other = self.account_store.find_active_account(identifier)
                 if other:
                     item = {
                         **dict(other),
@@ -414,23 +403,18 @@ class AccountMixin:
                     ].append(item)
             result["invitations"] = [
                 dict(row)
-                for row in self.db.execute(
-                    "SELECT i.id,i.team_id,a.username FROM team_invites i JOIN accounts a ON a.id=i.sender WHERE i.recipient=? AND i.status='pending' AND i.expires>?",
-                    (account["id"], time.time()),
+                for row in self.account_store.list_team_invitations(
+                    account["id"], now
                 )
             ]
             if team:
                 members = []
-                for row in self.db.execute(
-                    "SELECT a.id,a.username FROM team_members m JOIN accounts a ON a.id=m.account_id WHERE m.team_id=? AND m.active=1 ORDER BY m.joined",
-                    (team["id"],),
-                ):
+                for row in self.account_store.list_team_members(team["id"]):
                     player = next(
                         (
                             item
-                            for item in self.db.execute(
-                                "SELECT p.id,p.name FROM players p JOIN account_characters c ON c.player_id=p.id WHERE c.account_id=?",
-                                (row["id"],),
+                            for item in self.account_store.list_character_summaries(
+                                row["id"]
                             )
                             if item["id"] in self.runtime_presence
                             and time.time() - self.runtime_presence[item["id"]]["seen"]
@@ -467,25 +451,17 @@ class AccountMixin:
                 ]
             result["guild_invitations"] = [
                 dict(row)
-                for row in self.db.execute(
-                    "SELECT i.id,i.guild_id,g.name,a.username FROM guild_invites i JOIN guilds g ON g.id=i.guild_id JOIN accounts a ON a.id=i.sender WHERE i.recipient=? AND i.status='pending' AND i.expires>?",
-                    (account["id"], time.time()),
+                for row in self.account_store.list_guild_invitations(
+                    account["id"], now
                 )
             ]
             if guild:
                 members = []
-                for row in self.db.execute(
-                    "SELECT a.id,a.username,m.role,m.joined FROM guild_members m JOIN accounts a ON a.id=m.account_id WHERE m.guild_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END,m.joined",
-                    (guild["id"],),
-                ):
+                for row in self.account_store.list_guild_members(guild["id"]):
                     online = any(
-                        player["id"] in self.runtime_presence
-                        and time.time() - self.runtime_presence[player["id"]]["seen"]
-                        < 60
-                        for player in self.db.execute(
-                            "SELECT p.id FROM players p JOIN account_characters c ON c.player_id=p.id WHERE c.account_id=?",
-                            (row["id"],),
-                        )
+                        player_id in self.runtime_presence
+                        and now - self.runtime_presence[player_id]["seen"] < 60
+                        for player_id in self.account_store.list_character_ids(row["id"])
                     )
                     members.append({**dict(row), "online": online})
                 from .content import WORLD

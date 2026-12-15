@@ -134,3 +134,30 @@ def test_account_store_reads_world_presence_relationships(tmp_path):
     )
     assert store.find_visible_player("player-1") is None
     connection.close()
+
+
+
+def test_social_view_reads_through_injected_account_persistence(tmp_path):
+    connection = sqlite3.connect(
+        ":memory:", check_same_thread=False, isolation_level=None
+    )
+    connection.row_factory = sqlite3.Row
+    store = RecordingAccountStore(connection)
+    game = GameService(connection=connection, account_store=store)
+    try:
+        account = game.account_login(
+            "socialport", "password-12345", signup=True
+        )
+        view = game.social_view(account["token"])
+
+        assert view["friends"] == []
+        assert view["requests"] == []
+        assert view["team"] is None
+        assert view["guild"] is None
+        assert "find_team" in store.calls
+        assert "find_guild" in store.calls
+        assert "list_friendships" in store.calls
+        assert "list_team_invitations" in store.calls
+        assert "list_guild_invitations" in store.calls
+    finally:
+        game.close()
