@@ -178,3 +178,92 @@ def test_p2p_host_orchestration_does_not_issue_client_storage_sql():
         and node.args[0].value.startswith("PRAGMA ")
         for node in sql_calls
     )
+
+def test_p2p_host_transport_keeps_npc_notebooks_private_between_players():
+    import json
+
+    host = P2PHostRuntime()
+    try:
+        alice = host.register("private-alice", "Alice", "Knight", "a" * 64)
+        bob = host.register("private-bob", "Bob", "Mage", "b" * 64)
+        lobby = host.command("private-alice", "private-create", "create", {})
+        host.command(
+            "private-bob",
+            "private-join",
+            "join",
+            {"invite": lobby["invite"]},
+        )
+        started = host.command(
+            "private-alice",
+            "private-tutorial",
+            "tutorial",
+            {"field_mode": True},
+        )
+        session_id = started["session"]["id"]
+        alice_id = alice["player"]["id"]
+        bob_id = bob["player"]["id"]
+        party = host.service.simulation_store.load_tutorial_data(session_id)
+        party["npc_notes"] = {
+            alice_id: {
+                "people": {
+                    "mira": {
+                        "id": "mira",
+                        "name": "Mira",
+                        "place": "Rosée",
+                        "role": "capitaine",
+                        "important": True,
+                        "private_fact": "secret-alice",
+                    }
+                },
+                "adventurers": {},
+                "bards": {},
+                "news": {},
+            },
+            bob_id: {
+                "people": {
+                    "rusk": {
+                        "id": "rusk",
+                        "name": "Rusk",
+                        "place": "Brume",
+                        "role": "éclaireur",
+                        "important": True,
+                        "private_fact": "secret-bob",
+                    }
+                },
+                "adventurers": {},
+                "bards": {},
+                "news": {},
+            },
+        }
+        revision = host.state("private-alice", session_id)["revision"]
+        host.service.simulation_store.save_tutorial_data(
+            session_id,
+            party,
+            expected_revision=revision,
+        )
+
+        for client_id, own_name, other_name, own_secret, other_secret in (
+            ("private-alice", "Mira", "Rusk", "secret-alice", "secret-bob"),
+            ("private-bob", "Rusk", "Mira", "secret-bob", "secret-alice"),
+        ):
+            response = json.loads(
+                host.handle(
+                    {
+                        "type": "state",
+                        "client_id": client_id,
+                        "session_id": session_id,
+                    }
+                )
+            )
+            assert response["status"] == 200
+            tutorial = response["body"]["session"]["tutorial"]
+            assert "npc_notes" not in tutorial
+            notebook = tutorial["npc_notebook"]
+            notebook_json = json.dumps(notebook)
+            assert own_name in notebook_json
+            assert own_secret in notebook_json
+            assert other_name not in notebook_json
+            assert other_secret not in notebook_json
+    finally:
+        host.close()
+

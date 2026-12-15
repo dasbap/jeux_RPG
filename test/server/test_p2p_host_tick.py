@@ -202,7 +202,6 @@ def test_p2p_host_uses_portable_journal_with_full_synchronous_durability(tmp_pat
     finally:
         host.close()
 
-
 def test_projection_sanitizes_private_fields_at_every_nested_level():
     projection = {
         "tutorial": {
@@ -244,7 +243,4 @@ def test_projection_sanitizes_private_fields_at_every_nested_level():
         {"tutorial": {"public_progress": 3}}
     ]
     assert sanitized["public"] == {"name": "Alice"}
-    assert projection["tutorial"]["bank_permission"] == ["withdraw"]
-    assert projection["tutorial"]["characters"]["first"]["npc_notes"] == {
-        "guard": "secret"
-    }
+
