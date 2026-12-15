@@ -665,9 +665,8 @@ class AccountMixin:
             )
         identifier = secrets.token_hex(16)
         try:
-            self.db.execute(
-                "INSERT INTO guilds VALUES(?,?,?,?,?)",
-                (identifier, name, name.casefold(), account["id"], now),
+            self.account_store.create_guild(
+                identifier, name, account["id"], now
             )
         except Exception as exc:
             if "UNIQUE" in str(exc).upper():
@@ -675,10 +674,6 @@ class AccountMixin:
                     "guild_exists", "Ce nom de guilde est déjà utilisé.", 409
                 ) from None
             raise
-        self.db.execute(
-            "INSERT INTO guild_members VALUES(?,?,'owner',?)",
-            (account["id"], identifier, now),
-        )
 
     def _social_guild_invite(self, account, guild, now, target):
         from .content import WORLD
@@ -697,35 +692,25 @@ class AccountMixin:
                 409,
             )
         if (
-            self.db.execute(
-                "SELECT COUNT(*) FROM guild_members WHERE guild_id=?",
-                (guild["id"],),
-            ).fetchone()[0]
+            self.account_store.count_guild_members(guild["id"])
             >= WORLD["guild_max_members"]
         ):
             raise GameError("guild_full", "La guilde est complète.", 409)
-        self.db.execute(
-            "UPDATE guild_invites SET status='replaced' WHERE guild_id=? AND recipient=? AND status='pending'",
-            (guild["id"], target),
-        )
-        self.db.execute(
-            "INSERT INTO guild_invites VALUES(?,?,?,?,'pending',?)",
-            (
-                secrets.token_hex(16),
-                guild["id"],
-                account["id"],
-                target,
-                now + 86400,
-            ),
+        self.account_store.replace_pending_guild_invitation(guild["id"], target)
+        self.account_store.create_guild_invitation(
+            secrets.token_hex(16),
+            guild["id"],
+            account["id"],
+            target,
+            now + 86400,
         )
 
     def _social_guild_reply(self, account, guild, now, params, action):
         from .service import GameError
 
-        invite = self.db.execute(
-            "SELECT * FROM guild_invites WHERE id=? AND recipient=? AND status='pending' AND expires>?",
-            (params["invite_id"], account["id"], now),
-        ).fetchone()
+        invite = self.account_store.find_guild_invitation(
+            params["invite_id"], account["id"], now
+        )
         if not invite:
             raise GameError("not_found", "Invitation de guilde expirée.", 404)
         if action == "guild_accept":
@@ -737,28 +722,18 @@ class AccountMixin:
                     "Quittez votre guilde avant d’en rejoindre une autre.",
                     409,
                 )
-            if not self.db.execute(
-                "SELECT 1 FROM guilds WHERE id=?", (invite["guild_id"],)
-            ).fetchone():
+            if not self.account_store.guild_exists(invite["guild_id"]):
                 raise GameError("not_found", "Cette guilde n’existe plus.", 404)
             if (
-                self.db.execute(
-                    "SELECT COUNT(*) FROM guild_members WHERE guild_id=?",
-                    (invite["guild_id"],),
-                ).fetchone()[0]
+                self.account_store.count_guild_members(invite["guild_id"])
                 >= WORLD["guild_max_members"]
             ):
                 raise GameError("guild_full", "La guilde est complète.", 409)
-            self.db.execute(
-                "INSERT INTO guild_members VALUES(?,?,'member',?)",
-                (account["id"], invite["guild_id"], now),
+            self.account_store.add_guild_member(
+                account["id"], invite["guild_id"], now
             )
-        self.db.execute(
-            "UPDATE guild_invites SET status=? WHERE id=?",
-            (
-                "accepted" if action == "guild_accept" else "declined",
-                invite["id"],
-            ),
+        self.account_store.set_guild_invitation_status(
+            invite["id"], "accepted" if action == "guild_accept" else "declined"
         )
 
     def _social_guild_kick(self, account, guild, target, params):
@@ -773,46 +748,23 @@ class AccountMixin:
         target = params["account_id"]
         if target == account["id"] or not isinstance(target, str):
             raise GameError("invalid_player", "Membre invalide.")
-        if not self.db.execute(
-            "SELECT 1 FROM guild_members WHERE guild_id=? AND account_id=?",
-            (guild["id"], target),
-        ).fetchone():
+        if not self.account_store.is_guild_member(guild["id"], target):
             raise GameError("not_found", "Membre introuvable.", 404)
-        self.db.execute("DELETE FROM guild_members WHERE account_id=?", (target,))
-        self.db.execute(
-            "UPDATE guild_invites SET status='cancelled' WHERE recipient=? AND status='pending'",
-            (target,),
-        )
+        self.account_store.remove_guild_member(target)
+        self.account_store.cancel_guild_invitations_for_recipient(target)
 
     def _social_guild_leave(self, account, guild):
 
         if guild:
-            self.db.execute(
-                "DELETE FROM guild_members WHERE account_id=?", (account["id"],)
-            )
-            replacement = self.db.execute(
-                "SELECT account_id FROM guild_members WHERE guild_id=? ORDER BY joined LIMIT 1",
-                (guild["id"],),
-            ).fetchone()
+            self.account_store.remove_guild_member(account["id"])
+            replacement = self.account_store.find_next_guild_owner(guild["id"])
             if guild["owner"] == account["id"] and replacement:
-                self.db.execute(
-                    "UPDATE guild_members SET role='member' WHERE guild_id=?",
-                    (guild["id"],),
-                )
-                self.db.execute(
-                    "UPDATE guild_members SET role='owner' WHERE account_id=?",
-                    (replacement[0],),
-                )
-                self.db.execute(
-                    "UPDATE guilds SET owner=? WHERE id=?",
-                    (replacement[0], guild["id"]),
-                )
+                self.account_store.demote_guild_members(guild["id"])
+                self.account_store.promote_guild_owner(replacement[0])
+                self.account_store.update_guild_owner(guild["id"], replacement[0])
             elif not replacement:
-                self.db.execute(
-                    "UPDATE guild_invites SET status='cancelled' WHERE guild_id=? AND status='pending'",
-                    (guild["id"],),
-                )
-                self.db.execute("DELETE FROM guilds WHERE id=?", (guild["id"],))
+                self.account_store.cancel_guild_invitations(guild["id"])
+                self.account_store.delete_guild(guild["id"])
 
     def _social_realm(self, params, token):
         from .service import GameError

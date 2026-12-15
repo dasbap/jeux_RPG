@@ -115,6 +115,42 @@ class AccountPersistencePort(Protocol):
 
     def update_team_owner(self, team_id: str, account_id: str): ...
 
+    def create_guild(self, guild_id: str, name: str, owner_id: str, created: float): ...
+
+    def count_guild_members(self, guild_id: str) -> int: ...
+
+    def replace_pending_guild_invitation(self, guild_id: str, recipient: str): ...
+
+    def create_guild_invitation(
+        self, invite_id: str, guild_id: str, sender: str, recipient: str, expires: float
+    ): ...
+
+    def find_guild_invitation(self, invite_id: str, recipient: str, now: float): ...
+
+    def guild_exists(self, guild_id: str) -> bool: ...
+
+    def add_guild_member(self, account_id: str, guild_id: str, joined: float): ...
+
+    def set_guild_invitation_status(self, invite_id: str, status: str): ...
+
+    def is_guild_member(self, guild_id: str, account_id: str) -> bool: ...
+
+    def remove_guild_member(self, account_id: str): ...
+
+    def cancel_guild_invitations_for_recipient(self, recipient: str): ...
+
+    def find_next_guild_owner(self, guild_id: str): ...
+
+    def demote_guild_members(self, guild_id: str): ...
+
+    def promote_guild_owner(self, account_id: str): ...
+
+    def update_guild_owner(self, guild_id: str, account_id: str): ...
+
+    def cancel_guild_invitations(self, guild_id: str): ...
+
+    def delete_guild(self, guild_id: str): ...
+
 
 class SQLiteAccountStore:
     def __init__(self, connection):
@@ -498,3 +534,117 @@ class SQLiteAccountStore:
             "UPDATE teams SET owner=? WHERE id=?",
             (account_id, team_id),
         )
+
+    def create_guild(self, guild_id, name, owner_id, created):
+        self.db.execute(
+            "INSERT INTO guilds VALUES(?,?,?,?,?)",
+            (guild_id, name, name.casefold(), owner_id, created),
+        )
+        self.db.execute(
+            "INSERT INTO guild_members VALUES(?,?,'owner',?)",
+            (owner_id, guild_id, created),
+        )
+
+    def count_guild_members(self, guild_id):
+        return self.db.execute(
+            "SELECT COUNT(*) FROM guild_members WHERE guild_id=?",
+            (guild_id,),
+        ).fetchone()[0]
+
+    def replace_pending_guild_invitation(self, guild_id, recipient):
+        self.db.execute(
+            "UPDATE guild_invites SET status='replaced' "
+            "WHERE guild_id=? AND recipient=? AND status='pending'",
+            (guild_id, recipient),
+        )
+
+    def create_guild_invitation(self, invite_id, guild_id, sender, recipient, expires):
+        self.db.execute(
+            "INSERT INTO guild_invites VALUES(?,?,?,?,'pending',?)",
+            (invite_id, guild_id, sender, recipient, expires),
+        )
+
+    def find_guild_invitation(self, invite_id, recipient, now):
+        return self.db.execute(
+            "SELECT * FROM guild_invites "
+            "WHERE id=? AND recipient=? AND status='pending' AND expires>?",
+            (invite_id, recipient, now),
+        ).fetchone()
+
+    def guild_exists(self, guild_id):
+        return (
+            self.db.execute(
+                "SELECT 1 FROM guilds WHERE id=?",
+                (guild_id,),
+            ).fetchone()
+            is not None
+        )
+
+    def add_guild_member(self, account_id, guild_id, joined):
+        self.db.execute(
+            "INSERT INTO guild_members VALUES(?,?,'member',?)",
+            (account_id, guild_id, joined),
+        )
+
+    def set_guild_invitation_status(self, invite_id, status):
+        self.db.execute(
+            "UPDATE guild_invites SET status=? WHERE id=?",
+            (status, invite_id),
+        )
+
+    def is_guild_member(self, guild_id, account_id):
+        return (
+            self.db.execute(
+                "SELECT 1 FROM guild_members WHERE guild_id=? AND account_id=?",
+                (guild_id, account_id),
+            ).fetchone()
+            is not None
+        )
+
+    def remove_guild_member(self, account_id):
+        self.db.execute(
+            "DELETE FROM guild_members WHERE account_id=?",
+            (account_id,),
+        )
+
+    def cancel_guild_invitations_for_recipient(self, recipient):
+        self.db.execute(
+            "UPDATE guild_invites SET status='cancelled' "
+            "WHERE recipient=? AND status='pending'",
+            (recipient,),
+        )
+
+    def find_next_guild_owner(self, guild_id):
+        return self.db.execute(
+            "SELECT account_id FROM guild_members "
+            "WHERE guild_id=? ORDER BY joined LIMIT 1",
+            (guild_id,),
+        ).fetchone()
+
+    def demote_guild_members(self, guild_id):
+        self.db.execute(
+            "UPDATE guild_members SET role='member' WHERE guild_id=?",
+            (guild_id,),
+        )
+
+    def promote_guild_owner(self, account_id):
+        self.db.execute(
+            "UPDATE guild_members SET role='owner' WHERE account_id=?",
+            (account_id,),
+        )
+
+    def update_guild_owner(self, guild_id, account_id):
+        self.db.execute(
+            "UPDATE guilds SET owner=? WHERE id=?",
+            (account_id, guild_id),
+        )
+
+    def cancel_guild_invitations(self, guild_id):
+        self.db.execute(
+            "UPDATE guild_invites SET status='cancelled' "
+            "WHERE guild_id=? AND status='pending'",
+            (guild_id,),
+        )
+
+    def delete_guild(self, guild_id):
+        self.db.execute("DELETE FROM guilds WHERE id=?", (guild_id,))

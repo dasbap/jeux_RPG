@@ -230,3 +230,60 @@ def test_team_membership_writes_use_injected_account_persistence():
         assert "update_team_owner" in store.calls
     finally:
         game.close()
+
+
+
+def test_guild_membership_writes_use_injected_account_persistence():
+    connection = sqlite3.connect(
+        ":memory:", check_same_thread=False, isolation_level=None
+    )
+    connection.row_factory = sqlite3.Row
+    store = RecordingAccountStore(connection)
+    game = GameService(connection=connection, account_store=store)
+    try:
+        alice = game.account_login("guilda", "password-12345", signup=True)
+        bob = game.account_login("guildb", "password-12345", signup=True)
+
+        game.social_action(alice["token"], "guild_create", {"name": "Persistants"})
+        game.social_action(
+            alice["token"], "guild_invite", {"username": "guildb"}
+        )
+        invitation = game.social_view(bob["token"])["guild_invitations"][0]
+        game.social_action(
+            bob["token"], "guild_accept", {"invite_id": invitation["id"]}
+        )
+        game.social_action(
+            alice["token"],
+            "guild_kick",
+            {"account_id": bob["account"]["id"]},
+        )
+        game.social_action(
+            alice["token"], "guild_invite", {"username": "guildb"}
+        )
+        invitation = game.social_view(bob["token"])["guild_invitations"][0]
+        game.social_action(
+            bob["token"], "guild_accept", {"invite_id": invitation["id"]}
+        )
+        game.social_action(alice["token"], "guild_leave", {})
+
+        assert game.social_view(bob["token"])["guild"]["owner"] == bob["account"]["id"]
+        for name in (
+            "create_guild",
+            "count_guild_members",
+            "replace_pending_guild_invitation",
+            "create_guild_invitation",
+            "find_guild_invitation",
+            "guild_exists",
+            "add_guild_member",
+            "set_guild_invitation_status",
+            "is_guild_member",
+            "remove_guild_member",
+            "cancel_guild_invitations_for_recipient",
+            "find_next_guild_owner",
+            "demote_guild_members",
+            "promote_guild_owner",
+            "update_guild_owner",
+        ):
+            assert name in store.calls
+    finally:
+        game.close()
