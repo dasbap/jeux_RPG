@@ -200,6 +200,47 @@ def test_world_moves_without_any_player_and_recovers_after_service_restart(
         reopened.close()
 
 
+
+def test_world_help_rolls_back_world_and_player_when_revision_changes(
+    game, monkeypatch
+):
+    alice, session, town = prepare(game, "WorldRevisionConflict")
+    before_world = json.loads(
+        json.dumps(game.world_life.load(1, game.clock.now()))
+    )
+    before_party = party_of(game, session)
+    original_save = game.simulation_store.save_tutorial_data
+
+    def conflict(session_id, party, *, expected_revision):
+        game.db.execute(
+            "UPDATE sessions SET revision=revision+1 WHERE id=?",
+            (session_id,),
+        )
+        return original_save(
+            session_id, party, expected_revision=expected_revision
+        )
+
+    monkeypatch.setattr(game.simulation_store, "save_tutorial_data", conflict)
+
+    with pytest.raises(GameError) as error:
+        game.command(
+            alice["token"],
+            uuid.uuid4().hex,
+            "world_help",
+            session_id=session["id"],
+            revision=session["revision"],
+            town=town,
+            kind="supply",
+        )
+
+    assert error.value.code == "stale_revision"
+    assert game.world_life.load(1, game.clock.now()) == before_world
+    assert party_of(game, session) == before_party
+    assert game._session(game._authenticate(alice["token"]), session["id"])[
+        "revision"
+    ] == session["revision"]
+
+
 def test_help_is_shared_charged_once_and_checkpoints_gold(game):
     alice, session, town = prepare(game)
     game.clock.value = 7200
