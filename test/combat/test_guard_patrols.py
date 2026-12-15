@@ -248,7 +248,11 @@ def test_offscreen_patrols_move_and_light_torches_without_a_tactical_session(are
     squad.update(route_index=2, direction=1, next_step=0, owner=None, lease_until=0)
     group = {"map": "guard_arena", "squad": squad}
     before = {key: member["position"][:] for key, member in squad["members"].items()}
-    now = 600 * progression.RATIO
+    from jeuxRPG.multiplayer.content import DATA
+
+    cycle = DATA["world"]["day_cycle_real_seconds"]
+    assert cycle > 0
+    now = cycle * 9 / 24 * progression.RATIO
 
     for step in range(1, 45):
         guard_patrols.settle_offscreen(
