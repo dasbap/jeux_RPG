@@ -705,12 +705,12 @@
       if(followed&&(typeof fieldCamera==="undefined"||fieldCamera?.follow!==false)){
         this.camera.x=followed.display[0];this.camera.z=followed.display[1];
       }
-      const environment=this.adventure.battle.environment,map=this.adventure.battle.map;
-      if(this.visibleNow&&environment?.enabled&&followed){
+      const battleEnvironment=this.adventure.battle.environment,map=this.adventure.battle.map;
+      if(this.visibleNow&&battleEnvironment?.enabled&&followed){
         const cell=followed.display.map(Math.round).join();
         if(cell!==this.predictionCell){
           this.predictionCell=cell;
-          const base=environment.vision_radius??Math.max(1,Math.round(12*(environment.vision_factor??1)*(map.biome==="cave"?.5:1)));
+          const base=battleEnvironment.vision_radius??Math.max(1,Math.round(12*(battleEnvironment.vision_factor??1)*(map.biome==="cave"?.5:1)));
           const predicted=predictedVisibility(map,followed.display,base);
           for(const key of this.visibleNow)predicted.add(key);
           this.uploadVisibility(predicted);
