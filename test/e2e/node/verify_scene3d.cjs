@@ -224,3 +224,11 @@ test("click route combines load, fatigue, running and temporary combat slowdown"
     }
   }
 });
+
+test("predicted vision follows local movement immediately without crossing cover",()=>{
+ const api=setup(),map={width:12,height:8,cover:[[4,3]]};
+ const first=api.predictedVisibility(map,[2,3],3),moved=api.predictedVisibility(map,[3,3],3);
+ assert(first.has("2,3"));assert(moved.has("3,3"));
+ assert(moved.has("4,3"));assert(!moved.has("5,3"));
+ assert(!moved.has("8,3"));assert.notDeepEqual([...first].sort(),[...moved].sort());
+});
