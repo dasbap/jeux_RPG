@@ -198,12 +198,23 @@ def test_another_session_cannot_double_tick_an_engaged_patrol(game):  # noqa: F8
     _, session, town = town_party(game)
     data = party_of(game, session)
     with game._transaction():
-        first = guard_patrols.attach(game.world_life, game.runtime_presence, data, session["id"], 0)
+        first = guard_patrols.attach(
+            game.world_life, game.runtime_presence, data, session["id"], 0
+        )
         first["squad"]["mode"] = "combat"
         guard_patrols.commit(game.world_life, data, first, session["id"], 0)
     _, other, _ = town_party(game, "Bob")
     with game._transaction():
-        assert guard_patrols.attach(game.world_life, game.runtime_presence, party_of(game, other), other["id"], 0) is None
+        assert (
+            guard_patrols.attach(
+                game.world_life,
+                game.runtime_presence,
+                party_of(game, other),
+                other["id"],
+                0,
+            )
+            is None
+        )
 
 
 def test_offscreen_recovery_is_bounded_and_idempotent(arena):
@@ -296,7 +307,9 @@ def test_only_active_raid_in_the_patrol_village_disables_retreat(game, phase, ex
         state["towns"][town]["raid"] = {"phase": phase} if phase else None
         game.world_life.save(1, state)
         data = party_of(game, session)
-        context = guard_patrols.attach(game.world_life, game.runtime_presence, data, session["id"], 0)
+        context = guard_patrols.attach(
+            game.world_life, game.runtime_presence, data, session["id"], 0
+        )
         assert context["squad"]["defending_raid"] is expected
         guard_patrols.commit(game.world_life, data, context, session["id"], 0)
 

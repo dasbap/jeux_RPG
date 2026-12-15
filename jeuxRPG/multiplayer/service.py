@@ -308,7 +308,11 @@ class GameService(AccountMixin, LivingWorldMixin):
                     from . import guard_patrols
 
                     guard_context = guard_patrols.attach(
-                        self.world_life, self.runtime_presence, party, row["session_id"], now
+                        self.world_life,
+                        self.runtime_presence,
+                        party,
+                        row["session_id"],
+                        now
                     )
                     rng, persistent_rng, initial_rng_state = self._session_random(
                         party, row["session_id"]
