@@ -1,3 +1,4 @@
+import sqlite3
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -81,16 +82,24 @@ def test_game_service_uses_injected_command_journal_persistence(tmp_path):
             self.calls.append("save_receipt")
             return self.store.save_receipt(*args)
 
-    game = GameService(
+    connection = sqlite3.connect(
         tmp_path / "injected-receipt-store.sqlite3",
-        random_source=lambda: 0.5,
+        check_same_thread=False,
+        isolation_level=None,
     )
-    store = RecordingJournalStore(game.db)
-    game.command_journal_store = store
+    connection.row_factory = sqlite3.Row
+    store = RecordingJournalStore(connection)
+    game = GameService(
+        connection=connection,
+        command_journal_store=store,
+        random_source=lambda: 0.5,
+        log_directory=tmp_path,
+    )
     try:
         token = game.register("Journal port", "Knight")["token"]
         game.command(token, "journal-port-001", "tutorial")
 
+        assert game.command_journal_store is store
         assert store.calls == ["prune_expired", "find_receipt", "save_receipt"]
     finally:
         game.close()
