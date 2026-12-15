@@ -88,17 +88,29 @@ def _reset(squad, now):
     squad.update(mode="patrol", owner=None, lease_until=0, next_step=now, target=None)
 
 
-def settle_offscreen(group, now):
-    """Bounded deterministic recovery in an unobserved zone; never replay hits."""
+def settle_offscreen(group, now, route=None, preset=None):
+    """Advance an unobserved patrol without replaying combat or player actions."""
     squad = group.get("squad")
-    if (
-        not squad
-        or squad["mode"] == "patrol"
-        or squad.get("lease_until", 0) > now
-        or squad.get("fallback_at", now + 1) > now
-    ):
+    if not squad or squad.get("lease_until", 0) > now:
         return False
-    _reset(squad, now)
+    if squad["mode"] != "patrol":
+        if squad.get("fallback_at", now + 1) > now:
+            return False
+        _reset(squad, now)
+        return True
+    if not route or not preset or squad.get("next_step", now) > now:
+        return False
+    from . import day_night, lighting, tutorial
+
+    squad.update(owner=None, lease_until=0, next_step=now + STEP)
+    party = {"battle": {"torches": squad.setdefault("torches", {})}}
+    day_night.sync(party, now)
+    lighting.states(party, preset)
+    actors = {
+        key: tutorial.unpack(member["character"])
+        for key, member in squad["members"].items()
+    }
+    _patrol(squad, {"route": route}, actors, preset, now, party)
     return True
 
 
