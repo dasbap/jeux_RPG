@@ -100,7 +100,14 @@
         params:{session_id:s.id,revision:s.revision,encounter:a.encounter_number,...(position?{position,position_seq:sequence}:{}),...(task.axis.some(Boolean)?{x:task.axis[0],y:task.axis[1]}:{})}});
       if(epoch!==generation||task.key!==context())return;
       if(data.session?.id===session.id&&accept(session,data.session)){
-        if(data.session.tutorial){session=data.session;if(typeof renderGame==="function")renderGame(session.tutorial);}
+        if(data.session.tutorial){
+          const continuous = data.session.tutorial.battle?.movement_model === "continuous-v1" &&
+            session.tutorial?.battle?.movement_model === "continuous-v1" &&
+            data.session.tutorial.encounter_number === session.tutorial.encounter_number;
+          session=data.session;
+          if(continuous)refreshVision();
+          else if(typeof renderGame==="function")renderGame(session.tutorial);
+        }
         else {
           const changed = receiveVision(session, data);
           session = {...session, revision: Math.max(session.revision, data.session.revision)};
