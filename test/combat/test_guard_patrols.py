@@ -236,6 +236,8 @@ def test_offscreen_recovery_is_bounded_and_idempotent(arena):
     assert first["character"]["stats"]["hp"]["current"] == 45
     assert not guard_patrols.settle_offscreen(group, 180)
 
+
+
 def test_offscreen_patrols_move_and_light_torches_without_a_tactical_session(arena):
     _, squad, preset = arena
     route = [[8, 10], [9, 10], [10, 10], [11, 10], [12, 10], [13, 10]]
