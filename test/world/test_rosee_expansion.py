@@ -2,7 +2,6 @@ import json
 import sqlite3
 from copy import deepcopy
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from test_guard_patrols import arena  # noqa: F401
@@ -118,7 +117,6 @@ def test_district_guards_share_the_village_raid_and_migration_is_persisted(expan
     db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT)")
     life = LivingWorld(catalog, store=SQLiteWorldStore(db))
-    service = SimpleNamespace(world_life=life, runtime_presence={})
     try:
         db.execute("BEGIN")
         with db:
@@ -134,13 +132,13 @@ def test_district_guards_share_the_village_raid_and_migration_is_persisted(expan
             }
             # Tactical battles always contain a preset.
             party["battle"]["preset"] = maps["rosee_caserne"]["id"]
-            context = guard_patrols.attach(service, party, "test", 0)
+            context = guard_patrols.attach(life, {}, party, "test", 0)
             assert context["squad"]["defending_raid"]
             assert {m["role"] for m in context["squad"]["members"].values()} == {
                 "knight",
                 "archer",
             }
-            guard_patrols.commit(service, party, context, "test", 0)
+            guard_patrols.commit(life, party, context, "test", 0)
             stored = json.loads(
                 db.execute(
                     "SELECT value FROM meta WHERE key='world_life:1'"
