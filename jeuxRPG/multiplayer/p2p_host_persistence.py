@@ -20,6 +20,7 @@ class P2PHostPersistencePort(Protocol):
     def rotate(
         self,
         client_id: str,
+        expected_resume_token_hash: str,
         resume_token_hash: str,
         expires_at: float,
     ) -> bool: ...
@@ -72,14 +73,16 @@ class SQLiteP2PHostStore:
         )
         return cursor.rowcount == 1
 
-    def rotate(self, client_id, resume_token_hash, expires_at):
+    def rotate(
+        self, client_id, expected_resume_token_hash, resume_token_hash, expires_at
+    ):
         cursor = self.connection.execute(
             """
             UPDATE p2p_clients
             SET resume_token_hash=?, expires_at=?, revoked=0
-            WHERE client_id=? AND revoked=0
+            WHERE client_id=? AND resume_token_hash=? AND revoked=0
             """,
-            (resume_token_hash, expires_at, client_id),
+            (resume_token_hash, expires_at, client_id, expected_resume_token_hash),
         )
         return cursor.rowcount == 1
 
