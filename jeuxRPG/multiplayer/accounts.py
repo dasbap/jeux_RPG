@@ -904,13 +904,10 @@ class AccountMixin:
         player_id = account["player_id"]
         if not player_id:
             raise GameError("character_required", "Choisissez un personnage.", 409)
-        row = self.db.execute(
-            "SELECT t.session_id,t.data FROM tutorials t JOIN members m ON m.session_id=t.session_id JOIN sessions s ON s.id=t.session_id WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
-            (player_id,),
-        ).fetchone()
-        if not row:
+        row = self.simulation_store.load_latest_tutorial_for_player(player_id)
+        if row is None:
             raise GameError("not_running", "Commencez votre aventure.", 409)
-        party = json.loads(row["data"])
+        party = row["data"]
         now = self._now()
         if action in ("wait", "resume"):
             transit = party.get("transit")
@@ -1022,11 +1019,14 @@ class AccountMixin:
                         409,
                     )
                 destination = target["point"]
-                target_row = self.db.execute(
-                    "SELECT t.data FROM tutorials t JOIN members m ON m.session_id=t.session_id JOIN sessions s ON s.id=t.session_id WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
-                    (target["player_id"],),
-                ).fetchone()
-                target_party = json.loads(target_row[0])
+                target_row = self.simulation_store.load_latest_tutorial_for_player(
+                    target["player_id"]
+                )
+                if target_row is None:
+                    raise GameError(
+                        "ally_moving", "L’allié n’a plus de session active.", 409
+                    )
+                target_party = target_row["data"]
                 transit = target_party.get("transit")
                 if transit and transit.get("waiting"):
                     elapsed = min(
@@ -1061,15 +1061,13 @@ class AccountMixin:
             )
             for message in messages:
                 self._event(row["session_id"], now, message)
+        self.simulation_store.save_tutorial_data(
+            row["session_id"],
+            party,
+            expected_revision=row["revision"],
+        )
         self.record_party_locations(party)
         self.dirty_sessions.add(row["session_id"])
-        self.db.execute(
-            "UPDATE tutorials SET data=? WHERE session_id=?",
-            (json.dumps(party), row["session_id"]),
-        )
-        self.db.execute(
-            "UPDATE sessions SET revision=revision+1 WHERE id=?", (row["session_id"],)
-        )
 
     def social_view_for_team(self, team):
         result = []

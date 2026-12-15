@@ -382,7 +382,7 @@ class SQLiteSimulationStore:
 
     def load_latest_tutorial_for_player(self, player_id):
         row = self.connection.execute(
-            "SELECT t.session_id, t.data FROM tutorials t "
+            "SELECT t.session_id, t.data, s.revision FROM tutorials t "
             "JOIN members m ON m.session_id=t.session_id "
             "JOIN sessions s ON s.id=t.session_id "
             "WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
@@ -392,6 +392,7 @@ class SQLiteSimulationStore:
             return None
         return {
             "session_id": row["session_id"],
+            "revision": row["revision"],
             "data": _decode_tutorial_data(row["data"]),
         }
 

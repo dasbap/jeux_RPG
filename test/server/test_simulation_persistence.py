@@ -536,8 +536,13 @@ def test_tutorial_data_port_saves_atomically_with_optimistic_revision(tmp_path):
             field_mode=True,
         )
         session_id = created["session"]["id"]
-        expected_revision = created["session"]["revision"]
-        party = service.simulation_store.load_tutorial_data(session_id)
+        latest = service.simulation_store.load_latest_tutorial_for_player(
+            player["player"]["id"]
+        )
+        assert latest["session_id"] == session_id
+        assert latest["revision"] == created["session"]["revision"]
+        expected_revision = latest["revision"]
+        party = latest["data"]
         party["_tutorial_port_probe"] = True
 
         next_revision = service.simulation_store.save_tutorial_data(
