@@ -85,35 +85,43 @@ def test_p2p_host_resume_rolls_back_token_rotation_when_state_loading_fails(
         host.close()
 
 
-def test_p2p_host_resume_token_is_single_use_under_concurrent_retries():
-    host = P2PHostRuntime()
+def test_p2p_host_resume_token_is_single_use_across_concurrent_hosts(tmp_path):
+    database_path = tmp_path / "concurrent-resume.sqlite3"
+    hosts = [
+        P2PHostRuntime(database_path=database_path),
+        P2PHostRuntime(database_path=database_path),
+    ]
     try:
-        host.register("concurrent-resume", "Client concurrent", "Knight", "a" * 64)
+        hosts[0].register(
+            "concurrent-resume", "Client concurrent", "Knight", "a" * 64
+        )
         barrier = threading.Barrier(2)
 
-        def resume(next_token):
+        def resume(item):
+            host, next_token = item
             barrier.wait(timeout=5)
             try:
                 result = host.resume("concurrent-resume", "a" * 64, next_token)
-                return "success", next_token, result
+                return "success", next_token, host, result
             except GameError as error:
-                return "error", error.code, None
+                return "error", error.code, host, None
 
-        next_tokens = ("b" * 64, "c" * 64)
+        attempts = ((hosts[0], "b" * 64), (hosts[1], "c" * 64))
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
-            outcomes = list(executor.map(resume, next_tokens))
+            outcomes = list(executor.map(resume, attempts))
 
         successes = [outcome for outcome in outcomes if outcome[0] == "success"]
         failures = [outcome for outcome in outcomes if outcome[0] == "error"]
         assert len(successes) == 1
         assert len(failures) == 1
         assert failures[0][1] == "unauthorized"
-        client = host.client_store.find("concurrent-resume")
+        client = hosts[0].client_store.find("concurrent-resume")
         assert client["resume_token_hash"] == digest(successes[0][1])
         assert client["revoked"] == 0
-        assert host.state("concurrent-resume") is not None
+        assert successes[0][2].state("concurrent-resume") is not None
     finally:
-        host.close()
+        for host in hosts:
+            host.close()
 
 
 
