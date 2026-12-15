@@ -253,3 +253,28 @@ test("directional prediction combines fatigue, running and load", () => {
     }
   }
 });
+
+
+test("full movement snapshots refresh fog in place without rebuilding the game UI", async () => {
+  const s = setup();
+  s.adventure.players = [s.me];
+  let sceneUpdates = 0, fullRenders = 0;
+  s.context.renderRpgScene3D = (adventure, me) => {
+    assert.equal(adventure, s.context.session.tutorial);
+    assert.equal(me.id, "hero");
+    sceneUpdates++;
+    return true;
+  };
+  s.context.renderGame = () => { fullRenders++; };
+  s.motion.set([1, 0]);
+  const next = JSON.parse(JSON.stringify(s.context.session));
+  next.revision = 3;
+  next.tutorial.battle.explored = [[4, 4], [5, 4]];
+  next.tutorial.battle.visible_cells = [[5, 4]];
+  s.resolves[0]({session: next});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.context.session.revision, 3);
+  assert.deepEqual(Array.from(s.context.session.tutorial.battle.visible_cells[0]), [5, 4]);
+  assert.equal(sceneUpdates, 1, "Full movement snapshots update the existing 3D scene");
+  assert.equal(fullRenders, 0, "Continuous movement must not rebuild the full game UI");
+});
