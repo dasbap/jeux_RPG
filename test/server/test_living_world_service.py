@@ -236,9 +236,10 @@ def test_world_help_rolls_back_world_and_player_when_revision_changes(
     assert error.value.code == "stale_revision"
     assert game.world_life.load(1, game.clock.now()) == before_world
     assert party_of(game, session) == before_party
-    assert game._session(game._authenticate(alice["token"]), session["id"])[
-        "revision"
-    ] == session["revision"]
+    restored_session = game._session(
+        game._authenticate(alice["token"]), session["id"]
+    )
+    assert restored_session["revision"] == session["revision"]
 
 
 def test_help_is_shared_charged_once_and_checkpoints_gold(game):
