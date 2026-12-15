@@ -1257,7 +1257,9 @@ class GameService(AccountMixin, LivingWorldMixin):
         if source_party is None or target_state is None:
             raise GameError("not_tutorial", "Aventure introuvable.", 409)
         target_session_id = target_state["session_id"]
-        target_party = source_party if target_session_id == session["id"] else target_state["data"]
+        target_party = (
+            source_party if target_session_id == session["id"] else target_state["data"]
+        )
         economy.migrate(source_party)
         economy.migrate(target_party)
         if economy.lock_reason(source_party, player_id) or economy.lock_reason(
