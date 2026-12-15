@@ -22,6 +22,8 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 - La création du tutoriel et le chargement des participants d'une session sont délégués au store. Les données de tutoriel utilisées pour les échanges entre personnages sont chargées et sauvegardées par le même port, avec incrément atomique des révisions concernées. Un test force l'échec de la mise à jour des révisions et vérifie le rollback des deux personnages.
 - Les écritures du cycle de vie des sessions sont également déléguées : création, ajout d'un membre, incrément de révision, démarrage, fin, points de vie et cooldown. Le contrôle de capacité des salons est lui aussi porté par le store.
 - La persistance du chat de groupe est isolée derrière `ChatPersistencePort` et `SQLiteChatStore` : historique limité, rétention, dernier message pour la limitation de débit et migration des anciennes lignes globales.
+- Le journal d'idempotence des commandes est isolé derrière `CommandJournalPersistencePort` et `SQLiteCommandJournalStore` : expiration, lecture, écriture et compactage des reçus. Le runtime solo réutilise le même adaptateur.
+- Les transactions et savepoints sont orchestrés par `SQLiteUnitOfWork`. `GameService` ne réalise plus de requête SQL métier directe : les seuls appels SQLite restants dans ce module concernent l'ouverture/configuration de la connexion, l'initialisation du schéma et la fermeture de la ressource.
 - Les lectures et écritures du cycle de vie des comptes passent par `AccountPersistencePort` et `SQLiteAccountStore` : identité, personnages, hash de mot de passe, création de compte, sessions, révocations et sélection du personnage. La validation des identifiants, le hachage, les autorisations et les transactions restent dans `AccountMixin`. Les opérations d'amitié, d'équipe et de guilde (membres, invitations, rôles et transfert de propriété) passent également par ce store ; les règles métier restent dans `AccountMixin`.
 - La localisation d'un personnage charge désormais le dernier tutoriel via `PersistencePort.load_latest_tutorial_for_player()` au lieu d'interroger directement les tables `tutorials`, `members` et `sessions` depuis `AccountMixin`.
 - Les actions de déplacement/ralliement social chargent et sauvegardent désormais les tutoriels via `PersistencePort`, avec contrôle optimiste de la révision pour éviter d'écraser une transition concurrente.
@@ -33,14 +35,12 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 
 ## Validation et correction en cours
 
-Les tests ajoutés pour cette étape contrôlent la délégation des lectures/écritures de compte, présence, amitié, équipes et guildes vers les ports injectés, ainsi que les rollbacks sur conflits de révision du déplacement social et des mutations du monde vivant. La CI est volontairement différée jusqu'à la fin de la série de modifications.
-
-Aucune validation n'est présumée avant la fin des workflows.
+Les tests ajoutés contrôlent également l'injection du port du journal de commandes, le cycle de vie des reçus et l'absence de requêtes SQL métier dans les méthodes d'orchestration de `GameService`. La campagne CI du HEAD `3e36ace51b4c3a6603a35cea5b6d3da08293323b` est en cours : lint, formatage, diagnostic AST et budget qualité sont verts ; installation/package est vert ; tests, Builder Windows et benchmarks restent à confirmer.
 
 ## Points encore ouverts
 
-- Terminer l'audit des dépendances SQLite, présence, services runtime et configuration qui restent accessibles depuis le service.
-- Extraire les frontières restantes de chargement/sauvegarde, événements, patrouilles et localisations sans dupliquer les règles métier.
+- Terminer l'audit des dépendances SQLite hors de `GameService`, notamment les adaptateurs du monde vivant et les chemins de reprise runtime.
+- Vérifier les frontières de chargement/sauvegarde des événements, patrouilles et localisations sans dupliquer les règles métier.
 - Mesurer CPU et mémoire par tick/session et par nombre d'entités.
 - Comparer Pyodide/SharedWorker et Python local sur des scénarios strictement identiques, avec le même nombre de sessions, joueurs et entités.
 - Valider les tests complets sur Python 3.11, 3.12 et 3.13, le Builder Windows et les suites navigateur.
