@@ -179,6 +179,7 @@ def test_p2p_host_orchestration_does_not_issue_client_storage_sql():
         for node in sql_calls
     )
 
+
 def test_p2p_host_transport_keeps_npc_notebooks_private_between_players():
     import json
 
@@ -266,4 +267,3 @@ def test_p2p_host_transport_keeps_npc_notebooks_private_between_players():
             assert other_secret not in notebook_json
     finally:
         host.close()
-
