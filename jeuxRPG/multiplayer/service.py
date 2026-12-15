@@ -96,6 +96,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         simulation_store: PersistencePort | None = None,
         world_store=None,
         presence_store=None,
+        chat_store=None,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -155,6 +156,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             initialize(self.db)
         self.simulation_store = simulation_store or SQLiteSimulationStore(self.db)
         self.presence_store = self.presence_store or SQLitePresenceStore(self.db)
+        from .chat_persistence import SQLiteChatStore
+
+        self.chat_store = chat_store or SQLiteChatStore(self.db)
         self._initialize_clock(clock)
         self.simulation_engine = SimulationEngine(simulation_rules)
         self.world_life = None
@@ -175,11 +179,9 @@ class GameService(AccountMixin, LivingWorldMixin):
             )
         if connection is None:
             with self._transaction():
-                for row in self.db.execute(
-                    "SELECT id,scope,player_id,name,message,sent FROM chat WHERE session_id IS NULL"
-                ):
-                    self._log_global_chat(dict(row), "legacy_global_chat")
-                self.db.execute("DELETE FROM chat WHERE session_id IS NULL")
+                for row in self.chat_store.list_legacy_global_messages():
+                    self._log_global_chat(row, "legacy_global_chat")
+                self.chat_store.delete_legacy_global_messages()
 
     def _initialize_clock(self, clock):
         with self._transaction():
@@ -759,13 +761,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         online = self.presence_store.list_online(player["scope"], now - 60 * GameClock.ratio)
         group = (
             [
-                dict(row)
-                for row in reversed(
-                    self.db.execute(
-                        "SELECT id,name,message FROM chat WHERE scope=? AND session_id=? ORDER BY id DESC LIMIT 50",
-                        (player["scope"], session_id),
-                    ).fetchall()
-                )
+                self.chat_store.list_group_messages(player["scope"], session_id)
             ]
             if session_id
             else []
@@ -804,10 +800,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             else:
                 session_id = None
             self._touch_chat(player, now, chat_connection)
-            saved = self.db.execute(
-                "SELECT sent FROM chat WHERE player_id=? ORDER BY id DESC LIMIT 1",
-                (player["id"],),
-            ).fetchone()
+            saved = self.chat_store.latest_player_message_time(player["id"])
             last = max(
                 self._chat_sent.get(player["id"], -math.inf),
                 saved[0] if saved else -math.inf,
@@ -832,20 +825,8 @@ class GameService(AccountMixin, LivingWorldMixin):
                     ):
                         stream["messages"].append(item)
             else:
-                self.db.execute(
-                    "INSERT INTO chat(scope,session_id,player_id,name,message,sent) VALUES(?,?,?,?,?,?)",
-                    (
-                        player["scope"],
-                        session_id,
-                        player["id"],
-                        player["name"],
-                        message.strip(),
-                        now,
-                    ),
-                )
-                self.db.execute(
-                    "DELETE FROM chat WHERE id NOT IN (SELECT id FROM chat WHERE scope=? AND session_id=? ORDER BY id DESC LIMIT 200) AND scope=? AND session_id=?",
-                    (player["scope"], session_id, player["scope"], session_id),
+                self.chat_store.append_group_message(
+                    player["scope"], session_id, player["id"], player["name"], message.strip(), now
                 )
             self._chat_sent[player["id"]] = now
             return self.chat_view(player, now, session_id, chat_connection)
