@@ -18,6 +18,7 @@ class Clock:
     def now(self):
         return self.value
 
+
 @pytest.fixture
 def game(tmp_path):
     service = GameService(
@@ -29,6 +30,7 @@ def game(tmp_path):
     )
     yield service
     service.close()
+
 
 def prepare(game, name="Alice"):
     player = game.register(name, "Knight")
@@ -56,12 +58,14 @@ def prepare(game, name="Alice"):
     )
     return player, session, town
 
+
 def party_of(game, session):
     return json.loads(
         game.db.execute(
             "SELECT data FROM tutorials WHERE session_id=?", (session["id"],)
         ).fetchone()[0]
     )
+
 
 def test_shared_market_stock_and_idempotent_purchase(game):
     alice, session, town = prepare(game)
@@ -103,6 +107,7 @@ def test_shared_market_stock_and_idempotent_purchase(game):
     assert party_of(game, bob_session)["gold"][bob["player"]["id"]] == 1000
     assert game.world_life.load(1, 0)["merchant"]["town"] == town
 
+
 def test_market_rejects_remote_purchase_and_changed_price_without_spending(game):
     alice, session, town = prepare(game)
     offer = game.state(alice["token"])["session"]["tutorial"]["living_world"][
@@ -136,6 +141,7 @@ def test_market_rejects_remote_purchase_and_changed_price_without_spending(game)
     assert error.value.code == "merchant_absent"
     assert party_of(game, session)["gold"][alice["player"]["id"]] == 1000
 
+
 def test_failed_receipt_rolls_back_player_currency_and_world_stock(game):
     alice, session, _ = prepare(game)
     offer = game.state(alice["token"])["session"]["tutorial"]["living_world"][
@@ -167,6 +173,7 @@ def test_failed_receipt_rolls_back_player_currency_and_world_stock(game):
     )
     assert game.world_life.load(1, 0)["merchant"]["stock"][offer["id"]] == 5
 
+
 def test_world_moves_without_any_player_and_recovers_after_service_restart(
     game, tmp_path
 ):
@@ -192,13 +199,12 @@ def test_world_moves_without_any_player_and_recovers_after_service_restart(
     finally:
         reopened.close()
 
+
 def test_world_help_rolls_back_world_and_player_when_revision_changes(
     game, monkeypatch
 ):
     alice, session, town = prepare(game, "WorldRevisionConflict")
-    before_world = json.loads(
-        json.dumps(game.world_life.load(1, game.clock.now()))
-    )
+    before_world = json.loads(json.dumps(game.world_life.load(1, game.clock.now())))
     before_party = party_of(game, session)
     original_save = game.simulation_store.save_tutorial_data
 
@@ -207,9 +213,7 @@ def test_world_help_rolls_back_world_and_player_when_revision_changes(
             "UPDATE sessions SET revision=revision+1 WHERE id=?",
             (session_id,),
         )
-        return original_save(
-            session_id, party, expected_revision=expected_revision
-        )
+        return original_save(session_id, party, expected_revision=expected_revision)
 
     monkeypatch.setattr(game.simulation_store, "save_tutorial_data", conflict)
 
@@ -227,10 +231,9 @@ def test_world_help_rolls_back_world_and_player_when_revision_changes(
     assert error.value.code == "stale_revision"
     assert game.world_life.load(1, game.clock.now()) == before_world
     assert party_of(game, session) == before_party
-    restored_session = game._session(
-        game._authenticate(alice["token"]), session["id"]
-    )
+    restored_session = game._session(game._authenticate(alice["token"]), session["id"])
     assert restored_session["revision"] == session["revision"]
+
 
 def test_help_is_shared_charged_once_and_checkpoints_gold(game):
     alice, session, town = prepare(game)
@@ -249,6 +252,7 @@ def test_help_is_shared_charged_once_and_checkpoints_gold(game):
     party = party_of(game, session)
     assert party["gold"][alice["player"]["id"]] == 990
     assert party["autosave_checkpoint"] > 0
+
 
 def test_meta_world_calendar_uses_the_existing_fenced_snapshot_batch(d1):  # noqa: F811
     environment = {
@@ -290,6 +294,7 @@ def test_meta_world_calendar_uses_the_existing_fenced_snapshot_batch(d1):  # noq
     finally:
         restored.close()
 
+
 def test_disabled_world_preserves_the_existing_game_and_creates_no_calendar(tmp_path):
     service = GameService(
         tmp_path / "off.sqlite3",
@@ -328,6 +333,7 @@ def test_invalid_quantity_cannot_change_shared_stock_or_gold(game, quantity):
     assert error.value.code == "invalid_world_trade"
     assert party_of(game, session)["gold"] == before["gold"]
     assert game.world_life.load(1, 0)["merchant"]["stock"][offer["id"]] == 5
+
 
 def test_physical_caravan_proximity_and_fog_are_authoritative(game):
     from jeuxRPG.multiplayer import fields, tactics
@@ -380,6 +386,7 @@ def test_physical_caravan_proximity_and_fog_are_authoritative(game):
         "can_trade"
     ]
 
+
 def test_realm_mutations_are_isolated(game):
     alice, session, town = prepare(game)
     with game._transaction():
@@ -398,6 +405,7 @@ def test_realm_mutations_are_isolated(game):
         game.world_life.load(1, 0)["towns"][town]["food"]
         == untouched["towns"][town]["food"] + 5
     )
+
 
 def test_gold_only_help_and_calendar_checkpoint_together(d1):  # noqa: F811
     environment = {
@@ -431,6 +439,7 @@ def test_gold_only_help_and_calendar_checkpoint_together(d1):  # noqa: F811
         assert any(table == "receipts" for table, _ in batch)
     finally:
         store.close()
+
 
 def test_living_world_changes_survive_the_delta_protocol(game):
     from jeuxRPG.multiplayer.state_bundles import encode
@@ -493,6 +502,7 @@ def test_caravan_repurchase_conserves_money_and_goods(game, funded):
     assert merchant["gold"] == 0
     assert merchant["stock"][item] == state["merchant"]["stock"][item] + 1
 
+
 def test_public_news_is_visible_without_municipal_or_market_access(game):
     from jeuxRPG.multiplayer import world_news
 
@@ -524,6 +534,7 @@ def test_public_news_is_visible_without_municipal_or_market_access(game):
     assert life["can_trade"] is False
     assert life["administration"] is None
     assert any(report["id"] == "public-town-report" for report in life["local_news"])
+
 
 def test_living_world_commands_use_the_simulation_persistence_port(game):
     alice, session, town = prepare(game)
@@ -565,6 +576,7 @@ def test_living_world_commands_use_the_simulation_persistence_port(game):
         "load_tutorial_data",
     ]
 
+
 def test_game_service_injects_the_world_persistence_port(tmp_path):
     class MemoryWorldStore:
         def __init__(self):
@@ -591,6 +603,7 @@ def test_game_service_injects_the_world_persistence_port(tmp_path):
         assert service.world_life.simulation.validate(state) is None
     finally:
         service.close()
+
 
 def test_living_world_rejects_stale_client_revision_without_mutation(game):
     alice, session, town = prepare(game, "StaleWorldRevision")

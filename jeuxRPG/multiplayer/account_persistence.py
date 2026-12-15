@@ -83,9 +83,7 @@ class AccountPersistencePort(Protocol):
 
     def count_friendships(self, account_id: str) -> int: ...
 
-    def create_friend_request(
-        self, first_id: str, second_id: str, requester: str
-    ): ...
+    def create_friend_request(self, first_id: str, second_id: str, requester: str): ...
 
     def accept_friendship(self, first_id: str, second_id: str): ...
 
@@ -447,15 +445,13 @@ class SQLiteAccountStore:
 
     def accept_friendship(self, first_id, second_id):
         self.db.execute(
-            "UPDATE friendships SET status='accepted' "
-            "WHERE first_id=? AND second_id=?",
+            "UPDATE friendships SET status='accepted' WHERE first_id=? AND second_id=?",
             (first_id, second_id),
         )
 
     def remove_friendship(self, first_id, second_id):
         self.db.execute(
-            "UPDATE friendships SET status='removed' "
-            "WHERE first_id=? AND second_id=?",
+            "UPDATE friendships SET status='removed' WHERE first_id=? AND second_id=?",
             (first_id, second_id),
         )
 

@@ -402,9 +402,7 @@ class AccountMixin:
                     ].append(item)
             result["invitations"] = [
                 dict(row)
-                for row in self.account_store.list_team_invitations(
-                    account["id"], now
-                )
+                for row in self.account_store.list_team_invitations(account["id"], now)
             ]
             if team:
                 members = []
@@ -449,9 +447,7 @@ class AccountMixin:
                 ]
             result["guild_invitations"] = [
                 dict(row)
-                for row in self.account_store.list_guild_invitations(
-                    account["id"], now
-                )
+                for row in self.account_store.list_guild_invitations(account["id"], now)
             ]
             if guild:
                 members = []
@@ -563,9 +559,7 @@ class AccountMixin:
             if count >= SOCIAL_RULES["friend_capacity"]:
                 raise GameError("capacity", "La liste d’amis est complète.", 429)
             if not relation or relation["status"] == "removed":
-                self.account_store.create_friend_request(
-                    first, second, account["id"]
-                )
+                self.account_store.create_friend_request(first, second, account["id"])
         elif action == "friend_accept":
             if (
                 not relation
@@ -634,15 +628,12 @@ class AccountMixin:
                     f"L’équipe est complète ({SOCIAL_RULES['team_capacity']} joueurs).",
                     409,
                 )
-            self.account_store.add_team_member(
-                account["id"], invite["team_id"], now
-            )
+            self.account_store.add_team_member(account["id"], invite["team_id"], now)
         self.account_store.set_team_invitation_status(
             invite["id"], "accepted" if action == "team_accept" else "declined"
         )
 
     def _social_team_leave(self, account, team):
-
         if team:
             self.account_store.deactivate_team_member(account["id"])
             replacement = self.account_store.find_next_team_owner(team["id"])
@@ -666,9 +657,7 @@ class AccountMixin:
             )
         identifier = secrets.token_hex(16)
         try:
-            self.account_store.create_guild(
-                identifier, name, account["id"], now
-            )
+            self.account_store.create_guild(identifier, name, account["id"], now)
         except Exception as exc:
             if "UNIQUE" in str(exc).upper():
                 raise GameError(
@@ -730,9 +719,7 @@ class AccountMixin:
                 >= WORLD["guild_max_members"]
             ):
                 raise GameError("guild_full", "La guilde est complète.", 409)
-            self.account_store.add_guild_member(
-                account["id"], invite["guild_id"], now
-            )
+            self.account_store.add_guild_member(account["id"], invite["guild_id"], now)
         self.account_store.set_guild_invitation_status(
             invite["id"], "accepted" if action == "guild_accept" else "declined"
         )
@@ -960,9 +947,7 @@ class AccountMixin:
     def social_view_for_team(self, team):
         now = time.time()
         result = []
-        for player_id in self.account_store.list_active_team_character_ids(
-            team["id"]
-        ):
+        for player_id in self.account_store.list_active_team_character_ids(team["id"]):
             presence = self.runtime_presence.get(player_id)
             if presence and now - presence["seen"] < 60:
                 result.append(
