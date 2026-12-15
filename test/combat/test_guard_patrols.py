@@ -254,10 +254,7 @@ def test_offscreen_patrols_move_and_light_torches_without_a_tactical_session(are
             group, now + step * guard_patrols.STEP, route, preset
         )
 
-    assert any(
-        member["position"] != before[key]
-        for key, member in squad["members"].items()
-    )
+    assert any(member["position"] != before[key] for key, member in squad["members"].items())
     assert squad["torches"]["12,10"]["lit"]
     assert squad["torches"]["12,10"]["by"] in squad["members"]
 
