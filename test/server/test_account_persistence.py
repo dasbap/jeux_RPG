@@ -68,7 +68,6 @@ def test_account_service_uses_injected_persistence_for_account_reads():
     finally:
         game.close()
 
-
 class RecordingSimulationStore:
     def __init__(self, connection):
         self.store = SQLiteSimulationStore(connection)
@@ -87,7 +86,9 @@ class RecordingSimulationStore:
 
 
 def test_character_location_loads_tutorial_through_simulation_persistence(tmp_path):
-    connection = sqlite3.connect(":memory:", check_same_thread=False, isolation_level=None)
+    connection = sqlite3.connect(
+        ":memory:", check_same_thread=False, isolation_level=None
+    )
     connection.row_factory = sqlite3.Row
     store = RecordingSimulationStore(connection)
     game = GameService(
@@ -134,7 +135,6 @@ def test_account_store_reads_world_presence_relationships(tmp_path):
     )
     assert store.find_visible_player("player-1") is None
     connection.close()
-
 
 
 def test_social_view_reads_through_injected_account_persistence(tmp_path):

@@ -288,6 +288,7 @@ class AccountMixin:
             "point": party.get("position"),
             "waiting": bool(transit and transit.get("paused_at") is not None),
         }
+    
     def _admit(self, player_id, realm=None):
         from .service import GameError
 
@@ -417,8 +418,7 @@ class AccountMixin:
                                 row["id"]
                             )
                             if item["id"] in self.runtime_presence
-                            and time.time() - self.runtime_presence[item["id"]]["seen"]
-                            < 60
+                            and now - self.runtime_presence[item["id"]]["seen"] < 60
                         ),
                         None,
                     )
@@ -446,7 +446,7 @@ class AccountMixin:
                     item
                     for item in self.rallies.values()
                     if item["team_id"] == team["id"]
-                    and item["expires"] > time.time()
+                    and item["expires"] > now
                     and item["sender"] != account["id"]
                 ]
             result["guild_invitations"] = [
@@ -514,10 +514,9 @@ class AccountMixin:
             if action in ("friend_add", "team_invite", "guild_invite"):
                 if not isinstance(params["username"], str):
                     raise GameError("invalid_username", "Nom de compte invalide.")
-                other = self.db.execute(
-                    "SELECT id FROM accounts WHERE username_key=? AND suspended=0",
-                    (params["username"].casefold(),),
-                ).fetchone()
+                other = self.account_store.find_active_account_by_username(
+                    params["username"].casefold()
+                )
                 if not other or other[0] == account["id"]:
                     raise GameError("not_found", "Ce joueur est introuvable.", 404)
                 target = other[0]
@@ -1051,15 +1050,14 @@ class AccountMixin:
 
     def social_view_for_team(self, team):
         result = []
-        for row in self.db.execute(
-            "SELECT c.player_id FROM account_characters c JOIN team_members m ON m.account_id=c.account_id WHERE m.team_id=? AND m.active=1",
-            (team["id"],),
+        for player_id in self.account_store.list_active_team_character_ids(
+            team["id"]
         ):
-            presence = self.runtime_presence.get(row[0])
+            presence = self.runtime_presence.get(player_id)
             if presence and time.time() - presence["seen"] < 60:
                 result.append(
                     {
-                        "player_id": row[0],
+                        "player_id": player_id,
                         "online": True,
                         "realm": presence["realm"],
                         **self._character_location(row[0]),

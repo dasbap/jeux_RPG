@@ -75,6 +75,10 @@ class AccountPersistencePort(Protocol):
 
     def list_guild_members(self, guild_id: str): ...
 
+    def find_active_account_by_username(self, username_key: str): ...
+
+    def list_active_team_character_ids(self, team_id: str): ...
+
 
 class SQLiteAccountStore:
     def __init__(self, connection):
@@ -329,3 +333,20 @@ class SQLiteAccountStore:
             "ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END,m.joined",
             (guild_id,),
         ).fetchall()
+
+    def find_active_account_by_username(self, username_key):
+        return self.db.execute(
+            "SELECT id FROM accounts WHERE username_key=? AND suspended=0",
+            (username_key,),
+        ).fetchone()
+
+    def list_active_team_character_ids(self, team_id):
+        return [
+            row[0]
+            for row in self.db.execute(
+                "SELECT c.player_id FROM account_characters c "
+                "JOIN team_members m ON m.account_id=c.account_id "
+                "WHERE m.team_id=? AND m.active=1",
+                (team_id,),
+            )
+        ]
