@@ -22,6 +22,7 @@ from jeuxRPG._class.res.character.class_models import playable
 from . import money, tutorial
 from .accounts import AccountMixin
 from .clock import GameClock
+from .command_journal_persistence import SQLiteCommandJournalStore
 from .command_journal import (
     RETENTION_SECONDS,
     compact_receipt,
@@ -41,6 +42,7 @@ from .simulation_contracts import (
 )
 from .simulation_engine import SimulationEngine
 from .simulation_persistence import SQLiteSimulationStore
+from .sqlite_unit_of_work import SQLiteUnitOfWork
 
 
 class GameError(Exception):
