@@ -5,6 +5,13 @@ from contextlib import contextmanager
 from .simulation_contracts import Event, SimulationState
 
 
+def _decode_tutorial_data(raw):
+    party = json.loads(raw)
+    if not isinstance(party, dict):
+        raise ValueError("Données de tutoriel invalides")
+    return party
+
+
 class SQLiteSimulationStore:
     def __init__(self, connection):
         self.connection = connection
@@ -383,10 +390,10 @@ class SQLiteSimulationStore:
         ).fetchone()
         if row is None:
             return None
-        party = json.loads(row["data"])
-        if not isinstance(party, dict):
-            raise ValueError("Données de tutoriel invalides")
-        return {"session_id": row["session_id"], "data": party}
+        return {
+            "session_id": row["session_id"],
+            "data": _decode_tutorial_data(row["data"]),
+        }
 
     def save_tutorial_pair(
         self, source_session_id, source_party, target_session_id, target_party
@@ -418,10 +425,7 @@ class SQLiteSimulationStore:
         ).fetchone()
         if row is None:
             return None
-        party = json.loads(row["data"])
-        if not isinstance(party, dict):
-            raise ValueError("Données de tutoriel invalides")
-        return party
+        return _decode_tutorial_data(row["data"])
 
     def save_tutorial_data(self, session_id, party, *, expected_revision):
         if not isinstance(party, dict) or type(expected_revision) is not int:
