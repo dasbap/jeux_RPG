@@ -244,3 +244,7 @@ def test_projection_sanitizes_private_fields_at_every_nested_level():
         {"tutorial": {"public_progress": 3}}
     ]
     assert sanitized["public"] == {"name": "Alice"}
+    assert projection["tutorial"]["bank_permission"] == ["withdraw"]
+    assert projection["tutorial"]["characters"]["first"]["npc_notes"] == {
+        "guard": "secret"
+    }
