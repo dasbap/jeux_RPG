@@ -11,7 +11,6 @@ import time
 import unicodedata
 import uuid
 from collections import OrderedDict, deque
-from contextlib import contextmanager
 from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,6 +32,7 @@ from .local_state import PresenceRegistry
 from .network_log import create_chat_logger
 from .presence_persistence import SQLitePresenceStore
 from .command_journal_persistence import SQLiteCommandJournalStore
+from .sqlite_unit_of_work import SQLiteUnitOfWork
 from .simulation_contracts import (
     Command,
     PersistencePort,
@@ -169,6 +169,7 @@ class GameService(AccountMixin, LivingWorldMixin):
 
         self.chat_store = chat_store or SQLiteChatStore(self.db)
         self.command_journal_store = command_journal_store or SQLiteCommandJournalStore(self.db)
+        self.unit_of_work = SQLiteUnitOfWork(self.db)
         self._initialize_clock(clock)
         self.simulation_engine = SimulationEngine(simulation_rules)
         self.world_life = None
@@ -394,18 +395,8 @@ class GameService(AccountMixin, LivingWorldMixin):
     @contextmanager
     def _transaction(self):
         with self._lock:
-            nested = self.db.in_transaction
-            self.db.execute("SAVEPOINT rpg_command" if nested else "BEGIN IMMEDIATE")
-            try:
+            with self.unit_of_work.transaction():
                 yield
-                self.db.execute("RELEASE SAVEPOINT rpg_command" if nested else "COMMIT")
-            except BaseException:
-                if nested:
-                    self.db.execute("ROLLBACK TO SAVEPOINT rpg_command")
-                    self.db.execute("RELEASE SAVEPOINT rpg_command")
-                else:
-                    self.db.execute("ROLLBACK")
-                raise
 
     def _now(self, persist=True):
         now = self.clock.now()
