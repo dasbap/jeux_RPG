@@ -57,7 +57,9 @@ def test_presence_renewals_are_bounded_and_realm_changes_are_immediate(
 def test_team_presence_expires_on_the_same_clock_as_admission(monkeypatch):
     now = time.time()
     service = GameService.__new__(GameService)
-    service.db = SimpleNamespace(execute=lambda *args: [("player",)])
+    service.account_store = SimpleNamespace(
+        list_active_team_character_ids=lambda team_id: ["player"]
+    )
     service.runtime_presence = PresenceRegistry()
     service.runtime_presence["player"] = {"realm": 1, "seen": now - 61}
     service._character_location = lambda player: {"zone": "rosee"}
