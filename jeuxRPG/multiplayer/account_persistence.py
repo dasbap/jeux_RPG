@@ -51,6 +51,12 @@ class AccountPersistencePort(Protocol):
 
     def has_active_sessions(self, account_id: str, now: float): ...
 
+    def find_player_owner(self, player_id: str): ...
+
+    def list_active_team_accounts(self, team_id: str): ...
+
+    def find_visible_player(self, player_id: str): ...
+
 
 class SQLiteAccountStore:
     def __init__(self, connection):
@@ -197,3 +203,28 @@ class SQLiteAccountStore:
             "SELECT 1 FROM account_sessions WHERE account_id=? AND expires>?",
             (account_id, now),
         ).fetchone() is not None
+
+    def find_player_owner(self, player_id):
+        return self.db.execute(
+            "SELECT account_id FROM account_characters WHERE player_id=?",
+            (player_id,),
+        ).fetchone()
+
+    def list_active_team_accounts(self, team_id):
+        return [
+            row[0]
+            for row in self.db.execute(
+                "SELECT account_id FROM team_members WHERE team_id=? AND active=1",
+                (team_id,),
+            )
+        ]
+
+    def find_visible_player(self, player_id):
+        return self.db.execute(
+            "SELECT p.id,p.name,p.class_name,c.account_id "
+            "FROM players p "
+            "LEFT JOIN account_characters c ON c.player_id=p.id "
+            "LEFT JOIN account_status a ON a.player_id=p.id "
+            "WHERE p.id=? AND COALESCE(a.suspended,0)=0",
+            (player_id,),
+        ).fetchone()

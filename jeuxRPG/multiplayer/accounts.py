@@ -345,19 +345,12 @@ class AccountMixin:
         location = self._character_location(player["id"])
         nearby = []
         team_accounts = set()
-        owner = self.db.execute(
-            "SELECT account_id FROM account_characters WHERE player_id=?",
-            (player["id"],),
-        ).fetchone()
+        owner = self.account_store.find_player_owner(player["id"])
         team = self._team(owner[0]) if owner else None
         if team:
-            team_accounts = {
-                row[0]
-                for row in self.db.execute(
-                    "SELECT account_id FROM team_members WHERE team_id=? AND active=1",
-                    (team["id"],),
-                )
-            }
+            team_accounts = set(
+                self.account_store.list_active_team_accounts(team["id"])
+            )
         for identifier, presence in self.runtime_presence.items():
             if identifier == player["id"] or presence["realm"] != realm:
                 continue
@@ -369,10 +362,7 @@ class AccountMixin:
                 or other["zone"] is None
             ):
                 continue
-            row = self.db.execute(
-                "SELECT p.id,p.name,p.class_name,c.account_id FROM players p LEFT JOIN account_characters c ON c.player_id=p.id LEFT JOIN account_status a ON a.player_id=p.id WHERE p.id=? AND COALESCE(a.suspended,0)=0",
-                (identifier,),
-            ).fetchone()
+            row = self.account_store.find_visible_player(identifier)
             if row:
                 nearby.append(
                     {**dict(row), **other, "ally": row["account_id"] in team_accounts}

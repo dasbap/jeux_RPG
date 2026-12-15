@@ -103,3 +103,34 @@ def test_character_location_loads_tutorial_through_simulation_persistence(tmp_pa
         assert "load_latest_tutorial_for_player" in store.calls
     finally:
         game.close()
+
+
+
+def test_account_store_reads_world_presence_relationships(tmp_path):
+    connection = sqlite3.connect(tmp_path / "account-presence.sqlite3")
+    connection.row_factory = sqlite3.Row
+    connection.executescript(
+        """
+        CREATE TABLE players(id TEXT PRIMARY KEY, name TEXT, class_name TEXT);
+        CREATE TABLE account_characters(account_id TEXT, player_id TEXT);
+        CREATE TABLE account_status(player_id TEXT PRIMARY KEY, suspended INTEGER);
+        CREATE TABLE team_members(team_id TEXT, account_id TEXT, active INTEGER);
+        INSERT INTO players VALUES('player-1', 'Knight', 'Knight');
+        INSERT INTO account_characters VALUES('account-1', 'player-1');
+        INSERT INTO account_status VALUES('player-1', 0);
+        INSERT INTO team_members VALUES
+            ('team-1', 'account-1', 1),
+            ('team-1', 'account-2', 0),
+            ('team-1', 'account-3', 1);
+        """
+    )
+    store = SQLiteAccountStore(connection)
+
+    assert store.find_player_owner("player-1")["account_id"] == "account-1"
+    assert store.list_active_team_accounts("team-1") == ["account-1", "account-3"]
+    assert store.find_visible_player("player-1")["name"] == "Knight"
+    connection.execute(
+        "UPDATE account_status SET suspended=1 WHERE player_id='player-1'"
+    )
+    assert store.find_visible_player("player-1") is None
+    connection.close()
