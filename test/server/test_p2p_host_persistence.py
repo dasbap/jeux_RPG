@@ -257,7 +257,7 @@ def test_p2p_host_transport_keeps_npc_notebooks_private_between_players():
                 )
             )
             assert response["status"] == 200
-            tutorial = response["body"]["session"]["tutorial"]
+            tutorial = response["body"]["tutorial"]
             assert "npc_notes" not in tutorial
             notebook = tutorial["npc_notebook"]
             notebook_json = json.dumps(notebook)
