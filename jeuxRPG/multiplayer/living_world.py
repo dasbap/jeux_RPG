@@ -260,12 +260,20 @@ class WorldSimulation:
         original = state
         state = self._repair_patrols(state)
         state = self._ensure_news_relays(state)
+        from . import fields
         from .guard_patrols import settle_offscreen
 
         for key, group in state["patrols"].items():
             if group.get("squad"):
                 updated_group = deepcopy(group)
-                if settle_offscreen(updated_group, target / self.catalog["speed"]):
+                definition = self.catalog["maps"].get(group["map"], {})
+                preset = fields.MAPS.get(group["map"])
+                if settle_offscreen(
+                    updated_group,
+                    target / self.catalog["speed"],
+                    definition.get("route"),
+                    preset,
+                ):
                     if state is original:
                         state = deepcopy(state)
                     state["patrols"][key] = updated_group
