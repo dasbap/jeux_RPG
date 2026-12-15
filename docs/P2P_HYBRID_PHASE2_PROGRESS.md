@@ -22,7 +22,7 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 - La création du tutoriel et le chargement des participants d'une session sont délégués au store. Les données de tutoriel utilisées pour les échanges entre personnages sont chargées et sauvegardées par le même port, avec incrément atomique des révisions concernées. Un test force l'échec de la mise à jour des révisions et vérifie le rollback des deux personnages.
 - Les écritures du cycle de vie des sessions sont également déléguées : création, ajout d'un membre, incrément de révision, démarrage, fin, points de vie et cooldown. Le contrôle de capacité des salons est lui aussi porté par le store.
 - La persistance du chat de groupe est isolée derrière `ChatPersistencePort` et `SQLiteChatStore` : historique limité, rétention, dernier message pour la limitation de débit et migration des anciennes lignes globales.
-- Les lectures et écritures du cycle de vie des comptes passent par `AccountPersistencePort` et `SQLiteAccountStore` : identité, personnages, hash de mot de passe, création de compte, sessions, révocations et sélection du personnage. La validation des identifiants, le hachage, les autorisations et les transactions restent dans `AccountMixin`.
+- Les lectures et écritures du cycle de vie des comptes passent par `AccountPersistencePort` et `SQLiteAccountStore` : identité, personnages, hash de mot de passe, création de compte, sessions, révocations et sélection du personnage. La validation des identifiants, le hachage, les autorisations et les transactions restent dans `AccountMixin`. Les opérations d'amitié, d'équipe et de guilde (membres, invitations, rôles et transfert de propriété) passent également par ce store ; les règles métier restent dans `AccountMixin`.
 - La localisation d'un personnage charge désormais le dernier tutoriel via `PersistencePort.load_latest_tutorial_for_player()` au lieu d'interroger directement les tables `tutorials`, `members` et `sessions` depuis `AccountMixin`.
 - Les actions de déplacement/ralliement social chargent et sauvegardent désormais les tutoriels via `PersistencePort`, avec contrôle optimiste de la révision pour éviter d'écraser une transition concurrente.
 - Les lectures de rattachement joueur-compte, de membres d'équipe actifs et de visibilité des personnages en ligne passent désormais par `AccountPersistencePort`.
@@ -33,7 +33,7 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 
 ## Validation et correction en cours
 
-Les tests ajoutés pour cette étape contrôlent la délégation des lectures de session, de compte, de présence et d'amitié vers les ports injectés, ainsi que les rollbacks sur conflits de révision du déplacement social et des mutations du monde vivant. La CI est volontairement différée jusqu'à la fin de la série de modifications.
+Les tests ajoutés pour cette étape contrôlent la délégation des lectures/écritures de compte, présence, amitié, équipes et guildes vers les ports injectés, ainsi que les rollbacks sur conflits de révision du déplacement social et des mutations du monde vivant. La CI est volontairement différée jusqu'à la fin de la série de modifications.
 
 Aucune validation n'est présumée avant la fin des workflows.
 
