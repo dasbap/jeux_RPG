@@ -449,7 +449,10 @@ def test_state_subscribers_are_notified_after_authoritative_commands():
         asyncio.run(run())
     finally:
         coordinator.state_subscribers.discard(updates)
-        store.close()
+        if coordinator.started:
+            asyncio.run(coordinator.close())
+        else:
+            store.close()
 
 
 def test_websocket_rpc_push_and_origin_protection():
