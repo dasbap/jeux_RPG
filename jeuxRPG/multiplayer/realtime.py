@@ -29,6 +29,26 @@ from .service import GameError
 HIDDEN_REFRESH_SECONDS = 20
 
 
+def _subscribe_state(coordinator):
+    subscribers = getattr(coordinator, "state_subscribers", None)
+    if subscribers is None:
+        subscribers = set()
+        coordinator.state_subscribers = subscribers
+    updates = asyncio.Queue(maxsize=1)
+    subscribers.add(updates)
+    return updates
+
+
+def _notify_state_subscribers(coordinator):
+    notifier = getattr(coordinator, "notify_state_changed", None)
+    if callable(notifier):
+        notifier()
+        return
+    for subscriber in tuple(getattr(coordinator, "state_subscribers", ())):
+        if subscriber.empty():
+            subscriber.put_nowait(True)
+
+
 class Coordinator:
     def __init__(self, environment, store=None):
         self.environment = environment
@@ -48,6 +68,12 @@ class Coordinator:
         self.checkpoint_rejections = 0
         self.owner_recoveries = 0
         self.owner_pending_drops = 0
+        self.state_subscribers = set()
+
+    def notify_state_changed(self):
+        for subscriber in tuple(self.state_subscribers):
+            if subscriber.empty():
+                subscriber.put_nowait(True)
 
     def owner(self):
         return self.store is not None
@@ -137,6 +163,12 @@ class Coordinator:
                     "X-RPG-Owner-Pending-Drops": str(self.owner_pending_drops),
                 }
             )
+            if (
+                message.get("method") == "POST"
+                and message.get("path") == "/api/commands"
+                and result["status"] < 300
+            ):
+                self.notify_state_changed()
             return result
 
     async def rpc(self, message: RuntimeMessage) -> RuntimeResponse:
@@ -174,6 +206,7 @@ class Coordinator:
                     if not self.owner() or getattr(self, "draining", False):
                         continue
                     await self.memory_call(self.store.tick)
+                    self.notify_state_changed()
                     if (
                         self.store.due is not None
                         and self.store.due <= time.monotonic()
@@ -279,40 +312,45 @@ class SubscriptionState:
     )
 
 
-async def _push_socket_state(state, websocket, coordinator, send):
+async def _push_socket_state(state, websocket, coordinator, send, updates):
     while True:
-        fast = (
-            coordinator.owner()
-            and len(coordinator.store.service.runtime_presence) <= 16
+        if state.paused:
+            while not updates.empty():
+                updates.get_nowait()
+            wait = max(0, state.hidden_refresh_at - time.monotonic())
+        else:
+            wait = 0.25 if coordinator.owner() else 0.15
+        try:
+            await asyncio.wait_for(updates.get(), timeout=wait)
+        except TimeoutError:
+            pass
+        if state.subscription is None:
+            continue
+        if state.paused and time.monotonic() < state.hidden_refresh_at:
+            continue
+        try:
+            result = await coordinator.rpc(state.subscription)
+        except (TimeoutError, RuntimeError, OSError):
+            with suppress(RuntimeError, WebSocketDisconnect):
+                await websocket.close(code=1012)
+            return
+        if result["status"] in (401, 403):
+            await websocket.close(code=1008)
+            return
+        if state.paused:
+            state.hidden_refresh_at = time.monotonic() + HIDDEN_REFRESH_SECONDS
+            continue
+        await send(
+            {
+                "type": "state",
+                "subscription": state.subscription["subscription"],
+                "result": result,
+            }
         )
-        small = fast and len(coordinator.store.service.runtime_presence) <= 4
-        await asyncio.sleep(0.15 if small else 0.5 if fast else 1)
-        if state.subscription is not None and (
-            not state.paused or time.monotonic() >= state.hidden_refresh_at
-        ):
-            try:
-                result = await coordinator.rpc(state.subscription)
-            except (TimeoutError, RuntimeError, OSError):
-                with suppress(RuntimeError, WebSocketDisconnect):
-                    await websocket.close(code=1012)
-                return
-            if result["status"] in (401, 403):
-                await websocket.close(code=1008)
-                return
-            if state.paused:
-                state.hidden_refresh_at = time.monotonic() + HIDDEN_REFRESH_SECONDS
-                continue
-            await send(
-                {
-                    "type": "state",
-                    "subscription": state.subscription["subscription"],
-                    "result": result,
-                }
+        if result["body"].get("bundle_protocol") == 1:
+            state.subscription["headers"]["x-rpg-bundle-hashes"] = json.dumps(
+                result["body"]["hashes"]
             )
-            if result["body"].get("bundle_protocol") == 1:
-                state.subscription["headers"]["x-rpg-bundle-hashes"] = json.dumps(
-                    result["body"]["hashes"]
-                )
 
 
 async def _socket_connection(websocket, coordinator, environment, trusted):
@@ -345,13 +383,14 @@ async def _socket_connection(websocket, coordinator, environment, trusted):
     coordinator.connections += 1
     send_lock = asyncio.Lock()
     state = SubscriptionState()
+    updates = _subscribe_state(coordinator)
 
     async def send(value):
         async with send_lock:
             await websocket.send_json(value)
 
     pusher = asyncio.create_task(
-        _push_socket_state(state, websocket, coordinator, send)
+        _push_socket_state(state, websocket, coordinator, send, updates)
     )
     started = time.monotonic()
     window, count = started, 0
@@ -371,6 +410,8 @@ async def _socket_connection(websocket, coordinator, environment, trusted):
             if item.get("type") == "visibility" and type(item.get("active")) is bool:
                 state.paused = not item["active"]
                 state.hidden_refresh_at = time.monotonic() + HIDDEN_REFRESH_SECONDS
+                if not state.paused and updates.empty():
+                    updates.put_nowait(True)
                 await send({"type": "visibility", "active": not state.paused})
                 continue
             if item.get("type") == "ping":
@@ -422,6 +463,8 @@ async def _socket_connection(websocket, coordinator, environment, trusted):
                         "x-rpg-bundle-hashes": "",
                     },
                 }
+                if updates.empty():
+                    updates.put_nowait(True)
     except (WebSocketDisconnect, TimeoutError, ValueError, RuntimeError):
         pass
     finally:
@@ -431,6 +474,7 @@ async def _socket_connection(websocket, coordinator, environment, trusted):
         ):
             await pusher
         coordinator.connections -= 1
+        coordinator.state_subscribers.discard(updates)
         if coordinator.connections == 0:
             await coordinator.flush()
             await coordinator.release()

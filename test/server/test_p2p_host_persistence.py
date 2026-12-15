@@ -92,9 +92,7 @@ def test_p2p_host_resume_token_is_single_use_across_concurrent_hosts(tmp_path):
         P2PHostRuntime(database_path=database_path),
     ]
     try:
-        hosts[0].register(
-            "concurrent-resume", "Client concurrent", "Knight", "a" * 64
-        )
+        hosts[0].register("concurrent-resume", "Client concurrent", "Knight", "a" * 64)
         barrier = threading.Barrier(2)
 
         def resume(item):
@@ -122,7 +120,6 @@ def test_p2p_host_resume_token_is_single_use_across_concurrent_hosts(tmp_path):
     finally:
         for host in hosts:
             host.close()
-
 
 
 def test_p2p_host_store_rotation_rejects_a_stale_resume_token():
