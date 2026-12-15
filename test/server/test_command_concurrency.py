@@ -107,7 +107,7 @@ def test_game_service_uses_injected_command_journal_persistence(tmp_path):
         game.close()
 
 
-def test_game_service_keeps_sqlite_data_access_outside_orchestration(tmp_path):
+def test_game_service_keeps_sqlite_data_access_outside_orchestration():
     source = inspect.getsource(GameService)
     service = ast.parse(source).body[0]
     violations = []
