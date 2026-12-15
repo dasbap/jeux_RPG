@@ -431,28 +431,25 @@ def test_state_subscribers_are_notified_after_authoritative_commands():
     coordinator.state_subscribers.add(updates)
 
     async def run():
-        result = await coordinator.rpc(
-            message(
-                "/api/commands",
-                {
-                    "request_id": uuid.uuid4().hex,
-                    "action": "tutorial",
-                    "params": {},
-                },
-                player["token"],
+        try:
+            result = await coordinator.rpc(
+                message(
+                    "/api/commands",
+                    {
+                        "request_id": uuid.uuid4().hex,
+                        "action": "tutorial",
+                        "params": {},
+                    },
+                    player["token"],
+                )
             )
-        )
-        assert result["status"] == 200
-        assert updates.get_nowait() is True
+            assert result["status"] == 200
+            assert updates.get_nowait() is True
+        finally:
+            coordinator.state_subscribers.discard(updates)
+            await coordinator.close()
 
-    try:
-        asyncio.run(run())
-    finally:
-        coordinator.state_subscribers.discard(updates)
-        if coordinator.started:
-            asyncio.run(coordinator.close())
-        else:
-            store.close()
+    asyncio.run(run())
 
 
 def test_websocket_rpc_push_and_origin_protection():
