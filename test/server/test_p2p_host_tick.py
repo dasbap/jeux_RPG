@@ -234,8 +234,10 @@ def test_projection_sanitizes_private_fields_at_every_nested_level():
         "public": {"name": "Alice"},
     }
 
+    original = deepcopy(projection)
     sanitized = P2PHostRuntime._sanitize_projection(projection)
 
+    assert projection == original
     assert sanitized["tutorial"] == {
         "characters": {"first": {}},
         "battle": [{}, {}, {}],
