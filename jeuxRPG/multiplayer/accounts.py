@@ -85,10 +85,7 @@ class AccountMixin:
                 "Nom de compte : 3 à 24 lettres, chiffres ou underscores.",
             )
         with self._lock:
-            expected = self.db.execute(
-                "SELECT password_hash FROM accounts WHERE username_key=?",
-                (username.casefold(),),
-            ).fetchone()
+            expected = self.account_store.find_password_hash(username.casefold())
         if _prepared is not None and _prepared[0] == (
             expected[0] if expected else None
         ):
@@ -98,29 +95,16 @@ class AccountMixin:
                 password, expected[0].split("$")[1] if expected and not signup else None
             )
         with self._transaction():
-            account = self.db.execute(
-                "SELECT * FROM accounts WHERE username_key=?", (username.casefold(),)
-            ).fetchone()
+            account = self.account_store.find_account(username.casefold())
             if signup:
                 if account:
                     raise GameError(
                         "account_exists", "Ce nom de compte est déjà utilisé.", 409
                     )
                 identifier = secrets.token_hex(16)
-                self.db.execute(
-                    "INSERT INTO accounts VALUES(?,?,?,?,?,?)",
-                    (
-                        identifier,
-                        username,
-                        username.casefold(),
-                        calculated,
-                        0,
-                        time.time(),
-                    ),
+                account = self.account_store.create_account(
+                    identifier, username, username.casefold(), calculated, time.time()
                 )
-                account = self.db.execute(
-                    "SELECT * FROM accounts WHERE id=?", (identifier,)
-                ).fetchone()
             else:
                 if account is None or not hmac.compare_digest(
                     calculated, account["password_hash"]
@@ -130,18 +114,13 @@ class AccountMixin:
                     )
                 if account["suspended"]:
                     raise GameError("account_suspended", "Compte suspendu.", 403)
-            self.db.execute(
-                "DELETE FROM account_sessions WHERE expires<=?", (time.time(),)
-            )
+            now = time.time()
+            self.account_store.prune_expired_sessions(now)
             token = secrets.token_urlsafe(32)
-            self.db.execute(
-                "INSERT INTO account_sessions VALUES(?,?,NULL,?)",
-                (digest(token), account["id"], time.time() + SESSION_SECONDS),
+            self.account_store.create_session(
+                digest(token), account["id"], None, now + SESSION_SECONDS
             )
-            self.db.execute(
-                "DELETE FROM account_sessions WHERE account_id=? AND token_hash NOT IN (SELECT token_hash FROM account_sessions WHERE account_id=? ORDER BY expires DESC LIMIT 5)",
-                (account["id"], account["id"]),
-            )
+            self.account_store.prune_account_sessions(account["id"], 5)
             self.persistent_social_changed = True
             return {"token": token, **self.account_view(token)}
 
@@ -151,10 +130,7 @@ class AccountMixin:
         with self._transaction():
             account = self.account_identity(token)
             current = digest(token)
-            rows = self.db.execute(
-                "SELECT token_hash,player_id,expires FROM account_sessions WHERE account_id=? AND expires>? ORDER BY expires DESC",
-                (account["id"], time.time()),
-            ).fetchall()
+            rows = self.account_store.list_sessions(account["id"], time.time())
             return {
                 "sessions": [
                     {
@@ -173,27 +149,17 @@ class AccountMixin:
             raise GameError("invalid_password", "Mot de passe invalide.")
         with self._transaction():
             account = self.account_identity(token)
-            row = self.db.execute(
-                "SELECT password_hash FROM accounts WHERE id=?", (account["id"],)
-            ).fetchone()
+            row = self.account_store.find_password_hash_by_account(account["id"])
             expected = row["password_hash"]
-            calculated = password_hash(current_password, expected.split("$")[1])
-            if not hmac.compare_digest(calculated, expected):
+            calculated = password_hash(current_password, expected.split("$")[1])            if not hmac.compare_digest(calculated, expected):
                 raise GameError("unauthorized", "Mot de passe actuel incorrect.", 401)
             replacement = password_hash(new_password)
             new_token = secrets.token_urlsafe(32)
             expires = time.time() + SESSION_SECONDS
-            self.db.execute(
-                "UPDATE accounts SET password_hash=? WHERE id=?",
-                (replacement, account["id"]),
-            )
-            self.db.execute(
-                "UPDATE account_sessions SET expires=0 WHERE account_id=?",
-                (account["id"],),
-            )
-            self.db.execute(
-                "INSERT INTO account_sessions(token_hash,account_id,player_id,expires) VALUES(?,?,?,?)",
-                (digest(new_token), account["id"], account["player_id"], expires),
+            self.account_store.update_password_hash(account["id"], replacement)
+            self.account_store.revoke_account_sessions(account["id"])
+            self.account_store.create_session(
+                digest(new_token), account["id"], account["player_id"], expires
             )
             self.persistent_social_changed = True
             return {"token": new_token, **self.account_view(new_token)}
@@ -201,18 +167,10 @@ class AccountMixin:
     def account_logout_all(self, token):
         with self._transaction():
             account = self.account_identity(token)
-            self.db.execute(
-                "UPDATE account_sessions SET expires=0 WHERE account_id=?",
-                (account["id"],),
-            )
-            for row in self.db.execute(
-                "SELECT player_id FROM account_characters WHERE account_id=?",
-                (account["id"],),
-            ):
-                self.runtime_presence.pop(row["player_id"], None)
-                self.db.execute(
-                    "DELETE FROM presence WHERE player_id=?", (row["player_id"],)
-                )
+            self.account_store.revoke_account_sessions(account["id"])
+            for player_id in self.account_store.list_character_ids(account["id"]):
+                self.runtime_presence.pop(player_id, None)
+                self.db.execute("DELETE FROM presence WHERE player_id=?", (player_id,))
             self.persistent_social_changed = True
             return {"ok": True}
 
@@ -226,10 +184,9 @@ class AccountMixin:
                     raise GameError(
                         "invalid_command", "Paramètres de personnage invalides."
                     )
-                if self.db.execute(
-                    "SELECT 1 FROM account_characters WHERE account_id=? AND class_name=?",
-                    (account["id"], params["class_name"]),
-                ).fetchone():
+                if self.account_store.has_character_class(
+                    account["id"], params["class_name"]
+                ):
                     raise GameError(
                         "class_exists",
                         "Vous possédez déjà un personnage de cette classe.",
@@ -238,34 +195,23 @@ class AccountMixin:
                 player = self._register(params["name"], params["class_name"], "local")[
                     "player"
                 ]
-                self.db.execute(
-                    "INSERT INTO account_characters VALUES(?,?,?)",
-                    (account["id"], player["class_name"], player["id"]),
+                self.account_store.add_character(
+                    account["id"], player["class_name"], player["id"]
                 )
                 identifier = player["id"]
             elif action == "select" and set(params) == {"player_id"}:
                 identifier = params["player_id"]
-                if not self.db.execute(
-                    "SELECT 1 FROM account_characters WHERE account_id=? AND player_id=?",
-                    (account["id"], identifier),
-                ).fetchone():
+                if not self.account_store.owns_character(account["id"], identifier):
                     raise GameError("not_found", "Personnage introuvable.", 404)
             else:
                 raise GameError("invalid_command", "Action de personnage invalide.")
-            previous = [
-                row[0]
-                for row in self.db.execute(
-                    "SELECT player_id FROM account_sessions WHERE account_id=? AND player_id IS NOT NULL",
-                    (account["id"],),
-                )
-            ]
+            previous = self.account_store.list_session_character_ids(account["id"])
             for old in previous:
                 if old != identifier:
                     self.runtime_presence.pop(old, None)
                     self.db.execute("DELETE FROM presence WHERE player_id=?", (old,))
-            self.db.execute(
-                "UPDATE account_sessions SET player_id=? WHERE account_id=? AND expires>?",
-                (identifier, account["id"], time.time()),
+            self.account_store.assign_active_sessions(
+                account["id"], identifier, time.time()
             )
             self.persistent_social_changed = True
             return self.account_view(token)
@@ -275,14 +221,9 @@ class AccountMixin:
 
         with self._transaction():
             account = self.account_identity(token)
-            self.db.execute(
-                "UPDATE account_sessions SET expires=0 WHERE token_hash=?",
-                (digest(token),),
-            )
-            if not self.db.execute(
-                "SELECT 1 FROM account_sessions WHERE account_id=? AND expires>?",
-                (account["id"], time.time()),
-            ).fetchone():
+            now = time.time()
+            self.account_store.revoke_session(digest(token))
+            if not self.account_store.has_active_sessions(account["id"], now):
                 self.runtime_presence.pop(account["player_id"], None)
                 self.db.execute(
                     "DELETE FROM presence WHERE player_id=?", (account["player_id"],)
@@ -357,7 +298,6 @@ class AccountMixin:
             "point": party.get("position"),
             "waiting": bool(transit and transit.get("paused_at") is not None),
         }
-
     def _admit(self, player_id, realm=None):
         from .service import GameError
 
@@ -537,8 +477,7 @@ class AccountMixin:
                     for item in self.rallies.values()
                     if item["team_id"] == team["id"]
                     and item["expires"] > time.time()
-                    and item["sender"] != account["id"]
-                ]
+                    and item["sender"] != account["id"]                ]
             result["guild_invitations"] = [
                 dict(row)
                 for row in self.db.execute(
@@ -717,8 +656,7 @@ class AccountMixin:
             raise GameError(
                 "team_full",
                 f"L’équipe est complète ({SOCIAL_RULES['team_capacity']} joueurs).",
-                409,
-            )
+                409,            )
         self.db.execute(
             "UPDATE team_invites SET status='replaced' WHERE sender=? AND recipient=? AND status='pending'",
             (account["id"], target),
@@ -897,8 +835,7 @@ class AccountMixin:
                 >= WORLD["guild_max_members"]
             ):
                 raise GameError("guild_full", "La guilde est complète.", 409)
-            self.db.execute(
-                "INSERT INTO guild_members VALUES(?,?,'member',?)",
+            self.db.execute(                "INSERT INTO guild_members VALUES(?,?,'member',?)",
                 (account["id"], invite["guild_id"], now),
             )
         self.db.execute(
@@ -1077,8 +1014,7 @@ class AccountMixin:
                 target = next(
                     (
                         m
-                        for m in self.social_view_for_team(team)
-                        if m["player_id"] == params["player_id"]
+                        for m in self.social_view_for_team(team)                        if m["player_id"] == params["player_id"]
                     ),
                     None,
                 )
