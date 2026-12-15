@@ -7,7 +7,14 @@ from test_living_world_service import Clock, game, party_of, prepare  # noqa: F4
 from test_single_runtime import d1  # noqa: F401
 from test_tactics import party
 
-from jeuxRPG.multiplayer import fields, guard_patrols, living_world_catalog, progression, tactics, tutorial
+from jeuxRPG.multiplayer import (
+    fields,
+    guard_patrols,
+    living_world_catalog,
+    progression,
+    tactics,
+    tutorial,
+)
 
 
 @pytest.fixture
@@ -434,8 +441,13 @@ def test_guards_resume_patrol_and_move_after_the_last_hostile_dies(arena):
 def test_rosee_guards_start_patrolling_from_their_rally_point():
     route = living_world_catalog.build_catalog()["maps"]["rosee"]["route"]
     preset = fields.MAPS["rosee"]
-    squad = guard_patrols.create("guards:rosee", {"name": "Rosée", "route": route}, preset, 0)
-    actors = {key: tutorial.unpack(member["character"]) for key, member in squad["members"].items()}
+    squad = guard_patrols.create(
+        "guards:rosee", {"name": "Rosée", "route": route}, preset, 0
+    )
+    actors = {
+        key: tutorial.unpack(member["character"])
+        for key, member in squad["members"].items()
+    }
     before = {key: member["position"][:] for key, member in squad["members"].items()}
 
     assert squad["route_index"] == len(route) // 2
@@ -444,4 +456,6 @@ def test_rosee_guards_start_patrolling_from_their_rally_point():
     guard_patrols._patrol(squad, {"route": route}, actors, preset, 0)
 
     assert squad["route_index"] == len(route) // 2 + 1
-    assert any(member["position"] != before[key] for key, member in squad["members"].items())
+    assert any(
+        member["position"] != before[key] for key, member in squad["members"].items()
+    )
