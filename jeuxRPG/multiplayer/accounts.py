@@ -558,21 +558,14 @@ class AccountMixin:
         ):
             raise GameError("invalid_player", "Joueur invalide.")
         first, second = sorted((account["id"], target))
-        relation = self.db.execute(
-            "SELECT * FROM friendships WHERE first_id=? AND second_id=?",
-            (first, second),
-        ).fetchone()
+        relation = self.account_store.find_friendship(first, second)
         if action == "friend_add":
-            count = self.db.execute(
-                "SELECT COUNT(*) FROM friendships WHERE (first_id=? OR second_id=?) AND status IN ('pending','accepted')",
-                (account["id"], account["id"]),
-            ).fetchone()[0]
+            count = self.account_store.count_friendships(account["id"])
             if count >= SOCIAL_RULES["friend_capacity"]:
                 raise GameError("capacity", "La liste d’amis est complète.", 429)
             if not relation or relation["status"] == "removed":
-                self.db.execute(
-                    "INSERT INTO friendships VALUES(?,?,?,'pending') ON CONFLICT(first_id,second_id) DO UPDATE SET requester=excluded.requester,status='pending'",
-                    (first, second, account["id"]),
+                self.account_store.create_friend_request(
+                    first, second, account["id"]
                 )
         elif action == "friend_accept":
             if (
@@ -581,15 +574,9 @@ class AccountMixin:
                 or relation["requester"] == account["id"]
             ):
                 raise GameError("not_found", "Demande d’ami introuvable.", 404)
-            self.db.execute(
-                "UPDATE friendships SET status='accepted' WHERE first_id=? AND second_id=?",
-                (first, second),
-            )
+            self.account_store.accept_friendship(first, second)
         else:
-            self.db.execute(
-                "UPDATE friendships SET status='removed' WHERE first_id=? AND second_id=?",
-                (first, second),
-            )
+            self.account_store.remove_friendship(first, second)
 
     def _social_team_invite(self, account, team, now, target):
         from .service import GameError

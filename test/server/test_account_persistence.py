@@ -161,3 +161,44 @@ def test_social_view_reads_through_injected_account_persistence(tmp_path):
         assert "list_guild_invitations" in store.calls
     finally:
         game.close()
+
+
+
+def test_friendship_rules_use_injected_account_persistence(tmp_path):
+    connection = sqlite3.connect(
+        ":memory:", check_same_thread=False, isolation_level=None
+    )
+    connection.row_factory = sqlite3.Row
+    store = RecordingAccountStore(connection)
+    game = GameService(connection=connection, account_store=store)
+    try:
+        alice = game.account_login("friendalice", "password-12345", signup=True)
+        bob = game.account_login("friendbob", "password-12345", signup=True)
+
+        game.social_action(
+            alice["token"], "friend_add", {"username": "friendbob"}
+        )
+        assert "find_friendship" in store.calls
+        assert "count_friendships" in store.calls
+        assert "create_friend_request" in store.calls
+        assert game.social_view(bob["token"])["requests"][0]["incoming"] is True
+
+        game.social_action(
+            bob["token"],
+            "friend_accept",
+            {"account_id": bob["account"]["id"]},
+        ) if False else None
+        game.social_action(
+            bob["token"],
+            "friend_accept",
+            {"account_id": alice["account"]["id"]},
+        )
+        assert "accept_friendship" in store.calls
+        game.social_action(
+            alice["token"],
+            "friend_remove",
+            {"account_id": bob["account"]["id"]},
+        )
+        assert "remove_friendship" in store.calls
+    finally:
+        game.close()

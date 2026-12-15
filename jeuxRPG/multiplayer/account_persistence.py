@@ -79,6 +79,18 @@ class AccountPersistencePort(Protocol):
 
     def list_active_team_character_ids(self, team_id: str): ...
 
+    def find_friendship(self, first_id: str, second_id: str): ...
+
+    def count_friendships(self, account_id: str) -> int: ...
+
+    def create_friend_request(
+        self, first_id: str, second_id: str, requester: str
+    ): ...
+
+    def accept_friendship(self, first_id: str, second_id: str): ...
+
+    def remove_friendship(self, first_id: str, second_id: str): ...
+
 
 class SQLiteAccountStore:
     def __init__(self, connection):
@@ -350,3 +362,39 @@ class SQLiteAccountStore:
                 (team_id,),
             )
         ]
+
+    def find_friendship(self, first_id, second_id):
+        return self.db.execute(
+            "SELECT * FROM friendships WHERE first_id=? AND second_id=?",
+            (first_id, second_id),
+        ).fetchone()
+
+    def count_friendships(self, account_id):
+        return self.db.execute(
+            "SELECT COUNT(*) FROM friendships "
+            "WHERE (first_id=? OR second_id=?) "
+            "AND status IN ('pending','accepted')",
+            (account_id, account_id),
+        ).fetchone()[0]
+
+    def create_friend_request(self, first_id, second_id, requester):
+        self.db.execute(
+            "INSERT INTO friendships VALUES(?,?,?,'pending') "
+            "ON CONFLICT(first_id,second_id) DO UPDATE "
+            "SET requester=excluded.requester,status='pending'",
+            (first_id, second_id, requester),
+        )
+
+    def accept_friendship(self, first_id, second_id):
+        self.db.execute(
+            "UPDATE friendships SET status='accepted' "
+            "WHERE first_id=? AND second_id=?",
+            (first_id, second_id),
+        )
+
+    def remove_friendship(self, first_id, second_id):
+        self.db.execute(
+            "UPDATE friendships SET status='removed' "
+            "WHERE first_id=? AND second_id=?",
+            (first_id, second_id),
+        )
