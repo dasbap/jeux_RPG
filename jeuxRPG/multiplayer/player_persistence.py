@@ -40,3 +40,12 @@ class SQLitePlayerStore:
             "UPDATE players SET token_hash=? WHERE id=?",
             (token_hash, player_id),
         )
+
+    def find_account_id(self, player_id):
+        return self.db.execute(
+            "SELECT account_id FROM account_characters WHERE player_id=?",
+            (player_id,),
+        ).fetchone()
+
+    def has_account_character(self, player_id):
+        return self.find_account_id(player_id) is not None

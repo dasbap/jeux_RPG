@@ -672,10 +672,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 else None,
                 "presence": self.world_presence(player),
                 "social": self.social_view(token)
-                if self.db.execute(
-                    "SELECT 1 FROM account_sessions WHERE token_hash=?",
-                    (digest(token),),
-                ).fetchone()
+                if self.player_store.find_account_session(digest(token))
                 else None,
             }
 
@@ -771,10 +768,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                     raise GameError(
                         "not_in_group", "Rejoignez un groupe avant de discuter.", 409
                     )
-                linked = self.db.execute(
-                    "SELECT account_id FROM account_characters WHERE player_id=?",
-                    (player["id"],),
-                ).fetchone()
+                linked = self.player_store.find_account_id(player["id"])
                 team = self._team(linked[0]) if linked else None
                 if team:
                     session_id = "team:" + team["id"]
@@ -1011,9 +1005,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         with self._transaction():
             player = self._authenticate(token)
             command = Command(request_id, player["id"], action, params)
-            if self.db.execute(
-                "SELECT 1 FROM account_characters WHERE player_id=?", (player["id"],)
-            ).fetchone():
+            if self.player_store.has_account_character(player["id"]):
                 self._admit(player["id"])
             wall = time.time()
             prune_receipts(self.db, wall)
@@ -1083,9 +1075,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         player_id = player["id"]
         from .content import WORLD
 
-        account_character = self.db.execute(
-            "SELECT 1 FROM account_characters WHERE player_id=?", (player_id,)
-        ).fetchone()
+        account_character = self.player_store.has_account_character(player_id)
         pvp_enabled = bool(WORLD.get("pvp_enabled", False))
         if action in ("start", "attack") and account_character and not pvp_enabled:
             raise GameError(
@@ -1216,14 +1206,8 @@ class GameService(AccountMixin, LivingWorldMixin):
             and item not in economy.prices()
         ):
             raise GameError("invalid_trade", "Échange invalide.")
-        source_account = self.db.execute(
-            "SELECT account_id FROM account_characters WHERE player_id=?",
-            (player_id,),
-        ).fetchone()
-        target_account = self.db.execute(
-            "SELECT account_id FROM account_characters WHERE player_id=?",
-            (target_id,),
-        ).fetchone()
+        source_account = self.player_store.find_account_id(player_id)
+        target_account = self.player_store.find_account_id(target_id)
         if not source_account or not target_account:
             raise GameError(
                 "trade_forbidden", "Les échanges exigent deux comptes joueurs.", 403
@@ -1472,9 +1456,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         count = self.simulation_store.count_session_members(session["id"])
         limit = (
             tutorial.content.DATA["gameplay"]["rules"]["social"]["team_capacity"]
-            if self.db.execute(
-                "SELECT 1 FROM account_characters WHERE player_id=?", (player_id,)
-            ).fetchone()
+            if self.player_store.has_account_character(player_id)
             else 2
         )
         if count >= limit:
@@ -1574,10 +1556,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         return {"session": self._snapshot(player, session, now, compact=compact)}
 
     def _chat_team_session(self, player, session_id):
-        linked = self.db.execute(
-            "SELECT account_id FROM account_characters WHERE player_id=?",
-            (player["id"],),
-        ).fetchone()
+        linked = self.player_store.find_account_id(player["id"])
         team = self._team(linked[0]) if linked else None
         if team:
             session_id = "team:" + team["id"]

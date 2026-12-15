@@ -16,17 +16,22 @@ def test_sqlite_player_store_persists_and_resolves_player_identities():
             token_hash TEXT PRIMARY KEY, account_id TEXT, player_id TEXT, expires REAL
         );
         CREATE TABLE account_status (player_id TEXT PRIMARY KEY, suspended INTEGER);
+        CREATE TABLE account_characters (account_id TEXT, player_id TEXT);
         """
     )
     store = SQLitePlayerStore(db)
     store.create_player("player-1", "hash-1", "local", None, "Knight", "Knight", 100, 12)
     db.execute("INSERT INTO account_sessions VALUES('session-hash','account-1','player-1',9999999999)")
+    db.execute("INSERT INTO account_characters VALUES('account-1','player-1')")
 
     assert store.count_players() == 1
     assert store.find_account_session("session-hash")["player_id"] == "player-1"
     assert store.find_player_by_id("player-1")["name"] == "Knight"
     assert store.find_player_by_token_hash("hash-1")["id"] == "player-1"
     assert store.find_external_player("local", None)["id"] == "player-1"
+    assert store.find_account_id("player-1")["account_id"] == "account-1"
+    assert store.has_account_character("player-1")
+    assert not store.has_account_character("missing")
 
     store.rotate_player_token("player-1", "hash-2")
     assert store.find_player_by_token_hash("hash-1") is None
