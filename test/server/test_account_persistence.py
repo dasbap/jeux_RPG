@@ -194,3 +194,39 @@ def test_friendship_rules_use_injected_account_persistence():
         assert "remove_friendship" in store.calls
     finally:
         game.close()
+
+
+
+def test_team_membership_writes_use_injected_account_persistence():
+    connection = sqlite3.connect(
+        ":memory:", check_same_thread=False, isolation_level=None
+    )
+    connection.row_factory = sqlite3.Row
+    store = RecordingAccountStore(connection)
+    game = GameService(connection=connection, account_store=store)
+    try:
+        alice = game.account_login("teama", "password-12345", signup=True)
+        bob = game.account_login("teamb", "password-12345", signup=True)
+
+        game.social_action(alice["token"], "team_invite", {"username": "teamb"})
+        invitation = game.social_view(bob["token"])["invitations"][0]
+        game.social_action(
+            bob["token"], "team_accept", {"invite_id": invitation["id"]}
+        )
+        game.social_action(alice["token"], "team_leave", {})
+
+        team = game.social_view(bob["token"])["team"]
+        assert team["owner"] == alice["account"]["id"] or team["owner"] == bob["account"]["id"]
+        assert "create_team" in store.calls
+        assert "count_active_team_members" in store.calls
+        assert "replace_pending_team_invitation" in store.calls
+        assert "create_team_invitation" in store.calls
+        assert "find_team_invitation" in store.calls
+        assert "is_active_team_member" in store.calls
+        assert "add_team_member" in store.calls
+        assert "set_team_invitation_status" in store.calls
+        assert "deactivate_team_member" in store.calls
+        assert "find_next_team_owner" in store.calls
+        assert "update_team_owner" in store.calls
+    finally:
+        game.close()

@@ -91,6 +91,30 @@ class AccountPersistencePort(Protocol):
 
     def remove_friendship(self, first_id: str, second_id: str): ...
 
+    def create_team(self, team_id: str, owner_id: str, joined: float): ...
+
+    def count_active_team_members(self, team_id: str) -> int: ...
+
+    def replace_pending_team_invitation(self, sender: str, recipient: str): ...
+
+    def create_team_invitation(
+        self, invite_id: str, team_id: str, sender: str, recipient: str, expires: float
+    ): ...
+
+    def find_team_invitation(self, invite_id: str, recipient: str, now: float): ...
+
+    def is_active_team_member(self, account_id: str, team_id: str) -> bool: ...
+
+    def add_team_member(self, account_id: str, team_id: str, joined: float): ...
+
+    def set_team_invitation_status(self, invite_id: str, status: str): ...
+
+    def deactivate_team_member(self, account_id: str): ...
+
+    def find_next_team_owner(self, team_id: str): ...
+
+    def update_team_owner(self, team_id: str, account_id: str): ...
+
 
 class SQLiteAccountStore:
     def __init__(self, connection):
@@ -397,4 +421,80 @@ class SQLiteAccountStore:
             "UPDATE friendships SET status='removed' "
             "WHERE first_id=? AND second_id=?",
             (first_id, second_id),
+        )
+
+    def create_team(self, team_id, owner_id, joined):
+        self.db.execute(
+            "INSERT INTO teams VALUES(?,?)",
+            (team_id, owner_id),
+        )
+        self.add_team_member(owner_id, team_id, joined)
+
+    def count_active_team_members(self, team_id):
+        return self.db.execute(
+            "SELECT COUNT(*) FROM team_members WHERE team_id=? AND active=1",
+            (team_id,),
+        ).fetchone()[0]
+
+    def replace_pending_team_invitation(self, sender, recipient):
+        self.db.execute(
+            "UPDATE team_invites SET status='replaced' "
+            "WHERE sender=? AND recipient=? AND status='pending'",
+            (sender, recipient),
+        )
+
+    def create_team_invitation(self, invite_id, team_id, sender, recipient, expires):
+        self.db.execute(
+            "INSERT INTO team_invites VALUES(?,?,?,?,'pending',?)",
+            (invite_id, team_id, sender, recipient, expires),
+        )
+
+    def find_team_invitation(self, invite_id, recipient, now):
+        return self.db.execute(
+            "SELECT * FROM team_invites "
+            "WHERE id=? AND recipient=? AND status='pending' AND expires>?",
+            (invite_id, recipient, now),
+        ).fetchone()
+
+    def is_active_team_member(self, account_id, team_id):
+        return (
+            self.db.execute(
+                "SELECT 1 FROM team_members "
+                "WHERE account_id=? AND team_id=? AND active=1",
+                (account_id, team_id),
+            ).fetchone()
+            is not None
+        )
+
+    def add_team_member(self, account_id, team_id, joined):
+        self.db.execute(
+            "INSERT INTO team_members VALUES(?,?,1,?) "
+            "ON CONFLICT(account_id) DO UPDATE SET "
+            "team_id=excluded.team_id,active=1,joined=excluded.joined",
+            (account_id, team_id, joined),
+        )
+
+    def set_team_invitation_status(self, invite_id, status):
+        self.db.execute(
+            "UPDATE team_invites SET status=? WHERE id=?",
+            (status, invite_id),
+        )
+
+    def deactivate_team_member(self, account_id):
+        self.db.execute(
+            "UPDATE team_members SET active=0 WHERE account_id=?",
+            (account_id,),
+        )
+
+    def find_next_team_owner(self, team_id):
+        return self.db.execute(
+            "SELECT account_id FROM team_members "
+            "WHERE team_id=? AND active=1 ORDER BY joined LIMIT 1",
+            (team_id,),
+        ).fetchone()
+
+    def update_team_owner(self, team_id, account_id):
+        self.db.execute(
+            "UPDATE teams SET owner=? WHERE id=?",
+            (account_id, team_id),
         )

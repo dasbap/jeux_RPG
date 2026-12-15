@@ -585,19 +585,10 @@ class AccountMixin:
             )
         if not team:
             identifier = secrets.token_hex(16)
-            self.db.execute(
-                "INSERT INTO teams VALUES(?,?)", (identifier, account["id"])
-            )
-            self.db.execute(
-                "INSERT INTO team_members VALUES(?,?,1,?) ON CONFLICT(account_id) DO UPDATE SET team_id=excluded.team_id,active=1,joined=excluded.joined",
-                (account["id"], identifier, now),
-            )
+            self.account_store.create_team(identifier, account["id"], now)
             team = self._team(account["id"])
         if (
-            self.db.execute(
-                "SELECT COUNT(*) FROM team_members WHERE team_id=? AND active=1",
-                (team["id"],),
-            ).fetchone()[0]
+            self.account_store.count_active_team_members(team["id"])
             >= SOCIAL_RULES["team_capacity"]
         ):
             raise GameError(
@@ -605,28 +596,21 @@ class AccountMixin:
                 f"L’équipe est complète ({SOCIAL_RULES['team_capacity']} joueurs).",
                 409,
             )
-        self.db.execute(
-            "UPDATE team_invites SET status='replaced' WHERE sender=? AND recipient=? AND status='pending'",
-            (account["id"], target),
-        )
-        self.db.execute(
-            "INSERT INTO team_invites VALUES(?,?,?,?,'pending',?)",
-            (
-                secrets.token_hex(16),
-                team["id"],
-                account["id"],
-                target,
-                now + 300,
-            ),
+        self.account_store.replace_pending_team_invitation(account["id"], target)
+        self.account_store.create_team_invitation(
+            secrets.token_hex(16),
+            team["id"],
+            account["id"],
+            target,
+            now + 300,
         )
 
     def _social_team_reply(self, account, team, now, params, action):
         from .service import GameError
 
-        invite = self.db.execute(
-            "SELECT * FROM team_invites WHERE id=? AND recipient=? AND status='pending' AND expires>?",
-            (params["invite_id"], account["id"], now),
-        ).fetchone()
+        invite = self.account_store.find_team_invitation(
+            params["invite_id"], account["id"], now
+        )
         if not invite:
             raise GameError("not_found", "Invitation expirée.", 404)
         if action == "team_accept":
@@ -636,16 +620,12 @@ class AccountMixin:
                     "Quittez votre équipe avant de rejoindre une autre.",
                     409,
                 )
-            if not self.db.execute(
-                "SELECT 1 FROM team_members WHERE account_id=? AND team_id=? AND active=1",
-                (invite["sender"], invite["team_id"]),
-            ).fetchone():
+            if not self.account_store.is_active_team_member(
+                invite["sender"], invite["team_id"]
+            ):
                 raise GameError("not_found", "Cette équipe n’existe plus.", 404)
             if (
-                self.db.execute(
-                    "SELECT COUNT(*) FROM team_members WHERE team_id=? AND active=1",
-                    (invite["team_id"],),
-                ).fetchone()[0]
+                self.account_store.count_active_team_members(invite["team_id"])
                 >= SOCIAL_RULES["team_capacity"]
             ):
                 raise GameError(
@@ -653,34 +633,20 @@ class AccountMixin:
                     f"L’équipe est complète ({SOCIAL_RULES['team_capacity']} joueurs).",
                     409,
                 )
-            self.db.execute(
-                "INSERT INTO team_members VALUES(?,?,1,?) ON CONFLICT(account_id) DO UPDATE SET team_id=excluded.team_id,active=1,joined=excluded.joined",
-                (account["id"], invite["team_id"], now),
+            self.account_store.add_team_member(
+                account["id"], invite["team_id"], now
             )
-        self.db.execute(
-            "UPDATE team_invites SET status=? WHERE id=?",
-            (
-                "accepted" if action == "team_accept" else "declined",
-                invite["id"],
-            ),
+        self.account_store.set_team_invitation_status(
+            invite["id"], "accepted" if action == "team_accept" else "declined"
         )
 
     def _social_team_leave(self, account, team):
 
         if team:
-            self.db.execute(
-                "UPDATE team_members SET active=0 WHERE account_id=?",
-                (account["id"],),
-            )
-            replacement = self.db.execute(
-                "SELECT account_id FROM team_members WHERE team_id=? AND active=1 ORDER BY joined LIMIT 1",
-                (team["id"],),
-            ).fetchone()
+            self.account_store.deactivate_team_member(account["id"])
+            replacement = self.account_store.find_next_team_owner(team["id"])
             if team["owner"] == account["id"] and replacement:
-                self.db.execute(
-                    "UPDATE teams SET owner=? WHERE id=?",
-                    (replacement[0], team["id"]),
-                )
+                self.account_store.update_team_owner(team["id"], replacement[0])
 
     def _social_guild_create(self, account, guild, now, params):
         from .service import GameError
