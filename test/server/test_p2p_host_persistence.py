@@ -85,7 +85,6 @@ def test_p2p_host_resume_rolls_back_token_rotation_when_state_loading_fails(
         host.close()
 
 
-
 def test_p2p_host_resume_token_is_single_use_under_concurrent_retries():
     host = P2PHostRuntime()
     try:
@@ -113,6 +112,33 @@ def test_p2p_host_resume_token_is_single_use_under_concurrent_retries():
         assert client["resume_token_hash"] == digest(successes[0][1])
         assert client["revoked"] == 0
         assert host.state("concurrent-resume") is not None
+    finally:
+        host.close()
+
+
+
+def test_p2p_host_store_rotation_rejects_a_stale_resume_token():
+    from jeuxRPG.multiplayer.service import digest
+
+    host = P2PHostRuntime()
+    try:
+        host.register("stale-resume", "Client stale", "Knight", "a" * 64)
+        client = host.client_store.find("stale-resume")
+        with host.service._transaction():
+            assert host.client_store.rotate(
+                "stale-resume",
+                client["resume_token_hash"],
+                digest("b" * 64),
+                client["expires_at"],
+            )
+            assert not host.client_store.rotate(
+                "stale-resume",
+                client["resume_token_hash"],
+                digest("c" * 64),
+                client["expires_at"],
+            )
+        rotated = host.client_store.find("stale-resume")
+        assert rotated["resume_token_hash"] == digest("b" * 64)
     finally:
         host.close()
 
