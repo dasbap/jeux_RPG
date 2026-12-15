@@ -41,9 +41,9 @@ Les tests ajoutés contrôlent également l'injection du port du journal de comm
 
 - La rotation d'un jeton de reprise utilise maintenant un compare-and-swap : l'adaptateur ne remplace le hash que si le hash attendu est encore celui stocké et que le client n'est pas révoqué.
 - `P2PHostRuntime.resume()` transmet le hash lu dans la transaction. Une reprise concurrente basée sur un jeton périmé est rejetée ; la mise à jour du jeton interne est annulée avec la transaction si la rotation échoue.
-- Tests ajoutés : reprise concurrente avec deux jetons suivants, et refus explicite d'une rotation dont le hash attendu est obsolète.
+- Tests ajoutés : deux instances indépendantes de `P2PHostRuntime` partagent la même base et tentent simultanément une reprise avec le même jeton ; une seule doit réussir. Un test dédié refuse aussi une rotation dont le hash attendu est obsolète.
 - Audit ciblé : `WorldSimulation` ne dépend pas de SQLite ; `LivingWorld` passe par `WorldPersistencePort` et `SQLiteWorldStore.save()` exige une transaction ouverte. `P2PHostRuntime` conserve uniquement ses trois réglages `PRAGMA` directs ; les opérations de stockage client passent par `P2PHostPersistencePort`.
-- Validation de référence : tous les jobs CI du HEAD `6e9cc360782c364256490a59180606e1389e1cf6` sont verts (lint/syntaxe, installation, Windows, moteur/POC, performance). Les changements de reprise ajoutés ensuite culminent au HEAD `99bc9eb40bbc6ad54b3f8dc82d470ceab646e2df` ; aucun workflow CI associé à ce nouveau HEAD n'est encore remonté. Ils ne sont donc pas déclarés validés.
+- Validation de référence : tous les jobs CI du HEAD `6e9cc360782c364256490a59180606e1389e1cf6` sont verts (lint/syntaxe, installation, Windows, moteur/POC, performance). Les changements de reprise ajoutés ensuite culminent au HEAD `7c97bf898194fc60ab99652314dfbf7b7f4dd897` ; aucun workflow CI associé à ce nouveau HEAD n'est encore remonté. Ils ne sont donc pas déclarés validés.
 
 ## Points encore ouverts
 
