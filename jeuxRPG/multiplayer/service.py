@@ -31,9 +31,8 @@ from .command_journal import (
 from .living_world_service import LivingWorldMixin
 from .local_state import PresenceRegistry
 from .network_log import create_chat_logger
-from .presence_persistence import SQLitePresenceStore
 from .command_journal_persistence import SQLiteCommandJournalStore
-from .sqlite_unit_of_work import SQLiteUnitOfWork
+from .presence_persistence import SQLitePresenceStore
 from .simulation_contracts import (
     Command,
     PersistencePort,
@@ -397,9 +396,8 @@ class GameService(AccountMixin, LivingWorldMixin):
 
     @contextmanager
     def _transaction(self):
-        with self._lock:
-            with self.unit_of_work.transaction():
-                yield
+        with self._lock, self.unit_of_work.transaction():
+            yield
 
     def _now(self, persist=True):
         now = self.clock.now()
