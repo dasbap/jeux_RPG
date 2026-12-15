@@ -21,6 +21,17 @@ class RecordingAccountStore:
         self.calls.append("find_password_hash")
         return self.store.find_password_hash(username_key)
 
+    def __getattr__(self, name):
+        method = getattr(self.store, name)
+        if not callable(method):
+            return method
+
+        def record(*args, **kwargs):
+            self.calls.append(name)
+            return method(*args, **kwargs)
+
+        return record
+
 
 def test_account_service_uses_injected_persistence_for_account_reads():
     connection = sqlite3.connect(":memory:", check_same_thread=False, isolation_level=None)
@@ -37,5 +48,19 @@ def test_account_service_uses_injected_persistence_for_account_reads():
 
         game.prepare_account_login("persisted", "password-12345")
         assert "find_password_hash" in store.calls
+        assert "find_account" in store.calls
+        assert "create_account" in store.calls
+        assert "create_session" in store.calls
+        assert "prune_expired_sessions" in store.calls
+        assert "prune_account_sessions" in store.calls
+
+        sessions = game.account_sessions(created["token"])["sessions"]
+        assert len(sessions) == 1
+        assert sessions[0]["current"] is True
+        assert "list_sessions" in store.calls
+
+        game.account_logout(created["token"])
+        assert "revoke_session" in store.calls
+        assert "has_active_sessions" in store.calls
     finally:
         game.close()
