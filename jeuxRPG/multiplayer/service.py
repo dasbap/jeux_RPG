@@ -32,13 +32,13 @@ from .command_journal import (
 from .living_world_service import LivingWorldMixin
 from .local_state import PresenceRegistry
 from .network_log import create_chat_logger
+from .presence_persistence import SQLitePresenceStore
 from .simulation_contracts import (
     Command,
     PersistencePort,
     SimulationState,
     TickContext,
 )
-from .presence_persistence import SQLitePresenceStore
 from .simulation_engine import SimulationEngine
 from .simulation_persistence import SQLiteSimulationStore
 
