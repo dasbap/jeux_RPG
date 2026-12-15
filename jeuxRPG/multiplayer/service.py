@@ -27,12 +27,12 @@ from .command_journal import (
     compact_receipt,
     decode_receipt,
     encode_receipt,
-    prune_receipts,
 )
 from .living_world_service import LivingWorldMixin
 from .local_state import PresenceRegistry
 from .network_log import create_chat_logger
 from .presence_persistence import SQLitePresenceStore
+from .command_journal_persistence import SQLiteCommandJournalStore
 from .simulation_contracts import (
     Command,
     PersistencePort,
@@ -99,6 +99,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         chat_store=None,
         player_store=None,
         account_store=None,
+        command_journal_store=None,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -167,6 +168,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         from .chat_persistence import SQLiteChatStore
 
         self.chat_store = chat_store or SQLiteChatStore(self.db)
+        self.command_journal_store = command_journal_store or SQLiteCommandJournalStore(self.db)
         self._initialize_clock(clock)
         self.simulation_engine = SimulationEngine(simulation_rules)
         self.world_life = None
@@ -1018,11 +1020,8 @@ class GameService(AccountMixin, LivingWorldMixin):
             if self.player_store.has_account_character(player["id"]):
                 self._admit(player["id"])
             wall = time.time()
-            prune_receipts(self.db, wall)
-            old = self.db.execute(
-                "SELECT * FROM receipts WHERE player_id=? AND request_id=?",
-                (player["id"], request_id),
-            ).fetchone()
+            self.command_journal_store.prune_expired(wall)
+            old = self.command_journal_store.find_receipt(player["id"], request_id)
             if old:
                 if old["fingerprint"] != fingerprint:
                     raise GameError(
@@ -1049,20 +1048,14 @@ class GameService(AccountMixin, LivingWorldMixin):
                 )
             )
             self.dirty_sessions.add(result["session"]["id"])
-            self.db.execute(
-                "INSERT INTO receipts VALUES (?, ?, ?, ?)",
-                (
-                    player["id"],
-                    request_id,
-                    fingerprint,
-                    encode_receipt(
-                        compact_receipt(result) if self.compact_receipts else result
-                    ),
+            self.command_journal_store.save_receipt(
+                player["id"],
+                request_id,
+                fingerprint,
+                encode_receipt(
+                    compact_receipt(result) if self.compact_receipts else result
                 ),
-            )
-            self.db.execute(
-                "INSERT INTO receipt_expiry VALUES(?,?,?)",
-                (player["id"], request_id, wall + RETENTION_SECONDS),
+                wall + RETENTION_SECONDS,
             )
             return result
 

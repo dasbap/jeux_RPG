@@ -30,3 +30,67 @@ def test_twenty_identical_commands_are_idempotent(tmp_path):
         )
     finally:
         game.close()
+
+
+
+def test_command_journal_store_owns_receipt_reads_writes_and_expiry(tmp_path):
+    from jeuxRPG.multiplayer.command_journal_persistence import (
+        SQLiteCommandJournalStore,
+    )
+
+    game = GameService(tmp_path / "receipt-store.sqlite3", random_source=lambda: 0.5)
+    try:
+        store = SQLiteCommandJournalStore(game.db)
+        store.save_receipt("player", "request", "fingerprint", '{"ok":true}', 20)
+        receipt = store.find_receipt("player", "request")
+
+        assert receipt["fingerprint"] == "fingerprint"
+        assert receipt["response"] == '{"ok":true}'
+
+        store.prune_expired(19)
+        assert store.find_receipt("player", "request") is not None
+
+        store.prune_expired(20)
+        assert store.find_receipt("player", "request") is None
+        assert game.db.execute(
+            "SELECT 1 FROM receipt_expiry WHERE player_id='player' AND request_id='request'"
+        ).fetchone() is None
+    finally:
+        game.close()
+
+
+def test_game_service_uses_injected_command_journal_persistence(tmp_path):
+    class RecordingJournalStore:
+        def __init__(self, connection):
+            from jeuxRPG.multiplayer.command_journal_persistence import (
+                SQLiteCommandJournalStore,
+            )
+
+            self.store = SQLiteCommandJournalStore(connection)
+            self.calls = []
+
+        def prune_expired(self, now):
+            self.calls.append("prune_expired")
+            return self.store.prune_expired(now)
+
+        def find_receipt(self, player_id, request_id):
+            self.calls.append("find_receipt")
+            return self.store.find_receipt(player_id, request_id)
+
+        def save_receipt(self, *args):
+            self.calls.append("save_receipt")
+            return self.store.save_receipt(*args)
+
+    game = GameService(
+        tmp_path / "injected-receipt-store.sqlite3",
+        random_source=lambda: 0.5,
+    )
+    store = RecordingJournalStore(game.db)
+    game.command_journal_store = store
+    try:
+        token = game.register("Journal port", "Knight")["token"]
+        game.command(token, "journal-port-001", "tutorial")
+
+        assert store.calls == ["prune_expired", "find_receipt", "save_receipt"]
+    finally:
+        game.close()
