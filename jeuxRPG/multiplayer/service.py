@@ -97,6 +97,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         world_store=None,
         presence_store=None,
         chat_store=None,
+        player_store=None,
     ):
         from .content import DATA, validate_references
         from .fields import MAPS
@@ -155,6 +156,9 @@ class GameService(AccountMixin, LivingWorldMixin):
         if initialize_schema:
             initialize(self.db)
         self.simulation_store = simulation_store or SQLiteSimulationStore(self.db)
+        from .player_persistence import SQLitePlayerStore
+
+        self.player_store = player_store or SQLitePlayerStore(self.db)
         self.presence_store = self.presence_store or SQLitePresenceStore(self.db)
         from .chat_persistence import SQLiteChatStore
 
@@ -422,7 +426,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         name = self._name(name)
         if class_name not in self.classes:
             raise GameError("invalid_class", "Choisissez une classe jouable.")
-        if self.db.execute("SELECT COUNT(*) FROM players").fetchone()[0] >= 1000:
+        if self.player_store.count_players() >= 1000:
             raise GameError("capacity", "Capacité du POC atteinte.", 429)
         player_id = secrets.token_hex(16)
         token = secrets.token_urlsafe(32)
@@ -441,18 +445,8 @@ class GameService(AccountMixin, LivingWorldMixin):
             ),
         )
         hp = max(80, min(150, character.hp.value))
-        self.db.execute(
-            "INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                player_id,
-                digest(token),
-                scope,
-                external_id,
-                name,
-                class_name,
-                hp,
-                damage,
-            ),
+        self.player_store.create_player(
+            player_id, digest(token), scope, external_id, name, class_name, hp, damage
         )
         return {
             "token": token,
@@ -477,23 +471,14 @@ class GameService(AccountMixin, LivingWorldMixin):
     def _authenticate(self, token):
         if not isinstance(token, str) or not 32 <= len(token) <= 128:
             raise GameError("unauthorized", "Identité invalide.", 401)
-        account_session = self.db.execute(
-            "SELECT player_id FROM account_sessions WHERE token_hash=?",
-            (digest(token),),
-        ).fetchone()
+        account_session = self.player_store.find_account_session(digest(token))
         if account_session:
             account = self.account_identity(token)
             if not account["player_id"]:
                 raise GameError("character_required", "Choisissez un personnage.", 409)
-            player = self.db.execute(
-                "SELECT p.*,COALESCE(a.suspended,0) AS suspended FROM players p LEFT JOIN account_status a ON a.player_id=p.id WHERE p.id=?",
-                (account["player_id"],),
-            ).fetchone()
+            player = self.player_store.find_player_by_id(account["player_id"])
         elif self.legacy_auth:
-            player = self.db.execute(
-                "SELECT p.*,COALESCE(a.suspended,0) AS suspended FROM players p LEFT JOIN account_status a ON a.player_id=p.id WHERE p.token_hash=?",
-                (digest(token),),
-            ).fetchone()
+            player = self.player_store.find_player_by_token_hash(digest(token))
         else:
             player = None
         if player is None:
@@ -1087,17 +1072,11 @@ class GameService(AccountMixin, LivingWorldMixin):
             raise GameError("invalid_identity", "Identité Discord invalide.")
         scope = f"discord:{guild_id}"
         with self._transaction():
-            existing = self.db.execute(
-                "SELECT id FROM players WHERE scope=? AND external_id=?",
-                (scope, user_id),
-            ).fetchone()
+            existing = self.player_store.find_external_player(scope, user_id)
             if existing is None:
                 return self._register(name, class_name, scope, user_id)["token"]
             token = secrets.token_urlsafe(32)
-            self.db.execute(
-                "UPDATE players SET token_hash=? WHERE id=?",
-                (digest(token), existing["id"]),
-            )
+            self.player_store.rotate_player_token(existing["id"], digest(token))
             return token
 
     def _execute(self, player, action, params, now, compact=False, command=None):

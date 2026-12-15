@@ -1,0 +1,34 @@
+import sqlite3
+
+from jeuxRPG.multiplayer.player_persistence import SQLitePlayerStore
+
+
+def test_sqlite_player_store_persists_and_resolves_player_identities():
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    db.executescript(
+        """
+        CREATE TABLE players (
+            id TEXT PRIMARY KEY, token_hash TEXT, scope TEXT, external_id TEXT,
+            name TEXT, class_name TEXT, hp INTEGER, damage INTEGER
+        );
+        CREATE TABLE account_sessions (
+            token_hash TEXT PRIMARY KEY, account_id TEXT, player_id TEXT, expires REAL
+        );
+        CREATE TABLE account_status (player_id TEXT PRIMARY KEY, suspended INTEGER);
+        """
+    )
+    store = SQLitePlayerStore(db)
+    store.create_player("player-1", "hash-1", "local", None, "Knight", "Knight", 100, 12)
+    db.execute("INSERT INTO account_sessions VALUES('session-hash','account-1','player-1',9999999999)")
+
+    assert store.count_players() == 1
+    assert store.find_account_session("session-hash")["player_id"] == "player-1"
+    assert store.find_player_by_id("player-1")["name"] == "Knight"
+    assert store.find_player_by_token_hash("hash-1")["id"] == "player-1"
+    assert store.find_external_player("local", None)["id"] == "player-1"
+
+    store.rotate_player_token("player-1", "hash-2")
+    assert store.find_player_by_token_hash("hash-1") is None
+    assert store.find_player_by_token_hash("hash-2")["id"] == "player-1"
+    db.close()
