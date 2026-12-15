@@ -814,6 +814,7 @@ class AccountMixin:
         now = self._now()
         if action in ("wait", "resume"):
             self._social_travel_wait_resume(party, action, now)
+        else:
             if not team:
                 raise GameError("not_in_team", "Rejoignez une équipe.", 409)
             if party.get("battle") or party.get("mobs"):
