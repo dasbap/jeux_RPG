@@ -141,6 +141,7 @@ class P2PHostRuntime:
                 )
             if not self.client_store.rotate(
                 client_id,
+                client["resume_token_hash"],
                 digest(next_resume_token),
                 now + RESUME_TOKEN_TTL_SECONDS,
             ):
