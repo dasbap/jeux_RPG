@@ -56,6 +56,13 @@
     applyVision(s, patch);
     return true;
   }
+  function refreshVision() {
+    const adventure = session?.tutorial;
+    const me = adventure?.players?.find(player => player.id === session.me);
+    if (adventure?.battle?.movement_model === "continuous-v1" && me &&
+        typeof renderRpgScene3D === "function" && renderRpgScene3D(adventure, me)) return;
+    if (adventure && typeof renderGame === "function") renderGame(adventure);
+  }
   function preserveVision(next) {
     if (!visionMatches(next, latestVision)) {
       latestVision = null;
@@ -97,7 +104,7 @@
         else {
           const changed = receiveVision(session, data);
           session = {...session, revision: Math.max(session.revision, data.session.revision)};
-          if (changed && typeof renderGame === "function") renderGame(session.tutorial);
+          if (changed) refreshVision();
         }
       }
       if(!globalThis.rpgRealtime?.connected)void refresh(true);

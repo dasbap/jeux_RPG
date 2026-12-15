@@ -184,6 +184,15 @@ test("jittery snapshots cannot pull a walking model backwards each packet",async
 
 test("compact movement acknowledgements update fog without rewinding the player", async () => {
   const s = setup();
+  s.adventure.players = [s.me];
+  let sceneUpdates = 0, fullRenders = 0;
+  s.context.renderRpgScene3D = (adventure, me) => {
+    assert.equal(adventure, s.context.session.tutorial);
+    assert.equal(me.id, "hero");
+    sceneUpdates++;
+    return true;
+  };
+  s.context.renderGame = () => { fullRenders++; };
   s.adventure.battle.explored = [[4, 4]];
   s.motion.set([1, 0]);
   s.setTime(116);
@@ -194,6 +203,8 @@ test("compact movement acknowledgements update fog without rewinding the player"
   });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(s.context.session.tutorial.battle.explored.length, 2);
+  assert.equal(sceneUpdates, 1, "Fog updates refresh the existing 3D scene in place");
+  assert.equal(fullRenders, 0, "Fog updates must not rebuild the whole game UI");
   assert.deepEqual(Array.from(s.frame()), Array.from(position));
   const delayed = JSON.parse(JSON.stringify(s.context.session));
   delayed.revision = 2;
