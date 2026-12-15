@@ -32,6 +32,12 @@ STEPS = {
 }
 
 
+def resume_transit_clock(transit, now):
+    delay = now - transit.pop("paused_at")
+    transit["started_at"] += delay
+    transit["ready_at"] += delay
+
+
 def create_character(player):
     from . import fatigue
 
@@ -1052,9 +1058,7 @@ def continue_journey(party, now, random, messages):
                     spawn(party, now, random, messages)
             return
         if transit.get("paused_at") is not None:
-            delay = now - transit.pop("paused_at")
-            transit["started_at"] += delay
-            transit["ready_at"] += delay
+            resume_transit_clock(transit, now)
         if transit["remaining"] <= 0:
             arrive(party, transit["destination"], messages)
             party["transit"] = None

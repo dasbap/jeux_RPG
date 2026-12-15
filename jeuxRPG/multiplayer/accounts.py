@@ -763,6 +763,7 @@ class AccountMixin:
         self._admit(player["id"], params["realm"])
 
     def _social_travel_wait_resume(self, party, action, now):
+        from . import tutorial
         from .service import GameError
 
         transit = party.get("transit")
@@ -777,9 +778,7 @@ class AccountMixin:
             transit["waiting"] = True
             transit["next_encounter"] = now + 150
         elif action == "resume" and transit.get("waiting"):
-            delay = now - transit.pop("paused_at")
-            transit["started_at"] += delay
-            transit["ready_at"] += delay
+            tutorial.resume_transit_clock(transit, now)
             transit.pop("waiting", None)
             party["field_mode"] = transit.pop(
                 "resume_field_mode", party.get("field_mode", False)
