@@ -454,16 +454,16 @@ def finish(party, squad, actors, now, messages):
         member["effect_at"] = party.get("effect_at", {}).pop(key, member["effect_at"])
 
 
-def attach(service, party, session_id, now):
+def attach(world_life, runtime_presence, party, session_id, now):
     """Claim one shared patrol; another adventure may observe but never double-tick it."""
     from . import fields
 
-    life = service.world_life
+    life = world_life
     map_id = party.get("field_map")
     if life is None or not map_id or not party.get("battle"):
         return None
     first = next(iter(party["characters"]), None)
-    realm = service.runtime_presence.get(first, {}).get("realm", 1)
+    realm = runtime_presence.get(first, {}).get("realm", 1)
     state = deepcopy(life.advance(realm, now))
     simulation = life.simulation
     if simulation.catching_up(state, now * life.speed):
@@ -527,7 +527,7 @@ def _repair_positions(squad, preset):
         occupied.append(member["position"])
 
 
-def commit(service, party, context, session_id, now):
+def commit(world_life, party, context, session_id, now):
     if context is None:
         return
     squad = context["squad"]
@@ -550,4 +550,4 @@ def commit(service, party, context, session_id, now):
     if context["state"] != context["before"]:
         if squad["mode"] != "patrol":
             party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
-        service.world_life.save(context["realm"], context["state"])
+        world_life.save(context["realm"], context["state"])

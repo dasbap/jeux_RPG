@@ -1,6 +1,6 @@
 # P2P hybride — progression de la phase 2
 
-Dernière mise à jour : 14 décembre 2026.
+Dernière mise à jour : 15 décembre 2026.
 
 Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/jeux_RPG/issues/120).
 
@@ -21,7 +21,9 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 - Les règles d'autorisation, de capacité, de cooldown et de victoire restent dans `GameService`; le store ne fait que lire les enregistrements.
 - La création du tutoriel et le chargement des participants d'une session sont délégués au store. Les données de tutoriel utilisées pour les échanges entre personnages sont chargées et sauvegardées par le même port, avec incrément atomique des révisions concernées. Un test force l'échec de la mise à jour des révisions et vérifie le rollback des deux personnages.
 - Les écritures du cycle de vie des sessions sont également déléguées : création, ajout d'un membre, incrément de révision, démarrage, fin, points de vie et cooldown. Le contrôle de capacité des salons est lui aussi porté par le store.
-- La persistance du chat de groupe est isolée derrière `ChatPersistencePort` et `SQLiteChatStore` : historique limité, rétention, dernier message pour la limitation de débit et migration des anciennes lignes globales. Les règles de validation, de débit et la diffusion du chat global restent dans le service ; les écritures restent dans sa transaction.
+- La persistance du chat de groupe est isolée derrière `ChatPersistencePort` et `SQLiteChatStore` : historique limité, rétention, dernier message pour la limitation de débit et migration des anciennes lignes globales.
+- Les identités joueur sont progressivement sorties de `GameService` derrière `SQLitePlayerStore` : création, comptage, authentification legacy, recherche de session de compte, résolution Discord et rotation du jeton. Les liaisons personnage-compte utilisées par le service sont également déléguées. Un test couvre l'injection du port dans `GameService`.
+- Les patrouilles de gardes ne reçoivent plus `GameService` directement : elles reçoivent explicitement le runtime du monde et le registre de présence. Leur accès au service d'orchestration est réduit. Les règles de validation, de débit et la diffusion du chat global restent dans le service ; les écritures restent dans sa transaction.
 - Le store conserve la différence historique de révision : quitter incrémente la révision, tandis que la victoire par mise à zéro des PV s'appuie sur l'incrément déjà réalisé par l'attaque.
 
 ## Validation et correction en cours

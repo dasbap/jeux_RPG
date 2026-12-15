@@ -308,7 +308,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                     from . import guard_patrols
 
                     guard_context = guard_patrols.attach(
-                        self, party, row["session_id"], now
+                        self.world_life, self.runtime_presence, party, row["session_id"], now
                     )
                     rng, persistent_rng, initial_rng_state = self._session_random(
                         party, row["session_id"]
@@ -326,7 +326,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                         transition, rng, persistent_rng, initial_rng_state
                     )
                     guard_patrols.commit(
-                        self, party, guard_context, row["session_id"], now
+                        self.world_life, party, guard_context, row["session_id"], now
                     )
                 except Exception:
                     last = self._tick_errors.get(row["session_id"], -60)
