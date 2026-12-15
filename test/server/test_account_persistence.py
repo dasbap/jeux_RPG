@@ -164,7 +164,7 @@ def test_social_view_reads_through_injected_account_persistence(tmp_path):
 
 
 
-def test_friendship_rules_use_injected_account_persistence(tmp_path):
+def test_friendship_rules_use_injected_account_persistence():
     connection = sqlite3.connect(
         ":memory:", check_same_thread=False, isolation_level=None
     )
@@ -183,11 +183,6 @@ def test_friendship_rules_use_injected_account_persistence(tmp_path):
         assert "create_friend_request" in store.calls
         assert game.social_view(bob["token"])["requests"][0]["incoming"] is True
 
-        game.social_action(
-            bob["token"],
-            "friend_accept",
-            {"account_id": bob["account"]["id"]},
-        ) if False else None
         game.social_action(
             bob["token"],
             "friend_accept",
