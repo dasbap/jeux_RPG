@@ -34,8 +34,6 @@ def test_twenty_identical_commands_are_idempotent(tmp_path):
     finally:
         game.close()
 
-
-
 def test_command_journal_store_owns_receipt_reads_writes_and_expiry(tmp_path):
     from jeuxRPG.multiplayer.command_journal_persistence import (
         SQLiteCommandJournalStore,
@@ -55,9 +53,12 @@ def test_command_journal_store_owns_receipt_reads_writes_and_expiry(tmp_path):
 
         store.prune_expired(20)
         assert store.find_receipt("player", "request") is None
-        assert game.db.execute(
-            "SELECT 1 FROM receipt_expiry WHERE player_id='player' AND request_id='request'"
-        ).fetchone() is None
+        assert (
+            game.db.execute(
+                "SELECT 1 FROM receipt_expiry WHERE player_id='player' AND request_id='request'"
+            ).fetchone()
+            is None
+        )
     finally:
         game.close()
 
@@ -118,7 +119,9 @@ def test_game_service_keeps_sqlite_data_access_outside_orchestration():
         if method.name in {"__init__", "close"}:
             continue
         for node in ast.walk(method):
-            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+            if not isinstance(node, ast.Call) or not isinstance(
+                node.func, ast.Attribute
+            ):
                 continue
             target = node.func.value
             if (

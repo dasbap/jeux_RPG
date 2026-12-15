@@ -169,8 +169,8 @@ class GameService(AccountMixin, LivingWorldMixin):
         from .chat_persistence import SQLiteChatStore
 
         self.chat_store = chat_store or SQLiteChatStore(self.db)
-        self.command_journal_store = (
-            command_journal_store or SQLiteCommandJournalStore(self.db)
+        self.command_journal_store = command_journal_store or SQLiteCommandJournalStore(
+            self.db
         )
         self.unit_of_work = SQLiteUnitOfWork(self.db)
         self._initialize_clock(clock)

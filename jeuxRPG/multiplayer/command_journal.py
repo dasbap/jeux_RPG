@@ -41,5 +41,3 @@ def decode_receipt(value):
     if not decompressor.eof:
         raise ValueError("receipt too large or incomplete")
     return json.loads(raw)
-
-
