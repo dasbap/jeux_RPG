@@ -1,3 +1,5 @@
+import ast
+import inspect
 import sqlite3
 import threading
 import uuid
@@ -103,3 +105,29 @@ def test_game_service_uses_injected_command_journal_persistence(tmp_path):
         assert store.calls == ["prune_expired", "find_receipt", "save_receipt"]
     finally:
         game.close()
+
+
+def test_game_service_keeps_sqlite_data_access_outside_orchestration(tmp_path):
+    source = inspect.getsource(GameService)
+    service = ast.parse(source).body[0]
+    violations = []
+
+    for method in service.body:
+        if not isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if method.name in {"__init__", "close"}:
+            continue
+        for node in ast.walk(method):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+                continue
+            target = node.func.value
+            if (
+                node.func.attr == "execute"
+                and isinstance(target, ast.Attribute)
+                and target.attr == "db"
+                and isinstance(target.value, ast.Name)
+                and target.value.id == "self"
+            ):
+                violations.append((method.name, node.lineno))
+
+    assert not violations
