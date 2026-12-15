@@ -590,3 +590,29 @@ def test_game_service_injects_the_world_persistence_port(tmp_path):
         assert service.world_life.simulation.validate(state) is None
     finally:
         service.close()
+
+def test_living_world_rejects_stale_client_revision_without_mutation(game):
+    alice, session, town = prepare(game, "StaleWorldRevision")
+    player_id = alice["player"]["id"]
+    game.db.execute(
+        "UPDATE sessions SET revision=revision+1 WHERE id=?",
+        (session["id"],),
+    )
+    before_world = game.world_life.load(1, game.clock.now())
+    before_party = party_of(game, session)
+
+    with pytest.raises(GameError) as error:
+        game.command(
+            alice["token"],
+            uuid.uuid4().hex,
+            "world_help",
+            session_id=session["id"],
+            revision=session["revision"],
+            town=town,
+            kind="supply",
+        )
+
+    assert error.value.code == "stale_revision"
+    assert game.world_life.load(1, game.clock.now()) == before_world
+    assert party_of(game, session) == before_party
+    assert party_of(game, session)["gold"][player_id] == 1000
