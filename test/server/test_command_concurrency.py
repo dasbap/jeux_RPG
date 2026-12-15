@@ -34,6 +34,7 @@ def test_twenty_identical_commands_are_idempotent(tmp_path):
     finally:
         game.close()
 
+
 def test_command_journal_store_owns_receipt_reads_writes_and_expiry(tmp_path):
     from jeuxRPG.multiplayer.command_journal_persistence import (
         SQLiteCommandJournalStore,
