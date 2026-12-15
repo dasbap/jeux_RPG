@@ -1,9 +1,12 @@
 import ast
+import concurrent.futures
+import threading
 import time
 from pathlib import Path
 
 from jeuxRPG.multiplayer import p2p_host
 from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
+from jeuxRPG.multiplayer.service import GameError, digest
 from jeuxRPG.multiplayer.p2p_host_persistence import SQLiteP2PHostStore
 
 
@@ -84,11 +87,6 @@ def test_p2p_host_resume_rolls_back_token_rotation_when_state_loading_fails(
 
 
 def test_p2p_host_resume_token_is_single_use_under_concurrent_retries():
-    import concurrent.futures
-    import threading
-
-    from jeuxRPG.multiplayer.service import GameError, digest
-
     host = P2PHostRuntime()
     try:
         host.register("concurrent-resume", "Client concurrent", "Knight", "a" * 64)
