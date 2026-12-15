@@ -237,7 +237,9 @@ def test_offscreen_recovery_is_bounded_and_idempotent(arena):
     assert not guard_patrols.settle_offscreen(group, 180)
 
 
-def test_offscreen_patrols_move_and_light_torches_without_a_tactical_session(arena):
+def test_offscreen_patrols_move_and_light_torches_without_a_tactical_session(
+    arena, monkeypatch
+):
     _, squad, preset = arena
     route = [[8, 10], [9, 10], [10, 10], [11, 10], [12, 10], [13, 10]]
     preset["decorations"] = [{"kind": "torch", "position": [12, 10]}]
@@ -250,8 +252,8 @@ def test_offscreen_patrols_move_and_light_torches_without_a_tactical_session(are
     before = {key: member["position"][:] for key, member in squad["members"].items()}
     from jeuxRPG.multiplayer.content import DATA
 
-    cycle = DATA["world"]["day_cycle_real_seconds"]
-    assert cycle > 0
+    cycle = 86400
+    monkeypatch.setitem(DATA["world"], "day_cycle_real_seconds", cycle)
     now = cycle * 9 / 24 * progression.RATIO
 
     for step in range(1, 45):
