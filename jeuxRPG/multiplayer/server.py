@@ -399,9 +399,13 @@ class Handler(BaseHTTPRequestHandler):
                     player = self.server.service._authenticate(token)
                     session = self.server.service._active(player["id"])
                     if session:
+                        combat = self.server.service.session_has_active_combat(
+                            player["id"]
+                        )
                         self._network_combat = (
-                            self.server.service.session_has_active_combat(player["id"])
-                            or session["state"] == "running"
+                            bool(combat)
+                            if combat is not None
+                            else session["state"] == "running"
                         )
             self._network_combat = self._network_combat
             if not self._network_combat:
@@ -645,12 +649,15 @@ class Handler(BaseHTTPRequestHandler):
             with self.server.service._lock:
                 player = self.server.service._authenticate(token)
                 session = self.server.service._active(player["id"])
-                self._network_combat = bool(
-                    session
-                    and (
-                        self.server.service.session_has_active_combat(player["id"])
-                        or session["state"] == "running"
-                    )
+                combat = (
+                    self.server.service.session_has_active_combat(player["id"])
+                    if session
+                    else None
+                )
+                self._network_combat = (
+                    bool(combat)
+                    if combat is not None
+                    else bool(session and session["state"] == "running")
                 )
         self._network_combat = self._network_combat or tactical
         self._network_combat = self._network_combat
