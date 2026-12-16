@@ -90,10 +90,10 @@ Le même artefact contient les mesures moteur pour 1, 4, 16 et 40 joueurs, avec 
 
 ## Points encore ouverts
 
-- Terminer l'audit des dépendances SQLite hors de `GameService`, notamment les adaptateurs du monde vivant et les chemins de reprise runtime.
-- Vérifier les frontières de chargement/sauvegarde des événements, patrouilles et localisations sans dupliquer les règles métier.
-- Mesurer CPU et mémoire par tick/session et par nombre d'entités.
-- Comparer Pyodide/SharedWorker et Python local sur des scénarios strictement identiques, avec le même nombre de sessions, joueurs et entités.
-- Valider les tests complets sur Python 3.11, 3.12 et 3.13, le Builder Windows et les suites navigateur.
+- Terminer l'audit transitif des dépendances SQLite et services hors de `GameService`, en particulier les chemins de reprise et les helpers de simulation qui peuvent encore traverser les frontières.
+- Vérifier les frontières de chargement/sauvegarde des événements, patrouilles et localisations sans dupliquer les règles métier ; compléter les tests de panne et de reprise à chaque frontière.
+- Étendre le benchmark P2P comparatif à plusieurs tailles de sessions et de populations. Le comparatif strictement identique actuel ne couvre que deux clients, une session et cinq entités ; le benchmark Phase 0 multi-échelle reste synthétique et ne remplace pas ce test.
+- Traiter la persistance navigateur : l'artefact du benchmark indique `storagePersistenceGranted: false`. Vérifier les scénarios de quota, rechargement, restauration et perte de stockage avant toute activation navigateur réelle.
+- Définir les critères opérationnels de déploiement et de bascule entre runtime navigateur et serveur, sans activer WebRTC avant validation de la Phase 2.
 
-Aucun test n'est supprimé, ignoré ou rendu non bloquant. Aucun déploiement Vercel n'est déclenché par cette progression.
+La CI complète (Python 3.11/3.12/3.13, Windows, suites serveur et navigateur, lint, installation et performance) est validée sur le HEAD `b436dbcd92a4172b4cf447f18e13641a874c55e2`. Les commits documentaires ultérieurs ne déclenchent pas de nouveaux workflows dans la configuration actuelle. Aucun test n'est supprimé, ignoré ou rendu non bloquant. Aucun déploiement Vercel n'est déclenché par cette progression.
