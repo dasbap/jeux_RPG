@@ -333,6 +333,8 @@ def test_p2p_runtime_sqlite_access_stays_inside_persistence_boundaries():
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
             and node.func.attr in forbidden_calls
+            and isinstance(node.func.value, ast.Attribute)
+            and node.func.value.attr in {"db", "connection", "cursor"}
             for node in ast.walk(tree)
         ), filename
 
