@@ -159,7 +159,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         assert entity_count > 0
         assert session_count == client_count // 2
         assert len(set(session_counts)) == 1
-        final_revision = host.state(first["client_id"], session_id)["revision"]
+        final_revision = host.state(first["client_id"], session_ids[0])["revision"]
         assert final_revision > started["session"]["revision"]
         host.close()
         resume_started = time.perf_counter()
