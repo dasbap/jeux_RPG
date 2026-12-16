@@ -27,7 +27,9 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         os.environ.get("P2P_BENCHMARK_CLIENT_COUNT", len(SCENARIO["clients"]))
     )
     if client_count < 2 or client_count % 2:
-        raise ValueError("Le benchmark P2P exige un nombre pair de clients, au moins deux.")
+        raise ValueError(
+            "Le benchmark P2P exige un nombre pair de clients, au moins deux."
+        )
     clients = [
         {
             "client_id": f"benchmark-client-{index + 1}",
@@ -99,7 +101,9 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             )
             session_ids.append(session_id)
             if pair_index == 0:
-                initial_revision = host.state(owner["client_id"], session_id)["revision"]
+                initial_revision = host.state(owner["client_id"], session_id)[
+                    "revision"
+                ]
         client_views = [
             host.state(client["client_id"], session_ids[index // 2])
             for index, client in enumerate(clients)
