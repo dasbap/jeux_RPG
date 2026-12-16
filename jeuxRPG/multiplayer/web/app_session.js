@@ -69,12 +69,37 @@ async function refresh(force = false) {
     }
   } finally { loading?.finish(); polling = false; scheduleRefresh(); }
 }
+function showOptimisticNpcDialog(adventure, npcId) {
+  const points = adventure.world?.places?.flatMap(place => place.points || []) || [];
+  const site = (adventure.field_interactions || []).find(item => item.id === npcId) || points.find(item => item.id === npcId) || {};
+  const point = points.find(item => item.id === npcId) || {};
+  let dialog = $("story-dialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "story-dialog";
+    dialog.setAttribute("aria-labelledby", "story-speaker");
+    dialog.innerHTML = '<div class="story-heading"><h2 id="story-speaker"></h2><button type="button" id="story-close" class="secondary">Fermer</button></div><p id="story-response" aria-live="polite"></p><section id="story-factions" hidden><h3>Relations entre factions</h3><ul id="story-faction-list"></ul></section><div id="story-choices" class="story-choices"></div><h3>Parler de…</h3><div id="story-topics" class="actions"></div><div id="story-service" class="actions"></div><h3 id="story-quest-heading">Quêtes facultatives</h3><div id="story-quests"></div>';
+    $("battle").append(dialog);
+  }
+  dialog.dataset.npc = npcId;
+  delete dialog.dataset.dismissed;
+  $("story-speaker").textContent = site.name || point.name || npcId;
+  $("story-response").textContent = adventure.narrative?.greetings?.[npcId] || site.dialogue || point.dialogue || site.description || point.description || "Bonjour, voyageur.";
+  $("story-choices").replaceChildren();
+  $("story-topics").replaceChildren();
+  $("story-service").replaceChildren();
+  $("story-quests").replaceChildren();
+  $("story-quest-heading").hidden = true;
+  $("story-factions").hidden = true;
+  if (!dialog.open) dialog.showModal();
+}
 async function command(action, params = {}) {
   if (busy) return;
   const loading=["tutorial","explore","travel","move","join","start"].includes(action)?globalThis.RPGLoading?.begin("Chargement de votre aventure", "Le monde se met en place."):null;
   stateEpoch++;
   busy = true;
   if (session?.tutorial) renderGame(session.tutorial);
+  if (action === "talk" && session?.tutorial && params.npc) showOptimisticNpcDialog(session.tutorial, params.npc);
   message("");
   $("attack").disabled = true;
   try {
@@ -133,6 +158,11 @@ async function command(action, params = {}) {
     if (action === "join") message("Vous avez rejoint votre compagnon. Le créateur peut démarrer le tutoriel.");
     if (session.state !== "lobby") $("invitation").hidden = true;
   } catch (error) {
+    if (action === "talk") {
+      const dialog = $("story-dialog");
+      if (dialog?.open) dialog.close();
+      if (dialog) dialog.dataset.dismissed = "true";
+    }
     message(error.message, true);
     if (["craft", "upgrade"].includes(action) || action === "talk" && params.npc === "forge") $("forge-feedback").textContent = error.message;
   } finally {
