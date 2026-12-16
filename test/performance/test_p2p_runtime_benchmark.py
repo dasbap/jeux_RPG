@@ -26,8 +26,8 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     client_count = int(
         os.environ.get("P2P_BENCHMARK_CLIENT_COUNT", len(SCENARIO["clients"]))
     )
-    if client_count < 2:
-        raise ValueError("Le benchmark P2P exige au moins deux clients.")
+    if client_count < 2 or client_count % 2:
+        raise ValueError("Le benchmark P2P exige un nombre pair de clients, au moins deux.")
     clients = [
         {
             "client_id": f"benchmark-client-{index + 1}",
