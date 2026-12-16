@@ -1,5 +1,6 @@
-import sqlite3
 from typing import Protocol
+
+import sqlite3
 
 
 SQLiteDatabaseError = sqlite3.DatabaseError
