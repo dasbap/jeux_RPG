@@ -1,11 +1,15 @@
 import hmac
 import json
 import secrets
-import sqlite3
 import time
 
 from .local_state import PresenceRegistry
-from .p2p_host_persistence import P2PHostPersistencePort, SQLiteP2PHostStore
+from .p2p_host_persistence import (
+    P2PHostPersistencePort,
+    SQLiteDatabaseError,
+    SQLiteP2PHostStore,
+    open_p2p_host_database,
+)
 from .service import GameError, GameService, digest
 
 RESUME_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
@@ -21,15 +25,7 @@ class P2PHostRuntime:
         random_source=None,
         client_store: P2PHostPersistencePort | None = None,
     ):
-        self.db = sqlite3.connect(
-            database_path,
-            isolation_level=None,
-            check_same_thread=False,
-        )
-        self.db.row_factory = sqlite3.Row
-        self.db.execute("PRAGMA foreign_keys=ON")
-        self.db.execute("PRAGMA journal_mode=DELETE")
-        self.db.execute("PRAGMA synchronous=FULL")
+        self.db = open_p2p_host_database(database_path)
         self.service = GameService(
             connection=self.db,
             clock=clock,
@@ -232,7 +228,7 @@ class P2PHostRuntime:
                 "status": error.status,
                 "body": {"error": error.code, "message": str(error)},
             }
-        except (sqlite3.DatabaseError, json.JSONDecodeError):
+        except (SQLiteDatabaseError, json.JSONDecodeError):
             response = {
                 "status": 503,
                 "body": {
