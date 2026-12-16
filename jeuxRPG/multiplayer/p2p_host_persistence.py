@@ -1,4 +1,21 @@
+import sqlite3
 from typing import Protocol
+
+
+SQLiteDatabaseError = sqlite3.DatabaseError
+
+
+def open_p2p_host_database(database_path):
+    connection = sqlite3.connect(
+        database_path,
+        isolation_level=None,
+        check_same_thread=False,
+    )
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys=ON")
+    connection.execute("PRAGMA journal_mode=DELETE")
+    connection.execute("PRAGMA synchronous=FULL")
+    return connection
 
 
 class P2PHostPersistencePort(Protocol):
