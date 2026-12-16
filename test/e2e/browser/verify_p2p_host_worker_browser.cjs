@@ -285,6 +285,7 @@ async function send(page, type, payload) {
     const tickMemoryCurrentBytes = Math.max(...tickSamples.map(sample => sample.memoryCurrentBytes));
     const tickMemoryPeakBytes = Math.max(...tickSamples.map(sample => sample.memoryPeakBytes));
     const tickWasmHeapBytes = Math.max(...tickSamples.map(sample => sample.wasmHeapBytes));
+    assert.equal(tickSamples[0].sessionCount, benchmarkClients.length / 2);
     assert(tickWasmHeapBytes > 0, "La taille du tas WebAssembly Pyodide doit être mesurable.");
     assert(tickWasmHeapBytes < 512 * 1024 * 1024, "Le tas WebAssembly dépasse 512 Mio.");
     assert(tickMemoryCurrentBytes > 0 && tickMemoryPeakBytes >= tickMemoryCurrentBytes, "La mémoire Python du runtime Pyodide doit être mesurable.");
