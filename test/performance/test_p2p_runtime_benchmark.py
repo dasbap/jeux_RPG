@@ -109,7 +109,6 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 client_views[pair_index]["revision"]
                 == client_views[pair_index + 1]["revision"]
             )
-        first_view = client_views[0]
         wall_samples = []
         cpu_samples = []
         entity_counts = []
