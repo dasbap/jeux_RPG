@@ -57,6 +57,11 @@
     mesh.tri([a,1.05,e],[a,1.7,z],[a,1.05,c],rgb("#ce9c75"));
     mesh.tri([b,1.05,c],[b,1.7,z],[b,1.05,e],rgb("#ce9c75"),.8);
   }
+  function mergeVisibility(authoritative,predicted){
+    if(!authoritative)return predicted?new Set(predicted):null;
+    if(!predicted)return new Set(authoritative);
+    const merged=new Set(authoritative);for(const cell of predicted)merged.add(cell);return merged;
+  }
   function sameExploration(a,b){
     if(a===b)return true;
     if(!a||!b||a.size!==b.size)return false;
@@ -587,7 +592,7 @@
       const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
       this.program=gl.createProgram();
       gl.attachShader(this.program,compile(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 c;uniform vec4 camera;varying vec3 color;varying vec3 world;void main(){vec3 v=p-vec3(camera.x,0.0,camera.y);gl_Position=vec4(v.x/camera.z,(-v.z*0.72+v.y*0.78)/camera.w,-(v.z*0.78+v.y*0.72)/128.0,1.0);color=c;world=p;}`));
-      gl.attachShader(this.program,compile(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 color;varying vec3 world;uniform float underground;uniform vec2 observer;uniform vec3 mist;uniform vec3 lightSources[8];uniform float daylight;uniform float hasVisibility;uniform sampler2D visibilityMap;uniform vec2 mapSize;void main(){vec3 result=color;if(underground>0.5){float lantern=1.0-smoothstep(1.5,8.0,distance(world.xz,observer));vec3 illumination=vec3(0.42,0.49,0.58)+lantern*vec3(0.60,0.51,0.36);for(int i=0;i<8;i++){float halo=max(0.0,1.0-distance(world.xz,lightSources[i].xy)/3.6);vec3 glow=mix(vec3(0.85,0.35,0.12),vec3(0.18,0.46,0.65),lightSources[i].z);illumination+=halo*halo*glow;}float haze=smoothstep(4.0,18.0,distance(world.xz,observer))*0.65;result=mix(color*min(illumination,vec3(1.4)),mist,haze);}else{vec3 illumination=mix(vec3(0.28,0.36,0.58),vec3(1.0),daylight);for(int i=0;i<8;i++){float halo=1.0-smoothstep(0.0,max(0.1,lightSources[i].z),distance(world.xz,lightSources[i].xy));illumination+=halo*halo*vec3(1.1,0.72,0.32)*(1.0-daylight);}result=color*min(illumination,vec3(1.35));}if(hasVisibility>0.5){float visible=texture2D(visibilityMap,(floor(world.xz+0.5)+0.5)/mapSize).r;result=mix(result*0.10+mist*0.08,result,visible);}gl_FragColor=vec4(result,1.0);}`));
+      gl.attachShader(this.program,compile(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 color;varying vec3 world;uniform float underground;uniform vec2 observer;uniform vec3 mist;uniform vec3 lightSources[8];uniform float daylight;uniform float hasVisibility;uniform sampler2D visibilityMap;uniform vec2 mapSize;void main(){float visible=hasVisibility>0.5?texture2D(visibilityMap,(floor(world.xz+0.5)+0.5)/mapSize).r:1.0;vec3 result=color;if(underground>0.5){float lantern=1.0-smoothstep(1.5,8.0,distance(world.xz,observer));vec3 illumination=vec3(0.42,0.49,0.58)+lantern*vec3(0.60,0.51,0.36);for(int i=0;i<8;i++){float halo=max(0.0,1.0-distance(world.xz,lightSources[i].xy)/3.6);vec3 glow=mix(vec3(0.85,0.35,0.12),vec3(0.18,0.46,0.65),lightSources[i].z);illumination+=halo*halo*glow;}float haze=smoothstep(4.0,18.0,distance(world.xz,observer))*0.22*visible;result=mix(color*min(illumination,vec3(1.4)),mist,haze);}else{vec3 illumination=mix(vec3(0.28,0.36,0.58),vec3(1.0),daylight);for(int i=0;i<8;i++){float halo=1.0-smoothstep(0.0,max(0.1,lightSources[i].z),distance(world.xz,lightSources[i].xy));illumination+=halo*halo*vec3(1.1,0.72,0.32)*(1.0-daylight);}result=color*min(illumination,vec3(1.35));}if(hasVisibility>0.5)result=mix(result*0.10+mist*0.08,result,visible);gl_FragColor=vec4(result,1.0);}`));
       gl.linkProgram(this.program);if(!gl.getProgramParameter(this.program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(this.program));
       this.visibilityTexture=gl.createTexture();this.staticBuffer=gl.createBuffer();this.dynamicBuffer=gl.createBuffer();this.cameraUniform=gl.getUniformLocation(this.program,"camera");
       this.environmentUniforms=Object.fromEntries(["underground","observer","mist","lightSources[0]","daylight","hasVisibility","visibilityMap","mapSize"].map(key=>[key,gl.getUniformLocation(this.program,key)]));
@@ -648,8 +653,8 @@
       if(!sameExploration(this.seen,seen)){this.seen=seen;this.terrainKey=null;}
       const map=adventure.battle.map,vision=adventure.battle.environment?.enabled&&Array.isArray(adventure.battle.visible_cells)?new Set(adventure.battle.visible_cells.map(p=>p.join())):null;
       if(!sameExploration(this.visibleNow,vision)||this.visionWidth!==map.width||this.visionHeight!==map.height||this.visionTerrain!==map.terrain_version){
-        this.visibleNow=vision;this.visionWidth=map.width;this.visionHeight=map.height;
-        this.visionTerrain=map.terrain_version;this.predictionCell=null;this.uploadVisibility(vision);
+        this.visibleNow=vision;this.renderVisibility=vision?new Set(vision):null;this.visionWidth=map.width;this.visionHeight=map.height;
+        this.visionTerrain=map.terrain_version;this.predictionCell=null;this.uploadVisibility(this.renderVisibility);
       }
       this.root.dataset.biome=adventure.battle.map.biome||"forest";
       this.attack.textContent=`⚔ Attaquer · portée ${me.attack_range}`;
@@ -712,8 +717,8 @@
           this.predictionCell=cell;
           const base=battleEnvironment.vision_radius??Math.max(1,Math.round(12*(battleEnvironment.vision_factor??1)*(map.biome==="cave"?.5:1)));
           const predicted=predictedVisibility(map,followed.display,base);
-          for(const key of this.visibleNow)predicted.add(key);
-          this.uploadVisibility(predicted);
+          this.renderVisibility=mergeVisibility(this.visibleNow,predicted);
+          this.uploadVisibility(this.renderVisibility);
         }
       }
       for(const a of this.items){
@@ -724,7 +729,7 @@
         if(a.hp!==undefined&&a.hp<=0&&!globalThis.RPGModels3D)continue;
         a.swing=this.effects.pose(a.id,t);globalThis.RPGModels3D?.animate(a,t);model(mesh,a,t);visible.push(a);
       }
-      const lit=torchLights(this.adventure.battle,this.items,t).filter(light=>!this.visibleNow||this.visibleNow.has(light.position.map(Math.round).join()));
+      const lit=torchLights(this.adventure.battle,this.items,t).filter(light=>!this.renderVisibility||this.renderVisibility.has(light.position.map(Math.round).join()));
       for(const light of lit){
         if(light.carrier){const actor=this.items.find(a=>a.id===light.carrier),grip=actor&&globalThis.RPGModels3D?.torchPosition(actor);if(grip)mesh.box(grip[0],grip[1]-.12,grip[2],.06,.62,.06,rgb("#76523d"));}
         if(light.flame)torchFlame(mesh,light.flame,t,light.phase);
@@ -811,5 +816,5 @@
     };
     canvas.preview3D={stats,dispose};parent.append(canvas);frame=requestAnimationFrame(draw);return canvas;
   }
-  globalThis.RPGScene3D={Mesh,scenery,visibilityPixels,predictedVisibility,terrainWindow,sameExploration,environment,caveLights,torchFlame,torchLights,preview,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
+  globalThis.RPGScene3D={Mesh,scenery,visibilityPixels,predictedVisibility,mergeVisibility,terrainWindow,sameExploration,environment,caveLights,torchFlame,torchLights,preview,CombatEffects,GuardTrack,RouteTrack,effectStyle,model,actors,project:(position,camera,height=0)=>[(position[0]-camera.x)/camera.halfW*.5+.5,((position[1]-camera.z)*TILT-height*LIFT)/camera.halfH*.5+.5],cameraAngle:Object.freeze({azimuth:0,tilt:TILT}),attack};
 })();
