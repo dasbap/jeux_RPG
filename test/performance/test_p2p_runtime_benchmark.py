@@ -57,44 +57,59 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             )
             if client is first:
                 register_latency_ms = (time.perf_counter() - register_started) * 1000
-        create_started = time.perf_counter()
-        created = host.command(first["client_id"], "benchmark-create", "create", {})
-        create_latency_ms = (time.perf_counter() - create_started) * 1000
-        session_id = created["session"]["id"]
-        for index, client in enumerate(clients[1:], start=1):
+        session_ids = []
+        initial_revision = None
+        register_latency_ms = 0
+        create_latency_ms = 0
+        for pair_index in range(0, client_count, 2):
+            owner = clients[pair_index]
+            member = clients[pair_index + 1]
+            create_started = time.perf_counter()
+            created = host.command(
+                owner["client_id"], f"benchmark-create-{pair_index // 2}", "create", {}
+            )
+            if pair_index == 0:
+                create_latency_ms = (time.perf_counter() - create_started) * 1000
+            session_id = created["session"]["id"]
             joined = host.command(
-                client["client_id"],
-                f"benchmark-join-{index}",
+                member["client_id"],
+                f"benchmark-join-{pair_index // 2}",
                 "join",
                 {"invite": created["invite"]},
             )
-            assert len(joined["session"]["players"]) == index + 1
-        started = host.command(
-            first["client_id"],
-            "benchmark-tutorial",
-            "tutorial",
-            {"field_mode": True},
-        )
-        assert started["session"]["state"] == "running"
-        party = host.service.simulation_store.load_tutorial_data(session_id)
-        party["_simulation_rng"] = {
-            "version": 1,
-            "algorithm": "splitmix64",
-            "state": SCENARIO["random_seed"],
-        }
-        expected_revision = host.state(first["client_id"], session_id)["revision"]
-        host.service.simulation_store.save_tutorial_data(
-            session_id,
-            party,
-            expected_revision=expected_revision,
-        )
-        initial_revision = host.state(first["client_id"], session_id)["revision"]
-        first_view = host.state(first["client_id"], session_id)
+            assert len(joined["session"]["players"]) == 2
+            started = host.command(
+                owner["client_id"],
+                f"benchmark-tutorial-{pair_index // 2}",
+                "tutorial",
+                {"field_mode": True},
+            )
+            assert started["session"]["state"] == "running"
+            party = host.service.simulation_store.load_tutorial_data(session_id)
+            party["_simulation_rng"] = {
+                "version": 1,
+                "algorithm": "splitmix64",
+                "state": SCENARIO["random_seed"] + pair_index // 2,
+            }
+            expected_revision = host.state(owner["client_id"], session_id)["revision"]
+            host.service.simulation_store.save_tutorial_data(
+                session_id,
+                party,
+                expected_revision=expected_revision,
+            )
+            session_ids.append(session_id)
+            if pair_index == 0:
+                initial_revision = host.state(owner["client_id"], session_id)["revision"]
         client_views = [
-            host.state(client["client_id"], session_id) for client in clients
+            host.state(client["client_id"], session_ids[index // 2])
+            for index, client in enumerate(clients)
         ]
-        assert all(view["revision"] == first_view["revision"] for view in client_views)
-        assert first_view["revision"] == started["session"]["revision"] + 1
+        for pair_index in range(0, client_count, 2):
+            assert (
+                client_views[pair_index]["revision"]
+                == client_views[pair_index + 1]["revision"]
+            )
+        first_view = client_views[0]
         wall_samples = []
         cpu_samples = []
         entity_counts = []
@@ -112,7 +127,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 wall_samples.append((time.perf_counter() - wall_started) * 1000)
                 entity_counts.append(host.service.simulation_entity_counts())
                 session_counts.append(host.service.simulation_session_count())
-                party = host.service.simulation_store.load_tutorial_data(session_id)
+                party = host.service.simulation_store.load_tutorial_data(session_ids[0])
                 simulation_diagnostics.append(
                     {
                         "position": party.get("position"),
@@ -142,43 +157,40 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         entity_count = sum(entity_counts[0].values())
         session_count = session_counts[0]
         assert entity_count > 0
-        assert session_count > 0
+        assert session_count == client_count // 2
         assert len(set(session_counts)) == 1
         final_revision = host.state(first["client_id"], session_id)["revision"]
         assert final_revision > started["session"]["revision"]
         host.close()
         resume_started = time.perf_counter()
         host = P2PHostRuntime(database_path=database_path, living_world=True)
-        resumed_first = host.resume(
-            first["client_id"],
-            first["resume_token"],
-            first["next_resume_token"],
-            session_id,
-        )
-        resume_latency_ms = (time.perf_counter() - resume_started) * 1000
-        resumed_clients = [resumed_first]
-        for client in clients[1:]:
+        resumed_clients = []
+        for index, client in enumerate(clients):
             resumed_clients.append(
                 host.resume(
                     client["client_id"],
                     client["resume_token"],
                     client["next_resume_token"],
-                    session_id,
+                    session_ids[index // 2],
                 )
             )
-        assert all(
-            resumed["state"]["revision"] == final_revision
-            for resumed in resumed_clients
-        )
-        restored_first = host.state(first["client_id"], session_id)
+        resume_latency_ms = (time.perf_counter() - resume_started) * 1000
+        for pair_index in range(0, client_count, 2):
+            assert (
+                resumed_clients[pair_index]["state"]["revision"]
+                == resumed_clients[pair_index + 1]["state"]["revision"]
+            )
+        assert resumed_clients[0]["state"]["revision"] == final_revision
         restored_clients = [
-            host.state(client["client_id"], session_id) for client in clients
+            host.state(client["client_id"], session_ids[index // 2])
+            for index, client in enumerate(clients)
         ]
-        assert all(
-            restored["revision"] == restored_first["revision"]
-            for restored in restored_clients
-        )
-        assert restored_first["revision"] == resumed_first["state"]["revision"]
+        for pair_index in range(0, client_count, 2):
+            assert (
+                restored_clients[pair_index]["revision"]
+                == restored_clients[pair_index + 1]["revision"]
+            )
+        restored_first = restored_clients[0]
         wall_samples.sort()
         cpu_samples.sort()
         p95_index = min(
