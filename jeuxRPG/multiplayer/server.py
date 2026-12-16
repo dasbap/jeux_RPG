@@ -399,13 +399,10 @@ class Handler(BaseHTTPRequestHandler):
                     player = self.server.service._authenticate(token)
                     session = self.server.service._active(player["id"])
                     if session:
-                        row = self.server.service.db.execute(
-                            "SELECT data FROM tutorials WHERE session_id=?",
-                            (session["id"],),
-                        ).fetchone()
-                        self._network_combat = bool(
-                            row and json.loads(row[0]).get("battle")
-                        ) or bool(not row and session["state"] == "running")
+                        self._network_combat = (
+                            self.server.service.session_has_active_combat(player["id"])
+                            or session["state"] == "running"
+                        )
             self._network_combat = self._network_combat
             if not self._network_combat:
                 write(
@@ -603,11 +600,7 @@ class Handler(BaseHTTPRequestHandler):
             recipient = body["to_player_id"]
             if not isinstance(recipient, str) or recipient == player["id"]:
                 raise GameError("invalid_signal", "Destinataire invalide.")
-            member = self.server.service.db.execute(
-                "SELECT 1 FROM members WHERE session_id=? AND player_id=?",
-                (session_id, recipient),
-            ).fetchone()
-            if member is None:
+            if not self.server.service.session_contains_player(session_id, recipient):
                 raise GameError(
                     "not_found", "Destinataire absent de cette session.", 404
                 )
@@ -652,17 +645,13 @@ class Handler(BaseHTTPRequestHandler):
             with self.server.service._lock:
                 player = self.server.service._authenticate(token)
                 session = self.server.service._active(player["id"])
-                row = (
-                    self.server.service.db.execute(
-                        "SELECT data FROM tutorials WHERE session_id=?",
-                        (session["id"],),
-                    ).fetchone()
-                    if session
-                    else None
-                )
                 self._network_combat = bool(
-                    row and json.loads(row[0]).get("battle")
-                ) or bool(session and not row and session["state"] == "running")
+                    session
+                    and (
+                        self.server.service.session_has_active_combat(player["id"])
+                        or session["state"] == "running"
+                    )
+                )
         self._network_combat = self._network_combat or tactical
         self._network_combat = self._network_combat
         if not self._network_combat:
