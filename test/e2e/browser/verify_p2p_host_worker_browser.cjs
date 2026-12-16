@@ -7,7 +7,18 @@ const {execFileSync} = require("node:child_process");
 const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/playwright");
 
 const benchmarkScenario = JSON.parse(fs.readFileSync("test/performance/p2p_runtime_scenario.json", "utf8"));
-const [firstClient, secondClient] = benchmarkScenario.clients;
+const benchmarkClientCount = Number(process.env.P2P_BENCHMARK_CLIENT_COUNT || benchmarkScenario.clients.length);
+if (!Number.isInteger(benchmarkClientCount) || benchmarkClientCount < 2) {
+  throw new Error("Le benchmark P2P exige au moins deux clients.");
+}
+const benchmarkClients = Array.from({length: benchmarkClientCount}, (_, index) => ({
+  client_id: `benchmark-client-${index + 1}`,
+  name: `Client benchmark ${index + 1}`,
+  class_name: index % 2 === 0 ? "Knight" : "Mage",
+  resume_token: (index + 1).toString(16).padStart(64, "0"),
+  next_resume_token: (index + 1001).toString(16).padStart(64, "0"),
+}));
+const firstClient = benchmarkClients[0];
 const browserName = process.env.PLAYWRIGHT_BROWSER || "chromium";
 const browserType = {chromium, firefox, webkit}[browserName];
 if (!browserType) throw new Error("Navigateur Playwright non pris en charge.");
@@ -212,22 +223,29 @@ async function send(page, type, payload) {
     const invite = created.body.invite;
     const firstResumeToken = registeredFirst.body.resume_token;
 
-    const secondPage = await context.newPage();
-    await connect(secondPage, origin, "shared");
-    const registeredSecond = await send(secondPage, "register", {
-      client_id: secondClient.client_id,
-      name: secondClient.name,
-      class_name: secondClient.class_name,
-    });
-    assert.equal(registeredSecond.status, 200);
-    const joined = await send(secondPage, "command", {
-      request_id: "browser-p2p-join",
-      action: "join",
-      params: {invite},
-    });
-    assert.equal(joined.status, 200);
-    assert.equal(joined.body.session.id, sessionId);
-    assert.equal(joined.body.session.players.length, 2);
+    const clientPages = [firstPage];
+    const registeredClients = [registeredFirst];
+    for (let index = 1; index < benchmarkClients.length; index += 1) {
+      const client = benchmarkClients[index];
+      const page = await context.newPage();
+      await connect(page, origin, "shared");
+      const registered = await send(page, "register", {
+        client_id: client.client_id,
+        name: client.name,
+        class_name: client.class_name,
+      });
+      assert.equal(registered.status, 200);
+      const joined = await send(page, "command", {
+        request_id: `browser-p2p-join-${index}`,
+        action: "join",
+        params: {invite},
+      });
+      assert.equal(joined.status, 200);
+      assert.equal(joined.body.session.id, sessionId);
+      assert.equal(joined.body.session.players.length, index + 1);
+      clientPages.push(page);
+      registeredClients.push(registered);
+    }
 
     const started = await send(firstPage, "command", {
       request_id: "browser-p2p-tutorial",
@@ -277,47 +295,44 @@ async function send(page, type, payload) {
       postTicks.body.revision,
       firstView.body.revision + benchmarkScenario.tick_count,
     );
-    const secondResumeToken = registeredSecond.body.resume_token;
-    await firstPage.evaluate(() => window.p2pPort.close());
-    await secondPage.evaluate(() => window.p2pPort.close());
-    await firstPage.close();
-    await secondPage.close();
+    for (const page of clientPages) {
+      await page.evaluate(() => window.p2pPort.close());
+      await page.close();
+    }
     await new Promise(resolve => setTimeout(resolve, 1000));
 
-    const restartedPage = await context.newPage();
-    await connect(restartedPage, origin, "restarted");
-    const resumeStarted = performance.now();
-    const resumedFirst = await send(restartedPage, "resume", {
-      client_id: firstClient.client_id,
-      resume_token: firstResumeToken,
-      session_id: sessionId,
-    });
-    const resumeLatencyMs = performance.now() - resumeStarted;
-    assert.equal(resumedFirst.status, 200);
-    assert(resumedFirst.body.state.revision >= postTicks.body.revision);
-    assert.notEqual(resumedFirst.body.resume_token, firstResumeToken);
+    const restartedPages = [];
+    const resumedClients = [];
+    let resumeLatencyMs = 0;
+    for (let index = 0; index < benchmarkClients.length; index += 1) {
+      const client = benchmarkClients[index];
+      const page = await context.newPage();
+      await connect(page, origin, "restarted");
+      const resumeStarted = performance.now();
+      const resumed = await send(page, "resume", {
+        client_id: client.client_id,
+        resume_token: registeredClients[index].body.resume_token,
+        session_id: sessionId,
+      });
+      if (index === 0) resumeLatencyMs = performance.now() - resumeStarted;
+      assert.equal(resumed.status, 200);
+      assert(resumed.body.state.revision >= postTicks.body.revision);
+      assert.notEqual(resumed.body.resume_token, registeredClients[index].body.resume_token);
+      restartedPages.push(page);
+      resumedClients.push(resumed);
+    }
 
-    const restartedSecondPage = await context.newPage();
-    await connect(restartedSecondPage, origin, "restarted");
-    const resumedSecond = await send(restartedSecondPage, "resume", {
-      client_id: secondClient.client_id,
-      resume_token: secondResumeToken,
-      session_id: sessionId,
-    });
-    assert.equal(resumedSecond.status, 200);
-    assert(resumedSecond.body.state.revision >= resumedFirst.body.state.revision);
-    assert.notEqual(resumedSecond.body.resume_token, secondResumeToken);
-
-    const firstRestoredView = await send(restartedPage, "state", {session_id: sessionId});
-    const secondRestoredView = await send(restartedSecondPage, "state", {session_id: sessionId});
-    assert.equal(firstRestoredView.status, 200);
-    assert.equal(secondRestoredView.status, 200);
-    assert(firstRestoredView.body.revision >= resumedFirst.body.state.revision);
-    assert(secondRestoredView.body.revision >= resumedSecond.body.state.revision);
-    assert(secondRestoredView.body.revision >= firstRestoredView.body.revision);
+    const restoredViews = [];
+    for (const page of restartedPages) {
+      const restored = await send(page, "state", {session_id: sessionId});
+      assert.equal(restored.status, 200);
+      restoredViews.push(restored.body);
+    }
+    assert(restoredViews.every(view => view.revision >= postTicks.body.revision));
+    assert(restoredViews.every(view => view.revision === restoredViews[0].revision));
 
     process.stdout.write("P2P browser: validation du stockage navigateur.\\n");
-    const storage = await restartedPage.evaluate(async () => {
+    const storage = await restartedPages[0].evaluate(async () => {
       const within = async (operation, label) => {
         let timeout;
         try {
@@ -376,7 +391,7 @@ async function send(page, type, payload) {
       browser: browserName,
       scenarioId: benchmarkScenario.scenario_id,
       actions: benchmarkScenario.actions,
-      clientCount: 2,
+      clientCount: benchmarkClients.length,
       tickCount: tickSamples.length,
       tickIntervalMs: benchmarkScenario.tick_interval_ms,
       initialRevision: firstView.body.revision,
