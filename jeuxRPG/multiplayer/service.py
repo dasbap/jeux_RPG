@@ -501,9 +501,11 @@ class GameService(AccountMixin, LivingWorldMixin):
     def session_has_active_combat(self, player_id):
         session = self._active(player_id)
         if session is None:
-            return False
+            return None
         party = self.simulation_store.load_tutorial_data(session["id"])
-        return bool(party and party.get("battle"))
+        if party is None:
+            return None
+        return bool(party.get("battle"))
 
     def _event(self, session_id, now, message):
         self.simulation_store.append_message_event(session_id, now, message)
