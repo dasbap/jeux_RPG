@@ -308,7 +308,6 @@ def test_p2p_host_registration_rolls_back_player_when_client_persistence_fails()
         host.close()
 
 
-
 def test_p2p_runtime_sqlite_access_stays_inside_persistence_boundaries():
     root = Path(__file__).resolve().parents[2] / "jeuxRPG" / "multiplayer"
     orchestration_modules = (
