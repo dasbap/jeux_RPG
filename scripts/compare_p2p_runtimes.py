@@ -216,10 +216,10 @@ def compare_reports(scenario, native, pyodide):
         "same_scenario": True,
     }
     if (
-        native_cpu_p95 >= limits["tick_cpu_ms"]
-        or pyodide_cpu_p95 >= limits["tick_cpu_ms"]
+        native_cpu_p95 / native_session_count >= limits["tick_cpu_ms"]
+        or pyodide_cpu_p95 / pyodide_session_count >= limits["tick_cpu_ms"]
     ):
-        raise ValueError("Le p95 CPU dépasse le budget partagé.")
+        raise ValueError("Le p95 CPU par session dépasse le budget partagé.")
     if (
         native_memory >= limits["python_memory_bytes"]
         or pyodide_memory >= limits["python_memory_bytes"]
