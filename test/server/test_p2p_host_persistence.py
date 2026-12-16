@@ -185,8 +185,7 @@ def test_p2p_host_database_adapter_configures_durable_sqlite_connection(tmp_path
     try:
         assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
         assert (
-            connection.execute("PRAGMA journal_mode").fetchone()[0].lower()
-            == "delete"
+            connection.execute("PRAGMA journal_mode").fetchone()[0].lower() == "delete"
         )
         assert connection.execute("PRAGMA synchronous").fetchone()[0] == 2
     finally:
@@ -280,6 +279,7 @@ def test_p2p_host_transport_keeps_npc_notebooks_private_between_players():
             assert other_secret not in notebook_json
     finally:
         host.close()
+
 
 def test_p2p_host_registration_rolls_back_player_when_client_persistence_fails():
     host = P2PHostRuntime()
