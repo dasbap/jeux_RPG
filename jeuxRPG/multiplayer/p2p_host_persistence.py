@@ -1,7 +1,6 @@
 import sqlite3
 import typing
 
-
 SQLiteDatabaseError = sqlite3.DatabaseError
 
 
