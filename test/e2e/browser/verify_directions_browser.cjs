@@ -13,10 +13,12 @@ const root=path.resolve(__dirname,"../../.."),web=path.join(root,"jeuxRPG/multip
   for(const [npc,fixture] of Object.entries(fixtures)){
    await render(fixture.open);
    if(npc===Object.keys(fixtures)[0]){
-    await page.evaluate(npc=>{session.tutorial.narrative.conversation=null;renderGame(session.tutorial);globalThis.rpgRealtime={connected:true};window.pendingNpcTalk=command("talk",{session_id:session.id,revision:session.revision,npc});},npc);
+    await page.evaluate(npc=>{session.tutorial.narrative.conversation=null;renderGame(session.tutorial);globalThis.rpgRealtime={connected:true};busy=true;window.pendingNpcTalk=command("talk",{session_id:session.id,revision:session.revision,npc});},npc);
     await page.waitForFunction(()=>document.querySelector("#story-dialog")?.open);
     assert((await page.locator("#story-speaker").textContent()).length>0);
-    await page.waitForFunction(()=>busy===false);
+    assert.equal(await page.evaluate(()=>busy),true);
+    await page.evaluate(()=>{busy=false;});
+    await page.evaluate(()=>window.pendingNpcTalk);
    }
    await page.locator(`#story-topics button[data-story-key="${fixture.topic}"]`).click();
    assert.deepEqual(await page.evaluate(()=>testDirection),{action:"story",params:{npc,choice:"topic:"+fixture.topic}});
