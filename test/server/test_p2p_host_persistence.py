@@ -215,6 +215,10 @@ def test_p2p_host_transport_keeps_npc_notebooks_private_between_players():
         session_id = started["session"]["id"]
         alice_id = alice["player"]["id"]
         bob_id = bob["player"]["id"]
+        assert host.service.session_contains_player(session_id, alice_id)
+        assert host.service.session_contains_player(session_id, bob_id)
+        assert not host.service.session_contains_player(session_id, "not-a-member")
+        assert host.service.session_has_active_combat(alice_id) is False
         party = host.service.simulation_store.load_tutorial_data(session_id)
         party["npc_notes"] = {
             alice_id: {
