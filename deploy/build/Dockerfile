@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 FROM node:24.11.1-bookworm-slim@sha256:48abc13a19400ca3985071e287bd405a1d99306770eb81d61202fb6b65cf0b57 AS desktop
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -16,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /project
 COPY desktop/package.json desktop/package-lock.json ./desktop/
-RUN --mount=type=cache,target=/root/.npm npm --prefix desktop ci --no-audit --no-fund
+RUN npm --prefix desktop ci --no-audit --no-fund
 COPY pyproject.toml ./
 COPY jeuxRPG/ ./jeuxRPG/
 COPY projects/authored/ ./projects/authored/
