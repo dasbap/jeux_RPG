@@ -174,7 +174,8 @@ def test_p2p_host_orchestration_has_no_sqlite_dependency_or_queries():
     assert not any(
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
-        and node.func.attr in {"execute", "executescript", "cursor", "commit", "rollback"}
+        and node.func.attr
+        in {"execute", "executescript", "cursor", "commit", "rollback"}
         for node in ast.walk(tree)
     )
 
@@ -183,7 +184,10 @@ def test_p2p_host_database_adapter_configures_durable_sqlite_connection(tmp_path
     connection = open_p2p_host_database(tmp_path / "host.sqlite3")
     try:
         assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
-        assert connection.execute("PRAGMA journal_mode").fetchone()[0].lower() == "delete"
+        assert (
+            connection.execute("PRAGMA journal_mode").fetchone()[0].lower()
+            == "delete"
+        )
         assert connection.execute("PRAGMA synchronous").fetchone()[0] == 2
     finally:
         connection.close()
