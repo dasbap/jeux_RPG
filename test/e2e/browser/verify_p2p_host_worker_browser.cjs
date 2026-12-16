@@ -327,8 +327,10 @@ async function send(page, type, payload) {
     }
 
     const restoredViews = [];
-    for (const page of restartedPages) {
-      const restored = await send(page, "state", {session_id: sessionId});
+    for (let index = 0; index < restartedPages.length; index += 1) {
+      const restored = await send(restartedPages[index], "state", {
+        session_id: sessionIds[Math.floor(index / 2)],
+      });
       assert.equal(restored.status, 200);
       restoredViews.push(restored.body);
     }
