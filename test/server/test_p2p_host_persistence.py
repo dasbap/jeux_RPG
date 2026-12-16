@@ -6,7 +6,10 @@ from pathlib import Path
 
 from jeuxRPG.multiplayer import p2p_host
 from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
-from jeuxRPG.multiplayer.p2p_host_persistence import SQLiteP2PHostStore
+from jeuxRPG.multiplayer.p2p_host_persistence import (
+    SQLiteP2PHostStore,
+    open_p2p_host_database,
+)
 from jeuxRPG.multiplayer.service import GameError, digest
 
 
@@ -160,24 +163,30 @@ def test_sqlite_p2p_host_store_rejects_reuse_after_revocation():
         host.close()
 
 
-def test_p2p_host_orchestration_does_not_issue_client_storage_sql():
+def test_p2p_host_orchestration_has_no_sqlite_dependency_or_queries():
     tree = ast.parse(Path(p2p_host.__file__).read_text(encoding="utf-8"))
-    sql_calls = [
-        node
+    assert not any(
+        alias.name.split(".", 1)[0] == "sqlite3"
         for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "execute"
-        and isinstance(node.func.value, ast.Attribute)
-        and node.func.value.attr == "db"
-    ]
-    assert len(sql_calls) == 3
-    assert all(
-        isinstance(node.args[0], ast.Constant)
-        and isinstance(node.args[0].value, str)
-        and node.args[0].value.startswith("PRAGMA ")
-        for node in sql_calls
+        if isinstance(node, ast.Import)
+        for alias in node.names
     )
+    assert not any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in {"execute", "executescript", "cursor", "commit", "rollback"}
+        for node in ast.walk(tree)
+    )
+
+
+def test_p2p_host_database_adapter_configures_durable_sqlite_connection(tmp_path):
+    connection = open_p2p_host_database(tmp_path / "host.sqlite3")
+    try:
+        assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+        assert connection.execute("PRAGMA journal_mode").fetchone()[0].lower() == "delete"
+        assert connection.execute("PRAGMA synchronous").fetchone()[0] == 2
+    finally:
+        connection.close()
 
 
 def test_p2p_host_transport_keeps_npc_notebooks_private_between_players():
