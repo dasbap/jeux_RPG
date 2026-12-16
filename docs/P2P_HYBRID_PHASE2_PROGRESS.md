@@ -146,3 +146,33 @@ Les modifications de cette section sont poussées sur la branche, mais aucune ex
 - Ce garde-fou complète les tests ciblés de `P2PHostRuntime` et doit être confirmé par la CI du HEAD qui le contient.
 
 **La Phase 2 n'est pas déclarée terminée sur cette seule base.** Le benchmark comparatif natif/Pyodide à plusieurs tailles, les scénarios réels d'éviction/quota et la validation terrain du parcours navigateur restent des critères de sortie. Les tests de rollback des événements, du monde vivant, des checkpoints et de reprise couvrent les pannes injectées ; ils ne remplacent pas une campagne de charge sur une infrastructure distante.
+
+
+
+## Compléments de sortie Phase 2 — 16 décembre 2026
+
+### Frontières SQLite du transport
+
+L'audit du serveur HTTP a révélé trois accès directs à `GameService.db` dans le transport : lecture de l'état de combat, vérification de l'appartenance à une session lors du signaling, et seconde lecture de l'état de combat pour les commandes différées. Ils ont été déplacés derrière les méthodes `GameService.session_has_active_combat()` et `GameService.session_contains_player()`, qui délèguent à `SQLiteSimulationStore`. Le serveur HTTP n'a donc plus besoin de connaître les tables `tutorials` et `members`.
+
+Le test AST vérifie maintenant les récepteurs de connexion SQL plutôt que d'interdire tout appel nommé `execute` (ce qui confondait les requêtes SQL et le bus de commandes). Des assertions fonctionnelles couvrent l'appartenance et l'absence de combat. Le contrôle CI doit encore confirmer le dernier HEAD.
+
+### Benchmark comparatif multi-échelle
+
+Le benchmark strictement identique Python natif / Pyodide SharedWorker est étendu à 2, 4 et 8 clients dans une session partagée. Pour chaque taille, il mesure inscription, création, tick mural/CPU, mémoire, reprise après fermeture des ports et restauration de la révision. La CI compare les deux runtimes taille par taille, avec les mêmes graines, actions, nombres de ticks et budgets. Les rapports sont séparés pour éviter qu'une moyenne masque une régression à une taille donnée.
+
+Les populations de 2/4/8 clients ne remplacent pas un test de charge de production avec plusieurs appareils et réseau distant. Les ratios CPU restent indicatifs, les horloges natives et Pyodide étant différentes.
+
+### Conditions opérationnelles de bascule
+
+- **Runtime navigateur prêt :** le SharedWorker démarre, restaure IDBFS avant d'ouvrir SQLite et les deux clients retrouvent la même révision après redémarrage.
+- **Écriture confirmable :** une mutation n'est acquittée qu'après la synchronisation IDBFS. Une erreur de synchronisation ou de quota place le runtime en état dégradé et les mutations suivantes sont refusées.
+- **Protection navigateur :** `navigator.storage.persist()` est demandé uniquement après action explicite dans Options. Un refus ne doit jamais être interprété comme une garantie de durabilité ; l'interface recommande l'export.
+- **Reprise serveur :** un client ne doit pas rejouer automatiquement une commande dont l'acquittement est incertain. La reprise utilise le jeton à usage unique et l'état autoritaire du serveur ; une collision de révision doit être résolue par une nouvelle lecture d'état.
+- **Bascule :** en cas d'indisponibilité du worker ou de stockage dégradé, le client doit signaler l'état et utiliser uniquement le chemin serveur déjà pris en charge. Aucune promotion d'un pair joueur au rôle d'hôte n'est autorisée en Phase 2.
+
+### Limites qui nécessitent un environnement réel
+
+L'épuisement réel du quota, l'éviction effective par le navigateur, la suppression des données du site, le mode privé et Safari natif sur macOS/iOS ne peuvent pas être prouvés par les mocks ou par WebKit sous Linux. Ces vérifications doivent être exécutées sur les appareils/navigateurs cibles avant de qualifier IDBFS de stockage durable garanti. Le prototype doit rester explicitement soumis aux politiques de stockage du navigateur.
+
+**Critère de clôture :** tous les workflows CI du HEAD final doivent être verts ; les rapports 2/4/8 doivent tous exister et satisfaire les budgets ; les tests de confidentialité, de reprise et de dégradation doivent passer. La validation quota/éviction réelle et Safari natif reste une validation terrain distincte et ne doit pas être déclarée accomplie par la CI.
