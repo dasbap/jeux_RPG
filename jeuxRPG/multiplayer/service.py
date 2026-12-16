@@ -494,7 +494,9 @@ class GameService(AccountMixin, LivingWorldMixin):
         return self.simulation_store.find_active_session(player_id)
 
     def session_contains_player(self, session_id, player_id):
-        return self.simulation_store.find_session_member(session_id, player_id) is not None
+        return (
+            self.simulation_store.find_session_member(session_id, player_id) is not None
+        )
 
     def session_has_active_combat(self, player_id):
         session = self._active(player_id)
