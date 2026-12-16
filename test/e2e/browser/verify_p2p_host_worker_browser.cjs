@@ -260,11 +260,13 @@ async function send(page, type, payload) {
     });
     assert.equal(seeded.status, 200);
     const firstView = await send(firstPage, "state", {session_id: sessionId});
-    const secondView = await send(secondPage, "state", {session_id: sessionId});
     assert.equal(firstView.status, 200);
-    assert.equal(secondView.status, 200);
     assert.equal(firstView.body.revision, started.body.session.revision + 1);
-    assert.equal(secondView.body.revision, firstView.body.revision);
+    for (const page of clientPages.slice(1)) {
+      const view = await send(page, "state", {session_id: sessionId});
+      assert.equal(view.status, 200);
+      assert.equal(view.body.revision, firstView.body.revision);
+    }
     assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
 
     const tickSamples = [];
