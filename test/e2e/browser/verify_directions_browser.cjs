@@ -19,6 +19,7 @@ const root=path.resolve(__dirname,"../../.."),web=path.join(root,"jeuxRPG/multip
     assert.equal(await page.evaluate(()=>busy),true);
     await page.evaluate(()=>{const response=()=>new Response(JSON.stringify({session:{id:"directions",revision:2,state:"running",acknowledged:true,events:[]}}),{status:200,headers:{"Content-Type":"application/json"}});for(const resolve of pendingResponses)resolve(response());});await page.evaluate(()=>Promise.all([window.pendingMove,window.pendingNpcTalk]));
     await page.waitForFunction(()=>busy===false);
+    await render(fixture.open);
    }
    await page.locator(`#story-topics button[data-story-key="${fixture.topic}"]`).click();
    assert.deepEqual(await page.evaluate(()=>testDirection),{action:"story",params:{npc,choice:"topic:"+fixture.topic}});
