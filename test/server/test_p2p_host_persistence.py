@@ -276,3 +276,29 @@ def test_p2p_host_transport_keeps_npc_notebooks_private_between_players():
             assert other_secret not in notebook_json
     finally:
         host.close()
+
+def test_p2p_host_registration_rolls_back_player_when_client_persistence_fails():
+    host = P2PHostRuntime()
+    before = host.service.player_store.count_players()
+    original_create = host.client_store.create
+
+    def reject_client_record(*args):
+        raise RuntimeError("client persistence failed")
+
+    host.client_store.create = reject_client_record
+    try:
+        try:
+            host.register("atomic-register", "Atomic", "Knight", "9" * 64)
+        except RuntimeError as error:
+            assert str(error) == "client persistence failed"
+        else:
+            raise AssertionError("L'inscription devait échouer")
+
+        assert host.service.player_store.count_players() == before
+        assert "atomic-register" not in host.clients
+
+        host.client_store.create = original_create
+        registered = host.register("atomic-register", "Atomic", "Knight", "9" * 64)
+        assert registered["player"]["name"] == "Atomic"
+    finally:
+        host.close()
