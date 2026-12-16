@@ -493,6 +493,16 @@ class GameService(AccountMixin, LivingWorldMixin):
     def _active(self, player_id):
         return self.simulation_store.find_active_session(player_id)
 
+    def session_contains_player(self, session_id, player_id):
+        return self.simulation_store.find_session_member(session_id, player_id) is not None
+
+    def session_has_active_combat(self, player_id):
+        session = self._active(player_id)
+        if session is None:
+            return False
+        party = self.simulation_store.load_tutorial_data(session["id"])
+        return bool(party and party.get("battle"))
+
     def _event(self, session_id, now, message):
         self.simulation_store.append_message_event(session_id, now, message)
 
