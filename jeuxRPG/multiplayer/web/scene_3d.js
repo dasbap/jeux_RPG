@@ -711,7 +711,7 @@
         this.camera.x=followed.display[0];this.camera.z=followed.display[1];
       }
       const battleEnvironment=this.adventure.battle.environment,map=this.adventure.battle.map;
-      if(this.visibleNow&&battleEnvironment?.enabled&&followed){
+      if(battleEnvironment?.enabled&&followed){
         const cell=followed.display.map(Math.round).join();
         if(cell!==this.predictionCell){
           this.predictionCell=cell;
@@ -755,7 +755,7 @@
       const theme=environment(this.adventure.battle.map),observer=hero?.display||[this.camera.x,this.camera.z],lights=theme.cave?(lit.length?lit.slice(0,8).flatMap(light=>[...light.position,light.kind==="crystal"?1:0]):caveLights(this.adventure.battle.map,this.seen,observer)):lit.sort((a,b)=>Math.hypot(a.position[0]-observer[0],a.position[1]-observer[1])-Math.hypot(b.position[0]-observer[0],b.position[1]-observer[1])).slice(0,8).flatMap(light=>[...light.position,light.radius*(.98+.02*Math.sin(t*8+light.phase))]),sources=new Float32Array(24);
       for(let i=0;i<8;i++){sources[i*3]=10000;sources[i*3+1]=10000;}sources.set(lights);
       gl.uniform1f(this.environmentUniforms.underground,theme.cave?1:0);gl.uniform2f(this.environmentUniforms.observer,...observer);gl.uniform3fv(this.environmentUniforms.mist,theme.fog);gl.uniform3fv(this.environmentUniforms["lightSources[0]"],sources);
-      const light=this.adventure.battle.environment;gl.uniform1f(this.environmentUniforms.daylight,light?.enabled?light.daylight:1);gl.uniform1f(this.environmentUniforms.hasVisibility,this.visibleNow?1:0);gl.uniform2f(this.environmentUniforms.mapSize,this.visionWidth,this.visionHeight);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.visibilityTexture);gl.uniform1i(this.environmentUniforms.visibilityMap,0);
+      const light=this.adventure.battle.environment;gl.uniform1f(this.environmentUniforms.daylight,light?.enabled?light.daylight:1);gl.uniform1f(this.environmentUniforms.hasVisibility,this.renderVisibility?1:0);gl.uniform2f(this.environmentUniforms.mapSize,this.visionWidth,this.visionHeight);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.visibilityTexture);gl.uniform1i(this.environmentUniforms.visibilityMap,0);
       if(theme.cave)gl.clearColor(...theme.fog,1);else gl.clearColor(.08,.15,.17,1);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);this.stats.biome=this.root.dataset.biome;this.stats.lights=lights.length/3;
       this.buffer(this.staticBuffer,this.staticCount);this.buffer(this.dynamicBuffer,mesh.data.length/6);
