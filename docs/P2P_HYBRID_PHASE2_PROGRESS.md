@@ -126,3 +126,13 @@ La Phase 2 reste ouverte : le benchmark comparatif ne couvre encore qu'une petit
 ### État de preuve
 
 Les modifications de cette section sont poussées sur la branche, mais aucune exécution de tests, de lint ou de CI n'est revendiquée sur ces nouveaux commits. La validation navigateur réelle des quotas, l'autorisation de persistance par l'utilisateur, le benchmark comparatif multi-échelle et la campagne réelle des interactions optimistes/brouillard restent à effectuer.
+
+
+## Autorisation de persistance navigateur — 16 décembre 2026
+
+- Le menu Options propose une demande explicite via clic utilisateur à `navigator.storage.persist()`.
+- L'interface affiche le résultat réel de `persisted()`, l'usage et le quota lorsque disponibles, et recommande l'export de sauvegarde si le navigateur refuse.
+- `browser_storage.js` isole l'appel et `verify_browser_storage.cjs` couvre accord, refus et API indisponible. Le test est inclus dans le workflow UI.
+- Cette intégration ne permet pas de forcer l'autorisation ; son octroi réel doit être constaté dans le navigateur cible après interaction utilisateur.
+
+**Restent ouverts :** le benchmark comparatif multi-échelle natif/Pyodide (le comparatif strictement identique reste à deux clients, une session et cinq entités) et la validation terrain des dialogues/brouillard. Les tests existants de dialogue navigateur, de prédiction du brouillard et de torches sont des preuves automatisées ciblées, pas une validation d'une session réelle sur les navigateurs et appareils finaux.
