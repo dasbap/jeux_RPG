@@ -96,4 +96,14 @@ Le même artefact contient les mesures moteur pour 1, 4, 16 et 40 joueurs, avec 
 - Traiter la persistance navigateur : l'artefact du benchmark indique `storagePersistenceGranted: false`. Vérifier les scénarios de quota, rechargement, restauration et perte de stockage avant toute activation navigateur réelle.
 - Définir les critères opérationnels de déploiement et de bascule entre runtime navigateur et serveur, sans activer WebRTC avant validation de la Phase 2.
 
-La CI complète (Python 3.11/3.12/3.13, Windows, suites serveur et navigateur, lint, installation et performance) est validée sur le HEAD `b436dbcd92a4172b4cf447f18e13641a874c55e2`. Les commits documentaires ultérieurs ne déclenchent pas de nouveaux workflows dans la configuration actuelle. Aucun test n'est supprimé, ignoré ou rendu non bloquant. Aucun déploiement Vercel n'est déclenché par cette progression.
+## Validation CI actualisée — 16 décembre 2026
+
+**HEAD validé :** `a4e58265f48e446ec4fa7db0f77adc31c07ba5a2` (PR #131).
+
+- Les cinq workflows associés à ce HEAD sont terminés avec succès : lint/syntaxe, tests moteur et POC, client Windows, installation/lancement et performance.
+- Le workflow moteur/POC confirme Python 3.11, 3.12 et 3.13, les shards serveur et persistance, ainsi que les cinq suites UI. Le job `ui-suites (p2p)` a exécuté avec succès les tests P2P Node/Pyodide et Playwright Chromium, Firefox et WebKit.
+- Le workflow performance a terminé avec succès le benchmark Python natif, le benchmark Pyodide/SharedWorker, la comparaison sur scénario commun et le test de transport WebRTC direct/TURN entre deux navigateurs.
+- Le job Windows a construit puis vérifié le portable ; les contrôles d'installation et d'audit des dépendances sont également verts.
+- Aucun test n'a été supprimé, ignoré ou rendu non bloquant. Aucun déploiement Vercel n'a été déclenché.
+
+La Phase 2 reste ouverte : le benchmark comparatif ne couvre encore qu'une petite session, les scénarios de perte réelle du stockage navigateur ne sont pas prouvés, et l'audit des frontières de persistance ainsi que les critères opérationnels de bascule restent à terminer. WebRTC/ICE/DataChannel et l'élection d'hôte joueur restent hors périmètre tant que ces critères ne sont pas validés.
