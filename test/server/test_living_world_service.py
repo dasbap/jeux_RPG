@@ -547,9 +547,7 @@ def test_world_action_rolls_back_when_character_checkpoint_fails(game, monkeypat
     def reject_checkpoint(*args, **kwargs):
         raise ValueError("forced character checkpoint failure")
 
-    monkeypatch.setattr(
-        game.simulation_store, "save_tutorial_data", reject_checkpoint
-    )
+    monkeypatch.setattr(game.simulation_store, "save_tutorial_data", reject_checkpoint)
     request_id = "world-checkpoint-rollback"
     with pytest.raises(GameError) as error:
         game.command(
@@ -566,9 +564,7 @@ def test_world_action_rolls_back_when_character_checkpoint_fails(game, monkeypat
     assert game.world_life.store.load(1) == before_world
     assert party_of(game, session) == before_party
 
-    monkeypatch.setattr(
-        game.simulation_store, "save_tutorial_data", save_tutorial_data
-    )
+    monkeypatch.setattr(game.simulation_store, "save_tutorial_data", save_tutorial_data)
     game.command(
         alice["token"],
         request_id,
