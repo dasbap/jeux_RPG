@@ -23,7 +23,9 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     )
     from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
-    client_count = int(os.environ.get("P2P_BENCHMARK_CLIENT_COUNT", len(SCENARIO["clients"])))
+    client_count = int(
+        os.environ.get("P2P_BENCHMARK_CLIENT_COUNT", len(SCENARIO["clients"]))
+    )
     if client_count < 2:
         raise ValueError("Le benchmark P2P exige au moins deux clients.")
     clients = [
