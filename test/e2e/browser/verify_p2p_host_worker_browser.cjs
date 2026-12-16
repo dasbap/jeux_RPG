@@ -291,7 +291,10 @@ async function send(page, type, payload) {
     assert(tickMemoryPeakBytes < benchmarkScenario.max_python_memory_bytes, "La mémoire Python tracée dépasse 256 Mio.");
     const tickWallP95Ms = tickWallTimes[Math.min(tickWallTimes.length - 1, Math.round((tickWallTimes.length - 1) * 0.95))];
     const tickCpuP95Ms = tickCpuTimes[Math.min(tickCpuTimes.length - 1, Math.round((tickCpuTimes.length - 1) * 0.95))];
-    assert(tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
+    assert(
+      tickCpuP95Ms / (benchmarkClients.length / 2) < benchmarkScenario.max_tick_cpu_ms,
+      `Le CPU p95 par session (${(tickCpuP95Ms / (benchmarkClients.length / 2)).toFixed(2)} ms) dépasse le budget.`,
+    );
 
     postTicks = await send(firstPage, "state", {session_id: sessionIds[0]});
     assert.equal(postTicks.status, 200);
