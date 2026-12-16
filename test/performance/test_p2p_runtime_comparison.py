@@ -114,7 +114,7 @@ def test_runtime_comparison_rejects_incomplete_tick_samples(scenario, reports):
 def test_runtime_comparison_enforces_the_cpu_budget(scenario, reports):
     reports[1]["tickCpuSamplesMs"] = [101.0, 102.0]
 
-    with pytest.raises(ValueError, match="p95 CPU dépasse"):
+    with pytest.raises(ValueError, match="p95 CPU par session dépasse"):
         compare_reports(scenario, *reports)
 
 
