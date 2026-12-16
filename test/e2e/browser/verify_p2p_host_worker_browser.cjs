@@ -203,71 +203,73 @@ async function send(page, type, payload) {
     context.setDefaultTimeout(30000);
     const firstPage = await context.newPage();
     await connect(firstPage, origin, "shared");
-    const registerStarted = performance.now();
-    const registeredFirst = await send(firstPage, "register", {
-      client_id: firstClient.client_id,
-      name: firstClient.name,
-      class_name: firstClient.class_name,
-    });
-    const registerLatencyMs = performance.now() - registerStarted;
-    assert.equal(registeredFirst.status, 200);
-    const createStarted = performance.now();
-    const created = await send(firstPage, "command", {
-      request_id: "browser-p2p-create",
-      action: "create",
-      params: {},
-    });
-    const createLatencyMs = performance.now() - createStarted;
-    assert.equal(created.status, 200);
-    const sessionId = created.body.session.id;
-    const invite = created.body.invite;
-    const firstResumeToken = registeredFirst.body.resume_token;
-
     const clientPages = [firstPage];
-    const registeredClients = [registeredFirst];
-    for (let index = 1; index < benchmarkClients.length; index += 1) {
+    const registeredClients = [];
+    let registerLatencyMs = 0;
+    for (let index = 0; index < benchmarkClients.length; index += 1) {
       const client = benchmarkClients[index];
-      const page = await context.newPage();
-      await connect(page, origin, "shared");
+      const page = index === 0 ? firstPage : await context.newPage();
+      if (index > 0) {
+        await connect(page, origin, "shared");
+        clientPages.push(page);
+      }
+      const registerStarted = performance.now();
       const registered = await send(page, "register", {
         client_id: client.client_id,
         name: client.name,
         class_name: client.class_name,
       });
+      if (index === 0) registerLatencyMs = performance.now() - registerStarted;
       assert.equal(registered.status, 200);
-      const joined = await send(page, "command", {
-        request_id: `browser-p2p-join-${index}`,
-        action: "join",
-        params: {invite},
-      });
-      assert.equal(joined.status, 200);
-      assert.equal(joined.body.session.id, sessionId);
-      assert.equal(joined.body.session.players.length, index + 1);
-      clientPages.push(page);
       registeredClients.push(registered);
     }
 
-    const started = await send(firstPage, "command", {
-      request_id: "browser-p2p-tutorial",
-      action: "tutorial",
-      params: {field_mode: true},
-    });
-    assert.equal(started.status, 200);
-    assert.equal(started.body.session.state, "running");
-    const seeded = await send(firstPage, "benchmark_seed_rng", {
-      session_id: sessionId,
-      random_seed: benchmarkScenario.random_seed,
-    });
-    assert.equal(seeded.status, 200);
-    const firstView = await send(firstPage, "state", {session_id: sessionId});
-    assert.equal(firstView.status, 200);
-    assert.equal(firstView.body.revision, started.body.session.revision + 1);
-    for (const page of clientPages.slice(1)) {
-      const view = await send(page, "state", {session_id: sessionId});
-      assert.equal(view.status, 200);
-      assert.equal(view.body.revision, firstView.body.revision);
+    const sessionIds = [];
+    let createLatencyMs = 0;
+    let firstView = null;
+    let postTicks = null;
+    for (let pairIndex = 0; pairIndex < benchmarkClients.length; pairIndex += 2) {
+      const ownerPage = clientPages[pairIndex];
+      const memberPage = clientPages[pairIndex + 1];
+      const createStarted = performance.now();
+      const created = await send(ownerPage, "command", {
+        request_id: `browser-p2p-create-${pairIndex / 2}`,
+        action: "create",
+        params: {},
+      });
+      if (pairIndex === 0) createLatencyMs = performance.now() - createStarted;
+      assert.equal(created.status, 200);
+      const sessionId = created.body.session.id;
+      sessionIds.push(sessionId);
+      const joined = await send(memberPage, "command", {
+        request_id: `browser-p2p-join-${pairIndex / 2}`,
+        action: "join",
+        params: {invite: created.body.invite},
+      });
+      assert.equal(joined.status, 200);
+      assert.equal(joined.body.session.id, sessionId);
+      assert.equal(joined.body.session.players.length, 2);
+      const started = await send(ownerPage, "command", {
+        request_id: `browser-p2p-tutorial-${pairIndex / 2}`,
+        action: "tutorial",
+        params: {field_mode: true},
+      });
+      assert.equal(started.status, 200);
+      assert.equal(started.body.session.state, "running");
+      const seeded = await send(ownerPage, "benchmark_seed_rng", {
+        session_id: sessionId,
+        random_seed: benchmarkScenario.random_seed + pairIndex / 2,
+      });
+      assert.equal(seeded.status, 200);
+      const ownerView = await send(ownerPage, "state", {session_id: sessionId});
+      const memberView = await send(memberPage, "state", {session_id: sessionId});
+      assert.equal(ownerView.status, 200);
+      assert.equal(memberView.status, 200);
+      assert.equal(ownerView.body.revision, started.body.session.revision + 1);
+      assert.equal(memberView.body.revision, ownerView.body.revision);
+      assert(ownerView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
+      if (pairIndex === 0) firstView = ownerView;
     }
-    assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
 
     const tickSamples = [];
     for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
@@ -291,7 +293,7 @@ async function send(page, type, payload) {
     const tickCpuP95Ms = tickCpuTimes[Math.min(tickCpuTimes.length - 1, Math.round((tickCpuTimes.length - 1) * 0.95))];
     assert(tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
 
-    const postTicks = await send(firstPage, "state", {session_id: sessionId});
+    postTicks = await send(firstPage, "state", {session_id: sessionIds[0]});
     assert.equal(postTicks.status, 200);
     assert.equal(
       postTicks.body.revision,
@@ -314,7 +316,7 @@ async function send(page, type, payload) {
       const resumed = await send(page, "resume", {
         client_id: client.client_id,
         resume_token: registeredClients[index].body.resume_token,
-        session_id: sessionId,
+        session_id: sessionIds[Math.floor(index / 2)],
       });
       if (index === 0) resumeLatencyMs = performance.now() - resumeStarted;
       assert.equal(resumed.status, 200);
