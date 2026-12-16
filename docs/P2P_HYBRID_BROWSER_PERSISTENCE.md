@@ -112,3 +112,18 @@ Il ne reste que les validations complémentaires : campagne complète sur le HEA
 ## Validation CI — 10 décembre 2026
 
 La CI complète est verte sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`. Le test Node/Pyodide interrompt une transaction IndexedDB pendant `syncfs`, vérifie le refus de la mutation, restaure le stockage dans un nouveau runtime et confirme que la reprise idempotente ne crée qu'une seule session. Un test SQLite fichier-backed part d'une base historique en version 1 et vérifie la migration jusqu'à la version 4 avec conservation des données. Ces scénarios ne démontrent ni une saturation réelle du quota ni Safari natif.
+
+
+## État vérifié sur la branche P2P — 16 décembre 2026
+
+Le workflow `Tests du moteur et du POC` du HEAD `a4e58265f48e446ec4fa7db0f77adc31c07ba5a2` a exécuté avec succès la suite UI `p2p`, qui lance les scénarios Node/Pyodide et le parcours navigateur sous Chromium, Firefox et WebKit. Le workflow `Performance du moteur` a également réussi le benchmark Pyodide/SharedWorker et la comparaison avec le runtime Python natif.
+
+Cette validation confirme le comportement automatisé sur les navigateurs de CI ; elle ne transforme pas les simulations en preuve d'une conservation garantie des données sur un appareil réel.
+
+### Limite explicite sur la persistance du navigateur
+
+Le test relève `navigator.storage.persisted()` et `navigator.storage.estimate()`, mais ne demande pas l'octroi de persistance avec `navigator.storage.persist()`. Le rapport du benchmark observé indique `storagePersistenceGranted: false`. Le runtime ne doit donc pas présenter IDBFS comme protégé contre l'éviction du navigateur.
+
+L'appel à `StorageManager.persist()` doit être conçu comme une demande explicite depuis le contexte de page, avec une explication à l'utilisateur et un résultat observable ; il ne doit pas être ajouté automatiquement au démarrage du SharedWorker ni être traité comme une garantie universelle. Il faut encore décider du parcours produit et vérifier le comportement dans les navigateurs cibles.
+
+Restent non démontrés : saturation réelle du quota, éviction effective, effacement des données du site, mode privé, coupure physique arbitraire pendant une synchronisation, et Safari natif sur macOS/iOS. IDBFS reste donc un prototype persistant soumis aux politiques du navigateur, pas une sauvegarde durable garantie.
