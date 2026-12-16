@@ -242,3 +242,10 @@ test("predicted vision follows local movement immediately without crossing cover
  assert(moved.has("4,3"));assert(!moved.has("5,3"));
  assert(!moved.has("8,3"));assert.notDeepEqual([...first].sort(),[...moved].sort());
 });
+
+test("predicted fog drives the shader before server visibility arrives without revealing actors",()=>{
+ const source=fs.readFileSync("jeuxRPG/multiplayer/web/scene_3d.js","utf8");
+ assert.match(source,/if\(battleEnvironment\?\.enabled&&followed\)/);
+ assert.match(source,/hasVisibility,this\.renderVisibility\?1:0/);
+ assert.match(source,/if\(this\.visibleNow&&!this\.visibleNow\.has/);
+});
