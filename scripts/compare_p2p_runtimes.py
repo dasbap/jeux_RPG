@@ -240,8 +240,13 @@ def main():
     parser.add_argument("--pyodide", required=True)
     parser.add_argument("--scenario", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--client-count", type=int)
     args = parser.parse_args()
     scenario = json.loads(Path(args.scenario).read_text(encoding="utf-8"))
+    if args.client_count is not None:
+        if args.client_count < 2:
+            parser.error("--client-count doit être supérieur ou égal à 2.")
+        scenario["clients"] = [{} for _ in range(args.client_count)]
     native = json.loads(Path(args.native).read_text(encoding="utf-8"))
     pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
     report = compare_reports(scenario, native, pyodide)
