@@ -538,6 +538,51 @@ def test_public_news_is_visible_without_municipal_or_market_access(game):
     assert any(report["id"] == "public-town-report" for report in life["local_news"])
 
 
+def test_world_action_rolls_back_when_character_checkpoint_fails(game, monkeypatch):
+    alice, session, town = prepare(game)
+    before_world = game.world_life.store.load(1)
+    before_party = party_of(game, session)
+    save_tutorial_data = game.simulation_store.save_tutorial_data
+
+    def reject_checkpoint(*args, **kwargs):
+        raise ValueError("forced character checkpoint failure")
+
+    monkeypatch.setattr(
+        game.simulation_store, "save_tutorial_data", reject_checkpoint
+    )
+    request_id = "world-checkpoint-rollback"
+    with pytest.raises(GameError) as error:
+        game.command(
+            alice["token"],
+            request_id,
+            "world_help",
+            session_id=session["id"],
+            revision=0,
+            town=town,
+            kind="supply",
+        )
+
+    assert error.value.code == "stale_revision"
+    assert game.world_life.store.load(1) == before_world
+    assert party_of(game, session) == before_party
+
+    monkeypatch.setattr(
+        game.simulation_store, "save_tutorial_data", save_tutorial_data
+    )
+    game.command(
+        alice["token"],
+        request_id,
+        "world_help",
+        session_id=session["id"],
+        revision=0,
+        town=town,
+        kind="supply",
+    )
+    after_party = party_of(game, session)
+    assert after_party["gold"][alice["player"]["id"]] == 990
+    assert game.world_life.store.load(1) != before_world
+
+
 def test_living_world_commands_use_the_simulation_persistence_port(game):
     alice, session, town = prepare(game)
     snapshot = game.state(alice["token"])
