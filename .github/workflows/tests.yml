@@ -220,6 +220,7 @@ jobs:
           run_test node --test test/e2e/node/verify_browser_storage.cjs
           run_test node test/e2e/node/verify_browser_solo.cjs
           run_test node test/e2e/node/verify_p2p_host_worker.cjs
+          run_test python test/checks/verify_directions.py
           run_test node test/e2e/browser/verify_directions_browser.cjs
           run_test node test/e2e/browser/verify_p2p_host_worker_browser.cjs
           run_test env PLAYWRIGHT_BROWSER=firefox node test/e2e/browser/verify_p2p_host_worker_browser.cjs
