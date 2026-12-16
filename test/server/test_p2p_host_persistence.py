@@ -306,3 +306,70 @@ def test_p2p_host_registration_rolls_back_player_when_client_persistence_fails()
         assert registered["player"]["name"] == "Atomic"
     finally:
         host.close()
+
+
+
+def test_p2p_runtime_sqlite_access_stays_inside_persistence_boundaries():
+    root = Path(__file__).resolve().parents[2] / "jeuxRPG" / "multiplayer"
+    orchestration_modules = (
+        "p2p_host.py",
+        "server.py",
+        "living_world.py",
+        "simulation_engine.py",
+        "simulation_contracts.py",
+        "simulation_rng.py",
+        "simulation_snapshot.py",
+        "p2p_signaling.py",
+    )
+    forbidden_calls = {"execute", "executescript", "cursor", "commit", "rollback"}
+    for filename in orchestration_modules:
+        tree = ast.parse((root / filename).read_text(encoding="utf-8"))
+        assert not any(
+            alias.name.split(".", 1)[0] == "sqlite3"
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Import)
+            for alias in node.names
+        ), filename
+        assert not any(
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in forbidden_calls
+            for node in ast.walk(tree)
+        ), filename
+
+    from jeuxRPG.multiplayer import service
+
+    service_tree = ast.parse(Path(service.__file__).read_text(encoding="utf-8"))
+    function_stack = []
+
+    class SqliteBoundaryVisitor(ast.NodeVisitor):
+        def visit_FunctionDef(self, node):
+            function_stack.append(node.name)
+            self.generic_visit(node)
+            function_stack.pop()
+
+        def visit_AsyncFunctionDef(self, node):
+            function_stack.append(node.name)
+            self.generic_visit(node)
+            function_stack.pop()
+
+        def visit_Call(self, node):
+            if (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr in forbidden_calls
+                and isinstance(node.func.value, ast.Attribute)
+                and isinstance(node.func.value.value, ast.Name)
+                and node.func.value.value.id == "self"
+                and node.func.value.attr == "db"
+            ):
+                assert function_stack[-1:] == ["__init__"], ast.unparse(node)
+            if (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr == "connect"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "sqlite3"
+            ):
+                assert function_stack[-1:] == ["__init__"], ast.unparse(node)
+            self.generic_visit(node)
+
+    SqliteBoundaryVisitor().visit(service_tree)
