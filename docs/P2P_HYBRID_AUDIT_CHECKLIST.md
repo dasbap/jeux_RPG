@@ -696,3 +696,18 @@ Ratios Pyodide / natif : p95 mural 0,733 ; p95 CPU 0,969 ; mémoire Python 1,385
 **Décision de phase 2 :** retenir Pyodide dans le SharedWorker comme runtime hôte candidat pour le client navigateur. Dans ce scénario actif, ses ticks restent sous la cadence de 200 ms et son CPU p95 est proche du natif ; le surcoût principal est le démarrage/reprise à froid d'environ 5,8–6,1 s. Le runtime serveur reste disponible comme solution de repli. Aucun déploiement ni activation en production n'est autorisé par cette décision.
 
 **Limites :** mesure de performance effectuée sur Chromium et un scénario de deux clients ; elle ne constitue pas un benchmark multi-échelle par nombre d'entités ni un test de charge de production. `navigator.storage.persist()` a renvoyé `false` sur ce runner ; la politique de rétention/quota navigateur doit être traitée avant toute activation réelle.
+
+
+## O.12 Validation finale du durcissement P2P et benchmark v3 — 16 décembre 2026
+
+**HEAD :** `b436dbcd92a4172b4cf447f18e13641a874c55e2`. **CI :** 30/30 check-runs réussis. Workflow tests moteur/POC : Python 3.11/3.12/3.13, shards serveur/persistance/combat/monde et autres domaines, UI core/persistance/combat/monde/P2P, Builder Windows et vérification. Lint, installation et performance également verts.
+
+- `test_projection_sanitizes_private_fields_at_every_nested_level` vérifie le filtrage des champs privés à tous les niveaux et la non-mutation de la projection source.
+- `test_p2p_host_transport_keeps_npc_notebooks_private_between_players` valide l'isolation des notes PNJ de deux joueurs via le protocole JSON de l'hôte.
+- Le benchmark v3 utilise le scénario identique `p2p-two-clients-field-simulation-12-manual-ticks-v3` pour Python natif et Pyodide/SharedWorker : deux clients, une session, cinq entités, douze ticks et révisions 4 → 16.
+- Artefact `performance`, workflow Performance du moteur, run `49651493543` : p95 CPU/tick 47,35 ms natif et 25,50 ms Pyodide ; p95 mural/tick 48,32 ms natif et 29,80 ms Pyodide ; pics mémoire Python 833 105 et 511 484 octets ; tas WebAssembly 37 748 736 octets.
+- Le comparateur confirme `same_scenario: true` et les budgets définis dans le rapport sont respectés. Les horloges CPU sont différentes (`thread_time` contre `process_time`) : les ratios CPU sont indicatifs.
+- Le démarrage et la reprise navigateur mesurés (2 036,12 ms et 1 983,24 ms) sont plus lents que le natif (28,27 ms et 16,66 ms), mais restent sous le budget de 8 s.
+- Le benchmark synthétique Phase 0 mesure 1/4/16/40 joueurs et 1/4/20/51 entités. Il n'inclut ni clients réseau ni base distante ; il ne valide pas les performances de production ou de D1/Turso.
+
+**Statut :** les contrôles de code et le comparatif de scénario sont validés sur ce SHA. Cela ne clôt pas la Phase 2 : restent notamment l'évaluation de charge à plus grande échelle, les garanties de persistance navigateur (le rapport précédent indiquait `storagePersistenceGranted: false`), la validation de toutes les frontières de reprise et la décision d'architecture documentée pour le déploiement. Aucun transport WebRTC/ICE/DataChannel n'est démarré par cette validation.
