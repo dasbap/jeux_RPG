@@ -170,7 +170,9 @@ def test_equipment_can_be_changed_during_an_inn_stay(stay):
     tutorial.execute(
         data, "p", "unequip", {"recipe": "veste"}, 1, GameError, random.Random(0)
     )
-    assert not any(item["recipe"] == "veste" for item in data["equipment"]["p"].values())
+    assert not any(
+        item["recipe"] == "veste" for item in data["equipment"]["p"].values()
+    )
     assert data["stored_equipment"]["p"]["veste"]["recipe"] == "veste"
     tutorial.execute(
         data, "p", "equip", {"recipe": "veste"}, 2, GameError, random.Random(0)
