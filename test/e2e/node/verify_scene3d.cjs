@@ -225,6 +225,16 @@ test("click route combines load, fatigue, running and temporary combat slowdown"
   }
 });
 
+test("render visibility combines local prediction with server knowledge without mutating either",()=>{
+ const {mergeVisibility}=setup(),authoritative=new Set(["1,1","2,1"]),predicted=new Set(["2,1","3,1","4,1"]);
+ const rendered=mergeVisibility(authoritative,predicted);
+ assert.deepEqual([...rendered].sort(),["1,1","2,1","3,1","4,1"]);
+ assert.deepEqual([...authoritative].sort(),["1,1","2,1"]);
+ assert.deepEqual([...predicted].sort(),["2,1","3,1","4,1"]);
+ assert.deepEqual([...mergeVisibility(authoritative,null)].sort(),["1,1","2,1"]);
+ assert.deepEqual([...mergeVisibility(null,predicted)].sort(),["2,1","3,1","4,1"]);
+});
+
 test("predicted vision follows local movement immediately without crossing cover",()=>{
  const api=setup(),map={width:12,height:8,cover:[[4,3]]};
  const first=api.predictedVisibility(map,[2,3],3),moved=api.predictedVisibility(map,[3,3],3);
