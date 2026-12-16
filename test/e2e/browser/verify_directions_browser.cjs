@@ -7,11 +7,18 @@ const root=path.resolve(__dirname,"../../.."),web=path.join(root,"jeuxRPG/multip
  const browser=await chromium.launch({headless:true,...(process.env.RPG_BROWSER_EXECUTABLE?{executablePath:process.env.RPG_BROWSER_EXECUTABLE}:{})});
  try{for(const [width,height] of [[1440,900],[844,390]]){
   const page=await browser.newPage({viewport:{width,height}}),errors=[];page.on("pageerror",error=>errors.push(error.message));
-  await page.route("**/*",route=>{const url=new URL(route.request().url());if(url.origin!=="http://directions.test")return route.abort();if(url.pathname.startsWith("/api/"))return route.fulfill({contentType:"application/json",body:url.pathname==="/api/classes"?"[]":"{}"});const file=path.join(web,url.pathname==="/"?"index.html":path.basename(url.pathname));return fs.existsSync(file)?route.fulfill({path:file,contentType:file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"text/html"}):route.abort();});
+  await page.route("**/*",async route=>{const url=new URL(route.request().url());if(url.origin!=="http://directions.test")return route.abort();if(url.pathname==="/api/commands"){await new Promise(resolve=>setTimeout(resolve,500));return route.abort();}if(url.pathname.startsWith("/api/"))return route.fulfill({contentType:"application/json",body:url.pathname==="/api/classes"?"[]":"{}"});const file=path.join(web,url.pathname==="/"?"index.html":path.basename(url.pathname));return fs.existsSync(file)?route.fulfill({path:file,contentType:file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"text/html"}):route.abort();});
   await page.goto("http://directions.test/");await page.waitForFunction(()=>typeof renderGame==="function"&&!!globalThis.RPGTutorialGuide);
   const render=a=>page.evaluate(a=>{refresh=async()=>{};scheduleRefresh=()=>{};tutorialCommand=(action,params)=>{globalThis.testDirection={action,params};};session={id:"directions",me:a.players[0].id,state:"running",revision:1,tutorial:a,events:[]};token="test";gameMode="solo";busy=false;for(const id of ["characters","registration","lobby"])$(id).hidden=true;$("battle").hidden=false;$("tutorial-panel").hidden=false;RPGAudio.set("enabled",false);renderGame(a);RPGTutorialGuide.dismiss();},a);
   for(const [npc,fixture] of Object.entries(fixtures)){
-   await render(fixture.open);await page.locator(`#story-topics button[data-story-key="${fixture.topic}"]`).click();
+   await render(fixture.open);
+   if(npc===Object.keys(fixtures)[0]){
+    await page.evaluate(npc=>{window.pendingNpcTalk=command("talk",{npc});},npc);
+    await page.waitForFunction(()=>document.querySelector("#story-dialog")?.open);
+    assert.equal(await page.locator("#story-speaker").textContent(),npc);
+    await page.waitForFunction(()=>busy===false);
+   }
+   await page.locator(`#story-topics button[data-story-key="${fixture.topic}"]`).click();
    assert.deepEqual(await page.evaluate(()=>testDirection),{action:"story",params:{npc,choice:"topic:"+fixture.topic}});
    await render(fixture.answer);assert.equal(await page.locator("#story-response").textContent(),fixture.answer.narrative.conversation.text);
    const dialog=await page.locator("#story-dialog").boundingBox();assert(dialog.x>=0&&dialog.x+dialog.width<=width+1&&dialog.height<=height);
