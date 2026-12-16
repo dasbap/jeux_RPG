@@ -136,3 +136,13 @@ Les modifications de cette section sont poussées sur la branche, mais aucune ex
 - Cette intégration ne permet pas de forcer l'autorisation ; son octroi réel doit être constaté dans le navigateur cible après interaction utilisateur.
 
 **Restent ouverts :** le benchmark comparatif multi-échelle natif/Pyodide (le comparatif strictement identique reste à deux clients, une session et cinq entités) et la validation terrain des dialogues/brouillard. Les tests existants de dialogue navigateur, de prédiction du brouillard et de torches sont des preuves automatisées ciblées, pas une validation d'une session réelle sur les navigateurs et appareils finaux.
+
+
+
+## Audit transversal des accès SQLite — 16 décembre 2026
+
+- Un test AST étend le garde-fou au runtime hôte, au serveur HTTP, au monde vivant, au moteur/contrats RNG et au signaling : ces modules d'orchestration ne doivent importer SQLite ni exécuter de primitives de transaction.
+- Le même test limite les appels SQLite résiduels de `GameService` à l'initialisation de la connexion dans son constructeur. Les requêtes métier restent derrière les adaptateurs de persistance.
+- Ce garde-fou complète les tests ciblés de `P2PHostRuntime` et doit être confirmé par la CI du HEAD qui le contient.
+
+**La Phase 2 n'est pas déclarée terminée sur cette seule base.** Le benchmark comparatif natif/Pyodide à plusieurs tailles, les scénarios réels d'éviction/quota et la validation terrain du parcours navigateur restent des critères de sortie. Les tests de rollback des événements, du monde vivant, des checkpoints et de reprise couvrent les pannes injectées ; ils ne remplacent pas une campagne de charge sur une infrastructure distante.
