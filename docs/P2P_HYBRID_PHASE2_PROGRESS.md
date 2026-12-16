@@ -88,6 +88,10 @@ Le même artefact contient les mesures moteur pour 1, 4, 16 et 40 joueurs, avec 
 - Un polling de secours reste actif pour les changements provenant d'autres instances : 250 ms pour le runtime persistant et 150 ms pour D1. Les onglets masqués conservent leur rafraîchissement réduit.
 - Cette modification supprime l'attente du prochain intervalle pour les mutations locales au runtime. Le facteur réel d'accélération bout en bout reste à mesurer sous charge et sur le backend de déploiement ; il n'est pas déclaré ×3/×4 avant benchmark.
 
+### Atomicité du monde vivant
+
+- Un test d'intégration force l'échec du checkpoint du personnage après la sauvegarde du monde partagé. Il vérifie que la transaction restaure intégralement le monde et le personnage, puis qu'une nouvelle tentative avec le même identifiant de commande peut aboutir.
+
 ## Points encore ouverts
 
 - Terminer l'audit transitif des dépendances SQLite et services hors de `GameService`, en particulier les chemins de reprise et les helpers de simulation qui peuvent encore traverser les frontières.
