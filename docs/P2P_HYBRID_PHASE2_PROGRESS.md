@@ -78,7 +78,7 @@ Le même artefact contient les mesures moteur pour 1, 4, 16 et 40 joueurs, avec 
 - La rotation d'un jeton de reprise utilise maintenant un compare-and-swap : l'adaptateur ne remplace le hash que si le hash attendu est encore celui stocké et que le client n'est pas révoqué.
 - `P2PHostRuntime.resume()` transmet le hash lu dans la transaction. Une reprise concurrente basée sur un jeton périmé est rejetée ; la mise à jour du jeton interne est annulée avec la transaction si la rotation échoue.
 - Tests ajoutés : deux instances indépendantes de `P2PHostRuntime` partagent la même base et tentent simultanément une reprise avec le même jeton ; une seule doit réussir. Un test dédié refuse aussi une rotation dont le hash attendu est obsolète.
-- Audit ciblé : `WorldSimulation` ne dépend pas de SQLite ; `LivingWorld` passe par `WorldPersistencePort` et `SQLiteWorldStore.save()` exige une transaction ouverte. `P2PHostRuntime` conserve uniquement ses trois réglages `PRAGMA` directs ; les opérations de stockage client passent par `P2PHostPersistencePort`.
+- Audit ciblé : `WorldSimulation` ne dépend pas de SQLite ; `LivingWorld` passe par `WorldPersistencePort` et `SQLiteWorldStore.save()` exige une transaction ouverte. `P2PHostRuntime` délègue désormais l'ouverture et la configuration SQLite à `open_p2p_host_database()` dans `p2p_host_persistence.py`; le runtime n'importe plus SQLite et ne contient aucune requête SQL. Les opérations de stockage client restent derrière `P2PHostPersistencePort`.
 - Validation de référence : tous les jobs CI du HEAD `6e9cc360782c364256490a59180606e1389e1cf6` sont verts (lint/syntaxe, installation, Windows, moteur/POC, performance). Les changements de reprise ajoutés ensuite culminent au HEAD `7c97bf898194fc60ab99652314dfbf7b7f4dd897` ; aucun workflow CI associé à ce nouveau HEAD n'est encore remonté. Ils ne sont donc pas déclarés validés.
 
 ## Accélération de la diffusion temps réel — 15 décembre 2026
@@ -111,3 +111,18 @@ Le même artefact contient les mesures moteur pour 1, 4, 16 et 40 joueurs, avec 
 - Aucun test n'a été supprimé, ignoré ou rendu non bloquant. Aucun déploiement Vercel n'a été déclenché.
 
 La Phase 2 reste ouverte : le benchmark comparatif ne couvre encore qu'une petite session, les scénarios de perte réelle du stockage navigateur ne sont pas prouvés, et l'audit des frontières de persistance ainsi que les critères opérationnels de bascule restent à terminer. WebRTC/ICE/DataChannel et l'élection d'hôte joueur restent hors périmètre tant que ces critères ne sont pas validés.
+
+
+## Durcissement complémentaire — 16 décembre 2026
+
+- L'ouverture de la base P2P et ses réglages de durabilité (`foreign_keys`, journal `DELETE`, `synchronous=FULL`) sont déplacés dans l'adaptateur de persistance. `P2PHostRuntime` ne dépend plus de `sqlite3` et n'exécute plus de SQL ; il orchestre les transactions via `GameService` et les ports.
+- Un test AST verrouille l'absence d'import SQLite et d'appels SQL dans l'orchestrateur. Un test vérifie les trois réglages effectifs de la connexion créée par l'adaptateur.
+- Un test injecte un échec d'enregistrement de l'identité P2P après la création du joueur. Il vérifie le rollback du joueur, l'absence d'identité client en mémoire et la possibilité de retenter l'inscription.
+- Le brouillard 3D prédit maintenant la visibilité locale même avant la première liste autoritaire du serveur. Le shader utilise cette visibilité de rendu prédictive ; le filtrage des acteurs continue d'utiliser exclusivement la visibilité autoritaire pour éviter de révéler des entités.
+- Le worker IDBFS identifie déjà `QuotaExceededError`, ne confirme pas une mutation non durable et passe en état dégradé. Les tests injectent ce scénario ; ils ne prouvent pas l'épuisement réel du quota d'un navigateur.
+- La persistance navigateur reste soumise à l'éviction : `navigator.storage.persist()` n'est pas encore intégré à un parcours explicite d'autorisation utilisateur. Le prototype relève l'estimation quota/usage et l'état `persisted()`, sans promettre une protection contre l'éviction.
+- Les benchmarks comparatifs strictement identiques natif/Pyodide couvrent encore deux clients, une session et cinq entités. Le benchmark multi-échelle comparatif reste ouvert ; les résultats Phase 0 multi-échelle sont synthétiques et ne peuvent pas le remplacer.
+
+### État de preuve
+
+Les modifications de cette section sont poussées sur la branche, mais aucune exécution de tests, de lint ou de CI n'est revendiquée sur ces nouveaux commits. La validation navigateur réelle des quotas, l'autorisation de persistance par l'utilisateur, le benchmark comparatif multi-échelle et la campagne réelle des interactions optimistes/brouillard restent à effectuer.
