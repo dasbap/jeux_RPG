@@ -1,5 +1,6 @@
 "use strict";
 let soloRecovery=null;
+let talkInFlight=false;
 function recoverSoloResume(error) {
   if(soloRecovery)return soloRecovery;
   soloRecovery=(async()=>{
@@ -94,10 +95,13 @@ function showOptimisticNpcDialog(adventure, npcId) {
   if (!dialog.open) dialog.showModal();
 }
 async function command(action, params = {}) {
-  if (busy) return;
+  const isTalk = action === "talk";
+  if (busy && !isTalk || isTalk && talkInFlight) return;
+  const ownsBusy = !busy;
+  if (isTalk) talkInFlight = true;
   const loading=["tutorial","explore","travel","move","join","start"].includes(action)?globalThis.RPGLoading?.begin("Chargement de votre aventure", "Le monde se met en place."):null;
   stateEpoch++;
-  busy = true;
+  if (ownsBusy) busy = true;
   if (session?.tutorial) renderGame(session.tutorial);
   if (action === "talk" && session?.tutorial && params.npc) showOptimisticNpcDialog(session.tutorial, params.npc);
   message("");
@@ -167,7 +171,8 @@ async function command(action, params = {}) {
     if (["craft", "upgrade"].includes(action) || action === "talk" && params.npc === "forge") $("forge-feedback").textContent = error.message;
   } finally {
     loading?.finish();
-    busy = false;
+    if (ownsBusy) busy = false;
+    if (isTalk) talkInFlight = false;
     if (lastPlayer && $("characters").hidden) render({player: lastPlayer});
     else if (session?.tutorial) renderGame(session.tutorial);
     const pending = pendingBattleMove;
