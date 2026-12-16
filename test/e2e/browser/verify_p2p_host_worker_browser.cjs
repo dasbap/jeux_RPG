@@ -8,7 +8,7 @@ const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/play
 
 const benchmarkScenario = JSON.parse(fs.readFileSync("test/performance/p2p_runtime_scenario.json", "utf8"));
 const benchmarkClientCount = Number(process.env.P2P_BENCHMARK_CLIENT_COUNT || benchmarkScenario.clients.length);
-if (!Number.isInteger(benchmarkClientCount) || benchmarkClientCount < 2) {
+if (!Number.isInteger(benchmarkClientCount) || benchmarkClientCount < 2 || benchmarkClientCount % 2 !== 0) {
   throw new Error("Le benchmark P2P exige au moins deux clients.");
 }
 const benchmarkClients = Array.from({length: benchmarkClientCount}, (_, index) => ({
@@ -18,7 +18,6 @@ const benchmarkClients = Array.from({length: benchmarkClientCount}, (_, index) =
   resume_token: (index + 1).toString(16).padStart(64, "0"),
   next_resume_token: (index + 1001).toString(16).padStart(64, "0"),
 }));
-const firstClient = benchmarkClients[0];
 const browserName = process.env.PLAYWRIGHT_BROWSER || "chromium";
 const browserType = {chromium, firefox, webkit}[browserName];
 if (!browserType) throw new Error("Navigateur Playwright non pris en charge.");
@@ -307,7 +306,6 @@ async function send(page, type, payload) {
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     const restartedPages = [];
-    const resumedClients = [];
     let resumeLatencyMs = 0;
     for (let index = 0; index < benchmarkClients.length; index += 1) {
       const client = benchmarkClients[index];
@@ -324,7 +322,6 @@ async function send(page, type, payload) {
       assert(resumed.body.state.revision >= postTicks.body.revision);
       assert.notEqual(resumed.body.resume_token, registeredClients[index].body.resume_token);
       restartedPages.push(page);
-      resumedClients.push(resumed);
     }
 
     const restoredViews = [];
