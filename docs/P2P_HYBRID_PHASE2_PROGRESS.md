@@ -1,6 +1,6 @@
 # P2P hybride — progression de la phase 2
 
-Dernière mise à jour : 15 décembre 2026.
+Dernière mise à jour : 16 décembre 2026.
 
 Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/jeux_RPG/issues/120).
 
@@ -33,9 +33,45 @@ Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/j
 - Les patrouilles de gardes ne reçoivent plus `GameService` directement : elles reçoivent explicitement le runtime du monde et le registre de présence. Leur accès au service d'orchestration est réduit. Les règles de validation, de débit et la diffusion du chat global restent dans le service ; les écritures restent dans sa transaction.
 - Le store conserve la différence historique de révision : quitter incrémente la révision, tandis que la victoire par mise à zéro des PV s'appuie sur l'incrément déjà réalisé par l'attaque.
 
-## Validation et correction en cours
+## Validation CI — 16 décembre 2026
 
-Les tests ajoutés contrôlent également l'injection du port du journal de commandes, le cycle de vie des reçus et l'absence de requêtes SQL métier dans les méthodes d'orchestration de `GameService`. La campagne CI du HEAD `3e36ace51b4c3a6603a35cea5b6d3da08293323b` est en cours : lint, formatage, diagnostic AST et budget qualité sont verts ; installation/package est vert ; tests, Builder Windows et benchmarks restent à confirmer.
+**HEAD validé :** `b436dbcd92a4172b4cf447f18e13641a874c55e2` (branche `rpg/p2p-phase2-hardening`, PR #131).
+
+- 30 contrôles GitHub Actions sur 30 sont terminés avec succès.
+- Le workflow moteur/POC a validé les suites Python 3.11, 3.12 et 3.13, les shards serveur, persistance, combat, monde, économie, assets, audio, builder, story et déploiement, ainsi que les suites UI core, persistance, combat, monde et P2P.
+- Le Builder Windows et son job de vérification sont verts ; le problème antérieur d'environnement Tcl n'est pas reproduit sur ce HEAD.
+- Lint/syntaxe, installation/lancement et performance sont verts.
+- Aucun test n'a été supprimé, ignoré ou rendu non bloquant.
+
+### Sécurité des projections et confidentialité des notes PNJ
+
+- `P2PHostRuntime._sanitize_projection` reconstruit récursivement les dictionnaires et listes au lieu de supprimer les champs dans les objets d'origine.
+- Le test `test_projection_sanitizes_private_fields_at_every_nested_level` couvre les champs privés imbriqués et vérifie que la projection source n'est pas mutée.
+- `test_p2p_host_transport_keeps_npc_notebooks_private_between_players` passe dans le shard serveur. Il exerce le protocole JSON de l'hôte avec deux clients et vérifie qu'un joueur ne reçoit pas les notes personnelles de l'autre.
+
+### Benchmark comparatif validé
+
+**Source :** workflow « Performance du moteur », run `49651493543`, artefact `performance`, HEAD ci-dessus. Scénario `p2p-two-clients-field-simulation-12-manual-ticks-v3`.
+
+| Mesure | Python natif | Pyodide / SharedWorker |
+| --- | ---: | ---: |
+| Clients / sessions / entités | 2 / 1 / 5 | 2 / 1 / 5 |
+| Révision | 4 → 16 | 4 → 16 |
+| Inscription | 28,27 ms | 2 036,12 ms |
+| Création de session | 1,37 ms | 7,13 ms |
+| Reprise | 16,66 ms | 1 983,24 ms |
+| p95 CPU par tick | 47,35 ms | 25,50 ms |
+| p95 mural par tick | 48,32 ms | 29,80 ms |
+| Pic mémoire Python | 833 105 octets | 511 484 octets |
+| Tas WebAssembly | — | 37 748 736 octets |
+
+Le comparateur confirme `same_scenario: true`. Ratios Pyodide / natif publiés : CPU p95 0,5385 ; temps mural p95 0,6167 ; mémoire Python maximale 0,6139. Les limites du scénario sont création ≤ 200 ms, CPU par tick ≤ 100 ms, démarrage/reprise ≤ 8 000 ms, mémoire Python ≤ 256 MiB et tas WebAssembly ≤ 256 MiB ; les mesures de ce run respectent ces budgets.
+
+**Limites d'interprétation :** le benchmark couvre deux clients, une session, cinq entités et douze ticks sur Chromium. Les horloges CPU diffèrent (`thread_time` en natif, `process_time` dans Pyodide) ; les ratios CPU sont donc indicatifs et ne prouvent pas une supériorité générale. L'inscription et la reprise navigateur sont nettement plus lentes que le natif, même si elles restent sous le budget de 8 secondes. Ce résultat ne remplace pas un benchmark multi-échelle ni un test de charge réseau/production.
+
+### Mesure synthétique Phase 0
+
+Le même artefact contient les mesures moteur pour 1, 4, 16 et 40 joueurs, avec respectivement 1, 4, 20 et 51 entités et des p95 CPU par tick de 3,0163 ms, 2,0613 ms, 19,1868 ms et 48,9248 ms. Ce benchmark est synthétique, sans clients réseau ni base distante ; les mesures de restauration et de SQLite local sont explicitement séparées et ne doivent pas être présentées comme des latences réseau ou D1/Turso.
 
 ## Durcissement de la reprise P2P — 15 décembre 2026
 
