@@ -1,5 +1,5 @@
 import sqlite3
-from typing import Protocol
+import typing
 
 
 SQLiteDatabaseError = sqlite3.DatabaseError
@@ -18,7 +18,7 @@ def open_p2p_host_database(database_path):
     return connection
 
 
-class P2PHostPersistencePort(Protocol):
+class P2PHostPersistencePort(typing.Protocol):
     def ensure_schema(self) -> None: ...
 
     def find(self, client_id: str) -> dict | None: ...
