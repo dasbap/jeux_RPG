@@ -158,7 +158,6 @@ def test_inn_recovery_rates_are_five_times_normal():
     assert fatigue.rates("inn", rules) == (75, 50, 10)
 
 
-
 def test_equipment_can_be_changed_during_an_inn_stay(stay):
     data, _ = stay
     data.setdefault("stored_equipment", {})["p"] = {"veste": forge.piece("veste")}
