@@ -1393,6 +1393,10 @@ def execute(party, player_id, action, params, now, error, random):
             return inns.command(party, player_id, params, now, error)
         if action == "stop_move":
             return [], False
+        if action in ("equip", "unequip"):
+            return forge.change_equipment(
+                party, player_id, action, params.get("recipe"), error
+            )
         raise error(
             "in_inn", "Quittez l’auberge avant de reprendre vos activités.", 409
         )
