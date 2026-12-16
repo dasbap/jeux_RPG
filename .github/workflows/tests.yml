@@ -217,6 +217,7 @@ jobs:
               return 0
             fi
           }
+          run_test node --test test/e2e/node/verify_browser_storage.cjs
           run_test node test/e2e/node/verify_browser_solo.cjs
           run_test node test/e2e/node/verify_p2p_host_worker.cjs
           run_test node test/e2e/browser/verify_p2p_host_worker_browser.cjs
