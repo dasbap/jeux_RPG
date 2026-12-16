@@ -127,3 +127,12 @@ Le test relève `navigator.storage.persisted()` et `navigator.storage.estimate()
 L'appel à `StorageManager.persist()` doit être conçu comme une demande explicite depuis le contexte de page, avec une explication à l'utilisateur et un résultat observable ; il ne doit pas être ajouté automatiquement au démarrage du SharedWorker ni être traité comme une garantie universelle. Il faut encore décider du parcours produit et vérifier le comportement dans les navigateurs cibles.
 
 Restent non démontrés : saturation réelle du quota, éviction effective, effacement des données du site, mode privé, coupure physique arbitraire pendant une synchronisation, et Safari natif sur macOS/iOS. IDBFS reste donc un prototype persistant soumis aux politiques du navigateur, pas une sauvegarde durable garantie.
+
+
+## Demande explicite de protection du stockage — 16 décembre 2026
+
+Le menu Options expose maintenant une action utilisateur « Demander la protection du stockage ». L'action appelle `navigator.storage.persist()` directement depuis le clic, puis lit `persisted()` et `estimate()`. Le résultat distingue API indisponible, autorisation refusée et autorisation accordée ; l'interface ne présente pas l'autorisation comme une sauvegarde et recommande toujours l'export régulier.
+
+Le test Node `test/e2e/node/verify_browser_storage.cjs` couvre l'octroi, le refus, l'absence d'API et les informations de quota. Il est ajouté à la suite UI de la CI.
+
+**Limite :** l'octroi réel dépend du navigateur, de l'origine et de sa politique. Il ne peut pas être forcé par un test automatisé sans simuler l'API ; le résultat réel doit être vérifié après clic dans chaque navigateur cible. L'autorisation ne protège pas contre l'effacement volontaire des données du site, la panne matérielle ou la corruption.
