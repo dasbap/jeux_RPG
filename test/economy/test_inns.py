@@ -5,7 +5,15 @@ from copy import deepcopy
 import pytest
 import test_day_night
 
-from jeuxRPG.multiplayer import content, fatigue, fields, forge, inns, progression, tutorial
+from jeuxRPG.multiplayer import (
+    content,
+    fatigue,
+    fields,
+    forge,
+    inns,
+    progression,
+    tutorial,
+)
 from jeuxRPG.multiplayer.service import GameError
 
 scene = test_day_night.scene
@@ -154,13 +162,19 @@ def test_inn_recovery_rates_are_five_times_normal():
 def test_equipment_can_be_changed_during_an_inn_stay(stay):
     data, _ = stay
     data.setdefault("stored_equipment", {})["p"] = {"veste": forge.piece("veste")}
-    tutorial.execute(data, "p", "equip", {"recipe": "veste"}, 0, GameError, random.Random(0))
+    tutorial.execute(
+        data, "p", "equip", {"recipe": "veste"}, 0, GameError, random.Random(0)
+    )
     assert any(item["recipe"] == "veste" for item in data["equipment"]["p"].values())
     data.setdefault("fatigue", {}).setdefault("p", {})["mode"] = "inn"
-    tutorial.execute(data, "p", "unequip", {"recipe": "veste"}, 1, GameError, random.Random(0))
+    tutorial.execute(
+        data, "p", "unequip", {"recipe": "veste"}, 1, GameError, random.Random(0)
+    )
     assert not any(item["recipe"] == "veste" for item in data["equipment"]["p"].values())
     assert data["stored_equipment"]["p"]["veste"]["recipe"] == "veste"
-    tutorial.execute(data, "p", "equip", {"recipe": "veste"}, 2, GameError, random.Random(0))
+    tutorial.execute(
+        data, "p", "equip", {"recipe": "veste"}, 2, GameError, random.Random(0)
+    )
     assert any(item["recipe"] == "veste" for item in data["equipment"]["p"].values())
 
 
