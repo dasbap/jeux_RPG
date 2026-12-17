@@ -3,12 +3,20 @@ import json
 import math
 from pathlib import Path
 
-from scripts.performance_metrics import (
-    environment_metadata,
-    nearest_rank,
-    outcome_counts,
-    summarize_samples,
-)
+if __package__:
+    from .performance_metrics import (
+        environment_metadata,
+        nearest_rank,
+        outcome_counts,
+        summarize_samples,
+    )
+else:
+    from performance_metrics import (
+        environment_metadata,
+        nearest_rank,
+        outcome_counts,
+        summarize_samples,
+    )
 
 
 def _value(report, snake, camel=None):
