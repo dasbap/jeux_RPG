@@ -42,7 +42,8 @@ class GameController:
             True après une écriture réussie.
 
         Raises:
-            ValueError: Si l'identifiant ne respecte pas le format autorisé.
+            ValueError: Si l'identifiant est invalide ou si le chemin cible sort
+                du répertoire de sauvegarde.
         """
         if not self.save_path:
             return False
@@ -118,7 +119,7 @@ class GameController:
             return False
 
     def add_factory(self, factory: ObjectCreation):
-        """Enregistre une factory dans le registre du contrôleur."""
+        """Enregistre une factory ; une seconde factory de même classe est ignorée."""
         self.factory.add(factory)
 
     def get_factory(self, type: ObjectCreation):
@@ -138,7 +139,11 @@ class GameController:
         self.factory.get(type).set_object_target(new_target)
 
     def update_factory_target(self, type: ObjectCreation, new_target: object):
-        """Remplace la classe cible ou lève ValueError si la factory est absente."""
+        """Remplace la classe cible et retourne le résultat du setter.
+
+        Raises:
+            ValueError: Si aucune factory ne correspond au type demandé.
+        """
         factory = self.factory.get(type)
         if factory is None:
             raise ValueError("Factory not found for given type")
