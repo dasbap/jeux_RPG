@@ -61,6 +61,10 @@ const workerSource = fs.readFileSync(
       return;
     }
     if (message.type === "benchmark_tick") {
+      if (typeof payload.session_id !== "string" || !payload.session_id) {
+        throw new Error("La session de référence du benchmark est absente.");
+      }
+      python.globals.set("p2p_benchmark_session_id", payload.session_id);
       const tickStarted = performance.now();
       python.runPython("import time, tracemalloc\\nif not tracemalloc.is_tracing(): tracemalloc.start()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\n__p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()");
       const advanced = Boolean(python.runPython("__p2p_tick_advanced"));
@@ -272,7 +276,9 @@ async function send(page, type, payload) {
 
     const tickSamples = [];
     for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
-      const measured = await send(firstPage, "benchmark_tick", {});
+      const measured = await send(firstPage, "benchmark_tick", {
+        session_id: sessionIds[0],
+      });
       assert.equal(measured.status, 200);
       tickSamples.push(measured.body);
       if (index + 1 < benchmarkScenario.tick_count) {
