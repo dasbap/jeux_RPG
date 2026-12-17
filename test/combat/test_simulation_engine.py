@@ -100,6 +100,9 @@ def test_engine_injects_rules_and_keeps_input_state_isolated():
     assert original == {"party": {"counter": 0}, "metadata": {"owner": "host"}}
     assert transition.state.data["party"]["counter"] == 1
     assert transition.state.data["metadata"] == {"owner": "host"}
+    assert transition.state.data["metadata"] is not original["metadata"]
+    transition.state.data["metadata"]["owner"] = "client"
+    assert original["metadata"]["owner"] == "host"
     assert transition.messages == ("tick applied",)
 
 
