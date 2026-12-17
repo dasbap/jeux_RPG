@@ -246,22 +246,69 @@ def compare_reports(scenario, native, pyodide):
         "limits": limits,
         "same_scenario": True,
     }
-    if (
-        native_cpu_p95 >= limits["tick_cpu_ms"]
-        or pyodide_cpu_p95 >= limits["tick_cpu_ms"]
-    ):
-        raise ValueError("Le p95 CPU dépasse le budget partagé.")
-    if (
-        native_memory >= limits["python_memory_bytes"]
-        or pyodide_memory >= limits["python_memory_bytes"]
-    ):
-        raise ValueError("Le pic mémoire Python dépasse le budget partagé.")
-    if max(*native_startup, *pyodide_startup) >= limits["startup_ms"]:
-        raise ValueError("Le démarrage ou la reprise dépasse le budget partagé.")
-    if max(create_latencies) >= limits["create_ms"]:
-        raise ValueError("La création de session dépasse le budget partagé.")
-    if wasm_heap >= limits["wasm_heap_bytes"]:
-        raise ValueError("Le tas WebAssembly dépasse le budget partagé.")
+    budget_results = {
+        "native_tick_cpu_p95_ms": {
+            "value": native_cpu_p95,
+            "limit": limits["tick_cpu_ms"],
+            "met": native_cpu_p95 < limits["tick_cpu_ms"],
+        },
+        "pyodide_tick_cpu_p95_ms": {
+            "value": pyodide_cpu_p95,
+            "limit": limits["tick_cpu_ms"],
+            "met": pyodide_cpu_p95 < limits["tick_cpu_ms"],
+        },
+        "native_python_memory_peak_bytes": {
+            "value": native_memory,
+            "limit": limits["python_memory_bytes"],
+            "met": native_memory < limits["python_memory_bytes"],
+        },
+        "pyodide_python_memory_peak_bytes": {
+            "value": pyodide_memory,
+            "limit": limits["python_memory_bytes"],
+            "met": pyodide_memory < limits["python_memory_bytes"],
+        },
+        "native_register_latency_ms": {
+            "value": native_startup[0],
+            "limit": limits["startup_ms"],
+            "met": native_startup[0] < limits["startup_ms"],
+        },
+        "native_resume_latency_ms": {
+            "value": native_startup[1],
+            "limit": limits["startup_ms"],
+            "met": native_startup[1] < limits["startup_ms"],
+        },
+        "pyodide_register_latency_ms": {
+            "value": pyodide_startup[0],
+            "limit": limits["startup_ms"],
+            "met": pyodide_startup[0] < limits["startup_ms"],
+        },
+        "pyodide_resume_latency_ms": {
+            "value": pyodide_startup[1],
+            "limit": limits["startup_ms"],
+            "met": pyodide_startup[1] < limits["startup_ms"],
+        },
+        "native_create_latency_ms": {
+            "value": create_latencies[0],
+            "limit": limits["create_ms"],
+            "met": create_latencies[0] < limits["create_ms"],
+        },
+        "pyodide_create_latency_ms": {
+            "value": create_latencies[1],
+            "limit": limits["create_ms"],
+            "met": create_latencies[1] < limits["create_ms"],
+        },
+        "wasm_heap_bytes": {
+            "value": wasm_heap,
+            "limit": limits["wasm_heap_bytes"],
+            "met": wasm_heap < limits["wasm_heap_bytes"],
+        },
+    }
+    violations = [name for name, result in budget_results.items() if not result["met"]]
+    measured["performance_budget"] = {
+        "met": not violations,
+        "results": budget_results,
+        "violations": violations,
+    }
     return measured
 
 
@@ -280,6 +327,11 @@ def main():
         json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     print(json.dumps(report, sort_keys=True))
+    if not report["performance_budget"]["met"]:
+        raise SystemExit(
+            "Budgets de performance dépassés : "
+            + ", ".join(report["performance_budget"]["violations"])
+        )
 
 
 if __name__ == "__main__":
