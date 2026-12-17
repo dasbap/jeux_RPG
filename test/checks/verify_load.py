@@ -114,8 +114,6 @@ def _prepare_clients(database, users, combat_users, fixed_zones):
     return clients
 
 
-
-
 def _run_client(item, origin, poll_interval, seconds, barrier):
     token, combat = item
     transport = http.client.HTTPConnection(
