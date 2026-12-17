@@ -18,7 +18,7 @@ SHA-256 Git des deux fichiers : `e67a72f085b83e2aa462c9aeb34663f75546902d`
 | Sorties avec `link_id` | 48 |
 | Itinéraires de voyage déclarés | 5 |
 | Arrêts de diligence | 6 |
-| Lignes de diligence dirigées | 7 |
+| Lignes de diligence dirigées | 6 |
 | Dimensions distinctes | 45 |
 
 Les deux catalogues sont identiques octet pour octet. Les identifiants, dimensions et définitions de sorties concordent.
@@ -46,7 +46,7 @@ Ce passage est volontairement unidirectionnel. Aucun retour automatique ne doit 
 ## Limites constatées
 
 - Les sorties utilisent une structure commune (`position`, `destination`, `entry`, `world_exit`, `travel_minutes`, éventuellement `link_id`). Les données ne portent pas de champ de type permettant de distinguer formellement porte, escalier, tunnel et portail.
-- Le schéma actuel ne contient pas de grille d'altitude par case. `height` est la dimension verticale de la carte ; `level` est le niveau de progression. La continuité des altitudes ne peut donc pas être certifiée.
+- Le schéma actuel ne contient pas de grille d'altitude par case. `height` est la hauteur de grille (nombre de lignes) ; `level` est le niveau de progression. La continuité des altitudes ne peut donc pas être certifiée.
 - La praticabilité vérifie les obstacles, l'eau, les ponts, les arrivées, sorties, sites et spawns. Elle ne prouve pas à elle seule la continuité visuelle des biomes et chemins entre toutes les frontières.
 - Les raccords de terrain de toutes les cartes ne sont pas couverts par un test de couture exhaustif. Un test dédié existe pour les trois cartes de départ qui se chevauchent.
 - La sauvegarde générique du moteur est testée, mais aucun scénario de bout en bout ne démontre encore une transition de carte suivie d'un rechargement complet.
