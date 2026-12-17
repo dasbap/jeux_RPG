@@ -427,9 +427,7 @@ def test_revocation_on_another_host_invalidates_cached_runtime_authority(tmp_pat
     original_host = P2PHostRuntime(database_path=database_path)
     revoking_host = P2PHostRuntime(database_path=database_path)
     try:
-        original_host.register(
-            "cross-host-client", "Cross host", "Knight", "a" * 64
-        )
+        original_host.register("cross-host-client", "Cross host", "Knight", "a" * 64)
         assert "cross-host-client" in original_host.clients
 
         revoking_host.revoke("cross-host-client")
@@ -438,7 +436,7 @@ def test_revocation_on_another_host_invalidates_cached_runtime_authority(tmp_pat
         for operation in (
             lambda: original_host.state("cross-host-client"),
             lambda: original_host.command(
-                "cross-host-client", "stale-command", "move", {}
+                "cross-host-client", "stale-command", "tutorial", {}
             ),
         ):
             try:
