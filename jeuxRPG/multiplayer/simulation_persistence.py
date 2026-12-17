@@ -462,6 +462,8 @@ class SQLiteSimulationStore:
         return expired
 
     def load_state(self, session_id, game_time=None):
+        if not isinstance(session_id, str) or not session_id:
+            raise ValueError("Identifiant de restauration invalide")
         row = self.connection.execute(
             """
             SELECT s.revision, t.data, t.format_version
@@ -614,6 +616,8 @@ class SQLiteSimulationStore:
         ).fetchone()
         if row is None:
             return None
+        if type(row["revision"]) is not int or row["revision"] < 0:
+            raise ValueError("Révision de restauration invalide")
         return {
             "session_id": row["session_id"],
             "revision": row["revision"],
