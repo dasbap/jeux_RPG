@@ -1,3 +1,4 @@
+import math
 import statistics
 import time
 import tracemalloc
@@ -43,6 +44,7 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
 
     session = Adventure(tmp_path / "player.json", seed=42)
     timings = {"combat_and_craft": 0.0, "auto_craft": 0.0, "save": 0.0}
+    samples = {"combat_and_craft": [], "auto_craft": [], "save": []}
     total_rounds = 0
     original_encounter = session._encounter
     original_auto_craft = session.auto_craft
@@ -52,7 +54,9 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
         nonlocal total_rounds
         start = time.perf_counter()
         report = original_encounter(*args, **kwargs)
-        timings["combat_and_craft"] += time.perf_counter() - start
+        elapsed = time.perf_counter() - start
+        timings["combat_and_craft"] += elapsed
+        samples["combat_and_craft"].append(elapsed)
         total_rounds += report["rounds"]
         return report
 
@@ -61,14 +65,18 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
         try:
             return original_auto_craft()
         finally:
-            timings["auto_craft"] += time.perf_counter() - start
+            elapsed = time.perf_counter() - start
+            timings["auto_craft"] += elapsed
+            samples["auto_craft"].append(elapsed)
 
     def measured_save():
         start = time.perf_counter()
         try:
             return original_save()
         finally:
-            timings["save"] += time.perf_counter() - start
+            elapsed = time.perf_counter() - start
+            timings["save"] += elapsed
+            samples["save"].append(elapsed)
 
     monkeypatch.setattr(session, "_encounter", measured_encounter)
     monkeypatch.setattr(session, "auto_craft", measured_auto_craft)
@@ -86,6 +94,11 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
     record_property("persistent_combat_and_craft_seconds", timings["combat_and_craft"])
     record_property("persistent_auto_craft_seconds", timings["auto_craft"])
     record_property("persistent_save_seconds", timings["save"])
+    for operation, values in samples.items():
+        ordered = sorted(values)
+        for percentile in (50, 95, 99):
+            index = min(len(ordered) - 1, math.ceil(len(ordered) * percentile / 100) - 1)
+            record_property(f"persistent_{operation}_p{percentile}_seconds", ordered[index])
     record_property("save_bytes", session.path.stat().st_size)
     assert duration < 10, (
         f"100 combats: {duration:.3f}s; rounds: {total_rounds}; "
