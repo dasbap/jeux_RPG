@@ -38,7 +38,11 @@ def test_generation_request_rejects_invalid_options(change):
 
 
 def test_provider_requires_an_explicit_secret():
-    provider = OpenAICompatibleImageProvider(ImageGenerationConfig("https://example.test/v1/images/generations", "test-model"))
+    provider = OpenAICompatibleImageProvider(
+        ImageGenerationConfig(
+            "https://example.test/v1/images/generations", "test-model"
+        )
+    )
     with pytest.raises(RuntimeError, match="RPG_SPRITE_IMAGE_API_KEY"):
         provider.generate(options())
 
@@ -67,7 +71,9 @@ def test_provider_posts_explicit_generation_request(monkeypatch):
 
     monkeypatch.setattr(sprite_generation, "urlopen", fake_urlopen)
     provider = OpenAICompatibleImageProvider(
-        ImageGenerationConfig("https://example.test/images", "test-model", "test-secret", 15)
+        ImageGenerationConfig(
+            "https://example.test/images", "test-model", "test-secret", 15
+        )
     )
     assert provider.generate(options()) == base64.b64decode(image_data)
     assert captured["authorization"] == "Bearer test-secret"
@@ -87,9 +93,13 @@ def test_provider_rejects_non_png_payload(monkeypatch):
             return False
 
         def read(self):
-            return json.dumps({"data": [{"b64_json": base64.b64encode(b"not png").decode()}]}).encode()
+            return json.dumps(
+                {"data": [{"b64_json": base64.b64encode(b"not png").decode()}]}
+            ).encode()
 
-    monkeypatch.setattr(sprite_generation, "urlopen", lambda *args, **kwargs: Response())
+    monkeypatch.setattr(
+        sprite_generation, "urlopen", lambda *args, **kwargs: Response()
+    )
     provider = OpenAICompatibleImageProvider(
         ImageGenerationConfig("https://example.test/images", "test-model", "secret")
     )
