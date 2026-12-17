@@ -563,7 +563,7 @@ class SQLiteSimulationStore:
                 """
                 SELECT s.revision, t.data, COALESCE(v.format_version, 0) AS format_version
                 FROM sessions s
-                JOIN tutorials t ON t.session_id=s.id
+                LEFT JOIN tutorials t ON t.session_id=s.id
                 LEFT JOIN p2p_tutorial_versions v ON v.session_id=t.session_id
                 WHERE s.id=? AND s.state IN ('running', 'finished')
                 """,
@@ -581,6 +581,8 @@ class SQLiteSimulationStore:
             ).fetchone()
         if row is None:
             return None
+        if self.strict_validation and row["data"] is None:
+            raise ValueError("Snapshot de tutoriel absent pour cette session")
         if game_time is None:
             game_time = self.load_game_checkpoint() or 0.0
         if (
