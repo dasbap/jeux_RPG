@@ -7,7 +7,6 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 import argparse
 import http.client
 import json
-import math
 import multiprocessing
 import statistics
 import tempfile
@@ -21,6 +20,7 @@ from pathlib import Path
 from jeuxRPG.multiplayer import tactics, tutorial
 from jeuxRPG.multiplayer.server import RPGServer
 from jeuxRPG.multiplayer.service import GameService
+from test.performance.metrics import nearest_rank
 
 
 def serve_load(database, tokens, connection):
@@ -162,12 +162,20 @@ def run(
                 [],
             )
             full_bytes = delta_bytes = full_count = delta_count = actions = 0
+            request_attempts = 0
             barrier.wait()
             deadline = time.monotonic() + seconds
             cycle = 0
             while time.monotonic() < deadline:
                 started = time.monotonic()
                 try:
+                    if transport.sock is None:
+                        transport = http.client.HTTPConnection(
+                            "127.0.0.1",
+                            int(origin.rsplit(":", 1)[1]),
+                            timeout=10,
+                        )
+                    request_attempts += 1
                     transport.request(
                         "GET",
                         "/api/state",
@@ -231,6 +239,7 @@ def run(
                                 }
                             ).encode()
                             action_started = time.monotonic()
+                            request_attempts += 1
                             transport.request(
                                 "POST",
                                 "/api/commands",
@@ -271,6 +280,7 @@ def run(
                 actions,
                 server_times,
                 action_times,
+                request_attempts,
             )
 
         started = time.monotonic()
@@ -297,6 +307,11 @@ def run(
             errors = [value for result in results for value in result[1]]
             server_times = sorted(value for result in results for value in result[8])
             action_times = sorted(value for result in results for value in result[9])
+            request_attempts = sum(result[10] for result in results)
+            if not latencies:
+                raise RuntimeError("Le smoke test n'a produit aucune latence HTTP valide")
+            if not server_times:
+                raise RuntimeError("Le smoke test n'a produit aucune mesure serveur")
             full = sum(result[3] for result in results) / max(
                 1, sum(result[5] for result in results)
             )
@@ -308,9 +323,7 @@ def run(
                 for key, value in health_samples[-1].items()
                 if key != "elapsed_seconds"
             }
-            p99 = latencies[
-                min(len(latencies) - 1, math.ceil(len(latencies) * 0.99) - 1)
-            ]
+            p99 = nearest_rank(latencies, 99)
             report = {
                 "fixed_zones": fixed_zones,
                 "users": users,
@@ -325,46 +338,31 @@ def run(
                 "errors": errors,
                 "latency_ms": {
                     "p50": round(statistics.median(latencies), 2),
-                    "p95": round(latencies[int(len(latencies) * 0.95)], 2),
+                    "p95": round(nearest_rank(latencies, 95), 2),
+                    "p99": round(p99, 2),
                     "max": round(max(latencies), 2),
                 },
                 "server_processing_ms": {
                     "p50": round(statistics.median(server_times), 2),
-                    "p95": round(server_times[int(len(server_times) * 0.95)], 2),
+                    "p95": round(nearest_rank(server_times, 95), 2),
                     "max": round(max(server_times), 2),
-                    "p99": round(
-                        server_times[
-                            min(
-                                len(server_times) - 1,
-                                math.ceil(len(server_times) * 0.99) - 1,
-                            )
-                        ],
-                        2,
-                    ),
+                    "p99": round(nearest_rank(server_times, 99), 2),
                 },
                 "movement_latency_ms": {
                     "p50": round(statistics.median(action_times), 2),
-                    "p95": round(action_times[int(len(action_times) * 0.95)], 2),
+                    "p95": round(nearest_rank(action_times, 95), 2),
                     "max": round(max(action_times), 2),
-                    "p99": round(
-                        action_times[
-                            min(
-                                len(action_times) - 1,
-                                math.ceil(len(action_times) * 0.99) - 1,
-                            )
-                        ],
-                        2,
-                    ),
+                    "p99": round(nearest_rank(action_times, 99), 2),
                 }
                 if action_times
                 else None,
                 "latency_target_ms": max_p95,
                 "latency_target_met": max_p95 is None
                 or (
-                    latencies[int(len(latencies) * 0.95)] < max_p95
+                    nearest_rank(latencies, 95) < max_p95
                     and (
                         not action_times
-                        or action_times[int(len(action_times) * 0.95)] < max_p95
+                        or nearest_rank(action_times, 95) < max_p95
                     )
                 ),
                 "average_full_bytes": round(full),
@@ -380,8 +378,9 @@ def run(
                 mean=round(statistics.mean(latencies), 2), p99=round(p99, 2)
             )
             report["health_samples"] = health_samples
-            report["request_attempts"] = len(latencies) + len(errors)
-            report["error_rate"] = len(errors) / max(1, report["request_attempts"])
+            report["request_attempts"] = request_attempts
+            report["error_rate"] = len(errors) / max(1, request_attempts)
+            report["percentile_method"] = "nearest-rank (one-based rank, ceil(n*p))"
             return report
         finally:
             if process.is_alive():
