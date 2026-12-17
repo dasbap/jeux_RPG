@@ -106,3 +106,27 @@ Le test enregistre le nombre total de rounds, les durées cumulées de combat/cr
 **Diagnostic du workflow de la PR #130 au 17 décembre 2026 :** le run `50060596673` sur le commit `3dfa3629c4bf57acf76048b39545d44969b26632` ne contient pas d'échec du budget des 100 combats persistés. Il passe le benchmark Python natif et échoue plus tard dans `test/checks/verify_load.py`, avec un p95 client de 550,51 ms pour une cible stricte inférieure à 500 ms. Le p95 du traitement serveur est de 543,54 ms et celui des déplacements de 565,39 ms ; aucune requête n'échoue et le serveur reste actif. La mesure de 112,895 secondes précédemment associée à ce run n'est pas vérifiée et a été retirée du diagnostic. Le suivi du smoke test est documenté dans l'[issue #160](https://github.com/dasbap/jeux_RPG/issues/160).
 
 **Mesure instrumentée du commit `8f7c380f941084738d09a95e898d8612632a9908` — workflow Performance du moteur, exécution `50068516176` :** 100 combats en 0,401 s, 224 rounds, dont 0,199 s dans `_encounter` (auto-craft inclus), 0,124 s cumulés dans `auto_craft` et 0,102 s dans `save`. La durée totale est sous le budget strict de 10 s. La mesure instrumentée ne reproduit donc pas l’incident de 112,895 s observé sur le workflow de #130 ; le nouveau passage de ce workflow est nécessaire pour déterminer si cet écart provenait d’une surcharge ponctuelle du runner. Les durées de sous-opérations se recouvrent et ne doivent pas être additionnées.
+
+
+**Rapport du workflow Performance de la PR #161 — 17 décembre 2026**  
+HEAD mesuré : `7954f3ca06e6654ba3ee241af35f3dc771123d22`, exécution `50088234412`. L'artefact `performance` contient `performance.xml` et `test/load/ci_smoke.json`. Le XML annonce 5 tests, 0 erreur, 0 échec et 0 test ignoré.
+
+| Opération (100 échantillons) | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Combat et craft dans `_encounter` | 1,736 ms | 1,897 ms | 1,919 ms |
+| Auto-craft | 1,209 ms | 1,269 ms | 1,357 ms |
+| Sauvegarde | 0,881 ms | 1,695 ms | 11,970 ms |
+
+Le scénario complet de 100 combats dure 0,4163 s pour 224 rounds. Les durées cumulées instrumentées sont de 0,1543 s pour `_encounter`, 0,0963 s pour `auto_craft` et 0,1861 s pour `save`. Ces mesures de sous-opérations se recouvrent dans le scénario et ne doivent pas être additionnées. Le fichier sauvegardé mesure 14 299 octets. La restauration confirme l'égalité de l'état public et de l'inventaire.
+
+Le smoke test HTTP est fourni dans le JSON séparé de l'artefact (il ne fait pas partie du XML JUnit). Il a produit exactement 50 réponses d'état et 10 déplacements réussis, avec 10 utilisateurs (5 en combat), sur 5,28 s :
+
+| Latence | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Réponse HTTP côté client | 194,87 ms | 277,04 ms | 313,50 ms |
+| Traitement serveur (`Server-Timing`) | 179,68 ms | 260,94 ms | 291,25 ms |
+| Déplacements | 155,92 ms | 246,16 ms | 246,16 ms |
+
+Les 50 requêtes ont réussi, sans erreur ni conflit inattendu. Le serveur et le ticker sont restés actifs, avec 5 combats maintenus. Le p95 client reste donc strictement sous la cible de 500 ms. Pour ce run, les formules d'index p95 utilisées correspondent au rang nearest-rank avec les tailles d'échantillon observées (50 réponses et 10 déplacements) ; les p50 sont les médianes et les p99 utilisent le rang nearest-rank. Les mesures de latence restent dépendantes de la charge du runner : elles constituent un résultat reproductible par scénario et protocole, pas une garantie de latence identique sur chaque machine.
+
+Les seuils stricts sont inchangés : durée des 100 combats < 10 s, sauvegarde < 1 Mio et p95 client du smoke test < 500 ms. Aucun test n'a été ignoré ou désactivé.
