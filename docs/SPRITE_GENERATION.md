@@ -65,6 +65,9 @@ Le résultat est validé par le catalogue existant avant d'être proposé à
 l'utilisateur. Les assets générés conservent dans le catalogue les métadonnées
 `asset_type`, `style`, `prompt` et `generator`. Ces métadonnées sont validées,
 sauvegardées avec le projet et restent facultatives pour les anciens sprites.
+L'export PNG d'un sprite généré embarque ces champs dans les métadonnées textuelles
+PNG, avec le nombre de frames et leur durée. La réimportation les restaure dans
+le catalogue ; sans Pillow, l'export PNG reste disponible mais sans métadonnées.
 
 ## Vérifications
 
