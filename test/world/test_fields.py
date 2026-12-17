@@ -534,7 +534,9 @@ def test_physical_exit_discards_previous_automatic_itinerary(kind):
         assert data["transit"] is None
         tutorial.advance(data, 1000, lambda: 0.99)
         assert data["transit"] is None and data["journey"] == []
-        assert data["position"] == ("clearing_trail" if kind == "adjacent" else "forest")
+        assert data["position"] == (
+            "clearing_trail" if kind == "adjacent" else "forest"
+        )
 
 
 def test_custom_npc_quest_requires_proximity_and_rewards_once(monkeypatch):
