@@ -194,3 +194,39 @@ def test_close_is_idempotent_and_status_becomes_absent():
 
     assert adapter.status().state == ProviderState.ABSENT
     assert calls == []
+
+
+
+def test_generation_timeout_sends_interrupt():
+    current = [0.0]
+    calls = []
+    responses = iter(
+        [
+            Response(),
+            Response(b'{"status":"PROCESSING","busy":false}'),
+            Response(),
+            Response(b'{"status":"PROCESSING","busy":true}'),
+            Response(),
+        ]
+    )
+
+    def opener(request, timeout):
+        calls.append(request.full_url)
+        return next(responses)
+
+    def sleep(duration):
+        current[0] += duration
+
+    adapter = TrellisAdapter(
+        config(generation_timeout=0.02, poll_interval=0.01),
+        opener=opener,
+        clock=lambda: current[0],
+        sleeper=sleep,
+    )
+
+    from jeuxRPG.multiplayer.trellis_adapter import TrellisTimeout
+
+    with pytest.raises(TrellisTimeout):
+        adapter.generate(b"image")
+
+    assert any(url.endswith("/interrupt") for url in calls)
