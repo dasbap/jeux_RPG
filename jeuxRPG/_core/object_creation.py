@@ -14,7 +14,11 @@ class ObjectCreation:
         self.group = None
 
     def __str__(self):
-        """Retourne une représentation basée sur la factory et sa classe cible."""
+        """Retourne le nom de la factory suivi de la représentation de sa cible.
+
+        Raises:
+            AttributeError: Si aucune classe cible n'a été configurée.
+        """
         return self.__class__.__name__ + self.object_target.__str__()
 
     def __repr__(self):
@@ -33,7 +37,8 @@ class ObjectCreation:
     def set_attribute_required(self, attribute_required: dict[str, Any]) -> bool:
         """Remplace les attributs communs utilisés lors des prochaines créations.
 
-        Retourne False si les clés ne sont pas toutes des chaînes.
+        Le dictionnaire fourni est conservé directement, sans copie.
+        Retourne False si une clé n'est pas une chaîne ; True sinon.
         """
         try:
             if not all(isinstance(k, str) for k in attribute_required):
@@ -66,8 +71,9 @@ class ObjectCreation:
         """Instancie la classe cible en fusionnant attributs communs et spécifiques.
 
         Les attributs spécifiques sont prioritaires en cas de doublon. En
-        l'absence de classe cible ou si le constructeur échoue, retourne None.
-        L'instance créée est mémorisée et éventuellement transmise au groupe.
+        l'absence de cible ou si le constructeur ou la notification du groupe
+        échoue, retourne None. Les erreurs sont absorbées. En cas de succès,
+        l'instance est mémorisée puis transmise au groupe compatible.
         """
         if self.object_target is None:
             return None
