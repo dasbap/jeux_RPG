@@ -234,9 +234,7 @@ def test_assistant_executes_read_tool_calls_and_returns_final_answer(monkeypatch
     monkeypatch.setenv("RPG_BUILDER_AI_BASE_URL", "http://127.0.0.1:11434/v1")
     monkeypatch.setenv("RPG_BUILDER_AI_MODEL", "test-model")
     monkeypatch.delenv("RPG_BUILDER_AI_API_KEY", raising=False)
-    assistant = builder_ai.BuilderAIAssistant.__new__(
-        builder_ai.BuilderAIAssistant
-    )
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
     assistant.pending = Queue()
 
     assistant.request(
