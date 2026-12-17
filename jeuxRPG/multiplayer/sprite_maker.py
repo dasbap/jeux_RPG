@@ -223,7 +223,6 @@ class SpriteMaker:
         dialog.transient(self.window)
         dialog.geometry("620x570")
         dialog.columnconfigure(1, weight=1)
-        prompt = self.tk.StringVar()
         asset_type = self.tk.StringVar(value="character")
         style = self.tk.StringVar(value="pixel_art")
         width = self.tk.StringVar(value="32")
@@ -324,6 +323,7 @@ class SpriteMaker:
             except (ValueError, TypeError) as error:
                 messagebox.showerror("Paramètres de génération", str(error), parent=dialog)
                 return
+            replace_choice = replace_existing.get()
             generate_button.configure(state="disabled")
             status.set("Génération en cours. Le Builder reste utilisable.")
             dialog.protocol("WM_DELETE_WINDOW", lambda: None)
@@ -333,7 +333,9 @@ class SpriteMaker:
                     reference_bytes = None
                     if reference["path"]:
                         with open(reference["path"], "rb") as source:
-                            reference_bytes = source.read()
+                            reference_bytes = source.read(10 * 1024 * 1024 + 1)
+                        if len(reference_bytes) > 10 * 1024 * 1024:
+                            raise ValueError("L'image de référence dépasse 10 Mo.")
                     provider = OpenAICompatibleImageProvider(
                         ImageGenerationConfig.from_environment()
                     )
@@ -341,7 +343,7 @@ class SpriteMaker:
                     sprite = png_to_sprite(
                         png, options, name=options.prompt.strip()[:80]
                     )
-                    result_queue.put((sprite, None, replace_existing.get()))
+                    result_queue.put((sprite, None, replace_choice))
                 except Exception as error:
                     result_queue.put((None, str(error), False))
 
