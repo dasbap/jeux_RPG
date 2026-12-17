@@ -287,7 +287,7 @@ intégrées et demande un chemin lors de la première sauvegarde. Pour ouvrir
 explicitement le catalogue du dépôt, passer son dossier en argument :
 
 ```powershell
-python -m jeuxRPG.multiplayer.map_editor .\\jeuxRPG\\maps
+python -m jeuxRPG.multiplayer.map_editor .\jeuxRPG\maps
 ```
 
 Le chargement d'un dossier lit les fichiers JSON de ce dossier et sélectionne
@@ -300,7 +300,7 @@ Le serveur accepte un fichier JSON ou un dossier de catalogues dans
 `RPG_MAPS_FILE` :
 
 ```powershell
-$env:RPG_MAPS_FILE = (Resolve-Path .\\jeuxRPG\\maps).Path
+$env:RPG_MAPS_FILE = (Resolve-Path .\jeuxRPG\maps).Path
 python main.py
 ```
 
