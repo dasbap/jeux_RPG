@@ -16,9 +16,9 @@ Six PR ouvertes ont été recensées le 17 décembre 2026 :
 |---|---|---:|---|
 | [#130](https://github.com/dasbap/jeux_RPG/pull/130) | P2P — titre « Update » | 895 | Description « ajout du p2p » insuffisante au regard du périmètre : 999 611 ajouts et 164 991 suppressions annoncés par GitHub. La PR contient notamment 138 fichiers Markdown et 9 workflows. Audit sémantique exhaustif non réalisé. |
 | [#131](https://github.com/dasbap/jeux_RPG/pull/131) | P2P phase 2 — adaptateurs de persistance | 60 | Description détaillée et critères de validation explicites. Le corps de PR référence le SHA validé `c5eb75b47cb622b0355731cc721eb82127d05181`. La progression associée est propre à sa branche et ne décrit pas `master`. |
-| [#141](https://github.com/dasbap/jeux_RPG/pull/141) | Assistant IA du Builder | 5 | `docs/BUILDER_AI.md` et le guide du Builder décrivent correctement le mode conseil uniquement, le fournisseur configurable et les limites d'exécution observées dans le module. |
+| [#141](https://github.com/dasbap/jeux_RPG/pull/141) | Assistant IA du Builder | 5 | [La documentation `docs/BUILDER_AI.md`](https://github.com/dasbap/jeux_RPG/blob/builder/ai-agent-141/docs/BUILDER_AI.md) et le guide du Builder décrivent correctement le mode conseil uniquement, le fournisseur configurable et les limites d'exécution observées dans le module. |
 | [#150](https://github.com/dasbap/jeux_RPG/pull/150) | Pre-commit et Ruff | 4 | `.pre-commit-config.yaml` et `pyproject.toml` fixent Ruff 0.16.10 et configurent lint/formatage. La documentation décrit les commandes. La PR laisse explicitement à valider le blocage réel d'un commit local et la CI sur son HEAD courant. |
-| [#152](https://github.com/dasbap/jeux_RPG/pull/152) | Socle de génération IA de sprites 2D | 3 | `docs/SPRITE_GENERATION.md` décrit le contrat, le fournisseur et les limites. Le panneau Builder, l'aperçu interactif et la validation avant ajout au catalogue restent explicitement hors de cette étape. Le document est sur la branche de PR, pas sur `master`. |
+| [#152](https://github.com/dasbap/jeux_RPG/pull/152) | Socle de génération IA de sprites 2D | 3 | [La documentation `docs/SPRITE_GENERATION.md`](https://github.com/dasbap/jeux_RPG/blob/feature/ai-2d-sprite-generation/docs/SPRITE_GENERATION.md) décrit le contrat, le fournisseur et les limites. Le panneau Builder, l'aperçu interactif et la validation avant ajout au catalogue restent explicitement hors de cette étape. Le document est sur la branche de PR, pas sur `master`. |
 | [#156](https://github.com/dasbap/jeux_RPG/pull/156) | Cohérence des cartes et transitions | 11 | La PR ajoute un invariant de sortie dirigée et des tests de topologie. La mise à jour de `docs/CARTES_ET_NAVIGATION.md` est sur la branche de PR ; elle n'est pas encore présente sur `master`. |
 
 Les nombres de fichiers et statistiques de la PR #130 sont ceux retournés par GitHub au moment du relevé. Ils ne constituent pas une revue du contenu ni une preuve que chaque fichier est nécessaire.
@@ -48,7 +48,7 @@ La configuration observée exécute Ruff sans correction automatique et vérifie
 
 ### Navigation — PR #156
 
-La documentation de la branche décrit le refus des sorties périmées, l'absence de retour implicite et la progression A → B → C → D. Ces affirmations restent à vérifier avec les tests et la CI du HEAD de la PR avant de les reporter comme état intégré à `master`.
+[La documentation de la branche](https://github.com/dasbap/jeux_RPG/blob/rpg/world-map-transition-consistency/docs/CARTES_ET_NAVIGATION.md) décrit le refus des sorties périmées, l'absence de retour implicite et la progression A → B → C → D. Ces affirmations restent à vérifier avec les tests et la CI du HEAD de la PR avant de les reporter comme état intégré à `master`.
 
 ### P2P — PR #130 et #131
 
