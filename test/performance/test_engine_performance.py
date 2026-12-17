@@ -34,7 +34,12 @@ def test_character_creation_and_duel_budget(record_property):
         json.dumps(
             environment_metadata(
                 "character-creation-and-duel",
-                {"creation_batches": 5, "characters_per_batch": 100, "duel_matches": 100, "seed": 42},
+                {
+                    "creation_batches": 5,
+                    "characters_per_batch": 100,
+                    "duel_matches": 100,
+                    "seed": 42,
+                },
                 len(samples),
             ),
             sort_keys=True,
@@ -113,7 +118,13 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
         json.dumps(
             environment_metadata(
                 "persistent-adventure",
-                {"seed": 42, "encounters": 100, "auto_craft": True, "budget_seconds": 10, "save_limit_bytes": 1024 * 1024},
+                {
+                    "seed": 42,
+                    "encounters": 100,
+                    "auto_craft": True,
+                    "budget_seconds": 10,
+                    "save_limit_bytes": 1024 * 1024,
+                },
                 sum(len(values) for values in samples.values()),
             ),
             sort_keys=True,
