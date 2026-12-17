@@ -14,9 +14,12 @@ def test_initialize_schema_is_versioned_and_idempotent():
         assert initialize(connection) == 5
         assert current_version(connection) == 5
         assert validate_schema(connection) is True
-        assert connection.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_signals'"
-        ).fetchone() is not None
+        assert (
+            connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_signals'"
+            ).fetchone()
+            is not None
+        )
         assert initialize(connection) == 5
         assert current_version(connection) == 5
     finally:
