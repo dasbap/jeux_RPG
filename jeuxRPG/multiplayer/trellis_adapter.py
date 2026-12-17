@@ -63,7 +63,12 @@ class TrellisConfig:
 
     @classmethod
     def from_environment(cls, environment=None):
-        values = os.environ if environment is None else environment
+        if environment is None:
+            from dotenv import dotenv_values
+
+            values = {**dotenv_values(), **os.environ}
+        else:
+            values = environment
         url = values.get("RPG_TRELLIS_URL", "").strip() or None
         return cls(
             base_url=url,
@@ -159,7 +164,9 @@ class TrellisAdapter:
                 raise TrellisProtocolError("Progression TRELLIS invalide")
             if state == "FAILED":
                 return TrellisStatus(ProviderState.ERROR, "La dernière génération a échoué", progress)
-            busy = bool(payload.get("busy", state == "PROCESSING"))
+            busy = payload.get("busy", state == "PROCESSING")
+            if not isinstance(busy, bool):
+                raise TrellisProtocolError("Indicateur busy TRELLIS invalide")
             return TrellisStatus(
                 ProviderState.READY,
                 state,
@@ -185,6 +192,7 @@ class TrellisAdapter:
                 )
             )
 
+        filename = Path(filename).name.replace('"', "_").replace("\\r", "_").replace("\\n", "_")
         mime_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
         chunks.extend(
             (
