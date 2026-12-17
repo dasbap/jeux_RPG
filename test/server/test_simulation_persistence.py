@@ -1021,6 +1021,10 @@ def test_default_simulation_store_keeps_legacy_solo_restore_behavior(tmp_path):
     )
     try:
         assert service.simulation_store.strict_validation is False
+        sidecar = service.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_tutorial_versions'"
+        ).fetchone()
+        assert sidecar is None
         player = service.register("Solo compatibilité", "Knight")
         created = service.command(
             player["token"],
