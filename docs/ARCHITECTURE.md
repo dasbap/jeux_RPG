@@ -9,6 +9,7 @@ Référence d’exploitation initialement mise à jour le 19 novembre 2026. Les 
 | Production multijoueur | HTML/JavaScript, FastAPI/ASGI Python sur Vercel, WebSocket `/api/ws` et HTTP | Cloudflare D1 via un Worker privé ; SQLite en RAM pendant la simulation |
 | Serveur local | Même moteur Python, serveur HTTP local | Fichier SQLite local |
 | Solo hors ligne | Interface embarquée, moteur Python exécuté dans le navigateur avec Pyodide | Sauvegarde locale du client, sans accès D1 ni Redis |
+| Jeu CLI historique | Interface terminal, moteur `jeuxRPG.adventure` via `python -m jeuxRPG.cli` | Fichier JSON d'aventure, séparé de SQLite multijoueur |
 
 La production a basculé de Turso vers **Cloudflare D1 le 6 novembre 2026**.
 Le 13 novembre, le [healthcheck public](https://jeux-rpg.vercel.app/health)
@@ -27,6 +28,10 @@ le monde multijoueur n'est accepté.
 Le [cycle jour/nuit](JOUR_NUIT.md) utilise l'horloge persistée du moteur.
 La portée de vision, le filtrage des cibles et le contrôle des attaques sont
 autoritaires ; le client applique l'éclairage et le masque de visibilité reçus.
+
+## Point d'entrée et jeu CLI
+
+`main.py` démarre le serveur HTTP local par défaut. Il bascule vers le lanceur CLI lorsque certains arguments historiques sont détectés. Pour lancer sans ambiguïté le jeu en ligne de commande, utiliser `python -m jeuxRPG.cli --interactive`. Le [guide CLI](CLI.md) détaille les commandes, les modes de simulation et les sauvegardes propres à ce moteur. Le CLI n'est pas le lanceur de l'application web/multijoueur.
 
 ## Migration P2P hybride
 
