@@ -511,3 +511,34 @@ def test_p2p_host_returns_storage_error_when_resume_record_is_corrupt():
         assert tuple(stored) == (corrupt_hash, 0)
     finally:
         host.close()
+
+
+def test_p2p_host_store_rejects_unknown_existing_table_schema_without_rewriting():
+    import sqlite3
+
+    connection = sqlite3.connect(":memory:")
+    connection.row_factory = sqlite3.Row
+    connection.execute("CREATE TABLE players (id TEXT PRIMARY KEY)")
+    connection.execute(
+        """
+        CREATE TABLE p2p_clients (
+            client_id TEXT PRIMARY KEY,
+            player_id TEXT NOT NULL,
+            obsolete_payload TEXT
+        )
+        """
+    )
+    try:
+        try:
+            SQLiteP2PHostStore(connection).ensure_schema()
+        except ValueError as error:
+            assert "incompatible" in str(error)
+        else:
+            raise AssertionError("Un schéma P2P inconnu doit être refusé")
+
+        columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(p2p_clients)")
+        }
+        assert columns == {"client_id", "player_id", "obsolete_payload"}
+    finally:
+        connection.close()
