@@ -91,6 +91,13 @@ def test_runtime_comparison_requires_identical_scenario_and_reports_ratios(
     assert result["same_scenario"] is True
     assert result["native_python"]["tick_wall_p95_ms"] == 12
     assert result["pyodide_sharedworker"]["tick_wall_p95_ms"] == 22
+    assert result["native_python"]["tick_wall_metrics_ms"]["p50"] == 10
+    assert result["native_python"]["tick_wall_metrics_ms"]["p99"] == 12
+    assert result["native_python"]["tick_wall_metrics_ms"]["population_stddev"] == 1
+    assert result["pyodide_sharedworker"]["tick_wall_metrics_ms"]["p50"] == 20
+    assert result["pyodide_sharedworker"]["tick_wall_metrics_ms"]["p99"] == 22
+    assert result["sample_outcomes"]["successful"] == 4
+    assert result["sample_outcomes"]["failed"] == 0
     assert result["pyodide_over_native"]["tick_wall_p95_ratio"] == pytest.approx(
         22 / 12, rel=1e-4
     )
