@@ -10,6 +10,13 @@ datés décrivent leurs anciennes révisions ; ils ne remplacent pas ce document
 | Production multijoueur | HTML/JavaScript, FastAPI/ASGI Python sur Vercel, WebSocket `/api/ws` et HTTP | Cloudflare D1 via un Worker privé ; SQLite en RAM pendant la simulation |
 | Serveur local | Même moteur Python, serveur HTTP local | Fichier SQLite local |
 | Solo hors ligne | Interface embarquée, moteur Python exécuté dans le navigateur avec Pyodide | Sauvegarde locale du client, sans accès D1 ni Redis |
+| Jeu CLI | Terminal, moteur d'aventure Python `jeuxRPG.cli` sélectionné par `main.py` | Fichier JSON d'aventure, séparé de SQLite multijoueur |
+
+## Jeu en ligne de commande
+
+`python main.py --interactive` lance le moteur d'aventure dans le terminal. `main.py` ne sélectionne ce moteur que si les arguments contiennent l'un des sélecteurs `--battles`, `--floors`, `--interactive`, `--mode`, `--world-save`, `--ticks` ou `--save`. `python main.py` sans ces options démarre le serveur web local. `python -m jeuxRPG.cli` n'est pas un point d'entrée exécutable : le module définit `main()` sans bloc d'appel `__main__`, et aucun script console CLI n'est déclaré dans `pyproject.toml`.
+
+La progression CLI est enregistrée dans un fichier JSON d'aventure, distinct de la base multijoueur. Les options `--class`, `--name`, `--seed`, `--resources`, `--interval`, `--json` et `--no-auto-craft` peuvent accompagner un sélecteur reconnu par `main.py`.
 
 La production a basculé de Turso vers **Cloudflare D1 le 6 novembre 2026**.
 Le 13 novembre, le [healthcheck public](https://jeux-rpg.vercel.app/health)

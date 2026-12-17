@@ -1,0 +1,86 @@
+# Validation technique de la documentation — 17 décembre 2026
+
+**Dépôt :** `dasbap/jeux_RPG`  
+**Branche :** `docs/audit-transversal-20261217`  
+**HEAD de départ :** `d9452deb1c5f5d612e6b5104da269142071cee2d`  
+**Portée :** procédures et exemples de la documentation Markdown présents dans l'arbre Git courant.
+
+## Inventaire reproductible
+
+L'arbre Git récursif au HEAD de départ contient 1 161 blobs et n'est pas tronqué. Le comptage des chemins terminés par `.md` donne 170 fichiers :
+
+| Périmètre | Fichiers |
+|---|---:|
+| Racine | 7 |
+| `.agents/` | 52 |
+| `docs/` | 104 |
+| Autres répertoires | 7 |
+| **Total courant** | **170** |
+
+Le relevé antérieur au SHA `d87fba091a4125eca0cb874bceaf67d4552802f6` comptait 172 fichiers. La fusion de `master` dans cette branche a supprimé `docs/CLI.md` et `docs/AUDIT_DOCUMENTATION_20261217.md`. Ces deux fichiers ne font donc pas partie des 170 chemins de l'arbre actuel. L'ancien guide CLI contenait notamment la commande `python -m jeuxRPG.cli`, qui n'est pas un point d'entrée exécutable : le module définit `main()` sans l'appeler sous `__main__`, et `pyproject.toml` ne déclare pas de script console CLI.
+
+La PR #158 couvre des README de répertoires, des docstrings d'API et plusieurs fichiers documentaires associés. Ses fichiers restent hors modification dans cette mission. Les contrôles de cette PR sont consultés en lecture seule lorsqu'ils sont pertinents.
+
+## Matrice des procédures contrôlées
+
+| Procédure / document | Confrontation technique | Statut | Limite / action |
+|---|---|---|---|
+| Réparation d'une sauvegarde solo — `docs/SAUVEGARDE_SOLO_CACHE.md` | `scripts/repair_solo_save.py` compare les tables `players`, `browser_characters`, `browser_settings` et `tutorials`. | Échouée, correction documentaire intégrée | Le texte indiquait « aventures » ; il indique maintenant « tutoriels ». L'exécution sur une vraie sauvegarde reste non vérifiable ici. |
+| Publication Vercel — `docs/VERCEL.md` | `.github/workflows/deploy-vercel.yml` déclare `workflow_dispatch` et limite les jobs à `refs/heads/prod`. Aucun déclencheur `push` n'est déclaré. | Échouée, correction documentaire intégrée | Le texte indique maintenant un déclenchement manuel sur `prod`. Aucune publication réelle n'a été lancée. |
+| Prévisualisation Vercel — `docs/VERCEL.md` | `.github/workflows/vercel-preview.yml` utilise `workflow_dispatch` et conditionne le déploiement à `VERCEL_PREVIEW_ENABLED == '1'`. | Vérifiée statiquement | Le déploiement distant exige les secrets de l'environnement Preview ; il n'a pas été lancé. |
+| Transactions D1 — `docs/VERCEL.md`, `docs/ARCHITECTURE.md` | `cloudflare/d1-worker.mjs` expose `runtime_snapshot` et `commit_runtime`, avec authentification par `RPG_D1_SERVICE_TOKEN`. | Vérifiée statiquement | Le Worker distant et sa configuration de production n'ont pas été sollicités. |
+| Client Windows — `docs/CLIENT_WINDOWS.md` | `build-client.cmd` délègue à `build-distribution.cmd windows` ; `scripts/build-docker.sh` accepte la cible `windows` et requiert Docker. | Vérifiée statiquement | Le build portable complet n'a pas été lancé dans cet environnement. Le job Windows CI a seulement validé l'installation et le point d'entrée serveur documenté dans son scénario. |
+| Pack Blender — `docs/BLENDER_MODELS.md` | Les options `--output`, `--only`, `--render` existent dans `scripts/blender_rpg_pack.py` ; `--directory`, `--motion`, `--frames` existent dans `scripts/blender_rpg_preview.py`. | Vérifiée statiquement | Pas d'exécution Blender : runtime portable, catalogue source et rendu nécessaires. |
+| Transfert en ligne vers solo — `docs/TRANSFERT_ONLINE_SOLO.md` | La procédure dépend d'une session de compte, du transport API et du runtime Pyodide. | Non vérifiable | Aucun compte de test ni Worker D1 de recette n'a été utilisé pendant cet audit. |
+| Sauvegarde / restauration D1 de production — `docs/VERCEL.md` | La procédure dépend des secrets GitHub/Vercel, de la clé age et d'une base D1 cible. | Non vérifiable | Aucune sauvegarde, restauration ni mutation de production n'a été lancée. |
+| Point d'entrée CLI — `main.py`, `jeuxRPG/cli.py`, `pyproject.toml` | `main.py --interactive` sélectionne le CLI ; le module `jeuxRPG.cli` seul ne lance pas `main()`. | Correction documentaire et test ajoutés | Le test exécute le parseur via `python main.py --interactive --help` dans la CI du nouveau HEAD. |
+
+« Vérifiée statiquement » signifie que le texte a été confronté aux signatures, options, chemins ou workflows présents au HEAD ; cela ne signifie pas que la procédure complète a été exécutée.
+
+## Corrections et tests ajoutés
+
+- Correction de la liste des données comparées par la réparation de sauvegarde.
+- Correction du déclencheur de publication Vercel : lancement manuel seulement.
+- Ajout du mode CLI au tableau des modes de `docs/ARCHITECTURE.md`, avec son vrai point d'entrée et ses limites de dispatch.
+- Ajout de `test/docs/test_documentation_contracts.py` pour faire échouer la suite si les deux affirmations corrigées divergent de nouveau du script ou du workflow, et pour exécuter le parseur CLI par le répartiteur racine.
+
+Aucun comportement applicatif n'a été modifié. Aucun test n'a été ignoré, désactivé ou assoupli. Aucun README de répertoire ni docstring d'API de la PR #158 n'a été modifié.
+
+## Commandes réellement exécutées et preuves disponibles
+
+Les commandes ci-dessous proviennent des journaux GitHub Actions associés au contrôle de la PR #157 lancé sur le commit de fusion de test `b38f73c1816925e0349735210db8249942eace26`, dont l'arbre correspond au HEAD de branche `d9452deb1c5f5d612e6b5104da269142071cee2d` :
+
+| Commande CI observée | Résultat |
+|---|---|
+| `python -m compileall -q jeuxRPG main.py app.py scripts` | Réussie |
+| `python -m ruff check jeuxRPG scripts test` | Réussie |
+| `python -m ruff format --check jeuxRPG scripts test` | Réussie |
+| `python -m pip install -c constraints.txt '.[test]'` | Réussie |
+| `python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy` | Réussie |
+| `python -m build` puis installation de la wheel dans un venv temporaire | Réussies |
+| `/tmp/rpg-install/bin/jeux-rpg --help` et test de création d'une session `GameService` | Réussis |
+| `python -m venv venv` sur Windows | Réussie |
+| `.\venv\Scripts\python.exe -m pip install -c constraints.txt -r requirements.txt` | Réussie |
+| `.\venv\Scripts\python.exe main.py --help` | Réussie |
+
+Exécutions associées au HEAD de référence :
+
+- Lint et syntaxe : [50100261580](https://github.com/dasbap/jeux_RPG/actions/runs/50100261580)
+- Installation et lancement : [50100261688](https://github.com/dasbap/jeux_RPG/actions/runs/50100261688)
+- Performance du moteur : [50100261592](https://github.com/dasbap/jeux_RPG/actions/runs/50100261592)
+- Tests du moteur et du POC : [50100261579](https://github.com/dasbap/jeux_RPG/actions/runs/50100261579)
+
+Les quatre workflows sont verts sur ce contrôle antérieur aux corrections de cette mission. Ils ne valident pas encore les nouveaux tests et les nouveaux textes.
+
+## Éléments non exécutés / non vérifiables
+
+- La commande `python -m scripts.repair_solo_save source.sqlite3 copie-reparee.sqlite3` n'a pas été lancée : aucun fichier source de sauvegarde solo de test n'est disponible ici.
+- Les commandes Blender n'ont pas été lancées : aucun runtime Blender portable ni catalogue complet n'est installé dans l'environnement courant.
+- Le build Windows Docker n'a pas été lancé : Docker Desktop et l'environnement de construction requis ne sont pas disponibles ici.
+- Les déploiements Vercel Preview/Production et les procédures de sauvegarde/restauration D1 n'ont pas été lancés : aucun secret ni accès de mutation n'a été utilisé.
+- Le transfert en ligne vers solo n'a pas été rejoué sur un compte et un Worker de recette.
+- L'environnement de travail local ne dispose pas d'un checkout du dépôt ni d'un accès réseau GitHub. Les commandes de projet listées ci-dessus sont prouvées par les logs CI, pas par une exécution locale de cette session.
+
+## État de l'audit
+
+L'inventaire des chemins est vérifié. Les écarts documentaires confirmés ci-dessus sont corrigés et couverts par des tests. La revue technique exhaustive des 170 fichiers, de chaque bloc de code, de chaque import/signature, de tous les liens et de toutes les procédures n'est pas terminée. Les éléments marqués non vérifiables restent explicitement ouverts. La validation CI du nouveau HEAD est requise avant de conclure.

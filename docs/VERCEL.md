@@ -132,7 +132,7 @@ le Worker D1 fictif pour la persistance. Render et Redis ne sont pas utilisés.
 Le lancement manuel devient disponible lorsque le workflow est intégré à la
 branche par défaut. Avant cela, les événements de PR exécutent déjà ce workflow.
 
-`master` contient le code intégré. `prod` est la branche publiée par le workflow **Publication Vercel jeux-rpg** à chaque push, ainsi que lors d'un lancement manuel sur cette branche.
+`master` contient le code intégré. `prod` est la branche cible du workflow **Publication Vercel jeux-rpg**. Ce workflow est déclenché uniquement par un lancement manuel (`workflow_dispatch`) sur `prod` ; un push sur `prod` ne déclenche pas à lui seul cette publication.
 
 Le workflow restaure uniquement les secrets D1 et administrateur dans le build
 local après `vercel pull`, dont les secrets sont remplacés par `[SENSITIVE]`.
