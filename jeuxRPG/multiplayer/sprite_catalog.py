@@ -52,18 +52,27 @@ def validate(data):
         if sprite.get("layer", "body") not in ("body", "weapon"):
             raise ValueError("Sprite : calque corps ou arme requis.")
         metadata = sprite.get("metadata")
-        if metadata is not None:
-            if (
-                not isinstance(metadata, dict)
-                or set(metadata) != {"asset_type", "style", "prompt", "generator"}
-                or metadata["asset_type"]
-                not in ("character", "npc", "creature", "item", "icon", "environment", "effect")
-                or metadata["style"] not in ("pixel_art", "illustration_2d")
-                or not isinstance(metadata["prompt"], str)
-                or not 1 <= len(metadata["prompt"].strip()) <= 4000
-                or metadata["generator"] != "ai"
-            ):
-                raise ValueError(f"Sprite {identifier} : métadonnées de génération invalides.")
+        if metadata is not None and (
+            not isinstance(metadata, dict)
+            or set(metadata) != {"asset_type", "style", "prompt", "generator"}
+            or metadata["asset_type"]
+            not in (
+                "character",
+                "npc",
+                "creature",
+                "item",
+                "icon",
+                "environment",
+                "effect",
+            )
+            or metadata["style"] not in ("pixel_art", "illustration_2d")
+            or not isinstance(metadata["prompt"], str)
+            or not 1 <= len(metadata["prompt"].strip()) <= 4000
+            or metadata["generator"] != "ai"
+        ):
+            raise ValueError(
+                f"Sprite {identifier} : métadonnées de génération invalides."
+            )
         if (
             not isinstance(sprite["name"], str)
             or not 1 <= len(sprite["name"].strip()) <= 80
