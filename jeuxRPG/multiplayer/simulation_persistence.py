@@ -769,9 +769,7 @@ class SQLiteSimulationStore:
         if row is None:
             return None
         return (
-            self._load_tutorial_snapshot(
-                session_id, row["data"], row["format_version"]
-            )
+            self._load_tutorial_snapshot(session_id, row["data"], row["format_version"])
             if self.strict_validation
             else json.loads(row["data"])
         )
