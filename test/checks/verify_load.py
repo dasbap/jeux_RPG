@@ -195,13 +195,9 @@ def _run_client(item, origin, poll_interval, seconds, barrier):
                 me = values["session/me"]
                 unit = battle["players"][me]
                 destination = (
-                    [2, 8]
-                    if cycle % max(1, round(8 / poll_interval)) == 0
-                    else [1, 8]
+                    [2, 8] if cycle % max(1, round(8 / poll_interval)) == 0 else [1, 8]
                 )
-                route = tactics.path(
-                    battle["map"], unit["position"], destination
-                )
+                route = tactics.path(battle["map"], unit["position"], destination)
                 if route:
                     params = {
                         "session_id": values["session/id"],
