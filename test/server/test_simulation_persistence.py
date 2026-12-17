@@ -1023,3 +1023,52 @@ def test_default_simulation_store_keeps_legacy_solo_restore_behavior(tmp_path):
         assert math.isnan(restored.data["party"]["legacy_extension"])
     finally:
         service.close()
+
+
+@pytest.mark.parametrize(
+    "format_version,raw",
+    (
+        (99, '{"unsupported":true}'),
+        (0, "{corrupt legacy snapshot"),
+    ),
+)
+def test_snapshot_write_cannot_overwrite_corrupt_or_incompatible_existing_data(
+    tmp_path, format_version, raw
+):
+    service = GameService(
+        tmp_path / f"simulation-refuse-overwrite-{format_version}.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(
+            service, f"refuse-overwrite-{format_version}"
+        )
+        row = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        replacement = json.loads(row["data"])
+        revision = service.db.execute(
+            "SELECT revision FROM sessions WHERE id=?",
+            (session_id,),
+        ).fetchone()["revision"]
+        service.db.execute(
+            "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
+            (raw, format_version, session_id),
+        )
+
+        with pytest.raises(ValueError):
+            service.simulation_store.save_tutorial_data(
+                session_id,
+                replacement,
+                expected_revision=revision,
+            )
+
+        stored = service.db.execute(
+            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        assert tuple(stored) == (raw, format_version)
+    finally:
+        service.close()
