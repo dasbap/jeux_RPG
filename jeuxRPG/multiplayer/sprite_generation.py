@@ -78,6 +78,7 @@ class ImageGenerationConfig:
     model: str
     api_key: str = ""
     timeout: int = 120
+    edit_endpoint: str = ""
 
     @classmethod
     def from_environment(cls):
@@ -86,7 +87,12 @@ class ImageGenerationConfig:
         )
         model = os.environ.get("RPG_SPRITE_IMAGE_MODEL", "gpt-image-1")
         api_key = os.environ.get("RPG_SPRITE_IMAGE_API_KEY", "")
-        return cls(endpoint=endpoint, model=model, api_key=api_key)
+        return cls(
+            endpoint=endpoint,
+            model=model,
+            api_key=api_key,
+            edit_endpoint=os.environ.get("RPG_SPRITE_IMAGE_EDIT_API_URL", ""),
+        )
 
 
 class OpenAICompatibleImageProvider:
@@ -97,8 +103,16 @@ class OpenAICompatibleImageProvider:
             raise ValueError("Le modèle de génération est requis.")
         self.config = config
 
-    def generate(self, options: SpriteGenerationRequest) -> bytes:
+    def generate(
+        self,
+        options: SpriteGenerationRequest,
+        reference_image: bytes | None = None,
+    ) -> bytes:
         options.validate()
+        if reference_image is not None and not reference_image.startswith(
+            b"\\x89PNG\\r\\n\\x1a\\n"
+        ):
+            raise ValueError("L'image de référence doit être un fichier PNG valide.")
         if not self.config.api_key:
             raise RuntimeError(
                 "Configurez RPG_SPRITE_IMAGE_API_KEY avant de lancer une génération."
@@ -124,15 +138,35 @@ class OpenAICompatibleImageProvider:
             "output_format": "png",
             "background": "transparent" if options.transparent_background else "opaque",
         }
-        headers = {"Content-Type": "application/json"}
+        headers = {}
         if self.config.api_key:
             headers["Authorization"] = "Bearer " + self.config.api_key
-        request = Request(
-            self.config.endpoint,
-            data=json.dumps(payload).encode("utf-8"),
-            headers=headers,
-            method="POST",
-        )
+        endpoint = self.config.endpoint
+        if reference_image is None:
+            headers["Content-Type"] = "application/json"
+            body = json.dumps(payload).encode("utf-8")
+        else:
+            boundary = "rpg-sprite-" + os.urandom(16).hex()
+            endpoint = self.config.edit_endpoint or endpoint.rsplit("/", 1)[0] + "/edits"
+            chunks = []
+            for key, value in payload.items():
+                chunks.extend((
+                    f"--{boundary}\\r\\n".encode(),
+                    f'Content-Disposition: form-data; name="{key}"\\r\\n\\r\\n'.encode(),
+                    str(value).encode("utf-8"),
+                    b"\\r\\n",
+                ))
+            chunks.extend((
+                f"--{boundary}\\r\\n".encode(),
+                b'Content-Disposition: form-data; name="image"; filename="reference.png"\\r\\n',
+                b"Content-Type: image/png\\r\\n\\r\\n",
+                reference_image,
+                b"\\r\\n",
+                f"--{boundary}--\\r\\n".encode(),
+            ))
+            body = b"".join(chunks)
+            headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+        request = Request(endpoint, data=body, headers=headers, method="POST")
         try:
             with urlopen(request, timeout=self.config.timeout) as response:
                 result = json.loads(response.read().decode("utf-8"))
