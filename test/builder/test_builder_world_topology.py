@@ -55,8 +55,7 @@ def test_builder_gates_own_direction_duration_and_arrival():
 
 def test_repeated_direction_only_follows_authored_outgoing_passages():
     maps = {
-        key: sector(key, key)
-        for key in ("north_a", "north_b", "north_c", "north_d")
+        key: sector(key, key) for key in ("north_a", "north_b", "north_c", "north_d")
     }
     for source, target in (
         ("north_a", "north_b"),
