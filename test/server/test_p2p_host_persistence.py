@@ -451,3 +451,63 @@ def test_revocation_on_another_host_invalidates_cached_runtime_authority(tmp_pat
     finally:
         revoking_host.close()
         original_host.close()
+
+
+def test_p2p_host_store_rejects_corrupt_client_record_without_rewriting_it():
+    host = P2PHostRuntime()
+    try:
+        host.register("corrupt-client-record", "Client corrompu", "Knight", "a" * 64)
+        corrupt_hash = "z" * 64
+        host.db.execute(
+            "UPDATE p2p_clients SET resume_token_hash=? WHERE client_id=?",
+            (corrupt_hash, "corrupt-client-record"),
+        )
+
+        try:
+            host.client_store.find("corrupt-client-record")
+        except ValueError as error:
+            assert "corrompu" in str(error)
+        else:
+            raise AssertionError("Un hash persistant invalide doit être refusé")
+
+        stored = host.db.execute(
+            "SELECT resume_token_hash, revoked FROM p2p_clients WHERE client_id=?",
+            ("corrupt-client-record",),
+        ).fetchone()
+        assert tuple(stored) == (corrupt_hash, 0)
+    finally:
+        host.close()
+
+
+def test_p2p_host_returns_storage_error_when_resume_record_is_corrupt():
+    import json
+
+    host = P2PHostRuntime()
+    try:
+        host.register("corrupt-resume-client", "Client corrompu", "Knight", "b" * 64)
+        corrupt_hash = "z" * 64
+        host.db.execute(
+            "UPDATE p2p_clients SET resume_token_hash=? WHERE client_id=?",
+            (corrupt_hash, "corrupt-resume-client"),
+        )
+
+        response = json.loads(
+            host.handle(
+                {
+                    "type": "resume",
+                    "client_id": "corrupt-resume-client",
+                    "resume_token": "b" * 64,
+                    "next_resume_token": "c" * 64,
+                }
+            )
+        )
+
+        assert response["status"] == 503
+        assert response["body"]["error"] == "host_storage_unavailable"
+        stored = host.db.execute(
+            "SELECT resume_token_hash, revoked FROM p2p_clients WHERE client_id=?",
+            ("corrupt-resume-client",),
+        ).fetchone()
+        assert tuple(stored) == (corrupt_hash, 0)
+    finally:
+        host.close()
