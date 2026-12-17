@@ -244,7 +244,7 @@ def enter(party, identifier, entry, now, pursuers=()):
 def transition(party, gate, player, now):
     source = party.get("field_map")
     definition = MAPS.get(source)
-    if definition is None or not any(
+    if not isinstance(gate, dict) or definition is None or not any(
         candidate.get("position") == gate.get("position")
         and candidate.get("destination") == gate.get("destination")
         and candidate.get("entry") == gate.get("entry")
