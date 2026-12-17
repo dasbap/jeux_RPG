@@ -72,8 +72,9 @@ class ObjectCreation:
 
         Les attributs spécifiques sont prioritaires en cas de doublon. En
         l'absence de cible ou si le constructeur ou la notification du groupe
-        échoue, retourne None. Les erreurs sont absorbées. En cas de succès,
-        l'instance est mémorisée puis transmise au groupe compatible.
+        échoue, retourne None. Les erreurs sont absorbées. L'instance est
+        mémorisée avant la notification du groupe ; si celle-ci échoue, la
+        référence reste donc dans `last_instance_create`.
         """
         if self.object_target is None:
             return None
