@@ -214,7 +214,7 @@ class SpriteMaker:
     def generate_ai(self):
         import queue
         import threading
-        from tkinter import filedialog, messagebox
+        from tkinter import filedialog
 
         if not self.discard():
             return
@@ -320,6 +320,7 @@ class SpriteMaker:
         ttk.Label(dialog, textvariable=status, wraplength=580).grid(
             row=12, column=0, columnspan=2, sticky="w", padx=8, pady=8
         )
+
         def cancel_generation():
             cancel_event.set()
             if dialog.winfo_exists():
