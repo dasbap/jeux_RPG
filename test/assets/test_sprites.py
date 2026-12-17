@@ -448,6 +448,7 @@ def test_png_roundtrip_preserves_animation_without_descriptive_metadata(tmp_path
     import tkinter as tk
 
     from PIL import Image
+
     from jeuxRPG.multiplayer.controller_project import Project
     from jeuxRPG.multiplayer.sprite_catalog import blank
     from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
