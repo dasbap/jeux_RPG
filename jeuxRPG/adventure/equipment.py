@@ -63,7 +63,11 @@ def material_id(family, tier: int, kind: str) -> str:
 
 
 def material_name(identifier: str, catalog: Catalog | None = None) -> str:
-    """Retourne le nom lisible d'un matériau, accompagné de son rang."""
+    """Retourne le nom lisible d'un matériau, accompagné de son rang.
+
+    Raises:
+        ValueError: Si l'identifiant ne correspond à aucun matériau du catalogue.
+    """
     catalog = catalog or default_catalog()
     key, tier = catalog.material(identifier)
     return f"{catalog.materials[key].name} (rang {tier})"
@@ -88,7 +92,12 @@ class Gear(BaseModel):
 
     @classmethod
     def from_definition(cls, identifier, tier, catalog):
-        """Crée un équipement depuis une clé de définition et un rang."""
+        """Crée un équipement depuis une clé de définition et un rang.
+
+        Raises:
+            KeyError: Si la définition est absente du catalogue.
+            ValueError: Si les données du nouvel équipement ne sont pas valides.
+        """
         definition = catalog.equipment[identifier]
         return cls.model_validate(
             {"family": definition.family, "slot": definition.slot, "tier": tier},
@@ -175,7 +184,13 @@ class Inventory(BaseModel):
         return self
 
     def add_materials(self, materials):
-        """Ajoute un lot de matériaux après validation de chaque quantité."""
+        """Ajoute les matériaux fournis après validation de chaque entrée.
+
+        Raises:
+            ValueError: Si un matériau est inconnu ou si une quantité est négative
+                ou n'est pas un entier strict. Les entrées précédant l'erreur ont
+                déjà été appliquées à l'inventaire.
+        """
         for identifier, amount in materials.items():
             self._catalog.material(identifier)
             if type(amount) is not int or amount < 0:
@@ -206,10 +221,10 @@ class Inventory(BaseModel):
         return sorted(recipes)
 
     def craft(self, recipe_id: str):
-        """Fabrique un objet et consomme ses ingrédients si le stock suffit.
+        """Fabrique un objet, consomme les ingrédients et avance le prochain ID.
 
         Returns:
-            Identifiant attribué au nouvel objet.
+            Identifiant attribué au nouvel objet ajouté à l'inventaire.
 
         Raises:
             ValueError: Si la recette est inconnue ou si les matériaux manquent.
@@ -228,20 +243,28 @@ class Inventory(BaseModel):
         return identifier
 
     def equip(self, identifier: str):
-        """Équipe un objet possédé dans son emplacement dédié."""
+        """Équipe un objet possédé et remplace l'objet déjà porté dans ce slot.
+
+        Raises:
+            ValueError: Si l'identifiant n'est pas présent dans l'inventaire.
+        """
         if identifier not in self.items:
             raise ValueError("Objet absent de l'inventaire")
         self.equipped[self.items[identifier].slot] = identifier
 
     def unequip(self, slot):
-        """Libère un emplacement après vérification de son existence."""
+        """Libère un emplacement connu ; un slot valide déjà vide reste inchangé.
+
+        Raises:
+            ValueError: Si le slot n'existe pas dans le catalogue.
+        """
         slot = value(slot)
         if slot not in self._catalog.slots:
             raise ValueError("Emplacement inconnu")
         self.equipped.pop(slot, None)
 
     def bonuses(self):
-        """Calcule les bonus cumulés des objets portés et des ensembles complets."""
+        """Calcule les bonus des objets portés et des ensembles complets de même rang."""
         result = {}
         gears = [self.items[identifier] for identifier in self.equipped.values()]
         for gear in gears:
