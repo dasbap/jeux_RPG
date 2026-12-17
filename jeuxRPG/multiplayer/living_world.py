@@ -821,6 +821,7 @@ class LivingWorld:
     def save(self, realm, state):
         raw = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False)
         self.store.save(realm, raw)
+        self.cache[realm] = (raw, state)
 
     def current(self, realm, now):
         cached = self.cache.get(realm)
