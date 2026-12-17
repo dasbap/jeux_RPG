@@ -1,0 +1,235 @@
+"""Resource-aware serialization for local 3D generation processes."""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterator, Sequence
+
+GIB = 1024**3
+
+
+class ResourceCheckError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class ResourceSnapshot:
+    ram_available_bytes: int
+    vram_available_bytes: int | None
+
+
+def available_ram_bytes() -> int:
+    if os.name == "nt":
+        class MemoryStatus(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        status = MemoryStatus()
+        status.dwLength = ctypes.sizeof(status)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            raise ResourceCheckError("Windows n'a pas fourni l'état de la mémoire RAM.")
+        return int(status.ullAvailPhys)
+
+    meminfo = Path("/proc/meminfo")
+    if meminfo.is_file():
+        values = {}
+        for line in meminfo.read_text(encoding="ascii").splitlines():
+            key, value, *_ = line.replace(":", "").split()
+            values[key] = int(value) * 1024
+        if "MemAvailable" in values:
+            return values["MemAvailable"]
+
+    raise ResourceCheckError("Mesure de RAM disponible non prise en charge sur cet OS.")
+
+
+def available_vram_bytes(gpu_index: int = 0) -> int:
+    executable = shutil.which("nvidia-smi")
+    if executable is None:
+        raise ResourceCheckError(
+            "VRAM non mesurable : nvidia-smi est absent. Installez le pilote NVIDIA "
+            "ou retirez le contrôle VRAM uniquement si cette mesure n'est pas requise."
+        )
+    result = subprocess.run(
+        [
+            executable,
+            f"--id={gpu_index}",
+            "--query-gpu=memory.free",
+            "--format=csv,noheader,nounits",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    if result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise ResourceCheckError(f"Lecture VRAM impossible : {detail}")
+    try:
+        mib = int(result.stdout.strip().splitlines()[0])
+    except (IndexError, ValueError) as error:
+        raise ResourceCheckError("Réponse nvidia-smi invalide pour la VRAM.") from error
+    return mib * 1024**2
+
+
+def snapshot(gpu_index: int = 0, include_vram: bool = False) -> ResourceSnapshot:
+    return ResourceSnapshot(
+        ram_available_bytes=available_ram_bytes(),
+        vram_available_bytes=(
+            available_vram_bytes(gpu_index) if include_vram else None
+        ),
+    )
+
+
+@contextmanager
+def generation_slot(
+    *,
+    required_ram_gib: float | None = None,
+    required_vram_gib: float | None = None,
+    gpu_index: int = 0,
+    lock_path: str | Path | None = None,
+    poll_seconds: float = 0.25,
+) -> Iterator[ResourceSnapshot]:
+    if required_ram_gib is not None and required_ram_gib <= 0:
+        raise ValueError("required_ram_gib doit être strictement positif.")
+    if required_vram_gib is not None and required_vram_gib <= 0:
+        raise ValueError("required_vram_gib doit être strictement positif.")
+    if poll_seconds <= 0:
+        raise ValueError("poll_seconds doit être strictement positif.")
+
+    path = Path(lock_path) if lock_path else Path(tempfile.gettempdir()) / "jeux-rpg-3d-generation.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = path.open("a+b")
+    locked = False
+    try:
+        while not locked:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+
+                    handle.seek(0)
+                    if handle.tell() == 0:
+                        handle.write(b"0")
+                        handle.flush()
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                locked = True
+            except (BlockingIOError, OSError):
+                time.sleep(poll_seconds)
+
+        current = snapshot(gpu_index, include_vram=required_vram_gib is not None)
+        if (
+            required_ram_gib is not None
+            and current.ram_available_bytes < required_ram_gib * GIB
+        ):
+            raise ResourceCheckError(
+                f"RAM insuffisante : {current.ram_available_bytes / GIB:.2f} Gio "
+                f"disponibles, {required_ram_gib:.2f} Gio requis."
+            )
+        if required_vram_gib is not None:
+            available = current.vram_available_bytes
+            if available is None or available < required_vram_gib * GIB:
+                actual = 0 if available is None else available / GIB
+                raise ResourceCheckError(
+                    f"VRAM insuffisante : {actual:.2f} Gio disponibles, "
+                    f"{required_vram_gib:.2f} Gio requis."
+                )
+        yield current
+    finally:
+        if locked:
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
+
+
+def run(
+    command: Sequence[str],
+    *,
+    required_ram_gib: float | None = None,
+    required_vram_gib: float | None = None,
+    gpu_index: int = 0,
+    lock_path: str | Path | None = None,
+) -> int:
+    if not command:
+        raise ValueError("Une commande de génération est requise.")
+    with generation_slot(
+        required_ram_gib=required_ram_gib,
+        required_vram_gib=required_vram_gib,
+        gpu_index=gpu_index,
+        lock_path=lock_path,
+    ) as resources:
+        print(
+            "Ressources avant lancement : "
+            f"RAM disponible={resources.ram_available_bytes / GIB:.2f} Gio"
+            + (
+                f", VRAM disponible={resources.vram_available_bytes / GIB:.2f} Gio"
+                if resources.vram_available_bytes is not None
+                else ", VRAM non contrôlée"
+            ),
+            flush=True,
+        )
+        process = subprocess.Popen(command)
+        try:
+            return process.wait()
+        except KeyboardInterrupt:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+            raise
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--required-ram-gib", type=float)
+    parser.add_argument("--required-vram-gib", type=float)
+    parser.add_argument("--gpu-index", type=int, default=0)
+    parser.add_argument("--lock-file")
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    try:
+        return run(
+            command,
+            required_ram_gib=args.required_ram_gib,
+            required_vram_gib=args.required_vram_gib,
+            gpu_index=args.gpu_index,
+            lock_path=args.lock_file,
+        )
+    except (ResourceCheckError, ValueError, OSError) as error:
+        print(f"GENERATION_REFUSED: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
