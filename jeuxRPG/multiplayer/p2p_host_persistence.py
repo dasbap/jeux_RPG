@@ -63,6 +63,28 @@ class SQLiteP2PHostStore:
             )
             """
         )
+        columns = {
+            row["name"]: row["type"].upper()
+            for row in self.connection.execute("PRAGMA table_info(p2p_clients)")
+        }
+        expected = {
+            "client_id": "TEXT",
+            "player_id": "TEXT",
+            "resume_token_hash": "TEXT",
+            "expires_at": "REAL",
+            "revoked": "INTEGER",
+            "created_at": "REAL",
+        }
+        if columns != expected:
+            raise ValueError("Schéma de persistance P2P inconnu ou incompatible")
+
+    @staticmethod
+    def _valid_hash(value):
+        return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+
+    @staticmethod
+    def _valid_timestamp(value):
+        return type(value) in (int, float) and math.isfinite(value) and value > 0
 
     def find(self, client_id):
         row = self.connection.execute(
