@@ -46,6 +46,8 @@ def test_character_creation_and_duel_budget(record_property):
         ),
     )
     creation_summary = summarize_samples(samples)
+    record_property("creation_successful_samples", len(samples))
+    record_property("creation_failed_samples", 0)
     for key, value in creation_summary.items():
         record_property(f"creation_100_{key}", value)
     record_property("creation_peak_bytes", peak)
