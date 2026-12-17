@@ -8,7 +8,7 @@ import argparse
 import http.client
 import json
 import multiprocessing
-import statistics
+import socket
 import tempfile
 import threading
 import time
@@ -20,7 +20,12 @@ from pathlib import Path
 from jeuxRPG.multiplayer import tactics, tutorial
 from jeuxRPG.multiplayer.server import RPGServer
 from jeuxRPG.multiplayer.service import GameService
-from scripts.performance_metrics import nearest_rank
+from scripts.performance_metrics import (
+    environment_metadata,
+    nearest_rank,
+    outcome_counts,
+    summarize_samples,
+)
 
 
 def serve_load(database, tokens, connection):
@@ -163,6 +168,11 @@ def run(
             )
             full_bytes = delta_bytes = full_count = delta_count = actions = 0
             request_attempts = 0
+            successful_requests = 0
+            failed_requests = 0
+            incomplete_requests = 0
+            timeout_requests = 0
+            request_pending = False
             barrier.wait()
             deadline = time.monotonic() + seconds
             cycle = 0
@@ -176,6 +186,7 @@ def run(
                             timeout=10,
                         )
                     request_attempts += 1
+                    request_pending = True
                     transport.request(
                         "GET",
                         "/api/state",
@@ -187,10 +198,15 @@ def run(
                     )
                     response = transport.getresponse()
                     body = response.read()
+                    expected_length = response.getheader("Content-Length")
+                    if expected_length is not None and len(body) != int(expected_length):
+                        raise http.client.IncompleteRead(body, int(expected_length))
                     server_times.append(
                         float(response.getheader("Server-Timing").split("=")[-1])
                     )
                     if response.status != 200:
+                        failed_requests += 1
+                        request_pending = False
                         raise RuntimeError(f"HTTP {response.status}: {body.decode()}")
                     data = json.loads(body)
                     for key in data["removed"]:
@@ -204,6 +220,8 @@ def run(
                         delta_count += 1
                     hashes = data["hashes"]
                     measurements.append((time.monotonic() - started) * 1000)
+                    successful_requests += 1
+                    request_pending = False
                     if (
                         combat
                         and cycle % max(1, round(4 / poll_interval)) == 0
@@ -240,6 +258,7 @@ def run(
                             ).encode()
                             action_started = time.monotonic()
                             request_attempts += 1
+                            request_pending = True
                             transport.request(
                                 "POST",
                                 "/api/commands",
@@ -252,19 +271,35 @@ def run(
                             )
                             response = transport.getresponse()
                             response_body = response.read()
+                            expected_length = response.getheader("Content-Length")
+                            if expected_length is not None and len(response_body) != int(expected_length):
+                                raise http.client.IncompleteRead(response_body, int(expected_length))
                             if response.status == 200:
                                 actions += 1
                                 action_times.append(
                                     (time.monotonic() - action_started) * 1000
                                 )
+                                successful_requests += 1
+                                request_pending = False
                             elif response.status == 409:
                                 rejections.append(json.loads(response_body)["error"])
+                                failed_requests += 1
+                                request_pending = False
                             else:
+                                failed_requests += 1
+                                request_pending = False
                                 raise RuntimeError(
                                     f"HTTP {response.status}: {response_body.decode()}"
                                 )
                 except Exception as error:
                     errors.append(str(error))
+                    if request_pending:
+                        failed_requests += 1
+                        if isinstance(error, (TimeoutError, socket.timeout)):
+                            timeout_requests += 1
+                        if isinstance(error, (http.client.IncompleteRead, json.JSONDecodeError)):
+                            incomplete_requests += 1
+                        request_pending = False
                     transport.close()
                 cycle += 1
                 time.sleep(max(0, poll_interval - (time.monotonic() - started)))
@@ -281,6 +316,10 @@ def run(
                 server_times,
                 action_times,
                 request_attempts,
+                successful_requests,
+                failed_requests,
+                incomplete_requests,
+                timeout_requests,
             )
 
         started = time.monotonic()
@@ -308,25 +347,45 @@ def run(
             server_times = sorted(value for result in results for value in result[8])
             action_times = sorted(value for result in results for value in result[9])
             request_attempts = sum(result[10] for result in results)
-            if not latencies:
-                raise RuntimeError(
-                    "Le smoke test n'a produit aucune latence HTTP valide"
-                )
-            if not server_times:
-                raise RuntimeError("Le smoke test n'a produit aucune mesure serveur")
-            full = sum(result[3] for result in results) / max(
-                1, sum(result[5] for result in results)
+            successful_requests = sum(result[11] for result in results)
+            failed_requests = sum(result[12] for result in results)
+            incomplete_requests = sum(result[13] for result in results)
+            timeout_requests = sum(result[14] for result in results)
+            outcomes = outcome_counts(
+                request_attempts,
+                successful_requests,
+                failed_requests,
+                incomplete=incomplete_requests,
+                timeouts=timeout_requests,
             )
-            delta = sum(result[4] for result in results) / max(
-                1, sum(result[6] for result in results)
-            )
+            full_count = sum(result[5] for result in results)
+            delta_count = sum(result[6] for result in results)
+            full = sum(result[3] for result in results) / full_count if full_count else 0
+            delta = sum(result[4] for result in results) / delta_count if delta_count else 0
             health = {
                 key: value
                 for key, value in health_samples[-1].items()
                 if key != "elapsed_seconds"
             }
-            p99 = nearest_rank(latencies, 99)
+            latency_summary = summarize_samples(latencies)
+            server_summary = summarize_samples(server_times)
+            movement_summary = summarize_samples(action_times)
+            latency_p95 = latency_summary["p95"]
             report = {
+                "metadata": environment_metadata(
+                    "http-load-smoke",
+                    {
+                        "seconds": seconds,
+                        "users": users,
+                        "combat_users": combat_users,
+                        "poll_interval_seconds": poll_interval,
+                        "max_p95_ms": max_p95,
+                        "fixed_zones": fixed_zones,
+                        "expected_state_requests_per_second_per_user": 1 / poll_interval,
+                    },
+                    len(latencies),
+                ),
+                "request_outcomes": outcomes,
                 "fixed_zones": fixed_zones,
                 "users": users,
                 "combat_users": combat_users,
@@ -338,47 +397,40 @@ def run(
                     value for result in results for value in result[2]
                 ],
                 "errors": errors,
-                "latency_ms": {
-                    "p50": round(statistics.median(latencies), 2),
-                    "p95": round(nearest_rank(latencies, 95), 2),
-                    "p99": round(p99, 2),
-                    "max": round(max(latencies), 2),
-                },
-                "server_processing_ms": {
-                    "p50": round(statistics.median(server_times), 2),
-                    "p95": round(nearest_rank(server_times, 95), 2),
-                    "max": round(max(server_times), 2),
-                    "p99": round(nearest_rank(server_times, 99), 2),
-                },
-                "movement_latency_ms": {
-                    "p50": round(statistics.median(action_times), 2),
-                    "p95": round(nearest_rank(action_times, 95), 2),
-                    "max": round(max(action_times), 2),
-                    "p99": round(nearest_rank(action_times, 99), 2),
-                }
-                if action_times
-                else None,
+                "latency_ms": latency_summary,
+                "server_processing_ms": server_summary,
+                "movement_latency_ms": movement_summary,
                 "latency_target_ms": max_p95,
-                "latency_target_met": max_p95 is None
-                or (
-                    nearest_rank(latencies, 95) < max_p95
-                    and (not action_times or nearest_rank(action_times, 95) < max_p95)
+                "latency_target_met": bool(latencies)
+                and bool(server_times)
+                and (
+                    max_p95 is None
+                    or (
+                        latency_p95 < max_p95
+                        and (
+                            not action_times
+                            or movement_summary["p95"] < max_p95
+                        )
+                    )
                 ),
                 "average_full_bytes": round(full),
                 "average_delta_bytes": round(delta),
-                "reduction_percent": round(100 * (1 - delta / full), 1),
+                "reduction_percent": round(100 * (1 - delta / full), 1)
+                if full
+                else None,
                 **health,
                 "separate_server_process": True,
                 "persistent_http_connections": True,
                 "poll_interval_seconds": poll_interval,
                 "fixture": f"{combat_users} independent combat sessions with real mob AI, boosted player HP to keep fighting; {users - combat_users} town sessions; {1 / poll_interval:g} state requests/second/user, movement every 4 seconds in combat; localhost",
             }
-            report["latency_ms"].update(
-                mean=round(statistics.mean(latencies), 2), p99=round(p99, 2)
-            )
             report["health_samples"] = health_samples
             report["request_attempts"] = request_attempts
-            report["error_rate"] = len(errors) / max(1, request_attempts)
+            report["successful_requests"] = successful_requests
+            report["failed_requests"] = failed_requests
+            report["incomplete_requests"] = incomplete_requests
+            report["timeout_requests"] = timeout_requests
+            report["error_rate"] = outcomes["failure_rate"]
             report["percentile_method"] = "nearest-rank (one-based rank, ceil(n*p))"
             return report
         finally:
