@@ -58,12 +58,16 @@ durée. Le convertisseur exige une grille exacte, refuse les cellules vides,
 découpe dans l'ordre gauche à droite puis haut en bas, redimensionne chaque
 cellule et limite la palette au format actuel (15 couleurs plus transparence).
 Le résultat est validé par le catalogue existant avant d'être proposé à
-l'utilisateur.
+l'utilisateur. Les assets générés conservent dans le catalogue les métadonnées
+`asset_type`, `style`, `prompt` et `generator`. Ces métadonnées sont validées,
+sauvegardées avec le projet et restent facultatives pour les anciens sprites.
 
 ## Vérifications
 
 Les tests couvrent les paramètres invalides, l'appel fournisseur simulé, le
 transfert multipart d'une référence PNG, le refus d'une référence invalide, le
 découpage des spritesheets, l'aperçu Tkinter sans mutation prématurée du
-catalogue et le remplacement en conservant les associations. Aucun test ne
-nécessite de clé API ni d'accès réseau réel.
+catalogue et le remplacement en conservant les associations. Les tests vérifient
+également l'annulation avant envoi et l'invalidation d'une réponse reçue après
+annulation, ainsi que la validation et la persistance des métadonnées. Aucun test
+ne nécessite de clé API ni d'accès réseau réel.
