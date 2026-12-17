@@ -209,7 +209,9 @@ def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
     }
     maker = None
     try:
-        maker = SpriteMaker(root, project, lambda before: project.validate(), visible=False)
+        maker = SpriteMaker(
+            root, project, lambda before: project.validate(), visible=False
+        )
         generated = original("Generated hero", accent="#aa5533")
         generated["frames"][0][0] = "0000000000000000"
         assert maker.commit_generated_sprite(generated, "hero")
