@@ -348,9 +348,7 @@ class SpriteMaker:
         generate_button = self.ttk.Button(
             buttons,
             text="Générer",
-            command=lambda: self._start_ai_generation(
-                dialog, form, generate_button
-            ),
+            command=lambda: self._start_ai_generation(dialog, form, generate_button),
         )
         generate_button.pack(side="left", padx=4)
         self.ttk.Button(
@@ -376,9 +374,7 @@ class SpriteMaker:
                 transparent_background=form["transparent"].get(),
             ).validate()
         except (ValueError, TypeError) as error:
-            messagebox.showerror(
-                "Paramètres de génération", str(error), parent=dialog
-            )
+            messagebox.showerror("Paramètres de génération", str(error), parent=dialog)
             return
         replace_choice = form["replace_existing"].get()
         generate_button.configure(state="disabled")
@@ -446,9 +442,7 @@ class SpriteMaker:
             messagebox.showerror("Génération IA", error, parent=self.window)
             self.status.set("Échec de la génération IA.")
         else:
-            self.show_generated_preview(
-                sprite, self.active_id if replace else None
-            )
+            self.show_generated_preview(sprite, self.active_id if replace else None)
 
     def show_generated_preview(self, sprite, replace_id=None):
         preview = self.tk.Toplevel(self.window)
