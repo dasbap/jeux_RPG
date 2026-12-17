@@ -809,6 +809,7 @@ class SQLiteSimulationStore:
             if session is None or session["revision"] != expected_revision:
                 raise ValueError("Révision de tutoriel obsolète")
             if self.strict_validation:
+                self._validate_existing_tutorial_snapshot(session_id)
                 cursor = self.connection.execute(
                     "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
                     (serialized, TUTORIAL_FORMAT_VERSION, session_id),
