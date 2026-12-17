@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import errno
 import json
 import math
 import os
@@ -153,7 +154,11 @@ def generation_slot(
 
                     fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 locked = True
-            except (BlockingIOError, OSError):
+            except BlockingIOError:
+                time.sleep(poll_seconds)
+            except OSError as error:
+                if error.errno not in {errno.EACCES, errno.EAGAIN, errno.EDEADLK}:
+                    raise
                 time.sleep(poll_seconds)
 
         current = snapshot(
