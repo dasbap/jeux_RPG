@@ -378,3 +378,44 @@ def test_p2p_runtime_sqlite_access_stays_inside_persistence_boundaries():
             self.generic_visit(node)
 
     SqliteBoundaryVisitor().visit(service_tree)
+
+
+
+def test_p2p_host_revoke_rolls_back_player_token_when_client_revocation_fails():
+    host = P2PHostRuntime()
+    try:
+        host.register("atomic-revoke", "Atomic revoke", "Knight", "8" * 64)
+        player = host.client_store.find("atomic-revoke")
+        original_token_hash = host.service.player_store.find_by_id(
+            player["player_id"]
+        )["token_hash"]
+        original_revoke = host.client_store.revoke
+
+        def fail_after_player_token_rotation(client_id, token_hash):
+            client = host.client_store.find(client_id)
+            assert host.client_store.update_player_token(
+                client["player_id"], token_hash
+            )
+            raise RuntimeError("client revocation failed")
+
+        host.client_store.revoke = fail_after_player_token_rotation
+        try:
+            host.revoke("atomic-revoke")
+        except RuntimeError as error:
+            assert str(error) == "client revocation failed"
+        else:
+            raise AssertionError("La révocation devait échouer")
+
+        restored_client = host.client_store.find("atomic-revoke")
+        restored_player = host.service.player_store.find_by_id(player["player_id"])
+        assert restored_client["revoked"] == 0
+        assert restored_client["resume_token_hash"] == digest("8" * 64)
+        assert restored_player["token_hash"] == original_token_hash
+        assert "atomic-revoke" in host.clients
+
+        host.client_store.revoke = original_revoke
+        host.revoke("atomic-revoke")
+        assert host.client_store.find("atomic-revoke")["revoked"] == 1
+        assert "atomic-revoke" not in host.clients
+    finally:
+        host.close()
