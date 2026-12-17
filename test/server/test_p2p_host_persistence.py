@@ -380,7 +380,6 @@ def test_p2p_runtime_sqlite_access_stays_inside_persistence_boundaries():
     SqliteBoundaryVisitor().visit(service_tree)
 
 
-
 def test_p2p_host_revoke_rolls_back_player_token_when_client_revocation_fails():
     host = P2PHostRuntime()
     try:
@@ -407,7 +406,9 @@ def test_p2p_host_revoke_rolls_back_player_token_when_client_revocation_fails():
             raise AssertionError("La révocation devait échouer")
 
         restored_client = host.client_store.find("atomic-revoke")
-        restored_player = host.service.player_store.find_player_by_id(player["player_id"])
+        restored_player = host.service.player_store.find_player_by_id(
+            player["player_id"]
+        )
         assert restored_client["revoked"] == 0
         assert restored_client["resume_token_hash"] == digest("8" * 64)
         assert restored_player["token_hash"] == original_token_hash
