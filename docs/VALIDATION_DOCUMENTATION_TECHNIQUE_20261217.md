@@ -7,7 +7,7 @@
 
 ## Inventaire reproductible
 
-L'arbre Git récursif au HEAD de départ contient 1 161 blobs et n'est pas tronqué. Le comptage des chemins terminés par `.md` donne 170 fichiers :
+L'arbre Git récursif au HEAD de départ contient 1 161 blobs et n'est pas tronqué. Le comptage des chemins terminés par `.md` donne 170 fichiers à cette révision. Le présent rapport ajoute ensuite un nouveau Markdown, ce qui porte le total du nouveau HEAD à 171 :
 
 | Périmètre | Fichiers |
 |---|---:|
@@ -84,3 +84,10 @@ Les quatre workflows sont verts sur ce contrôle antérieur aux corrections de c
 ## État de l'audit
 
 L'inventaire des chemins est vérifié. Les écarts documentaires confirmés ci-dessus sont corrigés et couverts par des tests. La revue technique exhaustive des 170 fichiers, de chaque bloc de code, de chaque import/signature, de tous les liens et de toutes les procédures n'est pas terminée. Les éléments marqués non vérifiables restent explicitement ouverts. La validation CI du nouveau HEAD est requise avant de conclure.
+
+
+## État après corrections — nouveau HEAD
+
+Nouveau HEAD : `5ff60b04ce27438c4eb6dbce4d6144b80a40aacf`.
+
+Les deux corrections documentaires, le complément d'architecture CLI, le rapport et les tests sont présents dans ce commit. Aucun run CI n'est encore associé à ce nouveau HEAD au moment de la rédaction. Les quatre workflows verts listés plus haut valident uniquement l'arbre précédent, identique à l'arbre du commit de fusion de test ; ils ne valident pas les changements de ce rapport. Le test `test/docs/test_documentation_contracts.py` doit encore être exécuté par la CI du nouveau HEAD.

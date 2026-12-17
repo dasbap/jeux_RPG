@@ -1,4 +1,3 @@
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,7 +17,8 @@ def test_solo_save_documentation_matches_preserved_tables():
 def test_vercel_publication_documentation_matches_manual_trigger():
     workflow = (ROOT / ".github/workflows/deploy-vercel.yml").read_text(encoding="utf-8")
     documentation = (ROOT / "docs/VERCEL.md").read_text(encoding="utf-8")
-    assert re.search(r"(?m)^on:\\s*\\n\\s+workflow_dispatch\\s*$", workflow)
+    assert "on:\\n  workflow_dispatch\\n" in workflow
+    assert "  push:" not in workflow
     assert "uniquement par un lancement manuel" in documentation
     assert "à chaque push" not in documentation.lower()
 
