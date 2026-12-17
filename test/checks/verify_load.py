@@ -162,9 +162,7 @@ def _run_client(item, origin, poll_interval, seconds, barrier):
             response = transport.getresponse()
             body = response.read()
             expected_length = response.getheader("Content-Length")
-            if expected_length is not None and len(body) != int(
-                expected_length
-            ):
+            if expected_length is not None and len(body) != int(expected_length):
                 raise http.client.IncompleteRead(body, int(expected_length))
             server_timing = response.getheader("Server-Timing")
             if not server_timing:
@@ -238,9 +236,9 @@ def _run_client(item, origin, poll_interval, seconds, barrier):
                     response = transport.getresponse()
                     response_body = response.read()
                     expected_length = response.getheader("Content-Length")
-                    if expected_length is not None and len(
-                        response_body
-                    ) != int(expected_length):
+                    if expected_length is not None and len(response_body) != int(
+                        expected_length
+                    ):
                         raise http.client.IncompleteRead(
                             response_body, int(expected_length)
                         )
@@ -324,12 +322,8 @@ def _build_report(
     )
     full_count = sum(result[5] for result in results)
     delta_count = sum(result[6] for result in results)
-    full = (
-        sum(result[3] for result in results) / full_count if full_count else 0
-    )
-    delta = (
-        sum(result[4] for result in results) / delta_count if delta_count else 0
-    )
+    full = sum(result[3] for result in results) / full_count if full_count else 0
+    delta = sum(result[4] for result in results) / delta_count if delta_count else 0
     health = {
         key: value
         for key, value in health_samples[-1].items()
@@ -349,8 +343,7 @@ def _build_report(
                 "poll_interval_seconds": poll_interval,
                 "max_p95_ms": max_p95,
                 "fixed_zones": fixed_zones,
-                "expected_state_requests_per_second_per_user": 1
-                / poll_interval,
+                "expected_state_requests_per_second_per_user": 1 / poll_interval,
             },
             len(latencies),
         ),
@@ -376,17 +369,12 @@ def _build_report(
             max_p95 is None
             or (
                 latency_p95 < max_p95
-                and (
-                    not action_times
-                    or movement_summary["p95"] < max_p95
-                )
+                and (not action_times or movement_summary["p95"] < max_p95)
             )
         ),
         "average_full_bytes": round(full),
         "average_delta_bytes": round(delta),
-        "reduction_percent": round(100 * (1 - delta / full), 1)
-        if full
-        else None,
+        "reduction_percent": round(100 * (1 - delta / full), 1) if full else None,
         **health,
         "separate_server_process": True,
         "persistent_http_connections": True,
@@ -441,7 +429,6 @@ def run(
             raise RuntimeError("Le serveur de test ne démarre pas")
         origin = f"http://127.0.0.1:{connection.recv()}"
         barrier = threading.Barrier(users)
-
 
         started = time.monotonic()
         try:
