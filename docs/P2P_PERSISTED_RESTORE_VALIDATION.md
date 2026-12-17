@@ -6,7 +6,7 @@
 
 La validation stricte est activée explicitement par `P2PHostRuntime` via `SQLiteSimulationStore(strict_validation=True)`. Le `SQLiteSimulationStore` utilisé par le `GameService` ordinaire conserve son comportement historique par défaut : cette mission ne change donc pas le chemin de restauration du mode solo.
 
-Le schéma SQLite commun reste en version 4. Le versionnement P2P est isolé dans la table latérale `p2p_tutorial_versions`, créée par l'adaptateur P2P lors de son initialisation. La table `tutorials` et ses colonnes restent inchangées ; le mode solo ne dépend pas de cette table latérale.
+Le schéma SQLite commun reste en version 4. Le versionnement P2P est isolé dans la table latérale `p2p_tutorial_versions`, créée par `SQLiteSimulationStore.ensure_schema()` uniquement dans le runtime P2P. La table `tutorials` et ses colonnes restent inchangées ; le mode solo ne dépend pas de cette table latérale.
 
 ## Formats de snapshots de tutoriel
 
