@@ -196,6 +196,12 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "sample_outcomes": sample_outcomes,
             "tick_wall_metrics_ms": wall_metrics,
             "tick_cpu_metrics_ms": cpu_metrics,
+            "performance_budget": {
+                "metric": "tick_cpu_p95_ms",
+                "value_ms": cpu_p95_ms,
+                "limit_ms": SCENARIO["max_tick_cpu_ms"],
+                "met": cpu_p95_ms < SCENARIO["max_tick_cpu_ms"],
+            },
             "runtime": "native-python",
             "random_seed": SCENARIO["random_seed"],
             "entity_count": entity_count,
