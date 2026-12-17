@@ -883,10 +883,11 @@ def test_simulation_restore_rejects_missing_required_party_fields_without_mutati
             service.simulation_store.load_state(session_id)
 
         stored = service.db.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()
-        assert tuple(stored) == (raw, 1)
+        assert stored["data"] == raw
+        assert _snapshot_format_version(service.db, session_id) == 1
     finally:
         service.close()
 
@@ -959,10 +960,7 @@ def test_failed_legacy_snapshot_migration_keeps_original_row_unchanged(tmp_path)
             "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()["data"]
-        service.db.execute(
-            "UPDATE tutorials SET format_version=0 WHERE session_id=?",
-            (session_id,),
-        )
+        _set_snapshot_format_version(service.db, session_id, 0)
         service.db.execute(
             """
             CREATE TRIGGER reject_snapshot_version_upgrade
