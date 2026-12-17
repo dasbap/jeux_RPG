@@ -1,7 +1,10 @@
+import json
+from queue import Queue
 from types import SimpleNamespace
 
 import pytest
 
+from jeuxRPG.multiplayer import builder_ai
 from jeuxRPG.multiplayer.builder_ai import (
     DEFAULT_BASE_URL,
     SYSTEM_PROMPT,
@@ -177,3 +180,73 @@ def test_tool_snapshot_is_isolated_from_later_editor_changes():
     editor.maps["rosee"]["name"] = "Changed"
 
     assert snapshot["maps"]["rosee"]["name"] == "Initial"
+
+
+def test_assistant_executes_read_tool_calls_and_returns_final_answer(monkeypatch):
+    responses = [
+        {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "tool_calls": [
+                            {
+                                "id": "call-1",
+                                "type": "function",
+                                "function": {
+                                    "name": "list_maps",
+                                    "arguments": "{}",
+                                },
+                            }
+                        ],
+                    }
+                }
+            ]
+        },
+        {"choices": [{"message": {"role": "assistant", "content": "Carte Rosée."}}]},
+    ]
+    requests = []
+
+    class Response:
+        status = 200
+
+        def __init__(self, value):
+            self.value = value
+
+        def read(self):
+            return json.dumps(self.value).encode("utf-8")
+
+    class Connection:
+        def __init__(self, authority, timeout):
+            assert authority == "127.0.0.1:11434"
+            assert timeout == 60
+
+        def request(self, method, path, body, headers):
+            requests.append(json.loads(body))
+
+        def getresponse(self):
+            return Response(responses.pop(0))
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(builder_ai, "HTTPConnection", Connection)
+    monkeypatch.setenv("RPG_BUILDER_AI_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("RPG_BUILDER_AI_MODEL", "test-model")
+    monkeypatch.delenv("RPG_BUILDER_AI_API_KEY", raising=False)
+    assistant = builder_ai.BuilderAIAssistant.__new__(
+        builder_ai.BuilderAIAssistant
+    )
+    assistant.pending = Queue()
+
+    assistant.request(
+        [{"role": "user", "content": "Quelles cartes existent ?"}],
+        7,
+        {"maps": {"rosee": {"name": "Rosée"}}},
+    )
+
+    assert assistant.pending.get_nowait() == (7, "success", "Carte Rosée.")
+    assert len(requests) == 2
+    assert requests[0]["tools"] == TOOL_DEFINITIONS
+    assert requests[1]["messages"][-1]["role"] == "tool"
+    assert '"id": "rosee"' in requests[1]["messages"][-1]["content"]
