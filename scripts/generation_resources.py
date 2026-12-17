@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import json
 import math
 import os
 import shutil
@@ -111,6 +112,7 @@ def generation_slot(
     gpu_index: int = 0,
     lock_path: str | Path | None = None,
     poll_seconds: float = 0.25,
+    measure_vram: bool = False,
 ) -> Iterator[ResourceSnapshot]:
     if required_ram_gib is not None and (
         not math.isfinite(required_ram_gib) or required_ram_gib <= 0
@@ -153,7 +155,10 @@ def generation_slot(
             except (BlockingIOError, OSError):
                 time.sleep(poll_seconds)
 
-        current = snapshot(gpu_index, include_vram=required_vram_gib is not None)
+        current = snapshot(
+            gpu_index,
+            include_vram=measure_vram or required_vram_gib is not None,
+        )
         if (
             required_ram_gib is not None
             and current.ram_available_bytes < required_ram_gib * GIB
@@ -192,6 +197,9 @@ def run(
     required_vram_gib: float | None = None,
     gpu_index: int = 0,
     lock_path: str | Path | None = None,
+    report_path: str | Path | None = None,
+    sample_interval_seconds: float = 0.25,
+    measure_vram: bool = False,
 ) -> int:
     if not command:
         raise ValueError("Une commande de génération est requise.")
@@ -200,6 +208,7 @@ def run(
         required_vram_gib=required_vram_gib,
         gpu_index=gpu_index,
         lock_path=lock_path,
+        measure_vram=measure_vram,
     ) as resources:
         print(
             "Ressources avant lancement : "
@@ -211,6 +220,8 @@ def run(
             ),
             flush=True,
         )
+        if not math.isfinite(sample_interval_seconds) or sample_interval_seconds <= 0:
+            raise ValueError("sample_interval_seconds doit être fini et strictement positif.")
         batch_file = os.name == "nt" and Path(command[0]).suffix.lower() in {
             ".cmd",
             ".bat",
@@ -223,8 +234,22 @@ def run(
             )
         else:
             process = subprocess.Popen(command)
+        minimum_ram = resources.ram_available_bytes
+        minimum_vram = resources.vram_available_bytes
+        telemetry_errors = []
+        started = time.monotonic()
+        exit_code = None
         try:
-            return process.wait()
+            while process.poll() is None:
+                time.sleep(sample_interval_seconds)
+                try:
+                    minimum_ram = min(minimum_ram, available_ram_bytes())
+                    if minimum_vram is not None:
+                        minimum_vram = min(minimum_vram, available_vram_bytes(gpu_index))
+                except ResourceCheckError as error:
+                    telemetry_errors.append(str(error))
+            exit_code = process.wait()
+            return exit_code
         except KeyboardInterrupt:
             if os.name == "nt":
                 try:
@@ -245,7 +270,36 @@ def run(
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
+            exit_code = 130
             raise
+        finally:
+            if report_path:
+                report = {
+                    "command": list(command),
+                    "exit_code": exit_code,
+                    "elapsed_seconds": round(time.monotonic() - started, 3),
+                    "sample_interval_seconds": sample_interval_seconds,
+                    "ram_available_before_bytes": resources.ram_available_bytes,
+                    "ram_available_min_bytes": minimum_ram,
+                    "estimated_ram_consumption_bytes": max(
+                        0, resources.ram_available_bytes - minimum_ram
+                    ),
+                    "vram_available_before_bytes": resources.vram_available_bytes,
+                    "vram_available_min_bytes": minimum_vram,
+                    "estimated_vram_consumption_bytes": (
+                        max(0, resources.vram_available_bytes - minimum_vram)
+                        if resources.vram_available_bytes is not None
+                        and minimum_vram is not None
+                        else None
+                    ),
+                    "telemetry_errors": telemetry_errors,
+                }
+                destination = Path(report_path)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(
+                    json.dumps(report, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
 
 
 def main() -> int:
@@ -254,6 +308,9 @@ def main() -> int:
     parser.add_argument("--required-vram-gib", type=float)
     parser.add_argument("--gpu-index", type=int, default=0)
     parser.add_argument("--lock-file")
+    parser.add_argument("--report")
+    parser.add_argument("--sample-interval-seconds", type=float, default=0.25)
+    parser.add_argument("--measure-vram", action="store_true")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
@@ -264,6 +321,9 @@ def main() -> int:
             required_vram_gib=args.required_vram_gib,
             gpu_index=args.gpu_index,
             lock_path=args.lock_file,
+            report_path=args.report,
+            sample_interval_seconds=args.sample_interval_seconds,
+            measure_vram=args.measure_vram,
         )
     except (ResourceCheckError, ValueError, OSError) as error:
         print(f"GENERATION_REFUSED: {error}", file=sys.stderr)
