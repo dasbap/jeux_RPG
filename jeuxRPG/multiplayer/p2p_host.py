@@ -244,7 +244,7 @@ class P2PHostRuntime:
                 "status": error.status,
                 "body": {"error": error.code, "message": str(error)},
             }
-        except (SQLiteDatabaseError, json.JSONDecodeError):
+        except (SQLiteDatabaseError, json.JSONDecodeError, ValueError):
             response = {
                 "status": 503,
                 "body": {
