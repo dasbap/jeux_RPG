@@ -495,22 +495,26 @@ def attach(world_life, runtime_presence, party, session_id, now):
         return None
     first = next(iter(party["characters"]), None)
     realm = runtime_presence.get(first, {}).get("realm", 1)
-    state = deepcopy(life.advance(realm, now))
+    source_state = life.advance(realm, now)
     simulation = life.simulation
-    if simulation.catching_up(state, now * life.speed):
+    if simulation.catching_up(source_state, now * life.speed):
         return None
     group_key = next(
         (
             key
-            for key, group in sorted(state["patrols"].items())
+            for key, group in sorted(source_state["patrols"].items())
             if group["kind"] == "guards" and group["map"] == map_id
         ),
         None,
     )
     if not group_key:
         return None
-    before = deepcopy(state)
-    group = state["patrols"][group_key]
+    source_group = source_state["patrols"][group_key]
+    state = dict(source_state)
+    state["patrols"] = dict(source_state["patrols"])
+    group = deepcopy(source_group)
+    state["patrols"][group_key] = group
+    before = source_group
     squad = (
         group.setdefault(
             "squad",
@@ -587,7 +591,7 @@ def commit(world_life, party, context, session_id, now):
             if squad["mode"] != "down"
             else squad["fallback_at"]
         )
-    if context["state"] != context["before"]:
+    if context["squad"] != context["before"]:
         if squad["mode"] != "patrol":
             party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
         world_life.save(context["realm"], context["state"])
