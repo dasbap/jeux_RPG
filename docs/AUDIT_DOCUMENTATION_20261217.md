@@ -102,3 +102,19 @@ Cette section complète l'instantané initial sans réécrire les constats histo
 - La PR #130 a été renommée et sa description précise désormais qu'il s'agit d'une synchronisation cumulative de `master` vers `prod`, pas d'une fonctionnalité P2P isolée. Son échec Performance interdit de la décrire comme entièrement verte.
 
 Le relevé initial de la section 1 reste une photographie historique. Pour décider de l'état courant, utiliser les HEAD et statuts de cette section, puis vérifier à nouveau GitHub après chaque nouveau push.
+
+## 7. Point d'entrée CLI manquant — contrôle complémentaire du 17 décembre 2026
+
+Le fichier racine `main.py` importe `jeuxRPG.multiplayer.server.main` et démarre donc le serveur web par défaut. Il ne lance `jeuxRPG.cli.main` que si les arguments contiennent l'un des sélecteurs `--battles`, `--floors`, `--interactive`, `--mode`, `--world-save`, `--ticks` ou `--save`.
+
+Le module `jeuxRPG/cli.py` est un moteur de jeu en ligne de commande distinct. Il fournit un mode aventure interactif, des combats automatiques, une simulation de tour et une simulation persistante du monde. Le test `test/server/test_i18n_and_cli.py` couvre le parseur CLI et certains scénarios, mais ne constitue pas un guide d'utilisation.
+
+**Écart confirmé :** le README explique `python main.py` comme démarrage local et ne distingue pas suffisamment ce serveur du jeu CLI. Aucun guide CLI dédié n'a été trouvé dans les chemins documentaires contrôlés. L'architecture ne répertoriait pas non plus ce mode d'exécution séparé.
+
+**Correction ajoutée dans cette branche :**
+- création de `docs/CLI.md` ;
+- clarification du démarrage web dans le README ;
+- ajout du CLI comme mode distinct dans le tableau d'architecture ;
+- recommandation de `python -m jeuxRPG.cli --interactive` pour lancer explicitement le jeu terminal, sans dépendre du répartiteur partiel de `main.py`.
+
+**Limite technique à conserver visible :** les options CLI `--class`, `--name`, `--seed`, `--resources`, `--json`, `--interval` et `--no-auto-craft`, utilisées seules avec `python main.py`, ne figurent pas dans la liste de dispatch de `main.py`. Pour ces options, l'invocation directe du module CLI est la voie documentée. Ce relevé n'a pas modifié le code du répartiteur.
