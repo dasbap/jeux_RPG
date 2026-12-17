@@ -109,6 +109,9 @@ def measure_runtime_restore(sessions, ticks):
     wall_metrics = summarize_samples(wall_times)
     cpu_metrics = summarize_samples(cpu_times)
     return {
+        "snapshot_restore_outcomes": outcome_counts(
+            len(wall_times), len(wall_times), 0
+        ),
         "snapshot_restore_wall_metrics_ms": wall_metrics,
         "snapshot_restore_cpu_metrics_ms": cpu_metrics,
         **{
