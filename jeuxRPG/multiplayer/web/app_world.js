@@ -1092,7 +1092,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
   for (const original of places) {
     const p={...original,...generalPositions.get(original.id)};
     const group = svgElement("g", {role: "button", tabindex: "0", "aria-label": `${p.name}, ${mapKnowledgeText(p)}`, "aria-pressed": String(p.id === mapPlace), class: "map-node", "data-destination": p.id});
-    group.append(svgElement("circle", {cx: p.x, cy: p.y, r: p.id === world.current ? 15 : 11, class: p.visited ? "visited-node" : "unknown-node"}));
+    group.append(svgElement("circle", {cx: p.x, cy: p.y, r: p.id === world.current ? 15 : 11, class: p.visited ? "visited-node" : p.knowledge === "reported" ? "known-node" : "unknown-node"}));
     if(p.points.some(point=>atlasPointKind(point)==="coach")){group.dataset.service="coach";group.append(svgElement("text",{x:p.x,y:p.y+5,class:"point-icon"},"♞"));}
     mapLabel(group,p.x,p.y+29,p.name);
     if (p.id === world.current && !world.routes.some(r => r.id === adventure.position)) group.append(svgElement("text", {x: p.x, y: p.y - 24, class: "place-label"}, "Vous êtes ici"));
