@@ -184,7 +184,7 @@ class BuilderAIAssistant:
             if not isinstance(answer, str) or not answer.strip():
                 raise ValueError("Le fournisseur a renvoyé une réponse vide.")
             self.pending.put((request_id, "success", answer.strip()))
-        except (OSError, ValueError, KeyError, IndexError, TypeError):
+        except (HTTPException, OSError, ValueError, KeyError, IndexError, TypeError):
             message = (
                 "Fournisseur IA indisponible ou réponse incompatible. "
                 "Vérifiez l’URL, le modèle et le service configurés."
