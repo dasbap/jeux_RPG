@@ -201,7 +201,6 @@ def test_close_is_idempotent_and_status_becomes_absent():
     assert calls == []
 
 
-
 def test_generation_timeout_sends_interrupt():
     current = [0.0]
     calls = []
