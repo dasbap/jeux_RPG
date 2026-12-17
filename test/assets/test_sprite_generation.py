@@ -146,7 +146,7 @@ def test_sprite_sheet_rejects_misaligned_grid_and_empty_frame():
 def test_provider_sends_reference_image_as_multipart_without_local_path(monkeypatch):
     from jeuxRPG.multiplayer import sprite_generation
 
-    image_data = base64.b64encode(b"\\x89PNG\\r\\n\\x1a\\nfixture").decode()
+    image_data = base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
     captured = {}
 
     class Response:
@@ -175,12 +175,12 @@ def test_provider_sends_reference_image_as_multipart_without_local_path(monkeypa
             15,
         )
     )
-    result = provider.generate(options(), reference_image=b"\\x89PNG\\r\\n\\x1a\\nreference")
-    assert result.startswith(b"\\x89PNG")
+    result = provider.generate(options(), reference_image=b"\x89PNG\r\n\x1a\nreference")
+    assert result.startswith(b"\x89PNG")
     assert captured["url"] == "https://example.test/v1/images/edits"
     assert captured["content_type"].startswith("multipart/form-data; boundary=")
     assert b'name="image"; filename="reference.png"' in captured["body"]
-    assert b"\\x89PNG\\r\\n\\x1a\\nreference" in captured["body"]
+    assert b"\x89PNG\r\n\x1a\nreference" in captured["body"]
     assert b"reference.png" in captured["body"]
     assert captured["authorization"] == "Bearer test-secret"
 
