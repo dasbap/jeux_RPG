@@ -12,9 +12,12 @@ logger = logging.getLogger(__name__)
 
 
 class GameController:
+    """Coordonne les factories historiques et les sauvegardes locales."""
+
     allinstance = []
 
     def __init__(self):
+        """Initialise les factories, la mémoire et enregistre le contrôleur."""
         self.id = len(GameController.allinstance) + 1
         self.factory = Factory()
         self.save_path = ""
@@ -27,10 +30,15 @@ class GameController:
         self.add_factory(Character_factory())
 
     def set_save_path(self, path: str) -> bool:
+        """Définit le répertoire utilisé pour les sauvegardes JSON."""
         self.save_path = path
         return True
 
     def create_save(self, id, **data) -> bool:
+        """Écrit une sauvegarde JSON et met à jour la mémoire locale.
+
+        Retourne False si le chemin n'est pas configuré ou si l'écriture échoue.
+        """
         if not self.save_path:
             return False
         filename = contained(
@@ -47,6 +55,7 @@ class GameController:
             return False
 
     def load_save(self, id) -> dict | None:
+        """Charge la sauvegarde identifiée, ou retourne None si elle est absente/illisible."""
         if not self.save_path:
             return None
         filename = contained(
@@ -63,6 +72,7 @@ class GameController:
             return None
 
     def del_save(self, id) -> bool:
+        """Supprime une sauvegarde et retire sa référence de la mémoire locale."""
         if not self.save_path:
             return False
         filename = contained(
@@ -87,18 +97,23 @@ class GameController:
             return False
 
     def add_factory(self, factory: ObjectCreation):
+        """Enregistre une factory dans le registre du contrôleur."""
         self.factory.add(factory)
 
     def get_factory(self, type: ObjectCreation):
+        """Retourne la factory enregistrée pour le type demandé."""
         return self.factory.get(type)
 
     def clear_memory(self):
+        """Réinitialise l'historique des objets créés en mémoire."""
         self.memory = {"creation": [], "last creation": None}
 
     def set_factory_target(self, type: ObjectCreation, new_target: object):
+        """Configure la classe cible de la factory sélectionnée."""
         self.factory.get(type).set_object_target(new_target)
 
     def update_factory_target(self, type: ObjectCreation, new_target: object):
+        """Remplace la classe cible ou lève ValueError si la factory est absente."""
         # `ObjectCreation` définit `set_object_target`, not `update_object_target`.
         # Use `set_object_target` to change the target class/type for the factory.
         factory = self.factory.get(type)
@@ -107,12 +122,15 @@ class GameController:
         return factory.set_object_target(new_target)
 
     def update_factory_attribute(self, type: ObjectCreation, attribute: dict):
+        """Ajoute ou remplace les attributs communs de la factory."""
         self.factory.get(type).update_attribute_required(**attribute)
 
     def set_factory_attribute(self, type: ObjectCreation, attribute: dict):
+        """Remplace les attributs communs de la factory."""
         self.factory.get(type).set_attribute_required(**attribute)
 
     def factory_create(self, type: ObjectCreation | str, **arg) -> object:
+        """Crée un objet via une factory et mémorise le résultat obtenu."""
         if isinstance(type, str):
             type = self.factory.get_by_name(type)
         if type is None:
