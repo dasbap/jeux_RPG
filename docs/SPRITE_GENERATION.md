@@ -23,6 +23,10 @@ Aucune génération n'est lancée à l'import d'un fichier ou à l'ouverture du
 Builder. Le panneau IA du Sprite Maker déclenche l'appel uniquement après clic
 sur **Générer**. L'appel réseau s'exécute dans un thread de travail ; les
 résultats sont récupérés par la boucle Tkinter pour ne pas bloquer l'éditeur.
+L'action **Annuler** ferme le panneau et invalide le résultat, qui ne pourra pas
+être inséré même si la réponse arrive ensuite. Le fournisseur HTTP peut toutefois
+continuer son traitement distant jusqu'à sa réponse ou son délai d'attente ;
+annuler côté Builder ne garantit pas l'arrêt ni la non-facturation du service.
 Les tests remplacent le transport HTTP par une réponse simulée.
 
 ## Interface du Sprite Maker
