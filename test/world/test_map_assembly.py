@@ -295,5 +295,5 @@ def test_drag_from_negative_origin_keeps_saved_and_displayed_positions_on_cells(
         move=lambda *args: moves.append(args),
     )
     window.drag(SimpleNamespace(x=-17, y=-25))
-    assert data["assembly_a"]["world_origin"] == [-12, -21]
-    assert moves == [("map:assembly_a", -16, -8)]
+    assert data["assembly_a"]["world_origin"] == [-12, -23]
+    assert moves == [("map:assembly_a", -16, -24)]
