@@ -2389,3 +2389,18 @@ def test_resume_rejects_corrupt_snapshot_and_rolls_back_token_rotation():
         )
     finally:
         host.close()
+
+
+def test_p2p_host_initializes_version_sidecar_without_changing_tutorial_schema():
+    host = P2PHostRuntime()
+    try:
+        columns = {
+            row["name"] for row in host.db.execute("PRAGMA table_info(tutorials)")
+        }
+        assert columns == {"session_id", "data"}
+        sidecar = host.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_tutorial_versions'"
+        ).fetchone()
+        assert sidecar is not None
+    finally:
+        host.close()
