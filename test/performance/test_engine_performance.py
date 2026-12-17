@@ -38,10 +38,42 @@ def test_character_creation_and_duel_budget(record_property):
 
 
 @pytest.mark.performance
-def test_persistent_adventure_budget(tmp_path, record_property):
+def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
     from jeuxRPG.adventure import Adventure
 
     session = Adventure(tmp_path / "player.json", seed=42)
+    timings = {"combat_and_craft": 0.0, "auto_craft": 0.0, "save": 0.0}
+    total_rounds = 0
+    original_encounter = session._encounter
+    original_auto_craft = session.auto_craft
+    original_save = session.save
+
+    def measured_encounter(*args, **kwargs):
+        nonlocal total_rounds
+        start = time.perf_counter()
+        report = original_encounter(*args, **kwargs)
+        timings["combat_and_craft"] += time.perf_counter() - start
+        total_rounds += report["rounds"]
+        return report
+
+    def measured_auto_craft():
+        start = time.perf_counter()
+        try:
+            return original_auto_craft()
+        finally:
+            timings["auto_craft"] += time.perf_counter() - start
+
+    def measured_save():
+        start = time.perf_counter()
+        try:
+            return original_save()
+        finally:
+            timings["save"] += time.perf_counter() - start
+
+    monkeypatch.setattr(session, "_encounter", measured_encounter)
+    monkeypatch.setattr(session, "auto_craft", measured_auto_craft)
+    monkeypatch.setattr(session, "save", measured_save)
+
     start = time.perf_counter()
     for _ in range(100):
         session.encounter(auto_craft=True)
@@ -50,6 +82,15 @@ def test_persistent_adventure_budget(tmp_path, record_property):
     assert restored.status() == session.status()
     assert restored.inventory == session.inventory
     record_property("persistent_100_battles_seconds", duration)
+    record_property("persistent_100_total_rounds", total_rounds)
+    record_property("persistent_combat_and_craft_seconds", timings["combat_and_craft"])
+    record_property("persistent_auto_craft_seconds", timings["auto_craft"])
+    record_property("persistent_save_seconds", timings["save"])
     record_property("save_bytes", session.path.stat().st_size)
-    assert duration < 10
+    assert duration < 10, (
+        f"100 combats: {duration:.3f}s; rounds: {total_rounds}; "
+        f"encounter: {timings['combat_and_craft']:.3f}s; "
+        f"auto-craft: {timings['auto_craft']:.3f}s; "
+        f"save: {timings['save']:.3f}s"
+    )
     assert session.path.stat().st_size < 1024 * 1024
