@@ -162,7 +162,9 @@ def _run_client(item, origin, poll_interval, seconds, barrier):
             response = transport.getresponse()
             body = response.read()
             expected_length = response.getheader("Content-Length")
-            if expected_length is not None and len(body) != int(expected_length):
+            if expected_length is not None and len(body) != int(
+                expected_length
+            ):
                 raise http.client.IncompleteRead(body, int(expected_length))
             server_timing = response.getheader("Server-Timing")
             if not server_timing:
@@ -236,8 +238,12 @@ def _run_client(item, origin, poll_interval, seconds, barrier):
                     response = transport.getresponse()
                     response_body = response.read()
                     expected_length = response.getheader("Content-Length")
-                    if expected_length is not None and len(response_body) != int(expected_length):
-                        raise http.client.IncompleteRead(response_body, int(expected_length))
+                    if expected_length is not None and len(
+                        response_body
+                    ) != int(expected_length):
+                        raise http.client.IncompleteRead(
+                            response_body, int(expected_length)
+                        )
                     if response.status == 200:
                         actions += 1
                         action_times.append(
@@ -261,7 +267,9 @@ def _run_client(item, origin, poll_interval, seconds, barrier):
                 failed_requests += 1
                 if isinstance(error, (TimeoutError, socket.timeout)):
                     timeout_requests += 1
-                if isinstance(error, (http.client.IncompleteRead, json.JSONDecodeError)):
+                if isinstance(
+                    error, (http.client.IncompleteRead, json.JSONDecodeError)
+                ):
                     incomplete_requests += 1
                 request_pending = False
             transport.close()
@@ -287,7 +295,17 @@ def _run_client(item, origin, poll_interval, seconds, barrier):
     )
 
 
-def _build_report(results, started, health_samples, seconds, users, combat_users, poll_interval, max_p95, fixed_zones):
+def _build_report(
+    results,
+    started,
+    health_samples,
+    seconds,
+    users,
+    combat_users,
+    poll_interval,
+    max_p95,
+    fixed_zones,
+):
     latencies = sorted(value for result in results for value in result[0])
     errors = [value for result in results for value in result[1]]
     server_times = sorted(value for result in results for value in result[8])
@@ -306,8 +324,12 @@ def _build_report(results, started, health_samples, seconds, users, combat_users
     )
     full_count = sum(result[5] for result in results)
     delta_count = sum(result[6] for result in results)
-    full = sum(result[3] for result in results) / full_count if full_count else 0
-    delta = sum(result[4] for result in results) / delta_count if delta_count else 0
+    full = (
+        sum(result[3] for result in results) / full_count if full_count else 0
+    )
+    delta = (
+        sum(result[4] for result in results) / delta_count if delta_count else 0
+    )
     health = {
         key: value
         for key, value in health_samples[-1].items()
@@ -327,7 +349,8 @@ def _build_report(results, started, health_samples, seconds, users, combat_users
                 "poll_interval_seconds": poll_interval,
                 "max_p95_ms": max_p95,
                 "fixed_zones": fixed_zones,
-                "expected_state_requests_per_second_per_user": 1 / poll_interval,
+                "expected_state_requests_per_second_per_user": 1
+                / poll_interval,
             },
             len(latencies),
         ),
@@ -424,7 +447,12 @@ def run(
         try:
             health_samples = []
             with ThreadPoolExecutor(max_workers=users) as executor:
-                futures = [executor.submit(_run_client, item, origin, poll_interval, seconds, barrier) for item in clients]
+                futures = [
+                    executor.submit(
+                        _run_client, item, origin, poll_interval, seconds, barrier
+                    )
+                    for item in clients
+                ]
                 unfinished = set(futures)
                 while unfinished:
                     _, unfinished = wait(unfinished, timeout=60)
