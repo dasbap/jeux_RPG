@@ -997,8 +997,15 @@ def test_default_simulation_store_keeps_legacy_solo_restore_behavior(tmp_path):
         log_directory=tmp_path,
     )
     try:
-        session_id = _create_persisted_tutorial(service, "solo-compatibility")
-        service.simulation_store.strict_validation = False
+        assert service.simulation_store.strict_validation is False
+        player = service.register("Solo compatibilité", "Knight")
+        created = service.command(
+            player["token"],
+            "solo-compatibility",
+            "tutorial",
+            field_mode=True,
+        )
+        session_id = created["session"]["id"]
         raw = service.db.execute(
             "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
