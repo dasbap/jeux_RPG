@@ -1075,9 +1075,7 @@ class SpriteMaker:
                             "PNG exporté sans métadonnées ; installez Pillow pour les intégrer."
                         )
                     else:
-                        image = Image.new(
-                            "RGBA", (sprite["width"], sprite["height"])
-                        )
+                        image = Image.new("RGBA", (sprite["width"], sprite["height"]))
                         pixels = []
                         for row in sprite["frames"][self.document.frame]:
                             for digit in row:
@@ -1100,9 +1098,7 @@ class SpriteMaker:
                         pnginfo.add_text(
                             "rpg_sprite_frame_count", str(len(sprite["frames"]))
                         )
-                        pnginfo.add_text(
-                            "rpg_sprite_frame_ms", str(sprite["frame_ms"])
-                        )
+                        pnginfo.add_text("rpg_sprite_frame_ms", str(sprite["frame_ms"]))
                         image.save(path, format="PNG", pnginfo=pnginfo)
                         self.status.set(
                             "PNG exporté avec transparence et métadonnées descriptives."
