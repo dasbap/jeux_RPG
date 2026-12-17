@@ -32,6 +32,7 @@ class ResourceSnapshot:
 
 def available_ram_bytes() -> int:
     if os.name == "nt":
+
         class MemoryStatus(ctypes.Structure):
             _fields_ = [
                 ("dwLength", ctypes.c_ulong),
@@ -221,7 +222,9 @@ def run(
             flush=True,
         )
         if not math.isfinite(sample_interval_seconds) or sample_interval_seconds <= 0:
-            raise ValueError("sample_interval_seconds doit être fini et strictement positif.")
+            raise ValueError(
+                "sample_interval_seconds doit être fini et strictement positif."
+            )
         batch_file = os.name == "nt" and Path(command[0]).suffix.lower() in {
             ".cmd",
             ".bat",
@@ -245,7 +248,9 @@ def run(
                 try:
                     minimum_ram = min(minimum_ram, available_ram_bytes())
                     if minimum_vram is not None:
-                        minimum_vram = min(minimum_vram, available_vram_bytes(gpu_index))
+                        minimum_vram = min(
+                            minimum_vram, available_vram_bytes(gpu_index)
+                        )
                 except ResourceCheckError as error:
                     telemetry_errors.append(str(error))
             exit_code = process.wait()
