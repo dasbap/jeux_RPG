@@ -1,5 +1,5 @@
-const TABLES = ["meta","accounts","players","account_characters","account_sessions","friendships","teams","team_members","team_invites","guilds","guild_members","guild_invites","account_status","sessions","members","tutorials","events","receipts","receipt_expiry","admin_audit"];
-const KEYS = {"meta":["key"],"accounts":["id"],"players":["id"],"account_characters":["account_id","class_name"],"account_sessions":["token_hash"],"friendships":["first_id","second_id"],"teams":["id"],"team_members":["account_id"],"team_invites":["id"],"guilds":["id"],"guild_members":["account_id"],"guild_invites":["id"],"account_status":["player_id"],"sessions":["id"],"members":["session_id","player_id"],"tutorials":["session_id"],"events":["id"],"receipts":["player_id","request_id"],"receipt_expiry":["player_id","request_id"],"admin_audit":["id"]};
+const TABLES = ["meta","accounts","players","account_characters","account_sessions","friendships","teams","team_members","team_invites","guilds","guild_members","guild_invites","account_status","sessions","members","tutorials","events","receipts","receipt_expiry","admin_audit","p2p_signals"];
+const KEYS = {"meta":["key"],"accounts":["id"],"players":["id"],"account_characters":["account_id","class_name"],"account_sessions":["token_hash"],"friendships":["first_id","second_id"],"teams":["id"],"team_members":["account_id"],"team_invites":["id"],"guilds":["id"],"guild_members":["account_id"],"guild_invites":["id"],"account_status":["player_id"],"sessions":["id"],"members":["session_id","player_id"],"tutorials":["session_id"],"events":["id"],"receipts":["player_id","request_id"],"receipt_expiry":["player_id","request_id"],"admin_audit":["id"],"p2p_signals":["id"]};
 const RUNTIME_KEYS = {...KEYS,presence:["player_id"],chat:["id"],request_limits:["key"],chat_streams:["player_id","connection"]};
 const RUNTIME_TABLES = Object.keys(RUNTIME_KEYS);
 const headers = {"content-type":"application/json","cache-control":"no-store"};
@@ -56,7 +56,7 @@ export default {
    if(body.operation==="health") {
     const row=await env.DB.prepare("SELECT version FROM schema_version WHERE id=1").first();
     const guards=await env.DB.prepare("SELECT count(*) AS count FROM sqlite_master WHERE type='trigger' AND name IN ('reject_stale_runtime_fence_update','reject_stale_runtime_fence_delete')").first();
-    const ready=row?.version===3 && guards?.count===2;
+    const ready=row?.version===5 && guards?.count===2;
     return reply({ok:ready,version:row?.version,fence_guards:guards?.count,runtime_transactions:1},ready?200:503);
    }
    if(body.operation==="runtime_snapshot"){

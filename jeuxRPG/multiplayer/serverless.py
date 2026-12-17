@@ -18,6 +18,7 @@ from .browser_solo_assets import client_csp, engine_archive
 from .clock import GameClock
 from .network_log import create_logger
 from .observability import health, metrics, ready
+from .p2p_signaling import P2PSignalingStore
 from .server import CLIENT_STATIC, Handler
 from .service import GameError, GameService, digest
 from .turso import TursoConnection
@@ -544,5 +545,6 @@ class Application:
             hosts={host},
             origins={scheme + "://" + host},
             network_log=logger,
+            p2p_signaling=P2PSignalingStore(service.db),
         )
         return handler

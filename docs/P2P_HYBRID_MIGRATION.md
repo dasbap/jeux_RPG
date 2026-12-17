@@ -226,14 +226,22 @@ Chaque phase doit avoir sa propre revue, des tests ciblés et une preuve sur le 
 
 ### Phase 3 — Protocole et WebRTC
 
-- [ ] Définir les schémas de messages versionnés et leur validation.
-- [ ] Ajouter la signalisation via le backend existant.
-- [ ] Établir deux DataChannels entre deux navigateurs.
-- [ ] Ajouter la configuration ICE et un TURN de test.
-- [ ] Mesurer latence, pertes, débit, reconnexion et coût du relais.
-- [ ] Garder le transport actuel disponible comme fallback.
+- [x] Définir les schémas de messages versionnés et leur validation.
+- [x] Ajouter la signalisation via le backend existant, avec file persistante SQLite/D1, TTL et lecture à usage unique.
+- [x] Établir deux DataChannels entre deux navigateurs (canal fiable/ordonné et canal transitoire/non ordonné).
+- [x] Ajouter la configuration ICE et un TURN de test ; le parcours CI force aussi le relais.
+- [ ] Mesurer latence, pertes, débit, reconnexion et coût du relais de façon reproductible.
+- [x] Garder le transport actuel disponible comme fallback.
 
-**Critère de sortie :** deux clients échangent un flux de test directement, puis via TURN, sans envoyer ces paquets à Vercel.
+**Critère de transport :** le test navigateur CI établit une connexion directe puis une connexion forcée via TURN. Les DataChannels échangent les données entre pairs ; le backend ne transporte que les offres, réponses et candidats ICE. Les mesures réseau détaillées et la validation d'un Worker D1 réellement déployé restent ouvertes.
+
+#### Avancement du 17 décembre 2026 — PR #159
+
+La PR [#159](https://github.com/dasbap/jeux_RPG/pull/159) ajoute la migration `0005_p2p_signals.sql`. La table de signalisation est incluse dans les snapshots et transactions runtime, et le handler serverless utilise le stockage SQLite/D1 plutôt qu'un broker mémoire recréé à chaque requête. Le Worker D1 expose la table dans ses snapshots et exige le schéma version 5. Aucun déploiement ni migration distante n'a été exécuté.
+
+Tests ajoutés : validation des enveloppes incompatibles, signalisation HTTP authentifiée et réservée aux membres, consommation unique, reprise après restauration d'un snapshot RuntimeStore, et prise en compte de la table dans le test local du Worker D1. Le parcours navigateur direct + TURN existant reste dans la CI.
+
+La Phase 3 n'est pas clôturée : il reste à mesurer RTT, pertes transitoires, débit fiable, temps de reconnexion et octets relayés, puis à vérifier le parcours contre un Worker D1 déployé après migration contrôlée de la base.
 
 ### Phase 4 — Élection et fencing
 
@@ -297,9 +305,9 @@ Chaque phase doit avoir sa propre revue, des tests ciblés et une preuve sur le 
 | Données persistantes | Une session P2P peut tenter d'écrire un état falsifié | Validation backend des mutations persistantes sensibles |
 | Performance | Simulation hôte consomme CPU, mémoire et batterie du joueur | Budgets mesurés et critères d'éligibilité |
 
-## 8. Périmètre de cette PR
+## 8. Périmètre de la PR d'audit initiale
 
-Cette PR apporte :
+La PR d'audit initiale apportait :
 
 - un audit de l'architecture réelle au SHA indiqué ;
 - la distinction entre WebSocket actuel, WebRTC P2P, TURN et migration d'autorité ;
@@ -308,7 +316,7 @@ Cette PR apporte :
 - l'inclusion du carnet PNJ dans la signature de checkpoint ;
 - des tests de caractérisation du rejeu, du rollback du trade et de la confidentialité.
 
-Elle ne modifie pas les routes, le protocole réseau, le transport, l'autorité de simulation ni la configuration de déploiement. Aucun WebRTC, TURN, mécanisme d'élection, réplication P2P ou failover n'est implémenté.
+Cette description concerne uniquement la PR d'audit initiale. Les travaux de transport de la Phase 3 sont suivis séparément dans la PR #159 ; ils ne changent pas l'autorité de simulation et n'activent ni élection d'hôte, ni réplication des commandes métier, ni failover.
 
 ## 9. Sources du dépôt examinées
 
@@ -321,6 +329,10 @@ Elle ne modifie pas les routes, le protocole réseau, le transport, l'autorité 
 - `jeuxRPG/multiplayer/service.py` — commandes et tick métier.
 - `jeuxRPG/multiplayer/command_queue.py` — sérialisation des commandes du serveur local.
 - `jeuxRPG/multiplayer/web/realtime.js` — client WebSocket et fallback HTTP.
+- `jeuxRPG/multiplayer/p2p_signaling.py` — validation et stockage de la signalisation.
+- `jeuxRPG/multiplayer/web/p2p_transport.js` — enveloppes et DataChannels WebRTC.
+- `jeuxRPG/multiplayer/migrations/0005_p2p_signals.sql` — file de signalisation persistante.
+- `cloudflare/d1-worker.mjs` — snapshots et transactions D1 incluant la signalisation.
 - `jeuxRPG/multiplayer/web/motion_client.js` — prédiction et réconciliation du déplacement.
 - `jeuxRPG/multiplayer/browser_solo.py`, `browser_solo_assets.py`, `web/solo_worker.js` — moteur Python/Pyodide du mode solo.
 - `jeuxRPG/multiplayer/host.py` — entrée du serveur persistant hors Vercel.

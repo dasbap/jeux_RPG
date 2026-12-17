@@ -16,7 +16,7 @@ from .command_queue import CommandQueue
 from .local_state import LocalRateLimiter as RateLimiter
 from .network_log import create_logger, write
 from .observability import health, metrics, ready
-from .p2p_signaling import P2PSignalingBroker
+from .p2p_signaling import P2PSignalingStore
 from .service import GameError, GameService, digest
 from .state_bundles import encode
 
@@ -71,7 +71,7 @@ class RPGServer(ThreadingHTTPServer):
         self.network_log = create_logger(log_directory)
         service.configure_chat_log(log_directory)
         self.service = service
-        self.p2p_signaling = P2PSignalingBroker()
+        self.p2p_signaling = P2PSignalingStore(service.db)
         self.limiter = RateLimiter(clock=lambda: time.monotonic())
         self._slots = threading.BoundedSemaphore(128)
         super().__init__(address, Handler)

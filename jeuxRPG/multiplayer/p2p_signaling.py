@@ -1,6 +1,7 @@
 import json
 import threading
 import time
+import uuid
 from collections import defaultdict, deque
 
 
@@ -9,8 +10,8 @@ class P2PSignalingBroker:
         self, clock=None, message_ttl=45, max_pending=128, max_message_bytes=16384
     ):
         self.clock = clock or time.time
-        self.message_ttl = message_ttl
-        self.max_pending = max_pending
+        self.validator.message_ttl = message_ttl
+        self.validator.max_pending = max_pending
         self.max_message_bytes = max_message_bytes
         self._queues = defaultdict(deque)
         self._lock = threading.Lock()
@@ -70,7 +71,7 @@ class P2PSignalingBroker:
         return normalized
 
     def _prune(self, queue, now):
-        while queue and now - queue[0]["created_at"] > self.message_ttl:
+        while queue and now - queue[0]["created_at"] > self.validator.message_ttl:
             queue.popleft()
 
     def publish(self, session_id, sender_id, recipient_id, message):
@@ -82,13 +83,13 @@ class P2PSignalingBroker:
         if sender_id == recipient_id:
             raise ValueError("Un pair ne peut pas se signaler lui-même.")
         normalized = self._validate(message)
-        now = self.clock()
+        now = self.validator.clock()
         with self._lock:
             if self._closed:
                 raise RuntimeError("Signalisation arrêtée.")
             queue = self._queues[(session_id, recipient_id)]
             self._prune(queue, now)
-            if len(queue) >= self.max_pending:
+            if len(queue) >= self.validator.max_pending:
                 raise OverflowError("Boîte de signalisation pleine.")
             queue.append(
                 {
@@ -100,7 +101,7 @@ class P2PSignalingBroker:
             )
 
     def poll(self, session_id, recipient_id):
-        now = self.clock()
+        now = self.validator.clock()
         with self._lock:
             if self._closed:
                 return []
@@ -125,3 +126,88 @@ class P2PSignalingBroker:
         with self._lock:
             self._closed = True
             self._queues.clear()
+
+
+class P2PSignalingStore:
+    def __init__(
+        self,
+        connection,
+        clock=None,
+        message_ttl=45,
+        max_pending=128,
+        max_message_bytes=16384,
+    ):
+        self.connection = connection
+        self.validator = P2PSignalingBroker(
+            clock=clock,
+            message_ttl=message_ttl,
+            max_pending=max_pending,
+            max_message_bytes=max_message_bytes,
+        )
+        self.closed = False
+
+    def publish(self, session_id, sender_id, recipient_id, message):
+        if self.closed:
+            raise RuntimeError("Signalisation arrêtée.")
+        if not all(
+            isinstance(value, str) and value
+            for value in (session_id, sender_id, recipient_id)
+        ):
+            raise ValueError("Identifiants de signalisation invalides.")
+        if sender_id == recipient_id:
+            raise ValueError("Un pair ne peut pas se signaler lui-même.")
+        normalized = self.validator._validate(message)
+        now = self.validator.clock()
+        self.connection.execute(
+            "DELETE FROM p2p_signals WHERE created_at<=?",
+            (now - self.validator.message_ttl,),
+        )
+        pending = self.connection.execute(
+            "SELECT COUNT(*) FROM p2p_signals WHERE session_id=? AND recipient_id=?",
+            (session_id, recipient_id),
+        ).fetchone()[0]
+        if pending >= self.validator.max_pending:
+            raise OverflowError("Boîte de signalisation pleine.")
+        self.connection.execute(
+            "INSERT INTO p2p_signals(id,session_id,sender_id,recipient_id,message,created_at) VALUES(?,?,?,?,?,?)",
+            (
+                uuid.uuid4().hex,
+                session_id,
+                sender_id,
+                recipient_id,
+                json.dumps(normalized, separators=(",", ":"), ensure_ascii=False),
+                now,
+            ),
+        )
+
+    def poll(self, session_id, recipient_id):
+        if self.closed:
+            return []
+        now = self.validator.clock()
+        self.connection.execute(
+            "DELETE FROM p2p_signals WHERE created_at<=?",
+            (now - self.validator.message_ttl,),
+        )
+        rows = self.connection.execute(
+            "SELECT id,session_id,sender_id,message FROM p2p_signals WHERE session_id=? AND recipient_id=? ORDER BY created_at,id LIMIT ?",
+            (session_id, recipient_id, self.validator.max_pending),
+        ).fetchall()
+        if not rows:
+            return []
+        identifiers = [row[0] for row in rows]
+        placeholders = ",".join("?" for _ in identifiers)
+        self.connection.execute(
+            f"DELETE FROM p2p_signals WHERE id IN ({placeholders})",
+            identifiers,
+        )
+        return [
+            {
+                "session_id": row[1],
+                "from_player_id": row[2],
+                "message": json.loads(row[3]),
+            }
+            for row in rows
+        ]
+
+    def close(self):
+        self.closed = True
