@@ -1004,6 +1004,24 @@ class SpriteMaker:
                 None,
                 *(f"#{red:02x}{green:02x}{blue:02x}" for red, green, blue in chosen),
             ]
+            metadata = {}
+            try:
+                from PIL import Image as PILImage
+
+                with PILImage.open(path) as source:
+                    info = source.info
+                metadata_keys = {
+                    "asset_type": "rpg_sprite_asset_type",
+                    "style": "rpg_sprite_style",
+                    "prompt": "rpg_sprite_prompt",
+                    "generator": "rpg_sprite_generator",
+                }
+                if all(key in info for key in metadata_keys.values()):
+                    metadata = {
+                        key: info[value] for key, value in metadata_keys.items()
+                    }
+            except ImportError:
+                pass
 
             def digit(x, y):
                 if image.transparency_get(x, y):
@@ -1027,6 +1045,8 @@ class SpriteMaker:
                 ],
                 "frame_ms": 180,
             }
+            if metadata:
+                sprite["metadata"] = metadata
             self.load(None, sprite)
             self.status.set(
                 "PNG importé ; palette limitée aux 15 couleurs dominantes. Vérifiez les couleurs puis appliquez."
@@ -1044,9 +1064,43 @@ class SpriteMaker:
         )
         if path:
             try:
-                self.image(self.document.frame).write(path, format="png")
-                self.status.set("Image courante exportée avec transparence.")
-            except (OSError, self.tk.TclError) as error:
+                sprite = self.document.sprite
+                metadata = sprite.get("metadata")
+                if metadata:
+                    from PIL import Image, PngImagePlugin
+
+                    image = Image.new("RGBA", (sprite["width"], sprite["height"]))
+                    pixels = []
+                    for row in sprite["frames"][self.document.frame]:
+                        for digit in row:
+                            index = int(digit, 16)
+                            if index == 0:
+                                pixels.append((0, 0, 0, 0))
+                            else:
+                                color = sprite["palette"][index]
+                                pixels.append(
+                                    tuple(
+                                        int(color[offset : offset + 2], 16)
+                                        for offset in (1, 3, 5)
+                                    )
+                                    + (255,)
+                                )
+                    image.putdata(pixels)
+                    pnginfo = PngImagePlugin.PngInfo()
+                    for key, value in metadata.items():
+                        pnginfo.add_text(f"rpg_sprite_{key}", value)
+                    pnginfo.add_text(
+                        "rpg_sprite_frame_count", str(len(sprite["frames"]))
+                    )
+                    pnginfo.add_text("rpg_sprite_frame_ms", str(sprite["frame_ms"]))
+                    image.save(path, format="PNG", pnginfo=pnginfo)
+                    self.status.set(
+                        "PNG exporté avec transparence et métadonnées descriptives."
+                    )
+                else:
+                    self.image(self.document.frame).write(path, format="png")
+                    self.status.set("Image courante exportée avec transparence.")
+            except (ImportError, OSError, self.tk.TclError) as error:
                 self.error(error)
 
     def close(self):
