@@ -483,6 +483,7 @@ def test_timed_map_link_waits_and_arrives_at_chosen_cell():
         "name": "Sentier",
         "travel_minutes": 2,
     }
+    fields.MAPS["clearing"]["exits"].append(gate)
     fields.transition(data, gate, "p", 1)
     assert data["battle"] is None
     assert data["transit"]["ready_at"] == 121
@@ -497,10 +498,24 @@ def test_timed_map_link_waits_and_arrives_at_chosen_cell():
 @pytest.mark.parametrize("kind", ["world", "adjacent", "timed"])
 def test_physical_exit_discards_previous_automatic_itinerary(kind):
     data = party()
+    if kind == "world":
+        fields.enter(data, "forest", [1, 10], 0)
+        gate = fields.MAPS["forest"]["exits"][-1]
+    elif kind == "adjacent":
+        gate = fields.MAPS["clearing"]["exits"][0]
+    else:
+        gate = {
+            "position": [0, 10],
+            "name": "Sentier",
+            "destination": "rosee",
+            "entry": [3, 20],
+            "travel_minutes": 2,
+        }
+        fields.MAPS["clearing"]["exits"].append(gate)
     data.update(
         journey=["rosee", "lisiere"],
         transit={
-            "source": "clearing",
+            "source": data["position"],
             "destination": "rosee",
             "remaining": 60,
             "total": 60,
@@ -510,13 +525,6 @@ def test_physical_exit_discards_previous_automatic_itinerary(kind):
             "hazard": False,
         },
     )
-    gate = {"position": [0, 10], "name": "Sortie", "destination": None, "entry": None}
-    if kind != "world":
-        gate.update(
-            destination="rosee",
-            entry=[3, 20],
-            travel_minutes=2 if kind == "timed" else 0,
-        )
     fields.transition(data, gate, "p", 1)
     assert data["journey"] == []
     if kind == "timed":
@@ -526,7 +534,7 @@ def test_physical_exit_discards_previous_automatic_itinerary(kind):
         assert data["transit"] is None
         tutorial.advance(data, 1000, lambda: 0.99)
         assert data["transit"] is None and data["journey"] == []
-        assert data["position"] == ("rosee" if kind == "adjacent" else "clearing")
+        assert data["position"] == ("clearing_trail" if kind == "adjacent" else "forest")
 
 
 def test_custom_npc_quest_requires_proximity_and_rewards_once(monkeypatch):
