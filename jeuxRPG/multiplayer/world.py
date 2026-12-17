@@ -159,9 +159,7 @@ def _visible_routes(known, step, fighting, moving):
                 None,
             )
             if gate:
-                route["direction"] = gate_direction(
-                    WORLD_MAP_DATA[source_map], gate
-                )
+                route["direction"] = gate_direction(WORLD_MAP_DATA[source_map], gate)
             if route["from"] != route["to"]:
                 routes.append(route)
     return routes
