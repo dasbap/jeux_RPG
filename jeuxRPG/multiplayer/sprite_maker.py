@@ -403,6 +403,7 @@ class SpriteMaker:
             messagebox.showerror("Paramètres de génération", str(error), parent=dialog)
             return
         replace_choice = replace_existing.get()
+        replace_id = self.active_id if replace_choice else None
         reference_path = reference["path"]
         generate_button.configure(state="disabled")
         status.set("Génération en cours. Le Builder reste utilisable.")
@@ -452,7 +453,7 @@ class SpriteMaker:
                 messagebox.showerror("Génération IA", error, parent=self.window)
                 self.status.set("Échec de la génération IA.")
             else:
-                self.show_generated_preview(sprite, self.active_id if replace else None)
+                self.show_generated_preview(sprite, replace_id if replace else None)
 
         dialog.after(100, poll)
 
