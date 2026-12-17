@@ -801,3 +801,23 @@ def test_living_world_uses_an_injected_persistence_port():
 
     restored = LivingWorld(catalog, store=store)
     assert restored.load(1, 0) == state
+
+
+
+def test_active_guard_leases_skip_offscreen_copy_and_settlement(catalog, monkeypatch):
+    from jeuxRPG.multiplayer import guard_patrols
+
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    group = next(group for group in state["patrols"].values() if group["kind"] == "guards")
+    group["squad"] = {"mode": "combat", "lease_until": 100}
+
+    def unexpected_settlement(*args, **kwargs):
+        raise AssertionError("Une patrouille réservée ne doit pas être copiée ni réglée")
+
+    monkeypatch.setattr(guard_patrols, "settle_offscreen", unexpected_settlement)
+
+    advanced, processed = simulation.advance(state, 1)
+
+    assert advanced is state
+    assert processed == 0
