@@ -4,5 +4,7 @@ repos:
     hooks:
       - id: ruff
         args: [--no-fix]
+        files: ^(jeuxRPG|scripts|test)/.*\.py$
       - id: ruff-format
         args: [--check]
+        files: ^(jeuxRPG|scripts|test)/.*\.py$
