@@ -170,8 +170,9 @@ def _decode_tutorial_data(raw):
 
 
 class SQLiteSimulationStore:
-    def __init__(self, connection):
+    def __init__(self, connection, *, strict_validation=False):
         self.connection = connection
+        self.strict_validation = strict_validation
 
     @contextmanager
     def _atomic(self):
@@ -339,14 +340,21 @@ class SQLiteSimulationStore:
         return tuple(dict(row) for row in rows)
 
     def create_tutorial(self, session_id, party):
-        _validate_tutorial_data(party)
-        encoded = json.dumps(
-            party, allow_nan=False, separators=(",", ":"), sort_keys=True
-        )
-        self.connection.execute(
-            "INSERT INTO tutorials(session_id, data, format_version) VALUES (?, ?, ?)",
-            (session_id, encoded, TUTORIAL_FORMAT_VERSION),
-        )
+        if self.strict_validation:
+            _validate_tutorial_data(party)
+            encoded = json.dumps(
+                party, allow_nan=False, separators=(",", ":"), sort_keys=True
+            )
+            self.connection.execute(
+                "INSERT INTO tutorials(session_id, data, format_version) VALUES (?, ?, ?)",
+                (session_id, encoded, TUTORIAL_FORMAT_VERSION),
+            )
+        else:
+            encoded = json.dumps(party)
+            self.connection.execute(
+                "INSERT INTO tutorials(session_id, data) VALUES (?, ?)",
+                (session_id, encoded),
+            )
         self.connection.execute(
             "UPDATE sessions SET state='running', revision=revision+1 WHERE id=?",
             (session_id,),
@@ -476,8 +484,12 @@ class SQLiteSimulationStore:
         revision = row["revision"]
         if type(revision) is not int or revision < 0:
             raise ValueError("Révision de restauration invalide")
-        party = self._load_tutorial_snapshot(
-            session_id, row["data"], row["format_version"]
+        party = (
+            self._load_tutorial_snapshot(
+                session_id, row["data"], row["format_version"]
+            )
+            if self.strict_validation
+            else json.loads(row["data"])
         )
         return SimulationState(
             session_id=session_id,
@@ -512,28 +524,44 @@ class SQLiteSimulationStore:
 
     def save_state(self, state):
         party = state.data.get("party")
-        _validate_tutorial_data(party)
-        encoded = json.dumps(
-            party, allow_nan=False, separators=(",", ":"), sort_keys=True
-        )
-        with self._atomic():
-            cursor = self.connection.execute(
-                """
-                UPDATE tutorials
-                SET data=?, format_version=?
+        if not isinstance(party, dict):
+            raise ValueError("État de groupe de simulation invalide")
+        if self.strict_validation:
+            _validate_tutorial_data(party)
+            encoded = json.dumps(
+                party, allow_nan=False, separators=(",", ":"), sort_keys=True
+            )
+            update_sql = """
+                UPDATE tutorials SET data=?, format_version=?
                 WHERE session_id=? AND EXISTS (
                     SELECT 1 FROM sessions
                     WHERE id=? AND revision=? AND state IN ('running', 'finished')
                 )
-                """,
-                (
-                    encoded,
-                    TUTORIAL_FORMAT_VERSION,
-                    state.session_id,
-                    state.session_id,
-                    state.revision,
-                ),
+            """
+            parameters = (
+                encoded,
+                TUTORIAL_FORMAT_VERSION,
+                state.session_id,
+                state.session_id,
+                state.revision,
             )
+        else:
+            encoded = json.dumps(party)
+            update_sql = """
+                UPDATE tutorials SET data=?
+                WHERE session_id=? AND EXISTS (
+                    SELECT 1 FROM sessions
+                    WHERE id=? AND revision=? AND state IN ('running', 'finished')
+                )
+            """
+            parameters = (
+                encoded,
+                state.session_id,
+                state.session_id,
+                state.revision,
+            )
+        with self._atomic():
+            cursor = self.connection.execute(update_sql, parameters)
             if cursor.rowcount != 1:
                 raise RuntimeError("État de simulation périmé ou session inactive")
             cursor = self.connection.execute(
@@ -589,34 +617,56 @@ class SQLiteSimulationStore:
         return {
             "session_id": row["session_id"],
             "revision": row["revision"],
-            "data": self._load_tutorial_snapshot(
-                row["session_id"], row["data"], row["format_version"]
+            "data": (
+                self._load_tutorial_snapshot(
+                    row["session_id"], row["data"], row["format_version"]
+                )
+                if self.strict_validation
+                else json.loads(row["data"])
             ),
         }
 
     def save_tutorial_pair(
         self, source_session_id, source_party, target_session_id, target_party
     ):
-        _validate_tutorial_data(source_party)
-        _validate_tutorial_data(target_party)
+        if not isinstance(source_party, dict) or not isinstance(target_party, dict):
+            raise ValueError("Données de tutoriel invalides")
         try:
-            source_data = json.dumps(
-                source_party, allow_nan=False, separators=(",", ":"), sort_keys=True
-            )
-            target_data = json.dumps(
-                target_party, allow_nan=False, separators=(",", ":"), sort_keys=True
-            )
+            if self.strict_validation:
+                _validate_tutorial_data(source_party)
+                _validate_tutorial_data(target_party)
+                source_data = json.dumps(
+                    source_party, allow_nan=False, separators=(",", ":"), sort_keys=True
+                )
+                target_data = json.dumps(
+                    target_party, allow_nan=False, separators=(",", ":"), sort_keys=True
+                )
+            else:
+                source_data = json.dumps(source_party)
+                target_data = json.dumps(target_party)
         except (TypeError, ValueError) as error:
             raise ValueError("Données de tutoriel invalides") from error
         with self._atomic():
-            self.connection.execute(
-                "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
-                (source_data, TUTORIAL_FORMAT_VERSION, source_session_id),
-            )
-            self.connection.execute(
-                "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
-                (target_data, TUTORIAL_FORMAT_VERSION, target_session_id),
-            )
+            if self.strict_validation:
+                source_update = self.connection.execute(
+                    "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
+                    (source_data, TUTORIAL_FORMAT_VERSION, source_session_id),
+                )
+                target_update = self.connection.execute(
+                    "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
+                    (target_data, TUTORIAL_FORMAT_VERSION, target_session_id),
+                )
+            else:
+                source_update = self.connection.execute(
+                    "UPDATE tutorials SET data=? WHERE session_id=?",
+                    (source_data, source_session_id),
+                )
+                target_update = self.connection.execute(
+                    "UPDATE tutorials SET data=? WHERE session_id=?",
+                    (target_data, target_session_id),
+                )
+            if source_update.rowcount != 1 or target_update.rowcount != 1:
+                raise ValueError("Tutoriel source ou cible introuvable")
             self.connection.execute(
                 "UPDATE sessions SET revision=revision+1 WHERE id IN (?,?)",
                 (source_session_id, target_session_id),
@@ -628,18 +678,25 @@ class SQLiteSimulationStore:
         ).fetchone()
         if row is None:
             return None
-        return self._load_tutorial_snapshot(
-            session_id, row["data"], row["format_version"]
+        return (
+            self._load_tutorial_snapshot(
+                session_id, row["data"], row["format_version"]
+            )
+            if self.strict_validation
+            else json.loads(row["data"])
         )
 
     def save_tutorial_data(self, session_id, party, *, expected_revision):
-        if type(expected_revision) is not int:
+        if type(expected_revision) is not int or not isinstance(party, dict):
             raise ValueError("Transition de tutoriel invalide")
-        _validate_tutorial_data(party)
         try:
-            serialized = json.dumps(
-                party, sort_keys=True, separators=(",", ":"), allow_nan=False
-            )
+            if self.strict_validation:
+                _validate_tutorial_data(party)
+                serialized = json.dumps(
+                    party, sort_keys=True, separators=(",", ":"), allow_nan=False
+                )
+            else:
+                serialized = json.dumps(party)
         except (TypeError, ValueError) as error:
             raise ValueError("Données de tutoriel invalides") from error
         with self._atomic():
@@ -648,10 +705,16 @@ class SQLiteSimulationStore:
             ).fetchone()
             if session is None or session["revision"] != expected_revision:
                 raise ValueError("Révision de tutoriel obsolète")
-            cursor = self.connection.execute(
-                "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
-                (serialized, TUTORIAL_FORMAT_VERSION, session_id),
-            )
+            if self.strict_validation:
+                cursor = self.connection.execute(
+                    "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
+                    (serialized, TUTORIAL_FORMAT_VERSION, session_id),
+                )
+            else:
+                cursor = self.connection.execute(
+                    "UPDATE tutorials SET data=? WHERE session_id=?",
+                    (serialized, session_id),
+                )
             if cursor.rowcount != 1:
                 raise ValueError("Tutoriel introuvable")
             cursor = self.connection.execute(
