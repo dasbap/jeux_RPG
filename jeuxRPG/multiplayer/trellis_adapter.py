@@ -1,0 +1,311 @@
+import json
+import mimetypes
+import os
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+
+
+class ProviderState(StrEnum):
+    ABSENT = "absent"
+    UNAVAILABLE = "indisponible"
+    READY = "prêt"
+    ERROR = "erreur"
+
+
+class TrellisError(RuntimeError):
+    pass
+
+
+class TrellisUnavailable(TrellisError):
+    pass
+
+
+class TrellisTimeout(TrellisError):
+    pass
+
+
+class TrellisInterrupted(TrellisError):
+    pass
+
+
+class TrellisProtocolError(TrellisError):
+    pass
+
+
+@dataclass(frozen=True)
+class TrellisStatus:
+    state: ProviderState
+    detail: str = ""
+    progress: float | None = None
+    busy: bool = False
+
+
+@dataclass(frozen=True)
+class TrellisResult:
+    data: bytes
+    filename: str = "model.glb"
+    media_type: str = "model/gltf-binary"
+
+
+@dataclass(frozen=True)
+class TrellisConfig:
+    base_url: str | None = None
+    timeout: float = 15.0
+    generation_timeout: float = 900.0
+    poll_interval: float = 1.0
+
+    @classmethod
+    def from_environment(cls, environment=None):
+        values = os.environ if environment is None else environment
+        url = values.get("RPG_TRELLIS_URL", "").strip() or None
+        return cls(
+            base_url=url,
+            timeout=float(values.get("RPG_TRELLIS_TIMEOUT", "15")),
+            generation_timeout=float(values.get("RPG_TRELLIS_GENERATION_TIMEOUT", "900")),
+            poll_interval=float(values.get("RPG_TRELLIS_POLL_INTERVAL", "1")),
+        )
+
+    def __post_init__(self):
+        if self.timeout <= 0 or self.generation_timeout <= 0 or self.poll_interval <= 0:
+            raise ValueError("Les délais TRELLIS doivent être strictement positifs")
+        if self.base_url is None:
+            return
+        parsed = urllib.parse.urlsplit(self.base_url)
+        if parsed.scheme != "http" or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+            raise ValueError("TRELLIS doit être configuré sur une adresse HTTP locale")
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("URL TRELLIS invalide")
+        if parsed.path not in ("", "/"):
+            raise ValueError("L'URL TRELLIS ne doit pas contenir de chemin")
+
+
+class TrellisAdapter:
+    _VALID_STATUSES = {"PROCESSING", "PREVIEW_READY", "COMPLETE", "FAILED"}
+
+    def __init__(self, config=None, opener=None, clock=time.monotonic, sleeper=time.sleep):
+        self.config = config or TrellisConfig.from_environment()
+        self._opener = opener or urllib.request.urlopen
+        self._clock = clock
+        self._sleep = sleeper
+        self._lock = threading.RLock()
+        self._closed = False
+        self._busy = False
+
+    def _url(self, path):
+        if self.config.base_url is None:
+            raise TrellisUnavailable("Aucune URL TRELLIS locale configurée")
+        return self.config.base_url.rstrip("/") + path
+
+    def _request(self, path, method="GET", data=None, headers=None, timeout=None):
+        request = urllib.request.Request(
+            self._url(path),
+            data=data,
+            headers=headers or {},
+            method=method,
+        )
+        try:
+            response = self._opener(
+                request,
+                timeout=self.config.timeout if timeout is None else timeout,
+            )
+            with response:
+                return response.status, response.headers, response.read()
+        except urllib.error.HTTPError as error:
+            body = error.read(4096)
+            raise TrellisProtocolError(
+                f"API TRELLIS HTTP {error.code}: {body.decode('utf-8', 'replace')}"
+            ) from error
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            raise TrellisUnavailable(f"API TRELLIS inaccessible : {error}") from error
+
+    def _json(self, path):
+        status, _, body = self._request(path)
+        if status != 200:
+            raise TrellisProtocolError(f"Réponse HTTP inattendue : {status}")
+        try:
+            value = json.loads(body)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise TrellisProtocolError("Réponse JSON TRELLIS invalide") from error
+        if not isinstance(value, dict):
+            raise TrellisProtocolError("La réponse TRELLIS doit être un objet JSON")
+        return value
+
+    def status(self):
+        with self._lock:
+            if self._closed:
+                return TrellisStatus(ProviderState.ABSENT, "Adaptateur arrêté")
+        if self.config.base_url is None:
+            return TrellisStatus(ProviderState.ABSENT, "RPG_TRELLIS_URL non configurée")
+        try:
+            ping_status, _, _ = self._request("/ping")
+            if ping_status != 200:
+                return TrellisStatus(ProviderState.UNAVAILABLE, f"Ping HTTP {ping_status}")
+            payload = self._json("/status")
+            state = payload.get("status")
+            if state not in self._VALID_STATUSES:
+                raise TrellisProtocolError("État TRELLIS inconnu")
+            progress = payload.get("progress")
+            if progress is not None and (
+                isinstance(progress, bool) or not isinstance(progress, (int, float))
+                or not 0 <= progress <= 100
+            ):
+                raise TrellisProtocolError("Progression TRELLIS invalide")
+            if state == "FAILED":
+                return TrellisStatus(ProviderState.ERROR, "La dernière génération a échoué", progress)
+            busy = bool(payload.get("busy", state == "PROCESSING"))
+            return TrellisStatus(
+                ProviderState.READY,
+                state,
+                float(progress) if progress is not None else None,
+                busy,
+            )
+        except TrellisUnavailable as error:
+            return TrellisStatus(ProviderState.UNAVAILABLE, str(error))
+        except TrellisError as error:
+            return TrellisStatus(ProviderState.ERROR, str(error))
+
+    def _multipart(self, image, filename, options):
+        boundary = "----JeuxRPG" + uuid.uuid4().hex
+        chunks = []
+
+        def field(name, value):
+            chunks.extend(
+                (
+                    f"--{boundary}\r\n".encode(),
+                    f'Content-Disposition: form-data; name="{name}"\r\n\r\n'.encode(),
+                    str(value).encode("utf-8"),
+                    b"\r\n",
+                )
+            )
+
+        mime_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        chunks.extend(
+            (
+                f"--{boundary}\r\n".encode(),
+                f'Content-Disposition: form-data; name="image"; filename="{Path(filename).name}"\r\n'.encode(),
+                f"Content-Type: {mime_type}\r\n\r\n".encode(),
+                image,
+                b"\r\n",
+            )
+        )
+        for name, value in options.items():
+            field(name, value)
+        chunks.append(f"--{boundary}--\r\n".encode())
+        return b"".join(chunks), f"multipart/form-data; boundary={boundary}"
+
+    def generate(self, image, filename="input.png", options=None, cancel_event=None):
+        if isinstance(image, (str, Path)):
+            image = Path(image).read_bytes()
+        if not isinstance(image, bytes) or not image:
+            raise ValueError("Une image non vide est nécessaire")
+        if len(image) > 25 * 1024 * 1024:
+            raise ValueError("L'image dépasse la limite de 25 Mio")
+        with self._lock:
+            if self._closed:
+                raise TrellisUnavailable("Adaptateur arrêté")
+            if self._busy:
+                raise TrellisError("Une génération TRELLIS est déjà en cours")
+            self._busy = True
+        try:
+            current = self.status()
+            if current.state == ProviderState.ABSENT:
+                raise TrellisUnavailable(current.detail)
+            if current.state == ProviderState.UNAVAILABLE:
+                raise TrellisUnavailable(current.detail)
+            if current.state == ProviderState.ERROR:
+                raise TrellisProtocolError(current.detail)
+            if current.busy:
+                raise TrellisError("TRELLIS traite déjà une génération")
+            if cancel_event is not None and cancel_event.is_set():
+                raise TrellisInterrupted("Génération annulée avant l'envoi")
+            values = {
+                "seed": -1,
+                "guidance_scale": 7.5,
+                "num_inference_steps": 12,
+                "resolution": "1024_cascade",
+                "mesh_simplify": 500,
+                "apply_texture": "true",
+                "texture_size": 2048,
+                "tex_rescale_t": 1.0,
+                "tex_guidance_strength": 1.0,
+                "output_format": "glb",
+            }
+            if options:
+                unknown = set(options) - set(values)
+                if unknown:
+                    raise ValueError(f"Options TRELLIS inconnues : {', '.join(sorted(unknown))}")
+                values.update(options)
+            body, content_type = self._multipart(image, filename, values)
+            self._request(
+                "/generate_no_preview",
+                method="POST",
+                data=body,
+                headers={"Content-Type": content_type},
+                timeout=self.config.generation_timeout,
+            )
+            deadline = self._clock() + self.config.generation_timeout
+            while self._clock() < deadline:
+                if cancel_event is not None and cancel_event.is_set():
+                    self.interrupt()
+                    raise TrellisInterrupted("Génération TRELLIS interrompue")
+                if self._closed:
+                    self.interrupt()
+                    raise TrellisInterrupted("Adaptateur arrêté pendant la génération")
+                payload = self._json("/status")
+                state = payload.get("status")
+                if state not in self._VALID_STATUSES:
+                    raise TrellisProtocolError("État TRELLIS inconnu pendant la génération")
+                if state == "FAILED":
+                    raise TrellisProtocolError("TRELLIS signale un échec de génération")
+                if state == "COMPLETE":
+                    break
+                self._sleep(self.config.poll_interval)
+            else:
+                self.interrupt()
+                raise TrellisTimeout("Délai maximal de génération TRELLIS dépassé")
+            status, headers, result = self._request(
+                "/download/model",
+                timeout=self.config.timeout,
+            )
+            if status != 200 or not result.startswith(b"glTF"):
+                raise TrellisProtocolError("Le résultat TRELLIS n'est pas un fichier GLB valide")
+            filename = headers.get("Content-Disposition", "")
+            if "filename=" in filename:
+                filename = filename.split("filename=", 1)[1].strip().strip('"')
+            else:
+                filename = "model.glb"
+            return TrellisResult(result, filename)
+        finally:
+            with self._lock:
+                self._busy = False
+
+    def interrupt(self):
+        if self.config.base_url is None:
+            return False
+        try:
+            self._request("/interrupt", method="POST", data=b"", headers={})
+            return True
+        except TrellisError:
+            return False
+
+    def close(self):
+        with self._lock:
+            if self._closed:
+                return
+            was_busy = self._busy
+            self._closed = True
+        if was_busy:
+            self.interrupt()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        self.close()
