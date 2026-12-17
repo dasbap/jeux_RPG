@@ -1100,3 +1100,25 @@ def test_snapshot_write_cannot_overwrite_corrupt_or_incompatible_existing_data(
         assert _snapshot_format_version(service.db, session_id) == format_version
     finally:
         service.close()
+
+
+def test_strict_snapshot_store_refuses_unknown_version_table_schema_without_rewriting():
+    connection = sqlite3.connect(":memory:")
+    connection.row_factory = sqlite3.Row
+    connection.execute(
+        "CREATE TABLE tutorials (session_id TEXT PRIMARY KEY, data TEXT NOT NULL)"
+    )
+    connection.execute(
+        "CREATE TABLE p2p_tutorial_versions (session_id TEXT, format_version TEXT)"
+    )
+    try:
+        with pytest.raises(ValueError, match="versionnement"):
+            SQLiteSimulationStore(connection, strict_validation=True).ensure_schema()
+
+        columns = {
+            row["name"]: row["type"].upper()
+            for row in connection.execute("PRAGMA table_info(p2p_tutorial_versions)")
+        }
+        assert columns == {"session_id": "TEXT", "format_version": "TEXT"}
+    finally:
+        connection.close()
