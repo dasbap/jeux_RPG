@@ -24,13 +24,20 @@ retour normal, exception ou interruption du lanceur.
 Exemple PowerShell, après avoir mesuré le besoin de la commande concernée :
 
 ```powershell
-.venv-reprise\Scripts\python.exe scripts/generation_resources.py --required-ram-gib <RAM_REQUISE_MESUREE> -- .\scripts\blender.cmd --background --python-exit-code 1 --python scripts/blender_rpg_pack.py -- --only chevalier_original --output dist/blender-pilot
+.venv-reprise\Scripts\python.exe scripts/generation_resources.py --measure-vram --report .data/generation/blender-pilot.json -- .\scripts\blender.cmd --background --python-exit-code 1 --python scripts/blender_rpg_pack.py -- --only chevalier_original --render --output dist/blender-pilot
 ```
 
 Ajouter `--required-vram-gib <VRAM_REQUISE_MESUREE>` seulement si la tâche
 utilise réellement le GPU et si `nvidia-smi` est disponible. L'index GPU peut
 être sélectionné avec `--gpu-index`. Les valeurs entre chevrons sont des
 paramètres à remplacer par des mesures, pas des valeurs par défaut.
+
+Le rapport JSON enregistre la durée, la mémoire RAM disponible au départ et
+son minimum observé pendant le job, ainsi que l'équivalent VRAM lorsque
+`--measure-vram` est activé. La consommation estimée est la différence entre
+la disponibilité initiale et le minimum système observé : ce n'est pas une
+mesure isolée du processus, et un échantillonnage ne garantit pas de capturer
+un pic très bref. Conserver les rapports bruts et répéter les mesures.
 
 Le contrôle compare la mémoire disponible à la quantité requise déclarée.
 Aucun budget par défaut ni marge arbitraire n'est imposé. Si la mesure requise
@@ -56,7 +63,9 @@ Il ne peut pas non plus détecter une génération lancée sans utiliser le verr
 
 ## Mesures de référence — à compléter sur la machine RTX 4070 Laptop
 
-Aucune mesure RAM/VRAM/durée n'est publiée comme validée dans ce commit :
+Le lanceur peut désormais produire un rapport de durée et de disponibilité
+RAM/VRAM échantillonnée avec `--report` et `--measure-vram`. Aucune mesure
+RAM/VRAM/durée n'est publiée comme validée dans ce commit :
 l'environnement de développement ne dispose pas de la RTX 4070 Laptop cible.
 Le protocole de mesure à exécuter sur la machine de référence est :
 
