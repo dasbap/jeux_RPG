@@ -46,6 +46,28 @@ def record(party):
     party["seen_mobs"] = sorted(mobs)
 
 
+def gate_direction(definition, gate):
+    position = gate.get("position")
+    width, height = definition.get("width"), definition.get("height")
+    if (
+        not isinstance(position, list)
+        or len(position) != 2
+        or not isinstance(width, int)
+        or not isinstance(height, int)
+        or width < 1
+        or height < 1
+    ):
+        return None
+    x, y = position
+    distances = {
+        "Nord": y,
+        "Est": width - 1 - x,
+        "Sud": height - 1 - y,
+        "Ouest": x,
+    }
+    return min(distances, key=distances.get)
+
+
 def _known_places(visited, step):
     # Geography is authored, never unlocked by a tutorial stage.
     return set(PLACES)
@@ -127,6 +149,19 @@ def _visible_routes(known, step, fighting, moving):
                     parent = WORLD_MAP_DATA[map_id].get("zone_id")
                     if parent in PLACES:
                         route[endpoint] = parent
+            source_map = definition["from"]
+            gate = next(
+                (
+                    candidate
+                    for candidate in WORLD_MAP_DATA[source_map].get("exits", [])
+                    if candidate.get("destination") == definition["to"]
+                ),
+                None,
+            )
+            if gate:
+                route["direction"] = gate_direction(
+                    WORLD_MAP_DATA[source_map], gate
+                )
             if route["from"] != route["to"]:
                 routes.append(route)
     return routes
