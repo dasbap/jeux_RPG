@@ -41,6 +41,14 @@ def test_legacy_project_and_sprite_roundtrip(tmp_path):
         lambda d: d["bindings"].update({"class:Knight": "absent"}),
         lambda d: d["bindings"].update({"class:Knight": []}),
         lambda d: d["bindings"].update({"image:https://invalid": "hero"}),
+        lambda d: d["assets"]["hero"].update(
+            metadata={
+                "asset_type": "unknown",
+                "style": "pixel_art",
+                "prompt": "A hero",
+                "generator": "ai",
+            }
+        ),
     ],
 )
 def test_invalid_or_remote_sprite_data_is_rejected(change):
@@ -212,10 +220,17 @@ def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
             root, project, lambda before: project.validate(), visible=False
         )
         generated = original("Generated hero", accent="#aa5533")
+        generated["metadata"] = {
+            "asset_type": "character",
+            "style": "pixel_art",
+            "prompt": "A medieval hero",
+            "generator": "ai",
+        }
         generated["frames"][0][0] = "0000000000000000"
         assert maker.commit_generated_sprite(generated, "hero")
         sprites = project.content["sprites"]
         assert sprites["assets"]["hero"]["name"] == "Generated hero"
+        assert sprites["assets"]["hero"]["metadata"]["prompt"] == "A medieval hero"
         assert sprites["bindings"] == {"class:Knight": "hero"}
         assert sprites["equipment"] == {"class:Knight": "sword"}
         assert sprites["colors"] == {"class:Knight": "#336699"}
