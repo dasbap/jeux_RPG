@@ -988,3 +988,35 @@ def test_corrupt_legacy_snapshot_is_not_marked_as_migrated(tmp_path):
         assert tuple(stored) == (raw, 0)
     finally:
         service.close()
+
+
+def test_default_simulation_store_keeps_legacy_solo_restore_behavior(tmp_path):
+    service = GameService(
+        tmp_path / "simulation-solo-compatibility.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "solo-compatibility")
+        service.simulation_store.strict_validation = False
+        raw = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        party = json.loads(raw)
+        party["legacy_extension"] = float("nan")
+        service.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+
+        restored = service.simulation_store.load_state(session_id)
+
+        assert restored.data["party"]["legacy_extension"] != restored.data[
+            "party"
+        ]["legacy_extension"] - 1
+        assert restored.data["party"]["legacy_extension"] != restored.data[
+            "party"
+        ]["legacy_extension"]
+    finally:
+        service.close()
