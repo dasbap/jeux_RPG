@@ -1079,8 +1079,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
       svg.append(svgElement("text",{x:labelX,y:labelY,class:"atlas-route-cardinal","aria-label":"Direction cardinale"},cardinalLabels[route.direction]));
     }
     if(adventure.position===route.id){
-      const progress=worldRoutePosition(adventure,route),inverse=routeEndpoint(world,route,adventure.transit?.source)===1;
-      const t=inverse?1-progress:progress,remaining=1-t;
+      const t=worldRoutePosition(adventure,route),remaining=1-t;
       const x=remaining*remaining*from.x+2*remaining*t*control.x+t*t*to.x;
       const y=remaining*remaining*from.y+2*remaining*t*control.y+t*t*to.y;
       svg.append(svgElement("circle",{cx:x,cy:y,r:8,class:"visited-node world-traveller","data-route":route.id}));
