@@ -88,6 +88,4 @@ L'inventaire des chemins est vérifié. Les écarts documentaires confirmés ci-
 
 ## État après corrections — nouveau HEAD
 
-Nouveau HEAD : `5ff60b04ce27438c4eb6dbce4d6144b80a40aacf`.
-
-Les deux corrections documentaires, le complément d'architecture CLI, le rapport et les tests sont présents dans ce commit. Aucun run CI n'est encore associé à ce nouveau HEAD au moment de la rédaction. Les quatre workflows verts listés plus haut valident uniquement l'arbre précédent, identique à l'arbre du commit de fusion de test ; ils ne valident pas les changements de ce rapport. Le test `test/docs/test_documentation_contracts.py` doit encore être exécuté par la CI du nouveau HEAD.
+Nouveau HEAD après le commit documentaire initial : `5ff60b04ce27438c4eb6dbce4d6144b80a40aacf`. Un commit de suivi corrige l'assertion du test de déclenchement YAML et finalise son formatage. Aucun run CI n'est encore associé au HEAD courant au moment de la rédaction. Les quatre workflows verts listés plus haut valident uniquement l'arbre précédent, identique à l'arbre du commit de fusion de test ; ils ne valident pas les changements de cette mission. Le test `test/docs/test_documentation_contracts.py` doit encore être exécuté par la CI du HEAD courant.
