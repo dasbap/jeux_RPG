@@ -20,7 +20,7 @@ La migration 0 → 1 est volontairement non destructive : elle valide d'abord le
 
 ## Contrôles effectués
 
-- JSON absent, mal formé, non objet ou comportant des clés dupliquées : refus.
+- Snapshot absent pour une session active, JSON absent, mal formé, non objet ou comportant des clés dupliquées : refus.
 - Constantes non standard `NaN`, `Infinity`, `-Infinity` et valeurs flottantes non finies : refus, y compris dans les structures imbriquées.
 - Champs fondamentaux du groupe absents ou de mauvais type : refus.
 - Identités de personnages, niveaux, statistiques, énergies, effets, invocations et structures de membres incomplets : refus.
