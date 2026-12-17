@@ -367,3 +367,36 @@ def test_grid_redraw_cost_depends_on_viewport_not_total_assembly_extent():
         for args, _ in lines
         for coordinate in args
     )
+
+
+
+def test_pan_redraws_grid_for_the_new_visible_world_region():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    offset = {"x": 3200, "y": -1600}
+    calls = []
+    canvas = SimpleNamespace(
+        scan_dragto=lambda x, y, gain: (
+            offset.update(x=4800, y=0),
+            calls.append("pan"),
+        ),
+        canvasx=lambda x: offset["x"] + x,
+        canvasy=lambda y: offset["y"] + y,
+        winfo_width=lambda: 800,
+        winfo_height=lambda: 800,
+        delete=lambda tag: calls.append(("delete", tag)),
+        create_line=lambda *args, **kwargs: calls.append(("line", args, kwargs)),
+        tag_lower=lambda tag: calls.append(("lower", tag)),
+    )
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.canvas = canvas
+    window.scale = 16
+    window.bounds = (-10000, -10000, 10000, 10000)
+    window.pan(SimpleNamespace(x=10, y=20))
+    assert calls[0] == "pan"
+    assert calls[1] == ("delete", "grid")
+    assert calls[-1] == ("lower", "grid")
+    first_line = next(call for call in calls if isinstance(call, tuple) and call[0] == "line")
+    assert first_line[1][0] == 300 * 16
