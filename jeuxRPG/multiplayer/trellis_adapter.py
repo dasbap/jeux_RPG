@@ -208,6 +208,68 @@ class TrellisAdapter:
         chunks.append(f"--{boundary}--\r\n".encode())
         return b"".join(chunks), f"multipart/form-data; boundary={boundary}"
 
+    def _ensure_generation_available(self):
+        current = self.status()
+        if current.state in (ProviderState.ABSENT, ProviderState.UNAVAILABLE):
+            raise TrellisUnavailable(current.detail)
+        if current.state == ProviderState.ERROR:
+            raise TrellisProtocolError(current.detail)
+        if current.busy:
+            raise TrellisError("TRELLIS traite déjà une génération")
+
+    def _generation_options(self, options):
+        values = {
+            "seed": -1,
+            "guidance_scale": 7.5,
+            "num_inference_steps": 12,
+            "resolution": "1024_cascade",
+            "mesh_simplify": 500,
+            "apply_texture": "true",
+            "texture_size": 2048,
+            "tex_rescale_t": 1.0,
+            "tex_guidance_strength": 1.0,
+            "output_format": "glb",
+        }
+        if options:
+            unknown = set(options) - set(values)
+            if unknown:
+                raise ValueError(f"Options TRELLIS inconnues : {', '.join(sorted(unknown))}")
+            values.update(options)
+        return values
+
+    def _wait_for_generation(self, cancel_event):
+        deadline = self._clock() + self.config.generation_timeout
+        while self._clock() < deadline:
+            if cancel_event is not None and cancel_event.is_set():
+                self.interrupt()
+                raise TrellisInterrupted("Génération TRELLIS interrompue")
+            if self._closed:
+                self.interrupt()
+                raise TrellisInterrupted("Adaptateur arrêté pendant la génération")
+            payload = self._json("/status")
+            state = payload.get("status")
+            if state not in self._VALID_STATUSES:
+                raise TrellisProtocolError("État TRELLIS inconnu pendant la génération")
+            if state == "FAILED":
+                raise TrellisProtocolError("TRELLIS signale un échec de génération")
+            if state == "COMPLETE":
+                return
+            self._sleep(self.config.poll_interval)
+        self.interrupt()
+        raise TrellisTimeout("Délai maximal de génération TRELLIS dépassé")
+
+    def _download_result(self):
+        status, headers, result = self._request("/download/model", timeout=self.config.timeout)
+        if status != 200 or not result.startswith(b"glTF"):
+            raise TrellisProtocolError("Le résultat TRELLIS n'est pas un fichier GLB valide")
+        disposition = headers.get("Content-Disposition", "")
+        filename = (
+            disposition.split("filename=", 1)[1].strip().strip('"')
+            if "filename=" in disposition
+            else "model.glb"
+        )
+        return TrellisResult(result, filename)
+
     def generate(self, image, filename="input.png", options=None, cancel_event=None):
         if isinstance(image, (str, Path)):
             image = Path(image).read_bytes()
@@ -222,35 +284,14 @@ class TrellisAdapter:
                 raise TrellisError("Une génération TRELLIS est déjà en cours")
             self._busy = True
         try:
-            current = self.status()
-            if current.state == ProviderState.ABSENT:
-                raise TrellisUnavailable(current.detail)
-            if current.state == ProviderState.UNAVAILABLE:
-                raise TrellisUnavailable(current.detail)
-            if current.state == ProviderState.ERROR:
-                raise TrellisProtocolError(current.detail)
-            if current.busy:
-                raise TrellisError("TRELLIS traite déjà une génération")
+            self._ensure_generation_available()
             if cancel_event is not None and cancel_event.is_set():
                 raise TrellisInterrupted("Génération annulée avant l'envoi")
-            values = {
-                "seed": -1,
-                "guidance_scale": 7.5,
-                "num_inference_steps": 12,
-                "resolution": "1024_cascade",
-                "mesh_simplify": 500,
-                "apply_texture": "true",
-                "texture_size": 2048,
-                "tex_rescale_t": 1.0,
-                "tex_guidance_strength": 1.0,
-                "output_format": "glb",
-            }
-            if options:
-                unknown = set(options) - set(values)
-                if unknown:
-                    raise ValueError(f"Options TRELLIS inconnues : {', '.join(sorted(unknown))}")
-                values.update(options)
-            body, content_type = self._multipart(image, filename, values)
+            body, content_type = self._multipart(
+                image,
+                filename,
+                self._generation_options(options),
+            )
             self._request(
                 "/generate_no_preview",
                 method="POST",
@@ -258,38 +299,8 @@ class TrellisAdapter:
                 headers={"Content-Type": content_type},
                 timeout=self.config.generation_timeout,
             )
-            deadline = self._clock() + self.config.generation_timeout
-            while self._clock() < deadline:
-                if cancel_event is not None and cancel_event.is_set():
-                    self.interrupt()
-                    raise TrellisInterrupted("Génération TRELLIS interrompue")
-                if self._closed:
-                    self.interrupt()
-                    raise TrellisInterrupted("Adaptateur arrêté pendant la génération")
-                payload = self._json("/status")
-                state = payload.get("status")
-                if state not in self._VALID_STATUSES:
-                    raise TrellisProtocolError("État TRELLIS inconnu pendant la génération")
-                if state == "FAILED":
-                    raise TrellisProtocolError("TRELLIS signale un échec de génération")
-                if state == "COMPLETE":
-                    break
-                self._sleep(self.config.poll_interval)
-            else:
-                self.interrupt()
-                raise TrellisTimeout("Délai maximal de génération TRELLIS dépassé")
-            status, headers, result = self._request(
-                "/download/model",
-                timeout=self.config.timeout,
-            )
-            if status != 200 or not result.startswith(b"glTF"):
-                raise TrellisProtocolError("Le résultat TRELLIS n'est pas un fichier GLB valide")
-            filename = headers.get("Content-Disposition", "")
-            if "filename=" in filename:
-                filename = filename.split("filename=", 1)[1].strip().strip('"')
-            else:
-                filename = "model.glb"
-            return TrellisResult(result, filename)
+            self._wait_for_generation(cancel_event)
+            return self._download_result()
         finally:
             with self._lock:
                 self._busy = False
