@@ -1,7 +1,6 @@
 # Architecture et état actuel
 
-Référence d’exploitation mise à jour le 19 novembre 2026. Les rapports d’audit
-datés décrivent leurs anciennes révisions ; ils ne remplacent pas ce document.
+Référence d’exploitation initialement mise à jour le 19 novembre 2026. Les rapports d’audit datés décrivent leurs anciennes révisions ; ils ne remplacent pas ce document. Le suivi documentaire des PR ouvertes au 17 décembre 2026 est tenu dans [l'audit transversal](AUDIT_DOCUMENTATION_20261217.md) ; les changements présents uniquement sur une branche de PR ne sont pas réputés intégrés à `master`.
 
 ## Modes d’exécution
 
