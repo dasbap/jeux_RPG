@@ -183,4 +183,4 @@ La spécification et les limites sont détaillées dans [P2P_PERSISTED_RESTORE_V
 
 ## Versionnement isolé des snapshots P2P — 17 décembre 2026
 
-Le versionnement des snapshots est stocké dans la table latérale `p2p_tutorial_versions`, initialisée par `SQLiteP2PHostStore.ensure_schema()`. La table historique `tutorials` reste strictement inchangée : les imports/exports de sauvegardes solo qui utilisent son schéma à deux colonnes conservent leur compatibilité. Le chemin `GameService` ordinaire ne crée ni ne consulte la table latérale ; seul `P2PHostRuntime` active la validation stricte.
+Le versionnement des snapshots est stocké dans la table latérale `p2p_tutorial_versions`, initialisée par `SQLiteSimulationStore.ensure_schema()`. La table historique `tutorials` reste strictement inchangée : les imports/exports de sauvegardes solo qui utilisent son schéma à deux colonnes conservent leur compatibilité. Le chemin `GameService` ordinaire ne crée ni ne consulte la table latérale ; seul `P2PHostRuntime` active la validation stricte.
