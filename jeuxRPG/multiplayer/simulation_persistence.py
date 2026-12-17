@@ -5,11 +5,168 @@ from contextlib import contextmanager
 from .simulation_contracts import Event, SimulationState
 
 
-def _decode_tutorial_data(raw):
-    party = json.loads(raw)
-    if not isinstance(party, dict):
-        raise ValueError("Données de tutoriel invalides")
+TUTORIAL_FORMAT_VERSION = 1
+LEGACY_TUTORIAL_FORMAT_VERSION = 0
+_PARTY_REQUIRED_FIELDS = {
+    "step",
+    "kills",
+    "quest",
+    "mob",
+    "characters",
+    "inventory",
+    "gold",
+    "equipment",
+    "ready",
+    "visited",
+    "seen_mobs",
+    "position",
+    "journey",
+    "mobs",
+    "combat_step",
+    "transit",
+}
+_CHARACTER_REQUIRED_FIELDS = {
+    "class_name",
+    "id",
+    "name",
+    "level",
+    "exp",
+    "stats",
+    "energies",
+    "cooldowns",
+    "effects",
+    "invocations",
+}
+_CHARACTER_STATS = {"hp", "force", "endurance", "intelligence", "sagesse"}
+
+
+def _reject_json_constant(value):
+    raise ValueError(f"Constante JSON non finie interdite : {value}")
+
+
+def _unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Clé JSON dupliquée : {key}")
+        result[key] = value
+    return result
+
+
+def _validate_finite_values(value):
+    if isinstance(value, dict):
+        for key, nested in value.items():
+            if not isinstance(key, str):
+                raise ValueError("Clé de données persistées invalide")
+            _validate_finite_values(nested)
+    elif isinstance(value, list):
+        for nested in value:
+            _validate_finite_values(nested)
+    elif type(value) is float and not math.isfinite(value):
+        raise ValueError("Valeur numérique non finie dans les données persistées")
+
+
+def _validate_packed_character(value, expected_id=None):
+    if not isinstance(value, dict) or _CHARACTER_REQUIRED_FIELDS - value.keys():
+        raise ValueError("Personnage persisté incomplet")
+    if not all(
+        isinstance(value[field], str) and value[field]
+        for field in ("class_name", "id", "name")
+    ):
+        raise ValueError("Identité de personnage persistée invalide")
+    if expected_id is not None and value["id"] != expected_id:
+        raise ValueError("Identifiant de personnage incohérent")
+    if type(value["level"]) is not int or value["level"] < 1:
+        raise ValueError("Niveau de personnage persisté invalide")
+    if type(value["exp"]) not in (int, float) or value["exp"] < 0:
+        raise ValueError("Expérience de personnage persistée invalide")
+    stats = value["stats"]
+    if not isinstance(stats, dict) or _CHARACTER_STATS - stats.keys():
+        raise ValueError("Statistiques de personnage persistées incomplètes")
+    for stat in _CHARACTER_STATS:
+        entry = stats[stat]
+        if not isinstance(entry, dict) or not {"max", "current"} <= entry.keys():
+            raise ValueError("Statistique de personnage persistée invalide")
+        if any(
+            type(entry[key]) not in (int, float) or not math.isfinite(entry[key])
+            for key in ("max", "current")
+        ):
+            raise ValueError("Valeur de statistique persistée invalide")
+    if not isinstance(value["energies"], list):
+        raise ValueError("Énergies de personnage persistées invalides")
+    for energy in value["energies"]:
+        if not isinstance(energy, dict) or not {
+            "type", "max", "current", "regen"
+        } <= energy.keys():
+            raise ValueError("Énergie persistée incomplète")
+        if not isinstance(energy["type"], str) or not energy["type"]:
+            raise ValueError("Type d'énergie persisté invalide")
+    if not isinstance(value["cooldowns"], dict):
+        raise ValueError("Temps de recharge persistés invalides")
+    if not isinstance(value["effects"], list) or not isinstance(
+        value["invocations"], list
+    ):
+        raise ValueError("Effets ou invocations persistés invalides")
+    for invocation in value["invocations"]:
+        _validate_packed_character(invocation)
+
+
+def _validate_tutorial_data(party):
+    if not isinstance(party, dict) or _PARTY_REQUIRED_FIELDS - party.keys():
+        raise ValueError("Données de tutoriel incomplètes")
+    _validate_finite_values(party)
+    for field in ("step", "quest", "position", "combat_step"):
+        if not isinstance(party[field], str) or not party[field]:
+            raise ValueError(f"Champ de tutoriel invalide : {field}")
+    if type(party["kills"]) is not int or party["kills"] < 0:
+        raise ValueError("Compteur de victimes persisté invalide")
+    for field in ("characters", "inventory", "gold", "equipment", "ready"):
+        if not isinstance(party[field], dict):
+            raise ValueError(f"Structure de tutoriel invalide : {field}")
+    characters = party["characters"]
+    if not characters:
+        raise ValueError("Aucun personnage dans les données persistées")
+    if not all(
+        isinstance(key, str) and key
+        for key in characters
+    ):
+        raise ValueError("Identifiant de personnage persisté invalide")
+    if not set(characters) <= set(party["inventory"]):
+        raise ValueError("Inventaire de personnage manquant")
+    if not set(characters) <= set(party["gold"]):
+        raise ValueError("Solde de personnage manquant")
+    if not set(characters) <= set(party["ready"]):
+        raise ValueError("Disponibilité de personnage manquante")
+    for player_id, character in characters.items():
+        _validate_packed_character(character, player_id)
+    for field in ("visited", "seen_mobs", "journey", "mobs"):
+        if not isinstance(party[field], list):
+            raise ValueError(f"Liste de tutoriel invalide : {field}")
+    if not all(isinstance(item, str) and item for item in party["visited"]):
+        raise ValueError("Historique des zones visitées invalide")
+    if party["mob"] is not None:
+        _validate_packed_character(party["mob"])
+    if not all(isinstance(mob, dict) for mob in party["mobs"]):
+        raise ValueError("Liste de monstres persistée invalide")
+    for mob in party["mobs"]:
+        _validate_packed_character(mob)
+    if party["transit"] is not None and not isinstance(party["transit"], dict):
+        raise ValueError("Transit persisté invalide")
     return party
+
+
+def _decode_tutorial_data(raw):
+    if not isinstance(raw, str) or not raw:
+        raise ValueError("Données de tutoriel absentes ou invalides")
+    try:
+        party = json.loads(
+            raw,
+            parse_constant=_reject_json_constant,
+            object_pairs_hook=_unique_json_object,
+        )
+    except (json.JSONDecodeError, TypeError) as error:
+        raise ValueError("Données JSON de tutoriel illisibles") from error
+    return _validate_tutorial_data(party)
 
 
 class SQLiteSimulationStore:
@@ -182,10 +339,13 @@ class SQLiteSimulationStore:
         return tuple(dict(row) for row in rows)
 
     def create_tutorial(self, session_id, party):
-        encoded = json.dumps(party)
+        _validate_tutorial_data(party)
+        encoded = json.dumps(
+            party, allow_nan=False, separators=(",", ":"), sort_keys=True
+        )
         self.connection.execute(
-            "INSERT INTO tutorials VALUES (?, ?)",
-            (session_id, encoded),
+            "INSERT INTO tutorials(session_id, data, format_version) VALUES (?, ?, ?)",
+            (session_id, encoded, TUTORIAL_FORMAT_VERSION),
         )
         self.connection.execute(
             "UPDATE sessions SET state='running', revision=revision+1 WHERE id=?",
@@ -296,7 +456,7 @@ class SQLiteSimulationStore:
     def load_state(self, session_id, game_time=None):
         row = self.connection.execute(
             """
-            SELECT s.revision, t.data
+            SELECT s.revision, t.data, t.format_version
             FROM sessions s
             JOIN tutorials t ON t.session_id=s.id
             WHERE s.id=? AND s.state IN ('running', 'finished')
@@ -307,25 +467,60 @@ class SQLiteSimulationStore:
             return None
         if game_time is None:
             game_time = self.load_game_checkpoint() or 0.0
-        revision = int(row["revision"])
+        if (
+            type(game_time) not in (int, float)
+            or not math.isfinite(game_time)
+            or game_time < 0
+        ):
+            raise ValueError("Horloge de restauration invalide")
+        revision = row["revision"]
+        if type(revision) is not int or revision < 0:
+            raise ValueError("Révision de restauration invalide")
+        party = self._load_tutorial_snapshot(
+            session_id, row["data"], row["format_version"]
+        )
         return SimulationState(
             session_id=session_id,
             revision=revision,
             tick=revision,
             game_time=float(game_time),
-            data={"party": json.loads(row["data"])},
+            data={"party": party},
         )
+
+    def _load_tutorial_snapshot(self, session_id, raw, format_version):
+        if type(format_version) is not int or format_version not in (
+            LEGACY_TUTORIAL_FORMAT_VERSION,
+            TUTORIAL_FORMAT_VERSION,
+        ):
+            raise ValueError("Version de tutoriel inconnue ou incompatible")
+        party = _decode_tutorial_data(raw)
+        if format_version == LEGACY_TUTORIAL_FORMAT_VERSION:
+            with self._atomic():
+                cursor = self.connection.execute(
+                    "UPDATE tutorials SET format_version=? "
+                    "WHERE session_id=? AND format_version=? AND data=?",
+                    (
+                        TUTORIAL_FORMAT_VERSION,
+                        session_id,
+                        LEGACY_TUTORIAL_FORMAT_VERSION,
+                        raw,
+                    ),
+                )
+                if cursor.rowcount != 1:
+                    raise RuntimeError("Migration de tutoriel concurrente")
+        return party
 
     def save_state(self, state):
         party = state.data.get("party")
-        if not isinstance(party, dict):
-            raise ValueError("État de groupe de simulation invalide")
-        encoded = json.dumps(party, allow_nan=False, separators=(",", ":"))
+        _validate_tutorial_data(party)
+        encoded = json.dumps(
+            party, allow_nan=False, separators=(",", ":"), sort_keys=True
+        )
         with self._atomic():
             cursor = self.connection.execute(
                 """
                 UPDATE tutorials
-                SET data=?
+                SET data=?, format_version=?
                 WHERE session_id=? AND EXISTS (
                     SELECT 1 FROM sessions
                     WHERE id=? AND revision=? AND state IN ('running', 'finished')
@@ -333,6 +528,7 @@ class SQLiteSimulationStore:
                 """,
                 (
                     encoded,
+                    TUTORIAL_FORMAT_VERSION,
                     state.session_id,
                     state.session_id,
                     state.revision,
@@ -382,7 +578,7 @@ class SQLiteSimulationStore:
 
     def load_latest_tutorial_for_player(self, player_id):
         row = self.connection.execute(
-            "SELECT t.session_id, t.data, s.revision FROM tutorials t "
+            "SELECT t.session_id, t.data, t.format_version, s.revision FROM tutorials t "
             "JOIN members m ON m.session_id=t.session_id "
             "JOIN sessions s ON s.id=t.session_id "
             "WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
@@ -393,27 +589,33 @@ class SQLiteSimulationStore:
         return {
             "session_id": row["session_id"],
             "revision": row["revision"],
-            "data": _decode_tutorial_data(row["data"]),
+            "data": self._load_tutorial_snapshot(
+                row["session_id"], row["data"], row["format_version"]
+            ),
         }
 
     def save_tutorial_pair(
         self, source_session_id, source_party, target_session_id, target_party
     ):
-        if not isinstance(source_party, dict) or not isinstance(target_party, dict):
-            raise ValueError("Données de tutoriel invalides")
+        _validate_tutorial_data(source_party)
+        _validate_tutorial_data(target_party)
         try:
-            source_data = json.dumps(source_party)
-            target_data = json.dumps(target_party)
+            source_data = json.dumps(
+                source_party, allow_nan=False, separators=(",", ":"), sort_keys=True
+            )
+            target_data = json.dumps(
+                target_party, allow_nan=False, separators=(",", ":"), sort_keys=True
+            )
         except (TypeError, ValueError) as error:
             raise ValueError("Données de tutoriel invalides") from error
         with self._atomic():
             self.connection.execute(
-                "UPDATE tutorials SET data=? WHERE session_id=?",
-                (source_data, source_session_id),
+                "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
+                (source_data, TUTORIAL_FORMAT_VERSION, source_session_id),
             )
             self.connection.execute(
-                "UPDATE tutorials SET data=? WHERE session_id=?",
-                (target_data, target_session_id),
+                "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
+                (target_data, TUTORIAL_FORMAT_VERSION, target_session_id),
             )
             self.connection.execute(
                 "UPDATE sessions SET revision=revision+1 WHERE id IN (?,?)",
@@ -422,15 +624,18 @@ class SQLiteSimulationStore:
 
     def load_tutorial_data(self, session_id):
         row = self.connection.execute(
-            "SELECT data FROM tutorials WHERE session_id=?", (session_id,)
+            "SELECT data, format_version FROM tutorials WHERE session_id=?", (session_id,)
         ).fetchone()
         if row is None:
             return None
-        return _decode_tutorial_data(row["data"])
+        return self._load_tutorial_snapshot(
+            session_id, row["data"], row["format_version"]
+        )
 
     def save_tutorial_data(self, session_id, party, *, expected_revision):
-        if not isinstance(party, dict) or type(expected_revision) is not int:
+        if type(expected_revision) is not int:
             raise ValueError("Transition de tutoriel invalide")
+        _validate_tutorial_data(party)
         try:
             serialized = json.dumps(
                 party, sort_keys=True, separators=(",", ":"), allow_nan=False
@@ -444,8 +649,8 @@ class SQLiteSimulationStore:
             if session is None or session["revision"] != expected_revision:
                 raise ValueError("Révision de tutoriel obsolète")
             cursor = self.connection.execute(
-                "UPDATE tutorials SET data=? WHERE session_id=?",
-                (serialized, session_id),
+                "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
+                (serialized, TUTORIAL_FORMAT_VERSION, session_id),
             )
             if cursor.rowcount != 1:
                 raise ValueError("Tutoriel introuvable")
