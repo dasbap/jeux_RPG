@@ -102,3 +102,8 @@ Le journal Lint du HEAD précédent signalait l'ordre des imports du nouveau tes
 
 
 Le contrôle Lint du HEAD `85722c90a1960c353dce308efab5a6098d639185` a encore signalé `I001` sur le groupe d'import du test. Pour supprimer toute ambiguïté de tri entre imports directs et imports `from`, le test utilise désormais uniquement des imports de modules, triés alphabétiquement. Cette correction reste à confirmer par la CI du HEAD qui la contient.
+
+
+## Dernière correction du contrôle Ruff — HEAD `8ec2522d2ad9ff6cff690624af71ddd000dd6e10`
+
+Le test documentaire utilise maintenant uniquement des imports de modules standard, triés alphabétiquement, afin d'éviter l'ambiguïté d'ordre entre imports directs et imports `from`. Ce commit n'a pas encore de résultat CI associé au moment du relevé. La vérification Lint et la suite de tests doivent confirmer ce dernier état.
