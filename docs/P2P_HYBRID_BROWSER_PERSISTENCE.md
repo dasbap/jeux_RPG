@@ -179,3 +179,8 @@ La validation stricte est activée uniquement dans `P2PHostRuntime`. Le `SQLiteS
 Les enregistrements de reprise P2P sont contrôlés à la lecture. Une corruption entraîne une réponse `503 host_storage_unavailable`. Le chargement du snapshot et la rotation du jeton de reprise restent dans la même transaction : un refus de restauration annule la rotation et conserve les données originales.
 
 La spécification et les limites sont détaillées dans [P2P_PERSISTED_RESTORE_VALIDATION.md](P2P_PERSISTED_RESTORE_VALIDATION.md). Les tests automatisés prouvent les refus et les rollbacks SQLite ; ils ne fournissent pas de mécanisme de réparation des données déjà corrompues. Une copie de sauvegarde préalable reste nécessaire pour toute intervention manuelle.
+
+
+## Versionnement isolé des snapshots P2P — 17 décembre 2026
+
+Le versionnement des snapshots est stocké dans la table latérale `p2p_tutorial_versions`, initialisée par `SQLiteP2PHostStore.ensure_schema()`. La table historique `tutorials` reste strictement inchangée : les imports/exports de sauvegardes solo qui utilisent son schéma à deux colonnes conservent leur compatibilité. Le chemin `GameService` ordinaire ne crée ni ne consulte la table latérale ; seul `P2PHostRuntime` active la validation stricte.
