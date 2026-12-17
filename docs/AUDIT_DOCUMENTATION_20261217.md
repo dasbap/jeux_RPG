@@ -122,11 +122,8 @@ Le module `jeuxRPG/cli.py` est un moteur de jeu en ligne de commande distinct. I
 
 ## 8. Suivi de la PR documentaire après ajout du guide CLI
 
-La PR #157 a été enrichie avec `docs/CLI.md`, une clarification du README et une mise à jour de l'architecture. Le dernier commit de cette mise à jour est `fee1873be62bb4451e0c2247ef475dae43d53b35`.
+La PR #157 a été enrichie avec `docs/CLI.md`, une clarification du README et une mise à jour de l'architecture. Le premier commit introduisant le guide est `c7bbddfda18f93823aae8f78d9400e19e0e5f635` ; les commits suivants ont corrigé le contenu et actualisé le suivi documentaire.
 
-Au contrôle immédiatement après ce push :
-- la CI du nouveau SHA a créé les workflows Performance, Lint, Tests moteur/POC et Installation ; ils sont encore en attente/en file d'attente ;
-- la branche est en retard d'un commit sur `master` ;
-- le retard de branche doit être résorbé avant validation finale ; les résultats CI d'un SHA antérieur ne valident pas ce dernier commit.
+Au contrôle complémentaire, la branche était en retard d'un commit sur `master`. Cette divergence doit être résorbée avant validation finale. Les statuts CI sont propres à chaque SHA et doivent être relus sur la PR ; un succès sur un commit antérieur ne valide pas les commits documentaires ultérieurs.
 
 Le guide CLI a été contrôlé contre `main.py`, `jeuxRPG/cli.py`, `jeuxRPG/multiplayer/server.py`, `pyproject.toml` et `test/server/test_i18n_and_cli.py`. Le test de parseur existant ne valide pas à lui seul l'ensemble des exemples du guide ; une exécution réelle des exemples CLI reste à ajouter ou à effectuer.
