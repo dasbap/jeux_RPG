@@ -4,7 +4,6 @@ from contextlib import contextmanager
 
 from .simulation_contracts import Event, SimulationState
 
-
 TUTORIAL_FORMAT_VERSION = 1
 LEGACY_TUTORIAL_FORMAT_VERSION = 0
 _PARTY_REQUIRED_FIELDS = {
