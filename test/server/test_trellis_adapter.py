@@ -1,5 +1,8 @@
+import json
 import threading
 import urllib.error
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
@@ -230,3 +233,73 @@ def test_generation_timeout_sends_interrupt():
         adapter.generate(b"image")
 
     assert any(url.endswith("/interrupt") for url in calls)
+
+
+
+@contextmanager
+def mock_trellis_server():
+    state = {"upload": b"", "interrupts": 0}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/ping":
+                body = b"pong"
+            elif self.path == "/status":
+                body = json.dumps(
+                    {"status": "COMPLETE", "progress": 100, "busy": False}
+                ).encode()
+            elif self.path == "/download/model":
+                body = b"glTF" + b"\\x00" * 8
+            else:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length", "0"))
+            body = self.rfile.read(length)
+            if self.path == "/generate_no_preview":
+                state["upload"] = body
+            elif self.path == "/interrupt":
+                state["interrupts"] += 1
+            else:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, format, *args):
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}", state
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=1)
+
+
+def test_adapter_uses_a_simulated_local_http_server():
+    with mock_trellis_server() as (url, state):
+        adapter = TrellisAdapter(
+            TrellisConfig(
+                base_url=url,
+                timeout=1,
+                generation_timeout=1,
+                poll_interval=0.01,
+            )
+        )
+
+        assert adapter.status().state == ProviderState.READY
+        result = adapter.generate(b"mock-image", "builder-input.png")
+
+        assert result.data.startswith(b"glTF")
+        assert b'name="image"; filename="builder-input.png"' in state["upload"]
+        assert b"mock-image" in state["upload"]
+        adapter.close()
