@@ -1,7 +1,6 @@
-from contextlib import contextmanager
-
 import json
 import math
+from contextlib import contextmanager
 
 from .simulation_contracts import Event, SimulationState
 
