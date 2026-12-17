@@ -246,6 +246,27 @@ class SQLiteSimulationStore:
         self.connection = connection
         self.strict_validation = strict_validation
 
+    def ensure_schema(self):
+        if not self.strict_validation:
+            return
+        self.connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS p2p_tutorial_versions (
+                session_id TEXT PRIMARY KEY
+                    REFERENCES tutorials(session_id) ON DELETE CASCADE,
+                format_version INTEGER NOT NULL CHECK (format_version >= 0)
+            )
+            """
+        )
+        columns = {
+            row["name"]: row["type"].upper()
+            for row in self.connection.execute(
+                "PRAGMA table_info(p2p_tutorial_versions)"
+            )
+        }
+        if columns != {"session_id": "TEXT", "format_version": "INTEGER"}:
+            raise ValueError("Schéma de versionnement des snapshots P2P incompatible")
+
     @contextmanager
     def _atomic(self):
         nested = self.connection.in_transaction
