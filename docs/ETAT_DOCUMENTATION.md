@@ -1,7 +1,5 @@
 # État documentaire et qualité du dépôt
 
-> **Instantané historique du 4 décembre 2026 :** les SHA, nombres et états ci-dessous décrivent exclusivement le relevé historique conservé dans ce document. Pour le contrôle transversal du 17 décembre 2026, les PR ouvertes et les corrections documentaires récentes, consulter [l'audit documentaire transversal](AUDIT_DOCUMENTATION_20261217.md). Ne pas interpréter les données historiques comme un état courant de `master`.
-
 **Révision de code auditée :** `a7bb5d9b275df8642d0c072b6b1a4c578b0a3334`  
 **HEAD de branche utilisé pour le relevé CI final :** `0fc90402cdf23745d67056040f34a402c8406b7b`  
 **Branche :** `rpg/normalisation-111`  

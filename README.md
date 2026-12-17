@@ -54,7 +54,7 @@ Si le venv est déjà créé et activé, reprendre à `python -m pip install .`.
 
 `python -m pip install -r requirements.txt` installe également le projet et toutes ses dépendances. L’option `-r` est en minuscule ; `-R` n’existe pas.
 
-Ouvrir **http://127.0.0.1:8080**. Cette commande démarre le serveur web local, pas le jeu en ligne de commande. Le [guide du jeu CLI](docs/CLI.md) décrit le moteur d'aventure terminal, son point d'entrée explicite et ses modes de simulation.
+Ouvrir **http://127.0.0.1:8080**.
 
 Pour essayer le monde vivant dans une base séparée (PNJ, caravane, patrouilles,
 attaques et reconstruction des villes), suivre la [recette locale](docs/LIVING_WORLD.md).
@@ -477,7 +477,7 @@ sélecteur de documents du système pour choisir les fichiers.
 
 ## Audit et restauration
 
-Les [rapports d’octobre](docs/audit-20261011-followup/REPORT.md) conservent des preuves historiques, antérieures à la bascule D1. L’état actuel est décrit dans [ARCHITECTURE.md](docs/ARCHITECTURE.md) et les preuves du transfert dans [D1_PRODUCTION.md](docs/D1_PRODUCTION.md). `master` est la branche de développement de référence et `prod` la branche de publication ; les branches de PR restent actives pendant leur revue. Le [dernier audit documentaire transversal](docs/AUDIT_DOCUMENTATION_20261217.md) recense les PR ouvertes et distingue les documents de branche de l’état intégré à `master`. La publication exige une sauvegarde du backend actif, actuellement D1, exportée, restaurée et chiffrée ; configurer la clé publique `RPG_BACKUP_RECIPIENT` avant de lancer le workflow.
+Les [rapports d’octobre](docs/audit-20261011-followup/REPORT.md) conservent des preuves historiques, antérieures à la bascule D1. L’état actuel est décrit dans [ARCHITECTURE.md](docs/ARCHITECTURE.md) et les preuves du transfert dans [D1_PRODUCTION.md](docs/D1_PRODUCTION.md). Seules les branches `master` et `prod` restent actives ; les anciens travaux sont conservés sous des tags d’archive. La publication exige une sauvegarde du backend actif, actuellement D1, exportée, restaurée et chiffrée ; configurer la clé publique `RPG_BACKUP_RECIPIENT` avant de lancer le workflow.
 
 Pour contrôler une sauvegarde SQLite exportée et stable, arrêter le serveur qui écrit ce fichier puis lancer `python scripts/verify_backup.py chemin/monde.sqlite3`. Le contrôle ouvre la source en lecture seule, restaure une copie temporaire, compare ses tables et vérifie la réouverture du moteur. Il ne crée pas une sauvegarde durable et ne certifie pas à lui seul les sauvegardes distantes D1. Les procédures d’export et de publication sont décrites dans [VERCEL.md](docs/VERCEL.md).
 
