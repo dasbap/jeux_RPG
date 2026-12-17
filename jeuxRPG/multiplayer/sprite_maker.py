@@ -246,7 +246,15 @@ class SpriteMaker:
             (
                 "Type",
                 asset_type,
-                ("character", "npc", "creature", "item", "icon", "environment", "effect"),
+                (
+                    "character",
+                    "npc",
+                    "creature",
+                    "item",
+                    "icon",
+                    "environment",
+                    "effect",
+                ),
             ),
             ("Style", style, ("pixel_art", "illustration_2d")),
             ("Largeur finale", width, ("8", "16", "24", "32")),
@@ -264,20 +272,24 @@ class SpriteMaker:
                 row=index, column=0, sticky="w", padx=8, pady=3
             )
             ttk.Combobox(
-                dialog, textvariable=variable, values=choices,
-                state="readonly", width=24,
+                dialog,
+                textvariable=variable,
+                values=choices,
+                state="readonly",
+                width=24,
             ).grid(row=index, column=1, sticky="w", padx=8, pady=3)
         ttk.Label(dialog, text="Durée par frame (ms)").grid(
             row=8, column=0, sticky="w", padx=8, pady=3
         )
-        ttk.Spinbox(
-            dialog, textvariable=frame_ms, from_=80, to=2000, width=8
-        ).grid(row=8, column=1, sticky="w", padx=8, pady=3)
+        ttk.Spinbox(dialog, textvariable=frame_ms, from_=80, to=2000, width=8).grid(
+            row=8, column=1, sticky="w", padx=8, pady=3
+        )
+        ttk.Checkbutton(dialog, text="Fond transparent", variable=transparent).grid(
+            row=9, column=1, sticky="w", padx=8, pady=3
+        )
         ttk.Checkbutton(
-            dialog, text="Fond transparent", variable=transparent
-        ).grid(row=9, column=1, sticky="w", padx=8, pady=3)
-        ttk.Checkbutton(
-            dialog, text="Remplacer le sprite sélectionné (conserver ses associations)",
+            dialog,
+            text="Remplacer le sprite sélectionné (conserver ses associations)",
             variable=replace_existing,
         ).grid(row=10, column=1, sticky="w", padx=8, pady=3)
 
@@ -289,12 +301,12 @@ class SpriteMaker:
             if path:
                 reference["path"] = path
                 reference_label.set(
-                    "Référence : "
-                    + path.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+                    "Référence : " + path.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
                 )
 
         ttk.Button(
-            dialog, text="Importer une image de référence PNG…",
+            dialog,
+            text="Importer une image de référence PNG…",
             command=choose_reference,
         ).grid(row=11, column=0, sticky="w", padx=8, pady=6)
         ttk.Label(dialog, textvariable=reference_label, wraplength=390).grid(
