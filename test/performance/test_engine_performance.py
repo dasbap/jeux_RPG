@@ -111,7 +111,6 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
     assert session.path.stat().st_size < 1024 * 1024
 
 
-
 @pytest.mark.performance
 def test_persistent_adventure_seed_reproduces_outcomes(tmp_path):
     from jeuxRPG.adventure import Adventure
