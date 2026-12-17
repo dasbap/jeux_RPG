@@ -221,6 +221,9 @@ def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
         assert sprites["equipment"] == {"class:Knight": "sword"}
         assert sprites["colors"] == {"class:Knight": "#336699"}
         assert "sword" in sprites["assets"]
+        project.save()
+        reopened = Project(project.directory)
+        assert reopened.content["sprites"] == sprites
     finally:
         if maker is not None:
             maker.window.after_cancel(maker.timer)
