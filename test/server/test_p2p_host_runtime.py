@@ -2333,3 +2333,54 @@ def test_bard_and_adventurer_reports_filter_private_quest_news():
     assert identifiers == {"barde-public", "aventurier-public"}
     assert all(item["message"] == "Nouvelle publique" for item in news)
     assert npc_notes.view(party, "player-two")["news"] == []
+
+
+def test_resume_rejects_corrupt_snapshot_and_rolls_back_token_rotation():
+    host = P2PHostRuntime()
+    try:
+        registered = host.register(
+            "corrupt-snapshot-client",
+            "Client snapshot corrompu",
+            "Knight",
+            "d" * 64,
+        )
+        created = host.command(
+            "corrupt-snapshot-client",
+            "corrupt-snapshot-tutorial",
+            "tutorial",
+            {"field_mode": True},
+        )
+        session_id = created["session"]["id"]
+        player_id = registered["player"]["id"]
+        original_client = host.client_store.find("corrupt-snapshot-client")
+        original_player = host.service.player_store.find_player_by_id(player_id)
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            ("{invalid snapshot", session_id),
+        )
+
+        response = json.loads(
+            host.handle(
+                {
+                    "type": "resume",
+                    "client_id": "corrupt-snapshot-client",
+                    "resume_token": "d" * 64,
+                    "next_resume_token": "e" * 64,
+                    "session_id": session_id,
+                }
+            )
+        )
+
+        assert response["status"] == 503
+        assert response["body"]["error"] == "host_storage_unavailable"
+        restored_client = host.client_store.find("corrupt-snapshot-client")
+        restored_player = host.service.player_store.find_player_by_id(player_id)
+        assert restored_client["resume_token_hash"] == original_client["resume_token_hash"]
+        assert restored_client["revoked"] == original_client["revoked"]
+        assert restored_player["token_hash"] == original_player["token_hash"]
+        assert host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"] == "{invalid snapshot"
+    finally:
+        host.close()
