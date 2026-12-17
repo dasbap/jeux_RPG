@@ -1150,13 +1150,19 @@ def test_simulation_restore_rejects_missing_snapshot_row_without_mutation(tmp_pa
         ).fetchone()
         assert session["state"] == "running"
         assert session["revision"] >= 1
-        assert service.db.execute(
-            "SELECT 1 FROM tutorials WHERE session_id=?",
-            (session_id,),
-        ).fetchone() is None
-        assert service.db.execute(
-            "SELECT 1 FROM p2p_tutorial_versions WHERE session_id=?",
-            (session_id,),
-        ).fetchone() is None
+        assert (
+            service.db.execute(
+                "SELECT 1 FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()
+            is None
+        )
+        assert (
+            service.db.execute(
+                "SELECT 1 FROM p2p_tutorial_versions WHERE session_id=?",
+                (session_id,),
+            ).fetchone()
+            is None
+        )
     finally:
         service.close()
