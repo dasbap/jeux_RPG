@@ -188,7 +188,8 @@ def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
     boolean_parameters = {"field_mode"}
     sequence_parameters = {"path", "paths", "units"}
     host = P2PHostRuntime()
-    host.clients["inventory-client"] = {"token": "internal-token"}
+    host.register("inventory-client", "Inventory", "Knight", "a" * 64)
+    internal_token = host.clients["inventory-client"]["token"]
     received = []
 
     def capture(token, request_id, action, **params):
@@ -241,7 +242,7 @@ def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
                 params,
             )
             assert result == {
-                "token": "internal-token",
+                "token": internal_token,
                 "request_id": request_id,
                 "action": action,
                 "params": params,
