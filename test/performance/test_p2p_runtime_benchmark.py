@@ -224,7 +224,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "entity_count": entity_count,
             "entity_counts": entity_counts[0],
             "session_count": session_count,
-            "simulation_diagnostics": simulation_diagnostics[0],
+            "simulation_diagnostics": simulation_diagnostics[-1],
             "initial_revision": initial_revision,
             "scenario_id": SCENARIO["scenario_id"],
             "actions": SCENARIO["actions"],

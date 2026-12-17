@@ -35,6 +35,13 @@ def reports():
             "entity_count": 8,
             "entity_counts": {"characters": 2, "mobs": 6},
             "session_count": 1,
+            "simulation_diagnostics": {
+                "position": "clearing",
+                "step": "first_fight",
+                "levels": [1, 1],
+                "rng_state": 20261213,
+                "spawner_count": 3,
+            },
             "actions": [
                 "create:first",
                 "join:second",
@@ -61,6 +68,13 @@ def reports():
             "entityCount": 8,
             "entityCounts": {"characters": 2, "mobs": 6},
             "sessionCount": 1,
+            "simulationDiagnostics": {
+                "position": "clearing",
+                "step": "first_fight",
+                "levels": "[1, 1]",
+                "rng_state": "20261213",
+                "spawner_count": 3,
+            },
             "actions": [
                 "create:first",
                 "join:second",
@@ -160,4 +174,18 @@ def test_runtime_comparison_rejects_different_session_counts(scenario, reports):
     reports[1]["sessionCount"] += 1
 
     with pytest.raises(ValueError, match="nombre de sessions diffère"):
+        compare_reports(scenario, *reports)
+
+
+def test_runtime_comparison_rejects_divergent_simulation_state(scenario, reports):
+    reports[1]["simulationDiagnostics"]["step"] = "second_fight"
+
+    with pytest.raises(ValueError, match="état de simulation diverge"):
+        compare_reports(scenario, *reports)
+
+
+def test_runtime_comparison_requires_simulation_diagnostics(scenario, reports):
+    reports[1].pop("simulationDiagnostics")
+
+    with pytest.raises(ValueError, match="Diagnostics de simulation absents"):
         compare_reports(scenario, *reports)

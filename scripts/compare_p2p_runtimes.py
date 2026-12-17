@@ -28,6 +28,44 @@ def _p95(values):
     return ordered[index]
 
 
+def _simulation_diagnostics(report, snake, camel):
+    value = _value(report, snake, camel)
+    if not isinstance(value, dict):
+        raise ValueError("Diagnostics de simulation absents ou invalides.")
+    levels = value.get("levels")
+    if isinstance(levels, str):
+        try:
+            levels = json.loads(levels)
+        except json.JSONDecodeError as error:
+            raise ValueError("Niveaux de simulation invalides.") from error
+    rng_state = value.get("rng_state")
+    if isinstance(rng_state, str) and rng_state.isdecimal():
+        rng_state = int(rng_state)
+    position = value.get("position")
+    step = value.get("step")
+    spawner_count = value.get("spawner_count")
+    if (
+        not isinstance(position, str)
+        or not position
+        or not isinstance(step, str)
+        or not step
+        or not isinstance(levels, list)
+        or any(type(level) is not int or level < 0 for level in levels)
+        or type(rng_state) is not int
+        or rng_state < 0
+        or type(spawner_count) is not int
+        or spawner_count < 0
+    ):
+        raise ValueError("Diagnostics de simulation invalides.")
+    return {
+        "position": position,
+        "step": step,
+        "levels": sorted(levels),
+        "rng_state": rng_state,
+        "spawner_count": spawner_count,
+    }
+
+
 def compare_reports(scenario, native, pyodide):
     expected = {
         "scenario_id": scenario["scenario_id"],
@@ -144,6 +182,17 @@ def compare_reports(scenario, native, pyodide):
         or native_session_count != pyodide_session_count
     ):
         raise ValueError("Le nombre de sessions diffère entre les runtimes.")
+    native_diagnostics = _simulation_diagnostics(
+        native, "simulation_diagnostics", "simulationDiagnostics"
+    )
+    pyodide_diagnostics = _simulation_diagnostics(
+        pyodide, "simulationDiagnostics", "simulationDiagnostics"
+    )
+    if native_diagnostics != pyodide_diagnostics:
+        raise ValueError(
+            "L'état de simulation diverge entre Python natif et Pyodide : "
+            f"{native_diagnostics!r} != {pyodide_diagnostics!r}"
+        )
     native_memory = native.get("python_memory_peak_bytes")
     pyodide_memory = pyodide.get("pythonMemoryPeakBytes")
     if any(
@@ -214,6 +263,8 @@ def compare_reports(scenario, native, pyodide):
         },
         "limits": limits,
         "same_scenario": True,
+        "same_simulation_diagnostics": True,
+        "simulation_diagnostics": native_diagnostics,
     }
     if (
         native_cpu_p95 / native_session_count >= limits["tick_cpu_ms"]
