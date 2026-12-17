@@ -277,3 +277,100 @@ def test_generated_sprite_preview_does_not_mutate_catalog_before_acceptance(tmp_
             maker.window.after_cancel(maker.timer)
             maker.window.destroy()
         root.destroy()
+
+
+
+@pytest.mark.parametrize("cancel_after_response", [False, True])
+def test_ai_generation_keeps_original_replacement_target_and_discards_late_result(
+    tmp_path, monkeypatch, cancel_after_response
+):
+    import queue
+    import threading
+    import tkinter as tk
+    from threading import Event
+
+    from jeuxRPG.multiplayer import sprite_generation
+    from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
+
+    root = tk.Tk()
+    root.withdraw()
+    project = Project(tmp_path / "generation-target")
+    project.content["sprites"] = data()
+    maker = None
+    try:
+        maker = SpriteMaker(root, project, lambda before: None, visible=False)
+        maker.active_id = "hero"
+        observed = []
+        maker.show_generated_preview = lambda sprite, replace_id=None: observed.append(
+            (sprite, replace_id)
+        )
+
+        class Dialog:
+            exists = True
+
+            def winfo_exists(self):
+                return self.exists
+
+            def destroy(self):
+                self.exists = False
+
+            def after(self, delay, callback):
+                self.callback = callback
+
+        class Provider:
+            def __init__(self, config):
+                pass
+
+            def generate(self, options, reference_image=None, cancel_event=None):
+                return b"generated-png"
+
+        monkeypatch.setattr(
+            sprite_generation, "OpenAICompatibleImageProvider", Provider
+        )
+        monkeypatch.setattr(
+            sprite_generation, "png_to_sprite", lambda png, options, name: {"name": name}
+        )
+        monkeypatch.setattr(
+            threading.Thread, "start", lambda thread: thread.run()
+        )
+
+        dialog = Dialog()
+        cancel_event = Event()
+        result_queue = queue.Queue()
+        fields = {
+            "asset_type": SimpleNamespace(get=lambda: "character"),
+            "style": SimpleNamespace(get=lambda: "pixel_art"),
+            "width": SimpleNamespace(get=lambda: "32"),
+            "height": SimpleNamespace(get=lambda: "32"),
+            "columns": SimpleNamespace(get=lambda: "1"),
+            "rows": SimpleNamespace(get=lambda: "1"),
+            "frame_count": SimpleNamespace(get=lambda: "1"),
+            "frame_ms": SimpleNamespace(get=lambda: "180"),
+            "transparent": SimpleNamespace(get=lambda: True),
+        }
+        maker.start_ai_generation(
+            dialog,
+            SimpleNamespace(get=lambda *args: "A generated hero"),
+            fields,
+            SimpleNamespace(get=lambda: True),
+            {"path": None},
+            cancel_event,
+            result_queue,
+            SimpleNamespace(set=lambda value: None),
+            SimpleNamespace(configure=lambda **kwargs: None),
+        )
+
+        maker.active_id = "other"
+        if cancel_after_response:
+            cancel_event.set()
+        dialog.callback()
+
+        if cancel_after_response:
+            assert observed == []
+        else:
+            assert observed == [({"name": "A generated hero"}, "hero")]
+    finally:
+        if maker is not None:
+            maker.window.after_cancel(maker.timer)
+            maker.window.destroy()
+        root.destroy()
