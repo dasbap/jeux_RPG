@@ -126,7 +126,7 @@ La PR #157 a été enrichie avec `docs/CLI.md`, une clarification du README et u
 
 Au contrôle immédiatement après ce push :
 - la CI du nouveau SHA a créé les workflows Performance, Lint, Tests moteur/POC et Installation ; ils sont encore en attente/en file d'attente ;
-- la branche est en avance de 11 commits et en retard de 1 commit(s) sur `master` ;
+- la branche est en retard d'un commit sur `master` ;
 - le retard de branche doit être résorbé avant validation finale ; les résultats CI d'un SHA antérieur ne valident pas ce dernier commit.
 
 Le guide CLI a été contrôlé contre `main.py`, `jeuxRPG/cli.py`, `jeuxRPG/multiplayer/server.py`, `pyproject.toml` et `test/server/test_i18n_and_cli.py`. Le test de parseur existant ne valide pas à lui seul l'ensemble des exemples du guide ; une exécution réelle des exemples CLI reste à ajouter ou à effectuer.
