@@ -19,6 +19,18 @@ Les appels sont exécutés sur un instantané isolé de l’éditeur. Les noms d
 
 Le document complet, les chemins locaux, les variables d’environnement et les secrets ne sont pas transmis dans le contexte.
 
+## Données effectivement envoyées au fournisseur
+
+Chaque requête HTTP contient :
+- le message système de l’assistant ;
+- les messages de l’utilisateur et les réponses précédentes de l’assistant conservés dans le panneau ;
+- le contexte courant construit par liste blanche (métadonnées et compteurs de la carte active, outil sélectionné et capacités déclarées) ;
+- les définitions des trois outils de lecture autorisés et, après leur appel, leurs résultats structurés filtrés.
+
+Les outils ne renvoient pas plus de 100 cartes par liste ni plus de 50 objets par échantillon. Les champs d’objet sont filtrés par calque. L’instantané complet des cartes reste en mémoire locale du processus : il n’est pas sérialisé ni envoyé en bloc au fournisseur.
+
+Les textes saisis par l’utilisateur et l’historique de conversation sont transmis au fournisseur configuré. Si l’URL désigne un service distant, ces éléments quittent donc la machine. Ne saisissez pas de mots de passe, clés, secrets ou données personnelles dans la conversation. La clé configurée est envoyée uniquement dans l’en-tête HTTP d’authentification ; elle n’est pas incluse dans le JSON, l’historique ou les messages d’erreur.
+
 ## Fournisseur configurable
 
 Le fournisseur utilise l’API HTTP compatible OpenAI Chat Completions. Par défaut, l’assistant vise une instance locale Ollama :
