@@ -49,6 +49,7 @@ def test_map_file_roundtrip_and_atomic_save(tmp_path):
         lambda d: d["clearing"]["exits"][0].update(destination="unknown"),
         lambda d: d["clearing"]["exits"][0].update(world_exit="true"),
         lambda d: d["clearing"]["exits"][0].update(destination="rosee", entry=[200, 1]),
+        lambda d: d["clearing"]["exits"].append(deepcopy(d["clearing"]["exits"][0])),
         lambda d: d["rosee"]["sites"].append(deepcopy(d["rosee"]["sites"][0])),
         lambda d: d.pop("clearing"),
         lambda d: d["clearing"].update(width=10000),
