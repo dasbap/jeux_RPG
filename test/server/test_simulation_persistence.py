@@ -1,5 +1,6 @@
 import ast
 import json
+import math
 import sqlite3
 from pathlib import Path
 
@@ -1019,8 +1020,6 @@ def test_default_simulation_store_keeps_legacy_solo_restore_behavior(tmp_path):
 
         restored = service.simulation_store.load_state(session_id)
 
-        assert restored.data["party"]["legacy_extension"] != restored.data[
-            "party"
-        ]["legacy_extension"]
+        assert math.isnan(restored.data["party"]["legacy_extension"])
     finally:
         service.close()
