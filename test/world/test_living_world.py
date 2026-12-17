@@ -802,6 +802,7 @@ def test_living_world_uses_an_injected_persistence_port():
     restored = LivingWorld(catalog, store=store)
     assert restored.load(1, 0) == state
 
+
 def test_active_guard_leases_skip_offscreen_copy_and_settlement(catalog, monkeypatch):
     from jeuxRPG.multiplayer import guard_patrols
 
