@@ -88,10 +88,7 @@ def _validate_character_energies(energies):
             raise ValueError("Énergie persistée incomplète")
         if not isinstance(energy["type"], str) or not energy["type"]:
             raise ValueError("Type d'énergie persisté invalide")
-        if any(
-            not _finite_number(energy[key])
-            for key in ("max", "current", "regen")
-        ):
+        if any(not _finite_number(energy[key]) for key in ("max", "current", "regen")):
             raise ValueError("Valeur d'énergie persistée invalide")
 
 
