@@ -333,94 +333,133 @@ class SpriteMaker:
         buttons = ttk.Frame(dialog)
         buttons.grid(row=13, column=0, columnspan=2, sticky="e", padx=8, pady=8)
         generate_button = ttk.Button(
-            buttons, text="Générer", command=lambda: start_generation()
+            buttons,
+            text="Générer",
+            command=lambda: self.start_ai_generation(
+                dialog,
+                prompt_entry,
+                {
+                    "asset_type": asset_type,
+                    "style": style,
+                    "width": width,
+                    "height": height,
+                    "columns": columns,
+                    "rows": rows,
+                    "frame_count": frame_count,
+                    "frame_ms": frame_ms,
+                    "transparent": transparent,
+                },
+                replace_existing,
+                reference,
+                cancel_event,
+                result_queue,
+                status,
+                generate_button,
+            ),
         )
         generate_button.pack(side="left", padx=4)
         ttk.Button(buttons, text="Annuler", command=cancel_generation).pack(
             side="left", padx=4
         )
 
-        def start_generation():
-            from .sprite_generation import (
-                ImageGenerationConfig,
-                OpenAICompatibleImageProvider,
-                SpriteGenerationRequest,
-                png_to_sprite,
+    def start_ai_generation(
+        self,
+        dialog,
+        prompt_entry,
+        fields,
+        replace_existing,
+        reference,
+        cancel_event,
+        result_queue,
+        status,
+        generate_button,
+    ):
+        import queue
+        import threading
+        from tkinter import messagebox
+
+        from .sprite_generation import (
+            ImageGenerationConfig,
+            OpenAICompatibleImageProvider,
+            SpriteGenerationRequest,
+            png_to_sprite,
+        )
+
+        try:
+            options = SpriteGenerationRequest(
+                prompt=prompt_entry.get("1.0", "end").strip(),
+                asset_type=fields["asset_type"].get(),
+                style=fields["style"].get(),
+                width=int(fields["width"].get()),
+                height=int(fields["height"].get()),
+                columns=int(fields["columns"].get()),
+                rows=int(fields["rows"].get()),
+                frame_count=int(fields["frame_count"].get()),
+                frame_ms=int(fields["frame_ms"].get()),
+                transparent_background=fields["transparent"].get(),
+            ).validate()
+        except (ValueError, TypeError) as error:
+            messagebox.showerror(
+                "Paramètres de génération", str(error), parent=dialog
             )
+            return
+        replace_choice = replace_existing.get()
+        reference_path = reference["path"]
+        generate_button.configure(state="disabled")
+        status.set("Génération en cours. Le Builder reste utilisable.")
 
+        def worker():
             try:
-                options = SpriteGenerationRequest(
-                    prompt=prompt_entry.get("1.0", "end").strip(),
-                    asset_type=asset_type.get(),
-                    style=style.get(),
-                    width=int(width.get()),
-                    height=int(height.get()),
-                    columns=int(columns.get()),
-                    rows=int(rows.get()),
-                    frame_count=int(frame_count.get()),
-                    frame_ms=int(frame_ms.get()),
-                    transparent_background=transparent.get(),
-                ).validate()
-            except (ValueError, TypeError) as error:
-                messagebox.showerror(
-                    "Paramètres de génération", str(error), parent=dialog
-                )
-                return
-            replace_choice = replace_existing.get()
-            generate_button.configure(state="disabled")
-            status.set("Génération en cours. Le Builder reste utilisable.")
-            dialog.protocol("WM_DELETE_WINDOW", cancel_generation)
-
-            def worker():
-                try:
-                    reference_bytes = None
-                    if reference["path"]:
-                        with open(reference["path"], "rb") as source:
-                            reference_bytes = source.read(10 * 1024 * 1024 + 1)
-                        if len(reference_bytes) > 10 * 1024 * 1024:
-                            raise ValueError("L'image de référence dépasse 10 Mo.")
-                    provider = OpenAICompatibleImageProvider(
-                        ImageGenerationConfig.from_environment()
-                    )
-                    png = provider.generate(
-                        options,
-                        reference_image=reference_bytes,
-                        cancel_event=cancel_event,
-                    )
-                    if cancel_event.is_set():
-                        return
-                    sprite = png_to_sprite(
-                        png, options, name=options.prompt.strip()[:80]
-                    )
-                    if not cancel_event.is_set():
-                        result_queue.put((sprite, None, replace_choice))
-                except Exception as error:
-                    if not cancel_event.is_set():
-                        result_queue.put((None, str(error), False))
-
-            threading.Thread(target=worker, daemon=True).start()
-
-            def poll():
                 if cancel_event.is_set():
                     return
-                try:
-                    sprite, error, replace = result_queue.get_nowait()
-                except queue.Empty:
-                    if dialog.winfo_exists():
-                        dialog.after(100, poll)
+                reference_bytes = None
+                if reference_path:
+                    with open(reference_path, "rb") as source:
+                        reference_bytes = source.read(10 * 1024 * 1024 + 1)
+                    if len(reference_bytes) > 10 * 1024 * 1024:
+                        raise ValueError("L'image de référence dépasse 10 Mo.")
+                provider = OpenAICompatibleImageProvider(
+                    ImageGenerationConfig.from_environment()
+                )
+                png = provider.generate(
+                    options,
+                    reference_image=reference_bytes,
+                    cancel_event=cancel_event,
+                )
+                if cancel_event.is_set():
                     return
-                if not dialog.winfo_exists():
-                    return
-                dialog.destroy()
-                if error:
-                    messagebox.showerror("Génération IA", error, parent=self.window)
-                    self.status.set("Échec de la génération IA.")
-                else:
-                    self.show_generated_preview(
-                        sprite, self.active_id if replace else None
-                    )
+                sprite = png_to_sprite(
+                    png, options, name=options.prompt.strip()[:80]
+                )
+                if not cancel_event.is_set():
+                    result_queue.put((sprite, None, replace_choice))
+            except Exception as error:
+                if not cancel_event.is_set():
+                    result_queue.put((None, str(error), False))
 
-            dialog.after(100, poll)
+        threading.Thread(target=worker, daemon=True).start()
+
+        def poll():
+            if cancel_event.is_set():
+                return
+            try:
+                sprite, error, replace = result_queue.get_nowait()
+            except queue.Empty:
+                if dialog.winfo_exists():
+                    dialog.after(100, poll)
+                return
+            if not dialog.winfo_exists():
+                return
+            dialog.destroy()
+            if error:
+                messagebox.showerror("Génération IA", error, parent=self.window)
+                self.status.set("Échec de la génération IA.")
+            else:
+                self.show_generated_preview(
+                    sprite, self.active_id if replace else None
+                )
+
+        dialog.after(100, poll)
 
     def show_generated_preview(self, sprite, replace_id=None):
         preview = self.tk.Toplevel(self.window)
