@@ -47,9 +47,11 @@ défilent selon la durée configurée et l'utilisateur peut **Rejeter** ou
 **Valider et insérer au catalogue**. La validation exige une confirmation
 explicite. Fermer ou rejeter l'aperçu ne modifie pas le catalogue.
 
-Le panneau propose le remplacement du sprite sélectionné. Le remplacement
-réutilise son identifiant stable ; les associations de corps, d'arme et de teinte
-restent donc attachées à cet identifiant. Le validateur du catalogue refuse un
+Le panneau propose le remplacement du sprite sélectionné. L'identifiant de la
+cible est capturé au lancement de la génération et n'est pas relu au retour
+asynchrone : changer la sélection pendant l'attente ne redirige pas le résultat.
+Le remplacement réutilise cet identifiant stable ; les associations de corps,
+d'arme et de teinte restent donc attachées à cet identifiant. Le validateur du catalogue refuse un
 remplacement qui rendrait incohérentes les dimensions d'un équipement associé.
 Une nouvelle génération utilise un identifiant libre sans écraser un asset
 existant.
@@ -75,6 +77,7 @@ Les tests couvrent les paramètres invalides, l'appel fournisseur simulé, le
 transfert multipart d'une référence PNG, le refus d'une référence invalide, le
 découpage des spritesheets, l'aperçu Tkinter sans mutation prématurée du
 catalogue et le remplacement en conservant les associations. Les tests vérifient
-également l'annulation avant envoi et l'invalidation d'une réponse reçue après
-annulation, ainsi que la validation et la persistance des métadonnées. Aucun test
+également l'annulation avant envoi, l'invalidation d'une réponse arrivée dans la
+file UI après annulation, la stabilité de la cible si la sélection change pendant
+la génération, ainsi que la validation et la persistance des métadonnées. Aucun test
 ne nécessite de clé API ni d'accès réseau réel.
