@@ -150,4 +150,4 @@ python -m pytest -q -m performance test/performance
 python test/checks/verify_load.py --seconds 5 --users 10 --combat-users 5 --poll-interval 1 --max-p95 500 --output test/load/ci_smoke.json
 ```
 
-Aucun budget de performance n'est relevé par cette instrumentation. Un rapport qui contient des échecs, des délais d'attente, des réponses incomplètes ou des échantillons manquants ne doit pas les retirer du taux d'échec ni être présenté comme une exécution entièrement réussie.
+Les rapports de comparaison incluent `performance_budget.met`, les valeurs mesurées, les limites applicables et la liste des budgets dépassés. Le fichier JSON est écrit avant le code de sortie en échec : une mesure hors budget reste donc disponible comme artefact CI. Aucun budget de performance n'est relevé par cette instrumentation. Un rapport qui contient des échecs, des délais d'attente, des réponses incomplètes ou des échantillons manquants ne doit pas les retirer du taux d'échec ni être présenté comme une exécution entièrement réussie.
