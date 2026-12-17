@@ -283,7 +283,10 @@ class GameService(AccountMixin, LivingWorldMixin):
         """Fait progresser les sessions sélectionnées et persiste leurs transitions.
 
         Retourne les candidats de vue produits par les sessions traitées. Les
-        erreurs d'une session sont isolées afin de laisser les autres progresser.
+        erreurs de chargement, de simulation ou de commit des patrouilles sont
+        journalisées et isolées pour la session concernée. Les erreurs des étapes
+        de persistance et d'enregistrement des positions qui suivent ce bloc ne
+        sont pas absorbées par cette isolation.
         """
         with self._transaction():
             now = self._now()
