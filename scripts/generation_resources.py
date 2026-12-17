@@ -200,14 +200,27 @@ def run(
             ),
             flush=True,
         )
-        if os.name == "nt" and Path(command[0]).suffix.lower() in {".cmd", ".bat"}:
-            process = subprocess.Popen(subprocess.list2cmdline(command), shell=True)
+        batch_file = os.name == "nt" and Path(command[0]).suffix.lower() in {".cmd", ".bat"}
+        if batch_file:
+            process = subprocess.Popen(
+                subprocess.list2cmdline(command),
+                shell=True,
+                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+            )
         else:
             process = subprocess.Popen(command)
         try:
             return process.wait()
         except KeyboardInterrupt:
-            process.terminate()
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                    capture_output=True,
+                    check=False,
+                    timeout=10,
+                )
+            else:
+                process.terminate()
             try:
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:
