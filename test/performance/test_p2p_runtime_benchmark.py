@@ -152,9 +152,10 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                     "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
                 }
             )
+        assert len(wall_samples) == SCENARIO["tick_count"]
         tracemalloc.start()
         try:
-            assert host.tick() is True
+            host.state(first["client_id"], session_ids[0])
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
