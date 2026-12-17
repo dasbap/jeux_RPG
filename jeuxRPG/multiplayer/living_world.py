@@ -263,20 +263,23 @@ class WorldSimulation:
         from . import fields
         from .guard_patrols import settle_offscreen
 
+        world_now = target / self.catalog["speed"]
         for key, group in state["patrols"].items():
-            if group.get("squad"):
-                updated_group = deepcopy(group)
-                definition = self.catalog["maps"].get(group["map"], {})
-                preset = fields.MAPS.get(group["map"])
-                if settle_offscreen(
-                    updated_group,
-                    target / self.catalog["speed"],
-                    definition.get("route"),
-                    preset,
-                ):
-                    if state is original:
-                        state = deepcopy(state)
-                    state["patrols"][key] = updated_group
+            squad = group.get("squad")
+            if not squad or squad.get("lease_until", 0) > world_now:
+                continue
+            updated_group = deepcopy(group)
+            definition = self.catalog["maps"].get(group["map"], {})
+            preset = fields.MAPS.get(group["map"])
+            if settle_offscreen(
+                updated_group,
+                world_now,
+                definition.get("route"),
+                preset,
+            ):
+                if state is original:
+                    state = deepcopy(state)
+                state["patrols"][key] = updated_group
         if not state["queue"] or state["queue"][0][0] > target:
             return state, 0
         updated = deepcopy(state)
