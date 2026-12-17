@@ -6,6 +6,8 @@ import tracemalloc
 
 import pytest
 
+from scripts.performance_metrics import environment_metadata, outcome_counts, summarize_samples
+
 SCENARIO = json.loads(
     (pathlib.Path(__file__).with_name("p2p_runtime_scenario.json")).read_text(
         encoding="utf-8"
@@ -156,12 +158,15 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         assert restored_first["revision"] == resumed_first["state"]["revision"]
         wall_samples.sort()
         cpu_samples.sort()
-        p95_index = min(
-            len(wall_samples) - 1,
-            round((len(wall_samples) - 1) * 0.95),
+        wall_metrics = summarize_samples(wall_samples)
+        cpu_metrics = summarize_samples(cpu_samples)
+        sample_outcomes = outcome_counts(
+            SCENARIO["tick_count"],
+            len(wall_samples),
+            SCENARIO["tick_count"] - len(wall_samples),
         )
-        wall_p95_ms = wall_samples[p95_index]
-        cpu_p95_ms = cpu_samples[p95_index]
+        wall_p95_ms = wall_metrics["p95"]
+        cpu_p95_ms = cpu_metrics["p95"]
         record_property("native_register_latency_ms", round(register_latency_ms, 2))
         record_property("native_create_latency_ms", round(create_latency_ms, 2))
         record_property("native_resume_latency_ms", round(resume_latency_ms, 2))
@@ -170,6 +175,23 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         record_property("native_python_memory_current_bytes", memory_current)
         record_property("native_python_memory_peak_bytes", memory_peak)
         report = {
+            "metadata": environment_metadata(
+                SCENARIO["scenario_id"],
+                {
+                    "random_seed": SCENARIO["random_seed"],
+                    "actions": SCENARIO["actions"],
+                    "client_count": len(SCENARIO["clients"]),
+                    "tick_count": SCENARIO["tick_count"],
+                    "tick_interval_ms": SCENARIO["tick_interval_ms"],
+                    "measurement_timeout_ms": SCENARIO["measurement_timeout_ms"],
+                    "max_tick_cpu_ms": SCENARIO["max_tick_cpu_ms"],
+                    "max_python_memory_bytes": SCENARIO["max_python_memory_bytes"],
+                },
+                len(wall_samples),
+            ),
+            "sample_outcomes": sample_outcomes,
+            "tick_wall_metrics_ms": wall_metrics,
+            "tick_cpu_metrics_ms": cpu_metrics,
             "runtime": "native-python",
             "random_seed": SCENARIO["random_seed"],
             "entity_count": entity_count,
