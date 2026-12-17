@@ -99,9 +99,9 @@ def test_labyrinth_is_connected_cyclic_playable_and_exported():
         "link_b2f15f563af441e1",
         "lisiere_cave_entrance",
     }
-    assert {
-        route["from"] for route in cave_access_routes
-    } | {route["to"] for route in cave_access_routes} >= {
+    assert {route["from"] for route in cave_access_routes} | {
+        route["to"] for route in cave_access_routes
+    } >= {
         "clearing",
         "lisiere",
     }
@@ -128,9 +128,7 @@ def test_forgotten_cave_atlas_keeps_its_crossed_room_layout():
         "cave_11": [1410, 180],
         "cave_12": [1020, 660],
     }
-    assert {
-        key: value["position"] for key, value in points.items()
-    } == expected
+    assert {key: value["position"] for key, value in points.items()} == expected
 
 
 def test_authoring_is_repeatable_and_does_not_change_outdoor_gameplay():
