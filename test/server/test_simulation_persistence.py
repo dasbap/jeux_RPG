@@ -784,6 +784,7 @@ def test_simulation_store_trade_pair_rolls_back_both_parties_on_revision_failure
 
 
 def _create_persisted_tutorial(service, request_id):
+    service.simulation_store.strict_validation = True
     player = service.register("P2P restauration", "Knight")
     created = service.command(
         player["token"],
