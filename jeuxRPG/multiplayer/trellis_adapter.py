@@ -73,7 +73,9 @@ class TrellisConfig:
         return cls(
             base_url=url,
             timeout=float(values.get("RPG_TRELLIS_TIMEOUT", "15")),
-            generation_timeout=float(values.get("RPG_TRELLIS_GENERATION_TIMEOUT", "900")),
+            generation_timeout=float(
+                values.get("RPG_TRELLIS_GENERATION_TIMEOUT", "900")
+            ),
             poll_interval=float(values.get("RPG_TRELLIS_POLL_INTERVAL", "1")),
         )
 
@@ -83,7 +85,11 @@ class TrellisConfig:
         if self.base_url is None:
             return
         parsed = urllib.parse.urlsplit(self.base_url)
-        if parsed.scheme != "http" or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        if parsed.scheme != "http" or parsed.hostname not in (
+            "127.0.0.1",
+            "localhost",
+            "::1",
+        ):
             raise ValueError("TRELLIS doit être configuré sur une adresse HTTP locale")
         if parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("URL TRELLIS invalide")
@@ -94,7 +100,9 @@ class TrellisConfig:
 class TrellisAdapter:
     _VALID_STATUSES = {"PROCESSING", "PREVIEW_READY", "COMPLETE", "FAILED"}
 
-    def __init__(self, config=None, opener=None, clock=time.monotonic, sleeper=time.sleep):
+    def __init__(
+        self, config=None, opener=None, clock=time.monotonic, sleeper=time.sleep
+    ):
         self.config = config or TrellisConfig.from_environment()
         self._opener = opener or urllib.request.urlopen
         self._clock = clock
@@ -151,19 +159,24 @@ class TrellisAdapter:
         try:
             ping_status, _, _ = self._request("/ping")
             if ping_status != 200:
-                return TrellisStatus(ProviderState.UNAVAILABLE, f"Ping HTTP {ping_status}")
+                return TrellisStatus(
+                    ProviderState.UNAVAILABLE, f"Ping HTTP {ping_status}"
+                )
             payload = self._json("/status")
             state = payload.get("status")
             if state not in self._VALID_STATUSES:
                 raise TrellisProtocolError("État TRELLIS inconnu")
             progress = payload.get("progress")
             if progress is not None and (
-                isinstance(progress, bool) or not isinstance(progress, (int, float))
+                isinstance(progress, bool)
+                or not isinstance(progress, (int, float))
                 or not 0 <= progress <= 100
             ):
                 raise TrellisProtocolError("Progression TRELLIS invalide")
             if state == "FAILED":
-                return TrellisStatus(ProviderState.ERROR, "La dernière génération a échoué", progress)
+                return TrellisStatus(
+                    ProviderState.ERROR, "La dernière génération a échoué", progress
+                )
             busy = payload.get("busy", state == "PROCESSING")
             if not isinstance(busy, bool):
                 raise TrellisProtocolError("Indicateur busy TRELLIS invalide")
@@ -192,7 +205,9 @@ class TrellisAdapter:
                 )
             )
 
-        filename = Path(filename).name.replace('"', "_").replace("\r", "_").replace("\n", "_")
+        filename = (
+            Path(filename).name.replace('"', "_").replace("\r", "_").replace("\n", "_")
+        )
         mime_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
         chunks.extend(
             (
@@ -233,7 +248,9 @@ class TrellisAdapter:
         if options:
             unknown = set(options) - set(values)
             if unknown:
-                raise ValueError(f"Options TRELLIS inconnues : {', '.join(sorted(unknown))}")
+                raise ValueError(
+                    f"Options TRELLIS inconnues : {', '.join(sorted(unknown))}"
+                )
             values.update(options)
         return values
 
@@ -259,9 +276,13 @@ class TrellisAdapter:
         raise TrellisTimeout("Délai maximal de génération TRELLIS dépassé")
 
     def _download_result(self):
-        status, headers, result = self._request("/download/model", timeout=self.config.timeout)
+        status, headers, result = self._request(
+            "/download/model", timeout=self.config.timeout
+        )
         if status != 200 or not result.startswith(b"glTF"):
-            raise TrellisProtocolError("Le résultat TRELLIS n'est pas un fichier GLB valide")
+            raise TrellisProtocolError(
+                "Le résultat TRELLIS n'est pas un fichier GLB valide"
+            )
         disposition = headers.get("Content-Disposition", "")
         filename = (
             disposition.split("filename=", 1)[1].strip().strip('"')
