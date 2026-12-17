@@ -94,6 +94,25 @@ def test_stale_passage_from_previous_map_cannot_be_reused():
     assert data == before
 
 
+def test_transition_uses_authored_gate_metadata_not_caller_copy():
+    data = party()
+    gate = {
+        "position": [0, 10],
+        "destination": "rosee",
+        "entry": [3, 20],
+        "name": "Passage déclaré",
+        "travel_minutes": 2,
+        "world_exit": False,
+    }
+    fields.MAPS["clearing"]["exits"].append(gate)
+    supplied = {**gate, "name": "Passage falsifié", "travel_minutes": 0, "world_exit": True}
+    messages = fields.transition(data, supplied, "p", 1)
+    assert "field_map" not in data
+    assert data["transit"]["destination"] == "rosee"
+    assert data["transit"]["ready_at"] == 121
+    assert "Passage déclaré" in messages[0]
+
+
 def test_fixed_mobs_and_terrain_survive_return_without_respawn():
     data = party()
     first_id = data["mobs"][0]["combat_id"]

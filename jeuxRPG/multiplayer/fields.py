@@ -244,16 +244,19 @@ def enter(party, identifier, entry, now, pursuers=()):
 def transition(party, gate, player, now):
     source = party.get("field_map")
     definition = MAPS.get(source)
-    if (
-        not isinstance(gate, dict)
-        or definition is None
-        or not any(
-            candidate.get("position") == gate.get("position")
+    if not isinstance(gate, dict) or definition is None:
+        return ["Ce passage n'appartient pas à la carte actuelle."]
+    gate = next(
+        (
+            candidate
+            for candidate in definition.get("exits", [])
+            if candidate.get("position") == gate.get("position")
             and candidate.get("destination") == gate.get("destination")
             and candidate.get("entry") == gate.get("entry")
-            for candidate in definition.get("exits", [])
-        )
-    ):
+        ),
+        None,
+    )
+    if gate is None:
         return ["Ce passage n'appartient pas à la carte actuelle."]
 
     seamless = MAPS["clearing"].get("seamless_transitions", False)
