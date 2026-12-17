@@ -1108,9 +1108,9 @@ class SpriteMaker:
                             (sprite["width"] * frame_count, sprite["height"]),
                         )
                         pixels = []
-                        for frame in sprite["frames"]:
-                            for row in frame:
-                                for digit in row:
+                        for y in range(sprite["height"]):
+                            for frame in sprite["frames"]:
+                                for digit in frame[y]:
                                     index = int(digit, 16)
                                     if index == 0:
                                         pixels.append((0, 0, 0, 0))
