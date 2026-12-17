@@ -115,6 +115,178 @@ def _prepare_clients(database, users, combat_users, fixed_zones):
 
 
 
+
+def _run_client(item, origin, poll_interval, seconds, barrier):
+    token, combat = item
+    transport = http.client.HTTPConnection(
+        "127.0.0.1", int(origin.rsplit(":", 1)[1]), timeout=10
+    )
+    hashes, values = {}, {}
+    measurements, errors, rejections, server_times, action_times = (
+        [],
+        [],
+        [],
+        [],
+        [],
+    )
+    full_bytes = delta_bytes = full_count = delta_count = actions = 0
+    request_attempts = 0
+    successful_requests = 0
+    failed_requests = 0
+    incomplete_requests = 0
+    timeout_requests = 0
+    request_pending = False
+    barrier.wait()
+    deadline = time.monotonic() + seconds
+    cycle = 0
+    while time.monotonic() < deadline:
+        started = time.monotonic()
+        try:
+            if transport.sock is None:
+                transport = http.client.HTTPConnection(
+                    "127.0.0.1",
+                    int(origin.rsplit(":", 1)[1]),
+                    timeout=10,
+                )
+            request_attempts += 1
+            request_pending = True
+            transport.request(
+                "GET",
+                "/api/state",
+                headers={
+                    "Authorization": "Bearer " + token,
+                    "X-RPG-Bundles": "1",
+                    "X-RPG-Bundle-Hashes": json.dumps(hashes),
+                },
+            )
+            response = transport.getresponse()
+            body = response.read()
+            expected_length = response.getheader("Content-Length")
+            if expected_length is not None and len(body) != int(expected_length):
+                raise http.client.IncompleteRead(body, int(expected_length))
+            server_timing = response.getheader("Server-Timing")
+            if not server_timing:
+                raise http.client.IncompleteRead(body)
+            server_times.append(float(server_timing.split("=")[-1]))
+            if response.status != 200:
+                failed_requests += 1
+                request_pending = False
+                raise RuntimeError(f"HTTP {response.status}: {body.decode()}")
+            data = json.loads(body)
+            for key in data["removed"]:
+                values.pop(key, None)
+            values.update(data["bundles"])
+            if cycle == 0:
+                full_bytes += len(body)
+                full_count += 1
+            else:
+                delta_bytes += len(body)
+                delta_count += 1
+            hashes = data["hashes"]
+            measurements.append((time.monotonic() - started) * 1000)
+            successful_requests += 1
+            request_pending = False
+            if (
+                combat
+                and cycle % max(1, round(4 / poll_interval)) == 0
+                and values.get("session/tutorial/battle")
+            ):
+                battle = values["session/tutorial/battle"]
+                me = values["session/me"]
+                unit = battle["players"][me]
+                destination = (
+                    [2, 8]
+                    if cycle % max(1, round(8 / poll_interval)) == 0
+                    else [1, 8]
+                )
+                route = tactics.path(
+                    battle["map"], unit["position"], destination
+                )
+                if route:
+                    params = {
+                        "session_id": values["session/id"],
+                        "revision": values["session/revision"],
+                        "encounter": values[
+                            "session/tutorial/encounter_number"
+                        ],
+                        "x": destination[0],
+                        "y": destination[1],
+                        "path": route,
+                    }
+                    payload = json.dumps(
+                        {
+                            "request_id": uuid.uuid4().hex,
+                            "action": "battle_move",
+                            "params": params,
+                        }
+                    ).encode()
+                    action_started = time.monotonic()
+                    request_attempts += 1
+                    request_pending = True
+                    transport.request(
+                        "POST",
+                        "/api/commands",
+                        body=payload,
+                        headers={
+                            "Authorization": "Bearer " + token,
+                            "Content-Type": "application/json",
+                            "X-RPG-Command-Ack": "1",
+                        },
+                    )
+                    response = transport.getresponse()
+                    response_body = response.read()
+                    expected_length = response.getheader("Content-Length")
+                    if expected_length is not None and len(response_body) != int(expected_length):
+                        raise http.client.IncompleteRead(response_body, int(expected_length))
+                    if response.status == 200:
+                        actions += 1
+                        action_times.append(
+                            (time.monotonic() - action_started) * 1000
+                        )
+                        successful_requests += 1
+                        request_pending = False
+                    elif response.status == 409:
+                        rejections.append(json.loads(response_body)["error"])
+                        failed_requests += 1
+                        request_pending = False
+                    else:
+                        failed_requests += 1
+                        request_pending = False
+                        raise RuntimeError(
+                            f"HTTP {response.status}: {response_body.decode()}"
+                        )
+        except Exception as error:
+            errors.append(str(error))
+            if request_pending:
+                failed_requests += 1
+                if isinstance(error, (TimeoutError, socket.timeout)):
+                    timeout_requests += 1
+                if isinstance(error, (http.client.IncompleteRead, json.JSONDecodeError)):
+                    incomplete_requests += 1
+                request_pending = False
+            transport.close()
+        cycle += 1
+        time.sleep(max(0, poll_interval - (time.monotonic() - started)))
+    transport.close()
+    return (
+        measurements,
+        errors,
+        rejections,
+        full_bytes,
+        delta_bytes,
+        full_count,
+        delta_count,
+        actions,
+        server_times,
+        action_times,
+        request_attempts,
+        successful_requests,
+        failed_requests,
+        incomplete_requests,
+        timeout_requests,
+    )
+
+
 def _build_report(results, started, health_samples, seconds, users, combat_users, poll_interval, max_p95, fixed_zones):
     latencies = sorted(value for result in results for value in result[0])
     errors = [value for result in results for value in result[1]]
@@ -247,181 +419,12 @@ def run(
         origin = f"http://127.0.0.1:{connection.recv()}"
         barrier = threading.Barrier(users)
 
-        def client(item):
-            token, combat = item
-            transport = http.client.HTTPConnection(
-                "127.0.0.1", int(origin.rsplit(":", 1)[1]), timeout=10
-            )
-            hashes, values = {}, {}
-            measurements, errors, rejections, server_times, action_times = (
-                [],
-                [],
-                [],
-                [],
-                [],
-            )
-            full_bytes = delta_bytes = full_count = delta_count = actions = 0
-            request_attempts = 0
-            successful_requests = 0
-            failed_requests = 0
-            incomplete_requests = 0
-            timeout_requests = 0
-            request_pending = False
-            barrier.wait()
-            deadline = time.monotonic() + seconds
-            cycle = 0
-            while time.monotonic() < deadline:
-                started = time.monotonic()
-                try:
-                    if transport.sock is None:
-                        transport = http.client.HTTPConnection(
-                            "127.0.0.1",
-                            int(origin.rsplit(":", 1)[1]),
-                            timeout=10,
-                        )
-                    request_attempts += 1
-                    request_pending = True
-                    transport.request(
-                        "GET",
-                        "/api/state",
-                        headers={
-                            "Authorization": "Bearer " + token,
-                            "X-RPG-Bundles": "1",
-                            "X-RPG-Bundle-Hashes": json.dumps(hashes),
-                        },
-                    )
-                    response = transport.getresponse()
-                    body = response.read()
-                    expected_length = response.getheader("Content-Length")
-                    if expected_length is not None and len(body) != int(expected_length):
-                        raise http.client.IncompleteRead(body, int(expected_length))
-                    server_timing = response.getheader("Server-Timing")
-                    if not server_timing:
-                        raise http.client.IncompleteRead(body)
-                    server_times.append(float(server_timing.split("=")[-1]))
-                    if response.status != 200:
-                        failed_requests += 1
-                        request_pending = False
-                        raise RuntimeError(f"HTTP {response.status}: {body.decode()}")
-                    data = json.loads(body)
-                    for key in data["removed"]:
-                        values.pop(key, None)
-                    values.update(data["bundles"])
-                    if cycle == 0:
-                        full_bytes += len(body)
-                        full_count += 1
-                    else:
-                        delta_bytes += len(body)
-                        delta_count += 1
-                    hashes = data["hashes"]
-                    measurements.append((time.monotonic() - started) * 1000)
-                    successful_requests += 1
-                    request_pending = False
-                    if (
-                        combat
-                        and cycle % max(1, round(4 / poll_interval)) == 0
-                        and values.get("session/tutorial/battle")
-                    ):
-                        battle = values["session/tutorial/battle"]
-                        me = values["session/me"]
-                        unit = battle["players"][me]
-                        destination = (
-                            [2, 8]
-                            if cycle % max(1, round(8 / poll_interval)) == 0
-                            else [1, 8]
-                        )
-                        route = tactics.path(
-                            battle["map"], unit["position"], destination
-                        )
-                        if route:
-                            params = {
-                                "session_id": values["session/id"],
-                                "revision": values["session/revision"],
-                                "encounter": values[
-                                    "session/tutorial/encounter_number"
-                                ],
-                                "x": destination[0],
-                                "y": destination[1],
-                                "path": route,
-                            }
-                            payload = json.dumps(
-                                {
-                                    "request_id": uuid.uuid4().hex,
-                                    "action": "battle_move",
-                                    "params": params,
-                                }
-                            ).encode()
-                            action_started = time.monotonic()
-                            request_attempts += 1
-                            request_pending = True
-                            transport.request(
-                                "POST",
-                                "/api/commands",
-                                body=payload,
-                                headers={
-                                    "Authorization": "Bearer " + token,
-                                    "Content-Type": "application/json",
-                                    "X-RPG-Command-Ack": "1",
-                                },
-                            )
-                            response = transport.getresponse()
-                            response_body = response.read()
-                            expected_length = response.getheader("Content-Length")
-                            if expected_length is not None and len(response_body) != int(expected_length):
-                                raise http.client.IncompleteRead(response_body, int(expected_length))
-                            if response.status == 200:
-                                actions += 1
-                                action_times.append(
-                                    (time.monotonic() - action_started) * 1000
-                                )
-                                successful_requests += 1
-                                request_pending = False
-                            elif response.status == 409:
-                                rejections.append(json.loads(response_body)["error"])
-                                failed_requests += 1
-                                request_pending = False
-                            else:
-                                failed_requests += 1
-                                request_pending = False
-                                raise RuntimeError(
-                                    f"HTTP {response.status}: {response_body.decode()}"
-                                )
-                except Exception as error:
-                    errors.append(str(error))
-                    if request_pending:
-                        failed_requests += 1
-                        if isinstance(error, (TimeoutError, socket.timeout)):
-                            timeout_requests += 1
-                        if isinstance(error, (http.client.IncompleteRead, json.JSONDecodeError)):
-                            incomplete_requests += 1
-                        request_pending = False
-                    transport.close()
-                cycle += 1
-                time.sleep(max(0, poll_interval - (time.monotonic() - started)))
-            transport.close()
-            return (
-                measurements,
-                errors,
-                rejections,
-                full_bytes,
-                delta_bytes,
-                full_count,
-                delta_count,
-                actions,
-                server_times,
-                action_times,
-                request_attempts,
-                successful_requests,
-                failed_requests,
-                incomplete_requests,
-                timeout_requests,
-            )
 
         started = time.monotonic()
         try:
             health_samples = []
             with ThreadPoolExecutor(max_workers=users) as executor:
-                futures = [executor.submit(client, item) for item in clients]
+                futures = [executor.submit(_run_client, item, origin, poll_interval, seconds, barrier) for item in clients]
                 unfinished = set(futures)
                 while unfinished:
                     _, unfinished = wait(unfinished, timeout=60)
