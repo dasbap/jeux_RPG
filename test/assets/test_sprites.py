@@ -296,6 +296,7 @@ def test_generation_replacement_keeps_target_selected_at_start(tmp_path, monkeyp
     from types import SimpleNamespace
 
     from PIL import Image
+
     from jeuxRPG.multiplayer.controller_project import Project
     from jeuxRPG.multiplayer.sprite_generation import OpenAICompatibleImageProvider
     from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
