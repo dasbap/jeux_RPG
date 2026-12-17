@@ -252,3 +252,48 @@ def test_world_grid_is_visible_at_cell_resolution_and_snapping_is_integer():
     assert all(value % 16 == 0 for args, _ in lines for value in args)
     assert snap_to_grid(12.6) == 13
     assert snap_to_grid(-12.6) == -13
+
+
+def test_grid_major_lines_repeat_every_ten_cells_across_negative_coordinates():
+    from types import SimpleNamespace
+
+    lines = []
+    canvas = SimpleNamespace(
+        create_line=lambda *args, **kwargs: lines.append((args, kwargs))
+    )
+    draw_grid(canvas, 16, (-10, -10, 10, 10))
+    vertical_major = [
+        args[0] / 16
+        for args, kwargs in lines
+        if args[0] == args[2] and kwargs["fill"] == "#405166"
+    ]
+    horizontal_major = [
+        args[1] / 16
+        for args, kwargs in lines
+        if args[1] == args[3] and kwargs["fill"] == "#405166"
+    ]
+    assert vertical_major == [-10, 0, 10]
+    assert horizontal_major == [-10, 0, 10]
+
+
+def test_drag_from_negative_origin_keeps_saved_and_displayed_positions_on_cells():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    data["assembly_a"]["world_origin"] = [-10, -20]
+    moves = []
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.editor = SimpleNamespace(maps=data, remember=lambda: None)
+    window.selected = "assembly_a"
+    window.scale = 8
+    window.dragging = (0, 0, [-10, -20], False)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: x,
+        canvasy=lambda y: y,
+        move=lambda *args: moves.append(args),
+    )
+    window.drag(SimpleNamespace(x=-17, y=-25))
+    assert data["assembly_a"]["world_origin"] == [-12, -21]
+    assert moves == [("map:assembly_a", -16, -8)]
