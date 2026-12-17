@@ -105,7 +105,12 @@ def test_transition_uses_authored_gate_metadata_not_caller_copy():
         "world_exit": False,
     }
     fields.MAPS["clearing"]["exits"].append(gate)
-    supplied = {**gate, "name": "Passage falsifié", "travel_minutes": 0, "world_exit": True}
+    supplied = {
+        **gate,
+        "name": "Passage falsifié",
+        "travel_minutes": 0,
+        "world_exit": True,
+    }
     messages = fields.transition(data, supplied, "p", 1)
     assert "field_map" not in data
     assert data["transit"]["destination"] == "rosee"
