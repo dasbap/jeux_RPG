@@ -7,10 +7,6 @@ import time
 import tracemalloc
 from pathlib import Path
 
-from jeuxRPG.multiplayer import content, tutorial
-from jeuxRPG.multiplayer.realtime_store import RuntimeStore
-from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
-from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
 if __package__:
     from .performance_metrics import (
         environment_metadata,
@@ -23,6 +19,11 @@ else:
         outcome_counts,
         summarize_samples,
     )
+
+from jeuxRPG.multiplayer import content, tutorial
+from jeuxRPG.multiplayer.realtime_store import RuntimeStore
+from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
+from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
 
 
 class BenchmarkClock:
