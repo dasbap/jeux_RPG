@@ -32,20 +32,41 @@ class SpriteGenerationRequest:
     transparent_background: bool = True
 
     def validate(self):
-        if not isinstance(self.prompt, str) or not self.prompt.strip() or len(self.prompt) > 4000:
-            raise ValueError("Décrivez le sprite avec un prompt de 1 à 4 000 caractères.")
+        if (
+            not isinstance(self.prompt, str)
+            or not self.prompt.strip()
+            or len(self.prompt) > 4000
+        ):
+            raise ValueError(
+                "Décrivez le sprite avec un prompt de 1 à 4 000 caractères."
+            )
         if self.asset_type not in ASSET_TYPES:
             raise ValueError("Type d'asset 2D inconnu.")
         if self.style not in STYLES:
             raise ValueError("Style 2D inconnu.")
         if self.width not in SIZES or self.height not in SIZES:
-            raise ValueError("Les dimensions finales doivent être de 8, 16, 24 ou 32 pixels.")
-        if type(self.columns) is not int or type(self.rows) is not int or not 1 <= self.columns <= 8 or not 1 <= self.rows <= 8:
+            raise ValueError(
+                "Les dimensions finales doivent être de 8, 16, 24 ou 32 pixels."
+            )
+        if (
+            type(self.columns) is not int
+            or type(self.rows) is not int
+            or not 1 <= self.columns <= 8
+            or not 1 <= self.rows <= 8
+        ):
             raise ValueError("La grille doit contenir entre 1 et 8 lignes et colonnes.")
-        if type(self.frame_count) is not int or not 1 <= self.frame_count <= 8 or self.frame_count > self.columns * self.rows:
-            raise ValueError("Le nombre d'images doit être compris entre 1 et 8 et tenir dans la grille.")
+        if (
+            type(self.frame_count) is not int
+            or not 1 <= self.frame_count <= 8
+            or self.frame_count > self.columns * self.rows
+        ):
+            raise ValueError(
+                "Le nombre d'images doit être compris entre 1 et 8 et tenir dans la grille."
+            )
         if type(self.frame_ms) is not int or not 80 <= self.frame_ms <= 2000:
-            raise ValueError("La durée d'une image doit être comprise entre 80 et 2 000 ms.")
+            raise ValueError(
+                "La durée d'une image doit être comprise entre 80 et 2 000 ms."
+            )
         if type(self.transparent_background) is not bool:
             raise ValueError("Le réglage de transparence doit être booléen.")
         return self
@@ -77,7 +98,9 @@ class OpenAICompatibleImageProvider:
     def generate(self, options: SpriteGenerationRequest) -> bytes:
         options.validate()
         if not self.config.api_key:
-            raise RuntimeError("Configurez RPG_SPRITE_IMAGE_API_KEY avant de lancer une génération.")
+            raise RuntimeError(
+                "Configurez RPG_SPRITE_IMAGE_API_KEY avant de lancer une génération."
+            )
         prompt = (
             f"Create one game asset as a PNG image. Asset type: {options.asset_type}. "
             f"Art direction: {options.style}. Description: {options.prompt.strip()}. "
@@ -109,14 +132,20 @@ class OpenAICompatibleImageProvider:
                 result = json.loads(response.read().decode("utf-8"))
         except HTTPError as error:
             detail = error.read(2048).decode("utf-8", errors="replace")
-            raise RuntimeError(f"Le fournisseur IA a répondu HTTP {error.code}: {detail}") from error
+            raise RuntimeError(
+                f"Le fournisseur IA a répondu HTTP {error.code}: {detail}"
+            ) from error
         except (URLError, TimeoutError) as error:
-            raise RuntimeError(f"Le fournisseur IA est indisponible: {error}") from error
+            raise RuntimeError(
+                f"Le fournisseur IA est indisponible: {error}"
+            ) from error
         try:
             encoded = result["data"][0]["b64_json"]
             image = base64.b64decode(encoded, validate=True)
         except (KeyError, IndexError, TypeError, ValueError) as error:
-            raise RuntimeError("Réponse du fournisseur invalide: image PNG encodée absente.") from error
+            raise RuntimeError(
+                "Réponse du fournisseur invalide: image PNG encodée absente."
+            ) from error
         if not image.startswith(b"\x89PNG\r\n\x1a\n"):
             raise RuntimeError("Le fournisseur n'a pas retourné un fichier PNG.")
         return image
@@ -132,13 +161,17 @@ def png_to_sprite(
     try:
         from PIL import Image
     except ImportError as error:
-        raise RuntimeError("Installez l'option de dépendances art pour importer les images générées.") from error
+        raise RuntimeError(
+            "Installez l'option de dépendances art pour importer les images générées."
+        ) from error
     try:
         image = Image.open(BytesIO(png)).convert("RGBA")
     except Exception as error:
         raise ValueError("Le résultat IA n'est pas une image PNG lisible.") from error
     if image.width % options.columns or image.height % options.rows:
-        raise ValueError("Les dimensions de l'image ne correspondent pas exactement à la grille demandée.")
+        raise ValueError(
+            "Les dimensions de l'image ne correspondent pas exactement à la grille demandée."
+        )
     cell_width = image.width // options.columns
     cell_height = image.height // options.rows
     frames = []
