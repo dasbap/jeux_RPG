@@ -71,35 +71,22 @@ def _validate_finite_values(value):
         raise ValueError("Valeur numérique non finie dans les données persistées")
 
 
-def _validate_packed_character(value, expected_id=None):
-    if not isinstance(value, dict) or _CHARACTER_REQUIRED_FIELDS - value.keys():
-        raise ValueError("Personnage persisté incomplet")
-    if not all(
-        isinstance(value[field], str) and value[field]
-        for field in ("class_name", "id", "name")
-    ):
-        raise ValueError("Identité de personnage persistée invalide")
-    if expected_id is not None and value["id"] != expected_id:
-        raise ValueError("Identifiant de personnage incohérent")
-    if type(value["level"]) is not int or value["level"] < 1:
-        raise ValueError("Niveau de personnage persisté invalide")
-    if not _finite_number(value["exp"]) or value["exp"] < 0:
-        raise ValueError("Expérience de personnage persistée invalide")
-    stats = value["stats"]
+def _validate_character_stats(stats):
     if not isinstance(stats, dict) or _CHARACTER_STATS - stats.keys():
         raise ValueError("Statistiques de personnage persistées incomplètes")
-    for stat in _CHARACTER_STATS:
-        entry = stats[stat]
+    for entry in stats.values():
         if not isinstance(entry, dict) or not {"max", "current"} <= entry.keys():
             raise ValueError("Statistique de personnage persistée invalide")
         if any(
-            not _finite_number(entry[key])
-            for key in ("max", "current")
+            not _finite_number(entry[key]) for key in ("max", "current")
         ):
             raise ValueError("Valeur de statistique persistée invalide")
-    if not isinstance(value["energies"], list):
+
+
+def _validate_character_energies(energies):
+    if not isinstance(energies, list):
         raise ValueError("Énergies de personnage persistées invalides")
-    for energy in value["energies"]:
+    for energy in energies:
         if not isinstance(energy, dict) or not {
             "type", "max", "current", "regen"
         } <= energy.keys():
@@ -111,19 +98,23 @@ def _validate_packed_character(value, expected_id=None):
             for key in ("max", "current", "regen")
         ):
             raise ValueError("Valeur d'énergie persistée invalide")
-    if not isinstance(value["cooldowns"], dict) or any(
+
+
+def _validate_character_cooldowns(cooldowns):
+    if not isinstance(cooldowns, dict) or any(
         not isinstance(key, str)
         or not key
-        or not _finite_number(cooldown)
-        or cooldown < 0
-        for key, cooldown in value["cooldowns"].items()
+        or not _finite_number(value)
+        or value < 0
+        for key, value in cooldowns.items()
     ):
         raise ValueError("Temps de recharge persistés invalides")
-    if not isinstance(value["effects"], list) or not isinstance(
-        value["invocations"], list
-    ):
-        raise ValueError("Effets ou invocations persistés invalides")
-    for effect in value["effects"]:
+
+
+def _validate_character_effects(effects):
+    if not isinstance(effects, list):
+        raise ValueError("Effets de personnage persistés invalides")
+    for effect in effects:
         if not isinstance(effect, dict):
             raise ValueError("Effet de personnage persisté invalide")
         if effect.get("synthetic"):
@@ -141,70 +132,112 @@ def _validate_packed_character(value, expected_id=None):
             or not _finite_number(effect["value"])
             or not _finite_number(effect["duration"])
             or effect["duration"] < 0
-            or effect["stat"] is not None
-            and not isinstance(effect["stat"], str)
+            or (
+                effect["stat"] is not None
+                and not isinstance(effect["stat"], str)
+            )
         ):
             raise ValueError("Valeur d'effet persisté invalide")
+
+
+def _validate_packed_character(value, expected_id=None):
+    if not isinstance(value, dict) or _CHARACTER_REQUIRED_FIELDS - value.keys():
+        raise ValueError("Personnage persisté incomplet")
+    identity = ("class_name", "id", "name")
+    if not all(isinstance(value[field], str) and value[field] for field in identity):
+        raise ValueError("Identité de personnage persistée invalide")
+    if expected_id is not None and value["id"] != expected_id:
+        raise ValueError("Identifiant de personnage incohérent")
+    if type(value["level"]) is not int or value["level"] < 1:
+        raise ValueError("Niveau de personnage persisté invalide")
+    if not _finite_number(value["exp"]) or value["exp"] < 0:
+        raise ValueError("Expérience de personnage persistée invalide")
+    _validate_character_stats(value["stats"])
+    _validate_character_energies(value["energies"])
+    _validate_character_cooldowns(value["cooldowns"])
+    _validate_character_effects(value["effects"])
+    if not isinstance(value["invocations"], list):
+        raise ValueError("Invocations de personnage persistées invalides")
     for invocation in value["invocations"]:
         _validate_packed_character(invocation)
 
 
-def _validate_tutorial_data(party):
-    if not isinstance(party, dict) or _PARTY_REQUIRED_FIELDS - party.keys():
-        raise ValueError("Données de tutoriel incomplètes")
-    _validate_finite_values(party)
+def _validate_party_identity(party):
     for field in ("step", "quest", "position", "combat_step"):
         if not isinstance(party[field], str) or not party[field]:
             raise ValueError(f"Champ de tutoriel invalide : {field}")
     if type(party["kills"]) is not int or party["kills"] < 0:
         raise ValueError("Compteur de victimes persisté invalide")
+
+
+def _validate_party_members(party):
     for field in ("characters", "inventory", "gold", "equipment", "ready"):
         if not isinstance(party[field], dict):
             raise ValueError(f"Structure de tutoriel invalide : {field}")
     characters = party["characters"]
     if not characters:
         raise ValueError("Aucun personnage dans les données persistées")
-    if not all(
-        isinstance(key, str) and key
-        for key in characters
-    ):
+    if not all(isinstance(key, str) and key for key in characters):
         raise ValueError("Identifiant de personnage persisté invalide")
-    if not set(characters) <= set(party["inventory"]):
-        raise ValueError("Inventaire de personnage manquant")
-    if not set(characters) <= set(party["gold"]):
-        raise ValueError("Solde de personnage manquant")
-    if not set(characters) <= set(party["ready"]):
-        raise ValueError("Disponibilité de personnage manquante")
+    for field, label in (
+        ("inventory", "Inventaire"),
+        ("gold", "Solde"),
+        ("ready", "Disponibilité"),
+    ):
+        if not set(characters) <= set(party[field]):
+            raise ValueError(f"{label} de personnage manquant")
     for player_id, character in characters.items():
         _validate_packed_character(character, player_id)
+
+
+def _validate_party_resources(party):
     for player_id, amount in party["gold"].items():
-        if not isinstance(player_id, str) or not player_id or not _finite_number(
-            amount
-        ) or amount < 0:
+        if (
+            not isinstance(player_id, str)
+            or not player_id
+            or not _finite_number(amount)
+            or amount < 0
+        ):
             raise ValueError("Solde de personnage persisté invalide")
     for player_id, ready_at in party["ready"].items():
-        if not isinstance(player_id, str) or not player_id or not _finite_number(
-            ready_at
-        ) or ready_at < 0:
+        if (
+            not isinstance(player_id, str)
+            or not player_id
+            or not _finite_number(ready_at)
+            or ready_at < 0
+        ):
             raise ValueError("Disponibilité de personnage persistée invalide")
     if not all(
         isinstance(player_id, str) and player_id and isinstance(items, dict)
         for player_id, items in party["inventory"].items()
     ):
         raise ValueError("Inventaire de personnage persisté invalide")
+
+
+def _validate_party_collections(party):
     for field in ("visited", "seen_mobs", "journey", "mobs"):
         if not isinstance(party[field], list):
             raise ValueError(f"Liste de tutoriel invalide : {field}")
     if not all(isinstance(item, str) and item for item in party["visited"]):
         raise ValueError("Historique des zones visitées invalide")
-    if party["mob"] is not None:
-        _validate_packed_character(party["mob"])
     if not all(isinstance(mob, dict) for mob in party["mobs"]):
         raise ValueError("Liste de monstres persistée invalide")
     for mob in party["mobs"]:
         _validate_packed_character(mob)
     if party["transit"] is not None and not isinstance(party["transit"], dict):
         raise ValueError("Transit persisté invalide")
+    if party["mob"] is not None:
+        _validate_packed_character(party["mob"])
+
+
+def _validate_tutorial_data(party):
+    if not isinstance(party, dict) or _PARTY_REQUIRED_FIELDS - party.keys():
+        raise ValueError("Données de tutoriel incomplètes")
+    _validate_finite_values(party)
+    _validate_party_identity(party)
+    _validate_party_members(party)
+    _validate_party_resources(party)
+    _validate_party_collections(party)
     return party
 
 
