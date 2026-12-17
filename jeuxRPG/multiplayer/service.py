@@ -314,7 +314,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                     if state is None:
                         continue
                     party = state.data["party"]
-                    before = json.dumps(party, sort_keys=True)
+                    before = deepcopy(party)
                     from . import guard_patrols
 
                     guard_context = guard_patrols.attach(
@@ -352,7 +352,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                         self._tick_errors[row["session_id"]] = time.monotonic()
                     continue
                 self._tick_errors.pop(row["session_id"], None)
-                if json.dumps(party, sort_keys=True) != before:
+                if party != before:
                     saved_state = self.simulation_store.save_transition(
                         transition.state, messages
                     )
