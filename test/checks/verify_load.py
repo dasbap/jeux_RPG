@@ -22,7 +22,6 @@ from jeuxRPG.multiplayer.server import RPGServer
 from jeuxRPG.multiplayer.service import GameService
 from scripts.performance_metrics import (
     environment_metadata,
-    nearest_rank,
     outcome_counts,
     summarize_samples,
 )
@@ -201,9 +200,10 @@ def run(
                     expected_length = response.getheader("Content-Length")
                     if expected_length is not None and len(body) != int(expected_length):
                         raise http.client.IncompleteRead(body, int(expected_length))
-                    server_times.append(
-                        float(response.getheader("Server-Timing").split("=")[-1])
-                    )
+                    server_timing = response.getheader("Server-Timing")
+                    if not server_timing:
+                        raise http.client.IncompleteRead(body)
+                    server_times.append(float(server_timing.split("=")[-1]))
                     if response.status != 200:
                         failed_requests += 1
                         request_pending = False
