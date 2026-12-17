@@ -51,21 +51,28 @@ class P2PHostRuntime:
         )
 
     def _token(self, client_id):
-        cached = self.clients.get(client_id)
-        if cached is None:
-            raise GameError("unauthorized", "Client local non enregistré.", 401)
-        client = self.client_store.find(client_id)
-        if client is None or client["revoked"] or client["expires_at"] <= time.time():
-            self.clients.pop(client_id, None)
-            raise GameError("unauthorized", "Client local révoqué ou expiré.", 401)
-        player = self.service.player_store.find_player_by_id(client["player_id"])
-        token = cached["token"]
-        if player is None or not hmac.compare_digest(
-            player["token_hash"], digest(token)
-        ):
-            self.clients.pop(client_id, None)
-            raise GameError("unauthorized", "Autorisation locale expirée.", 401)
-        return token
+        with self.service._lock:
+            cached = self.clients.get(client_id)
+            if cached is None:
+                raise GameError("unauthorized", "Client local non enregistré.", 401)
+            client = self.client_store.find(client_id)
+            if (
+                client is None
+                or client["revoked"]
+                or client["expires_at"] <= time.time()
+            ):
+                self.clients.pop(client_id, None)
+                raise GameError(
+                    "unauthorized", "Client local révoqué ou expiré.", 401
+                )
+            player = self.service.player_store.find_player_by_id(client["player_id"])
+            token = cached["token"]
+            if player is None or not hmac.compare_digest(
+                player["token_hash"], digest(token)
+            ):
+                self.clients.pop(client_id, None)
+                raise GameError("unauthorized", "Autorisation locale expirée.", 401)
+            return token
 
     @staticmethod
     def _sanitize_projection(value):
