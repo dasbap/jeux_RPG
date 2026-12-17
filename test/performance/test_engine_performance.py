@@ -1,3 +1,4 @@
+import json
 import statistics
 import time
 import tracemalloc
@@ -6,7 +7,7 @@ import pytest
 
 from jeuxRPG._balance.simulator import simulate_duel
 from jeuxRPG._class.character import Character
-from scripts.performance_metrics import summarize_samples
+from scripts.performance_metrics import environment_metadata, summarize_samples
 
 
 @pytest.mark.performance
@@ -28,6 +29,17 @@ def test_character_creation_and_duel_budget(record_property):
     start = time.perf_counter()
     result = simulate_duel("Knight", "Goblin", matches=100, seed=42, max_rounds=100)
     duration = time.perf_counter() - start
+    record_property(
+        "benchmark_metadata_json",
+        json.dumps(
+            environment_metadata(
+                "character-creation-and-duel",
+                {"creation_batches": 5, "characters_per_batch": 100, "duel_matches": 100, "seed": 42},
+                len(samples),
+            ),
+            sort_keys=True,
+        ),
+    )
     creation_summary = summarize_samples(samples)
     for key, value in creation_summary.items():
         record_property(f"creation_100_{key}", value)
@@ -96,8 +108,21 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
     record_property("persistent_combat_and_craft_seconds", timings["combat_and_craft"])
     record_property("persistent_auto_craft_seconds", timings["auto_craft"])
     record_property("persistent_save_seconds", timings["save"])
+    record_property(
+        "benchmark_metadata_json",
+        json.dumps(
+            environment_metadata(
+                "persistent-adventure",
+                {"seed": 42, "encounters": 100, "auto_craft": True, "budget_seconds": 10, "save_limit_bytes": 1024 * 1024},
+                sum(len(values) for values in samples.values()),
+            ),
+            sort_keys=True,
+        ),
+    )
     for operation, values in samples.items():
         assert len(values) == 100
+        record_property(f"persistent_{operation}_successful_samples", len(values))
+        record_property(f"persistent_{operation}_failed_samples", 0)
         summary = summarize_samples(values)
         for key, value in summary.items():
             record_property(f"persistent_{operation}_{key}_seconds", value)
