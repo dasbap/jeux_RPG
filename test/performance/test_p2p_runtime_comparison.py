@@ -123,11 +123,14 @@ def test_runtime_comparison_rejects_incomplete_tick_samples(scenario, reports):
         compare_reports(scenario, *reports)
 
 
-def test_runtime_comparison_enforces_the_cpu_budget(scenario, reports):
+def test_runtime_comparison_reports_cpu_budget_failure(scenario, reports):
     reports[1]["tickCpuSamplesMs"] = [101.0, 102.0]
 
-    with pytest.raises(ValueError, match="p95 CPU dépasse"):
-        compare_reports(scenario, *reports)
+    result = compare_reports(scenario, *reports)
+
+    assert result["performance_budget"]["met"] is False
+    assert "pyodide_tick_cpu_p95_ms" in result["performance_budget"]["violations"]
+    assert result["pyodide_sharedworker"]["tick_cpu_p95_ms"] == 102
 
 
 def test_runtime_comparison_reports_wall_jitter_without_failing(scenario, reports):
@@ -147,18 +150,22 @@ def test_runtime_comparison_rejects_ticks_without_simulation_progress(
         compare_reports(scenario, *reports)
 
 
-def test_runtime_comparison_enforces_startup_and_wasm_heap_budgets(scenario, reports):
+def test_runtime_comparison_reports_wasm_heap_budget_failure(scenario, reports):
     reports[1]["wasmHeapBytes"] = scenario["max_wasm_heap_bytes"]
 
-    with pytest.raises(ValueError, match="tas WebAssembly"):
-        compare_reports(scenario, *reports)
+    result = compare_reports(scenario, *reports)
+
+    assert result["performance_budget"]["met"] is False
+    assert "wasm_heap_bytes" in result["performance_budget"]["violations"]
 
 
-def test_runtime_comparison_enforces_the_startup_budget(scenario, reports):
+def test_runtime_comparison_reports_startup_budget_failure(scenario, reports):
     reports[1]["resumeLatencyMs"] = scenario["max_startup_ms"]
 
-    with pytest.raises(ValueError, match="démarrage ou la reprise"):
-        compare_reports(scenario, *reports)
+    result = compare_reports(scenario, *reports)
+
+    assert result["performance_budget"]["met"] is False
+    assert "pyodide_resume_latency_ms" in result["performance_budget"]["violations"]
 
 
 def test_runtime_comparison_rejects_different_entity_counts(scenario, reports):
@@ -207,3 +214,39 @@ def test_comparison_cli_writes_parseable_json(tmp_path, scenario, reports):
     result = json.loads(output_path.read_text(encoding="utf-8"))
     assert result["same_scenario"] is True
     assert result["sample_outcomes"]["successful"] == 4
+
+
+def test_comparison_cli_keeps_json_when_budget_is_exceeded(tmp_path, scenario, reports):
+    root = Path(__file__).resolve().parents[2]
+    native_path = tmp_path / "native.json"
+    pyodide_path = tmp_path / "pyodide.json"
+    scenario_path = tmp_path / "scenario.json"
+    output_path = tmp_path / "comparison.json"
+    reports[1]["tickCpuSamplesMs"] = [101.0, 102.0]
+    native_path.write_text(json.dumps(reports[0]), encoding="utf-8")
+    pyodide_path.write_text(json.dumps(reports[1]), encoding="utf-8")
+    scenario_path.write_text(json.dumps(scenario), encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts" / "compare_p2p_runtimes.py"),
+            "--native",
+            str(native_path),
+            "--pyodide",
+            str(pyodide_path),
+            "--scenario",
+            str(scenario_path),
+            "--output",
+            str(output_path),
+        ],
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result.returncode != 0
+    assert report["performance_budget"]["met"] is False
+    assert report["pyodide_sharedworker"]["tick_cpu_p95_ms"] == 102
