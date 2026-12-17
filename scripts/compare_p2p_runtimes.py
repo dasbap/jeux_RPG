@@ -3,6 +3,8 @@ import json
 import math
 from pathlib import Path
 
+from scripts.performance_metrics import nearest_rank, summarize_samples
+
 
 def _value(report, snake, camel=None):
     if snake in report:
@@ -23,9 +25,7 @@ def _samples(report, snake, camel):
 
 
 def _p95(values):
-    ordered = sorted(values)
-    index = min(len(ordered) - 1, round((len(ordered) - 1) * 0.95))
-    return ordered[index]
+    return nearest_rank(values, 95)
 
 
 def compare_reports(scenario, native, pyodide):
@@ -151,10 +151,14 @@ def compare_reports(scenario, native, pyodide):
         for value in (native_memory, pyodide_memory)
     ):
         raise ValueError("Mesure mémoire Python absente ou invalide.")
-    native_wall_p95 = _p95(native_wall)
-    native_cpu_p95 = _p95(native_cpu)
-    pyodide_wall_p95 = _p95(pyodide_wall)
-    pyodide_cpu_p95 = _p95(pyodide_cpu)
+    native_wall_metrics = summarize_samples(native_wall)
+    native_cpu_metrics = summarize_samples(native_cpu)
+    pyodide_wall_metrics = summarize_samples(pyodide_wall)
+    pyodide_cpu_metrics = summarize_samples(pyodide_cpu)
+    native_wall_p95 = native_wall_metrics["p95"]
+    native_cpu_p95 = native_cpu_metrics["p95"]
+    pyodide_wall_p95 = pyodide_wall_metrics["p95"]
+    pyodide_cpu_p95 = pyodide_cpu_metrics["p95"]
     limits = {
         "tick_cpu_ms": scenario["max_tick_cpu_ms"],
         "python_memory_bytes": scenario["max_python_memory_bytes"],
@@ -179,6 +183,8 @@ def compare_reports(scenario, native, pyodide):
             "final_revision": native_progress[1],
             "tick_wall_p95_ms": round(native_wall_p95, 4),
             "tick_cpu_p95_ms": round(native_cpu_p95, 4),
+            "tick_wall_metrics_ms": native_wall_metrics,
+            "tick_cpu_metrics_ms": native_cpu_metrics,
             "cpu_clock": native.get("cpu_clock"),
             "python_memory_peak_bytes": native_memory,
         },
@@ -199,6 +205,8 @@ def compare_reports(scenario, native, pyodide):
             "final_revision": pyodide_progress[1],
             "tick_wall_p95_ms": round(pyodide_wall_p95, 4),
             "tick_cpu_p95_ms": round(pyodide_cpu_p95, 4),
+            "tick_wall_metrics_ms": pyodide_wall_metrics,
+            "tick_cpu_metrics_ms": pyodide_cpu_metrics,
             "cpu_clock": pyodide.get("cpuClock"),
             "python_memory_peak_bytes": pyodide_memory,
             "wasm_heap_bytes": wasm_heap,
