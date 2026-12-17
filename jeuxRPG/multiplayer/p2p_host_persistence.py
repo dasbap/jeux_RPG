@@ -134,8 +134,10 @@ class SQLiteP2PHostStore:
         )
 
     def update_player_token(self, player_id, token_hash):
-        if not isinstance(player_id, str) or not player_id or not self._valid_hash(
-            token_hash
+        if (
+            not isinstance(player_id, str)
+            or not player_id
+            or not self._valid_hash(token_hash)
         ):
             raise ValueError("Jeton interne P2P invalide")
         cursor = self.connection.execute(
