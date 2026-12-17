@@ -598,9 +598,7 @@ class Handler(BaseHTTPRequestHandler):
                         "rate_limit", "Trop de lectures de signalisation.", 429
                     )
                 with self.server.service._transaction():
-                    messages = self.server.p2p_signaling.poll(
-                        session_id, player["id"]
-                    )
+                    messages = self.server.p2p_signaling.poll(session_id, player["id"])
                 self._respond(200, {"messages": messages})
                 return
             recipient = body["to_player_id"]
