@@ -1,7 +1,7 @@
 # Étude — persistance navigateur du runtime P2P
 
-État : prototype IDBFS et reprise durable implémentés ; CI complète verte sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`.  
-Date : 7 décembre 2026  
+État : prototype IDBFS et reprise durable implémentés ; validation CI actuelle documentée dans la section du 17 décembre 2026.  
+Date de création : 7 décembre 2026  
 Runtime : Pyodide 314.0.7 dans un SharedWorker ; SQLite Python fichier-backed sous `/p2p-data/host.sqlite3`.
 
 ## Constat
@@ -136,3 +136,22 @@ Le menu Options expose maintenant une action utilisateur « Demander la protecti
 Le test Node `test/e2e/node/verify_browser_storage.cjs` couvre l'octroi, le refus, l'absence d'API et les informations de quota. Il est ajouté à la suite UI de la CI.
 
 **Limite :** l'octroi réel dépend du navigateur, de l'origine et de sa politique. Il ne peut pas être forcé par un test automatisé sans simuler l'API ; le résultat réel doit être vérifié après clic dans chaque navigateur cible. L'autorisation ne protège pas contre l'effacement volontaire des données du site, la panne matérielle ou la corruption.
+
+
+## État actuel — 17 décembre 2026
+
+La demande explicite de protection navigateur décrite ci-dessus est désormais implémentée dans Options. Les sections antérieures qui indiquent que `navigator.storage.persist()` n'est pas encore demandé décrivent l'état historique du 16 décembre avant ce changement ; elles sont remplacées par cette section.
+
+### Validation de référence
+
+Le workflow « Performance du moteur », run [50056909480](https://github.com/dasbap/jeux_RPG/actions/runs/50056909480), a terminé avec succès les comparaisons Python natif / Pyodide SharedWorker pour 2, 4 et 8 clients. Chaque comparaison valide 12 ticks, la même graine et les mêmes actions, les mêmes comptes de sessions/entités et la révision 4 → 16. Le p95 CPU Pyodide par session est respectivement de 19,2 ms, 20,5 ms et 18,45 ms, sous le budget de 100 ms/session/tick. Les reprises après redémarrage du worker et la restauration des révisions sont vérifiées pour les clients du scénario.
+
+Le workflow « Tests du moteur et du POC » du HEAD code `f4177304601517ab0f4d6159193d07d914d5e947` passe les scénarios P2P sur Chromium, Firefox et WebKit, ainsi que les tests Node/Pyodide. Le test de stockage navigateur couvre explicitement l'octroi, le refus, l'absence d'API et les informations de quota. Le test de panne injectée couvre `QuotaExceededError` et le refus des mutations suivantes en état dégradé.
+
+### Résultat de persistance du runner
+
+Le rapport Chromium de CI indique `storagePersistenceGranted: false`. Cela signifie que le navigateur n'a pas accordé la protection contre l'éviction dans cet environnement. L'application doit donc conserver le message de refus et recommander l'export ; elle ne doit pas présenter IDBFS comme une sauvegarde durable garantie.
+
+### Limites terrain non couvertes par la clôture du prototype
+
+L'épuisement réel du quota, l'éviction effective, le mode privé, l'effacement volontaire des données du site, une coupure physique arbitraire pendant une synchronisation et Safari natif macOS/iOS exigent un environnement réel. WebKit sous Linux et les API simulées ne sont pas une preuve de ces comportements. Le runtime serveur reste le chemin de repli ; aucun déploiement ni activation en production n'est autorisé par cette validation.
