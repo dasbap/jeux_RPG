@@ -1,9 +1,8 @@
 import math
 import platform
 import statistics
-import sys
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def _numeric_samples(values: Sequence[float]) -> list[float]:
@@ -69,11 +68,17 @@ def outcome_counts(
 ) -> dict:
     values = (attempts, successes, failures, incomplete, timeouts)
     if any(type(value) is not int or value < 0 for value in values):
-        raise ValueError("Les compteurs de requêtes doivent être des entiers positifs ou nuls")
+        raise ValueError(
+            "Les compteurs de requêtes doivent être des entiers positifs ou nuls"
+        )
     if attempts != successes + failures:
-        raise ValueError("Chaque tentative doit être classée comme réussie ou échouée")
+        raise ValueError(
+            "Chaque tentative doit être classée comme réussie ou échouée"
+        )
     if incomplete > failures or timeouts > failures or incomplete + timeouts > failures:
-        raise ValueError("Les requêtes incomplètes et expirées doivent être des échecs")
+        raise ValueError(
+            "Les requêtes incomplètes et expirées doivent être des échecs"
+        )
     return {
         "attempts": attempts,
         "successful": successes,
@@ -92,12 +97,14 @@ def environment_metadata(
     if not isinstance(scenario_id, str) or not scenario_id:
         raise ValueError("L'identifiant du scénario est obligatoire")
     if type(sample_count) is not int or sample_count < 0:
-        raise ValueError("Le nombre d'échantillons doit être un entier positif ou nul")
+        raise ValueError(
+            "Le nombre d'échantillons doit être un entier positif ou nul"
+        )
     if not isinstance(parameters, Mapping):
         raise ValueError("Les paramètres du scénario doivent être un objet")
     return {
         "schema_version": 1,
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "environment": {
             "python_version": platform.python_version(),
             "python_implementation": platform.python_implementation(),
