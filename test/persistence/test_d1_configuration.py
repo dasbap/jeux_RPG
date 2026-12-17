@@ -55,13 +55,16 @@ def test_unknown_backend_is_rejected():
 def test_generated_schema_has_fence_guards_and_current_version():
     with sqlite3.connect(":memory:") as db:
         db.executescript(schema_sql())
-        assert db.execute("SELECT version FROM schema_version").fetchone()[0] == 4
+        assert db.execute("SELECT version FROM schema_version").fetchone()[0] == 5
         assert (
             db.execute(
                 "SELECT count(*) FROM sqlite_master WHERE type='trigger'"
             ).fetchone()[0]
             == 2
         )
+        assert db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_signals'"
+        ).fetchone() is not None
 
 
 def test_d1_outage_never_connects_to_turso(monkeypatch):
