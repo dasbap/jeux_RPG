@@ -17,4 +17,4 @@ Ce package contient le moteur du jeu et ses modes d'exécution Python. Il regrou
 - `python -m jeuxRPG` lance le CLI défini dans `jeuxRPG/__main__.py` ; ajoutez `--interactive` pour ouvrir la boucle de commandes.
 - `python main.py` démarre le serveur web par défaut. Certains arguments CLI reconnus par le répartiteur racine basculent vers le CLI.
 
-Le mode CLI et le serveur web sont deux modes distincts. Voir [le guide CLI](../docs/CLI.md) et [l'architecture](../docs/ARCHITECTURE.md).
+Le mode CLI et le serveur web sont deux modes distincts. Voir [le point d'entrée CLI](cli.py) et [l'architecture](../docs/ARCHITECTURE.md).
