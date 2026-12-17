@@ -189,7 +189,6 @@ def test_controller_sprite_tab_and_global_undo_redo(tmp_path):
         root.destroy()
 
 
-
 def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
     import tkinter as tk
 
