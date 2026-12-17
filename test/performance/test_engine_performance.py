@@ -97,8 +97,12 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
     for operation, values in samples.items():
         ordered = sorted(values)
         for percentile in (50, 95, 99):
-            index = min(len(ordered) - 1, math.ceil(len(ordered) * percentile / 100) - 1)
-            record_property(f"persistent_{operation}_p{percentile}_seconds", ordered[index])
+            index = min(
+                len(ordered) - 1, math.ceil(len(ordered) * percentile / 100) - 1
+            )
+            record_property(
+                f"persistent_{operation}_p{percentile}_seconds", ordered[index]
+            )
     record_property("save_bytes", session.path.stat().st_size)
     assert duration < 10, (
         f"100 combats: {duration:.3f}s; rounds: {total_rounds}; "
