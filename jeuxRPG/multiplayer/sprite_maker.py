@@ -243,13 +243,21 @@ class SpriteMaker:
         prompt_entry.grid(row=0, column=1, sticky="nsew", padx=8, pady=6)
         prompt_entry.insert("1.0", "Personnage médiéval vu de face, silhouette lisible")
         fields = (
-            ("Type", asset_type, ("character", "npc", "creature", "item", "icon", "environment", "effect")),
+            (
+                "Type",
+                asset_type,
+                ("character", "npc", "creature", "item", "icon", "environment", "effect"),
+            ),
             ("Style", style, ("pixel_art", "illustration_2d")),
             ("Largeur finale", width, ("8", "16", "24", "32")),
             ("Hauteur finale", height, ("8", "16", "24", "32")),
             ("Colonnes", columns, tuple(str(value) for value in range(1, 9))),
             ("Lignes", rows, tuple(str(value) for value in range(1, 9))),
-            ("Nombre de frames", frame_count, tuple(str(value) for value in range(1, 9))),
+            (
+                "Nombre de frames",
+                frame_count,
+                tuple(str(value) for value in range(1, 9)),
+            ),
         )
         for index, (label, variable, choices) in enumerate(fields, start=1):
             ttk.Label(dialog, text=label).grid(
@@ -280,7 +288,10 @@ class SpriteMaker:
             )
             if path:
                 reference["path"] = path
-                reference_label.set("Référence : " + path.rsplit("/", 1)[-1].rsplit("\\", 1)[-1])
+                reference_label.set(
+                    "Référence : "
+                    + path.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+                )
 
         ttk.Button(
             dialog, text="Importer une image de référence PNG…",
@@ -289,15 +300,21 @@ class SpriteMaker:
         ttk.Label(dialog, textvariable=reference_label, wraplength=390).grid(
             row=11, column=1, sticky="w", padx=8, pady=6
         )
-        status = self.tk.StringVar(value="La génération démarre uniquement après validation.")
+        status = self.tk.StringVar(
+            value="La génération démarre uniquement après validation."
+        )
         ttk.Label(dialog, textvariable=status, wraplength=580).grid(
             row=12, column=0, columnspan=2, sticky="w", padx=8, pady=8
         )
         buttons = ttk.Frame(dialog)
         buttons.grid(row=13, column=0, columnspan=2, sticky="e", padx=8, pady=8)
-        generate_button = ttk.Button(buttons, text="Générer", command=lambda: start_generation())
+        generate_button = ttk.Button(
+            buttons, text="Générer", command=lambda: start_generation()
+        )
         generate_button.pack(side="left", padx=4)
-        ttk.Button(buttons, text="Fermer", command=dialog.destroy).pack(side="left", padx=4)
+        ttk.Button(buttons, text="Fermer", command=dialog.destroy).pack(
+            side="left", padx=4
+        )
 
         def start_generation():
             from .sprite_generation import (
@@ -321,7 +338,9 @@ class SpriteMaker:
                     transparent_background=transparent.get(),
                 ).validate()
             except (ValueError, TypeError) as error:
-                messagebox.showerror("Paramètres de génération", str(error), parent=dialog)
+                messagebox.showerror(
+                    "Paramètres de génération", str(error), parent=dialog
+                )
                 return
             replace_choice = replace_existing.get()
             generate_button.configure(state="disabled")
@@ -380,7 +399,9 @@ class SpriteMaker:
             text=f"{sprite['name']} · {sprite['width']} × {sprite['height']} · "
             f"{len(sprite['frames'])} frame(s)",
         ).pack(pady=8)
-        image_label = self.tk.Label(preview, background="#384457", width=160, height=160)
+        image_label = self.tk.Label(
+            preview, background="#384457", width=160, height=160
+        )
         image_label.pack(pady=8)
         frame_label = self.tk.StringVar(value="")
         ttk.Label(preview, textvariable=frame_label).pack()
@@ -453,7 +474,8 @@ class SpriteMaker:
         self.name.set(value["name"])
         if self.apply():
             self.status.set(
-                "Sprite généré inséré. Les associations existantes ont été conservées lors du remplacement."
+                "Sprite généré inséré. Les associations existantes ont été "
+                "conservées lors du remplacement."
             )
             return True
         return False
