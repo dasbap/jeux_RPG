@@ -490,3 +490,21 @@ def test_rosee_guards_start_patrolling_from_their_rally_point():
     assert any(
         member["position"] != before[key] for key, member in squad["members"].items()
     )
+
+
+
+def test_attach_and_commit_do_not_mutate_the_cached_world_state(game):  # noqa: F811
+    _, session, town = town_party(game)
+    source = game.world_life.advance(1, 0)
+    before = deepcopy(source)
+    data = party_of(game, session)
+
+    with game._transaction():
+        context = guard_patrols.attach(
+            game.world_life, game.runtime_presence, data, session["id"], 0
+        )
+        assert context is not None
+        context["squad"]["mode"] = "combat"
+        guard_patrols.commit(game.world_life, data, context, session["id"], 0)
+
+    assert source == before
