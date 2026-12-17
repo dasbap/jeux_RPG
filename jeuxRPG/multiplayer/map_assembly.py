@@ -27,7 +27,7 @@ def draw_grid(canvas, scale, bounds):
     end_x = math.ceil(right / step) * step
     end_y = math.ceil(bottom / step) * step
     for x in range(start_x, end_x + 1, step):
-        major = x % 100 == 0
+        major = x % 10 == 0
         canvas.create_line(
             x * scale,
             top * scale,
@@ -38,7 +38,7 @@ def draw_grid(canvas, scale, bounds):
             tags=("grid",),
         )
     for y in range(start_y, end_y + 1, step):
-        major = y % 100 == 0
+        major = y % 10 == 0
         canvas.create_line(
             left * scale,
             y * scale,
