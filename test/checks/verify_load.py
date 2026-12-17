@@ -332,11 +332,13 @@ def run(
                     "p50": round(statistics.median(server_times), 2),
                     "p95": round(server_times[int(len(server_times) * 0.95)], 2),
                     "max": round(max(server_times), 2),
+                    "p99": round(server_times[min(len(server_times) - 1, math.ceil(len(server_times) * 0.99) - 1)], 2),
                 },
                 "movement_latency_ms": {
                     "p50": round(statistics.median(action_times), 2),
                     "p95": round(action_times[int(len(action_times) * 0.95)], 2),
                     "max": round(max(action_times), 2),
+                    "p99": round(action_times[min(len(action_times) - 1, math.ceil(len(action_times) * 0.99) - 1)], 2),
                 }
                 if action_times
                 else None,
