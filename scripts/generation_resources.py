@@ -68,18 +68,21 @@ def available_vram_bytes(gpu_index: int = 0) -> int:
             "VRAM non mesurable : nvidia-smi est absent. Installez le pilote NVIDIA "
             "ou retirez le contrôle VRAM uniquement si cette mesure n'est pas requise."
         )
-    result = subprocess.run(
-        [
-            executable,
-            f"--id={gpu_index}",
-            "--query-gpu=memory.free",
-            "--format=csv,noheader,nounits",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=10,
-    )
+    try:
+        result = subprocess.run(
+            [
+                executable,
+                f"--id={gpu_index}",
+                "--query-gpu=memory.free",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise ResourceCheckError("Délai dépassé pendant la mesure VRAM.") from error
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip()
         raise ResourceCheckError(f"Lecture VRAM impossible : {detail}")
