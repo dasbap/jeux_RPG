@@ -781,3 +781,209 @@ def test_simulation_store_trade_pair_rolls_back_both_parties_on_revision_failure
         )
     finally:
         service.close()
+
+
+def _create_persisted_tutorial(service, request_id):
+    player = service.register("P2P restauration", "Knight")
+    created = service.command(
+        player["token"],
+        request_id,
+        "tutorial",
+        field_mode=True,
+    )
+    return created["session"]["id"]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    (
+        "{malformed",
+        "[]",
+        '{"value":NaN}',
+        '{"value":Infinity}',
+        '{"value":-Infinity}',
+        '{"step":"a","step":"b"}',
+    ),
+)
+def test_simulation_restore_rejects_malformed_or_non_object_json_without_mutation(
+    tmp_path, raw
+):
+    service = GameService(
+        tmp_path / "simulation-corrupt-json.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "corrupt-json")
+        service.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (raw, session_id),
+        )
+
+        with pytest.raises(ValueError):
+            service.simulation_store.load_state(session_id)
+
+        stored = service.db.execute(
+            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        assert tuple(stored) == (raw, 1)
+    finally:
+        service.close()
+
+
+def test_simulation_restore_rejects_missing_required_party_fields_without_mutation(
+    tmp_path,
+):
+    service = GameService(
+        tmp_path / "simulation-missing-field.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "missing-party-field")
+        original = service.simulation_store.load_tutorial_data(session_id)
+        original.pop("characters")
+        raw = json.dumps(original)
+        service.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (raw, session_id),
+        )
+
+        with pytest.raises(ValueError, match="incomplètes"):
+            service.simulation_store.load_state(session_id)
+
+        stored = service.db.execute(
+            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        assert tuple(stored) == (raw, 1)
+    finally:
+        service.close()
+
+
+def test_simulation_restore_rejects_unknown_format_version_without_mutation(
+    tmp_path,
+):
+    service = GameService(
+        tmp_path / "simulation-unknown-version.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "unknown-party-version")
+        original = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        service.db.execute(
+            "UPDATE tutorials SET format_version=99 WHERE session_id=?",
+            (session_id,),
+        )
+
+        with pytest.raises(ValueError, match="Version"):
+            service.simulation_store.load_state(session_id)
+
+        stored = service.db.execute(
+            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        assert tuple(stored) == (original, 99)
+    finally:
+        service.close()
+
+
+def test_simulation_restore_migrates_valid_legacy_snapshot_atomically(tmp_path):
+    service = GameService(
+        tmp_path / "simulation-legacy-version.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "legacy-party-version")
+        original = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        service.db.execute(
+            "UPDATE tutorials SET format_version=0 WHERE session_id=?",
+            (session_id,),
+        )
+
+        restored = service.simulation_store.load_state(session_id)
+
+        assert restored.data["party"] == json.loads(original)
+        stored = service.db.execute(
+            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        assert stored["data"] == original
+        assert stored["format_version"] == 1
+    finally:
+        service.close()
+
+
+def test_failed_legacy_snapshot_migration_keeps_original_row_unchanged(tmp_path):
+    service = GameService(
+        tmp_path / "simulation-legacy-rollback.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "legacy-party-rollback")
+        original = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        service.db.execute(
+            "UPDATE tutorials SET format_version=0 WHERE session_id=?",
+            (session_id,),
+        )
+        service.db.execute(
+            """
+            CREATE TRIGGER reject_snapshot_version_upgrade
+            BEFORE UPDATE OF format_version ON tutorials
+            WHEN NEW.format_version=1
+            BEGIN
+                SELECT RAISE(ABORT, 'forced snapshot migration failure');
+            END
+            """
+        )
+
+        with pytest.raises(sqlite3.IntegrityError, match="forced snapshot migration"):
+            service.simulation_store.load_state(session_id)
+
+        stored = service.db.execute(
+            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        assert stored["data"] == original
+        assert stored["format_version"] == 0
+    finally:
+        service.close()
+
+
+def test_corrupt_legacy_snapshot_is_not_marked_as_migrated(tmp_path):
+    service = GameService(
+        tmp_path / "simulation-legacy-corrupt.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "legacy-party-corrupt")
+        raw = "{broken legacy data"
+        service.db.execute(
+            "UPDATE tutorials SET data=?, format_version=0 WHERE session_id=?",
+            (raw, session_id),
+        )
+
+        with pytest.raises(ValueError):
+            service.simulation_store.load_tutorial_data(session_id)
+
+        stored = service.db.execute(
+            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        assert tuple(stored) == (raw, 0)
+    finally:
+        service.close()
