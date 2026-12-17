@@ -202,9 +202,7 @@ def _run_client(item, origin, poll_interval, seconds, barrier):
                     params = {
                         "session_id": values["session/id"],
                         "revision": values["session/revision"],
-                        "encounter": values[
-                            "session/tutorial/encounter_number"
-                        ],
+                        "encounter": values["session/tutorial/encounter_number"],
                         "x": destination[0],
                         "y": destination[1],
                         "path": route,
@@ -240,9 +238,7 @@ def _run_client(item, origin, poll_interval, seconds, barrier):
                         )
                     if response.status == 200:
                         actions += 1
-                        action_times.append(
-                            (time.monotonic() - action_started) * 1000
-                        )
+                        action_times.append((time.monotonic() - action_started) * 1000)
                         successful_requests += 1
                         request_pending = False
                     elif response.status == 409:
