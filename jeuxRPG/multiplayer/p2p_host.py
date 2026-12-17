@@ -62,9 +62,7 @@ class P2PHostRuntime:
                 or client["expires_at"] <= time.time()
             ):
                 self.clients.pop(client_id, None)
-                raise GameError(
-                    "unauthorized", "Client local révoqué ou expiré.", 401
-                )
+                raise GameError("unauthorized", "Client local révoqué ou expiré.", 401)
             player = self.service.player_store.find_player_by_id(client["player_id"])
             token = cached["token"]
             if player is None or not hmac.compare_digest(
