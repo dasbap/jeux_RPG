@@ -291,7 +291,7 @@ class AssemblyWindow:
         self.bounds = assembly_bounds(
             self.editor.maps, layout, getattr(self, "bounds", None)
         )
-        draw_grid(self.canvas, self.scale, self.bounds)
+        draw_grid(self.canvas, self.scale, self._visible_grid_bounds())
         self.offset = [0, 0]
         for key, data in self.editor.maps.items():
             x, y = layout[key]
@@ -388,6 +388,30 @@ class AssemblyWindow:
             scrollregion=tuple(value * self.scale for value in self.bounds)
         )
 
+    def _visible_grid_bounds(self):
+        canvas = self.canvas
+        if not all(
+            hasattr(canvas, name)
+            for name in ("canvasx", "canvasy", "winfo_width", "winfo_height")
+        ):
+            return self.bounds
+        left = canvas.canvasx(0) / self.scale
+        top = canvas.canvasy(0) / self.scale
+        right = canvas.canvasx(canvas.winfo_width()) / self.scale
+        bottom = canvas.canvasy(canvas.winfo_height()) / self.scale
+        return (
+            max(self.bounds[0], left),
+            max(self.bounds[1], top),
+            min(self.bounds[2], right),
+            min(self.bounds[3], bottom),
+        )
+
+    def redraw_grid(self):
+        self.canvas.delete("grid")
+        draw_grid(self.canvas, self.scale, self._visible_grid_bounds())
+        if hasattr(self.canvas, "tag_lower"):
+            self.canvas.tag_lower("grid")
+
     def press(self, event):
         items = self.canvas.find_overlapping(
             self.canvas.canvasx(event.x),
@@ -455,6 +479,7 @@ class AssemblyWindow:
             self.draw,
             event.x if event else None,
             event.y if event else None,
+            self.redraw_grid,
         )
 
     def edit(self, event=None):
