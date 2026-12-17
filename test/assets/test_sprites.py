@@ -235,9 +235,7 @@ def test_generated_sprite_replacement_preserves_catalog_references(
         from tkinter import messagebox
 
         preview = maker.show_generated_preview(generated, "hero")
-        monkeypatch.setattr(
-            messagebox, "askyesno", lambda *args, **kwargs: True
-        )
+        monkeypatch.setattr(messagebox, "askyesno", lambda *args, **kwargs: True)
         accept = next(
             widget
             for widget in preview.winfo_children()[-1].winfo_children()
