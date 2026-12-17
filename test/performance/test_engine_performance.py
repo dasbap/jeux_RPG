@@ -6,7 +6,7 @@ import pytest
 
 from jeuxRPG._balance.simulator import simulate_duel
 from jeuxRPG._class.character import Character
-from scripts.performance_metrics import nearest_rank
+from scripts.performance_metrics import nearest_rank, summarize_samples
 
 
 @pytest.mark.performance
@@ -28,7 +28,9 @@ def test_character_creation_and_duel_budget(record_property):
     start = time.perf_counter()
     result = simulate_duel("Knight", "Goblin", matches=100, seed=42, max_rounds=100)
     duration = time.perf_counter() - start
-    record_property("creation_100_median_seconds", statistics.median(samples))
+    creation_summary = summarize_samples(samples)
+    for key, value in creation_summary.items():
+        record_property(f"creation_100_{key}", value)
     record_property("creation_peak_bytes", peak)
     record_property("duel_100_seconds", duration)
     assert result.fights == 100
@@ -95,12 +97,10 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
     record_property("persistent_auto_craft_seconds", timings["auto_craft"])
     record_property("persistent_save_seconds", timings["save"])
     for operation, values in samples.items():
-        ordered = sorted(values)
-        for percentile in (50, 95, 99):
-            record_property(
-                f"persistent_{operation}_p{percentile}_seconds",
-                nearest_rank(ordered, percentile),
-            )
+        assert len(values) == 100
+        summary = summarize_samples(values)
+        for key, value in summary.items():
+            record_property(f"persistent_{operation}_{key}_seconds", value)
     record_property("save_bytes", session.path.stat().st_size)
     assert duration < 10, (
         f"100 combats: {duration:.3f}s; rounds: {total_rounds}; "
