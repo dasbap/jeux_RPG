@@ -491,8 +491,6 @@ def test_rosee_guards_start_patrolling_from_their_rally_point():
         member["position"] != before[key] for key, member in squad["members"].items()
     )
 
-
-
 def test_attach_and_commit_do_not_mutate_the_cached_world_state(game):  # noqa: F811
     _, session, town = town_party(game)
     source = game.world_life.advance(1, 0)
