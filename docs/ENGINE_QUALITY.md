@@ -130,3 +130,24 @@ Le smoke test HTTP est fourni dans le JSON séparé de l'artefact (il ne fait pa
 Les 50 requêtes ont réussi, sans erreur ni conflit inattendu. Le serveur et le ticker sont restés actifs, avec 5 combats maintenus. Le p95 client reste donc strictement sous la cible de 500 ms. Pour ce run, les formules d'index p95 utilisées correspondent au rang nearest-rank avec les tailles d'échantillon observées (50 réponses et 10 déplacements) ; les p50 sont les médianes et les p99 utilisent le rang nearest-rank. Les mesures de latence restent dépendantes de la charge du runner : elles constituent un résultat reproductible par scénario et protocole, pas une garantie de latence identique sur chaque machine.
 
 Les seuils stricts sont inchangés : durée des 100 combats < 10 s, sauvegarde < 1 Mio et p95 client du smoke test < 500 ms. Aucun test n'a été ignoré ou désactivé.
+
+
+## Contrat des rapports de benchmarks JSON
+
+Les rapports de performance JSON utilisent le schéma versionné `metadata.schema_version = 1`. Les métadonnées indiquent l'horodatage UTC de génération, la version et l'implémentation Python lorsqu'elles sont disponibles, le système, la version du système, l'architecture, le processeur, le nombre de CPU, l'identifiant du scénario et ses paramètres effectifs. Les scénarios doivent exclure les jetons d'authentification, secrets et données personnelles de leur configuration publiée.
+
+Les échantillons de latence et de durée utilisent la même définition dans Python et dans le navigateur : percentile nearest-rank, avec rang un-based `ceil(n × p / 100)`. Ainsi, p50, p95 et p99 désignent le même rang statistique pour un même ensemble d'échantillons, y compris les petits échantillons. La médiane arithmétique est publiée séparément sous `median` ; elle n'est pas substituée au p50 nearest-rank. Les mesures de dispersion comprennent la moyenne, l'écart-type et la variance de population, ainsi que les valeurs minimale et maximale. Un ensemble vide est représenté avec `sample_count: 0` et des statistiques nulles, jamais par une durée artificielle égale à zéro.
+
+Les compteurs de requêtes distinguent les tentatives, les succès, les échecs, les réponses incomplètes et les expirations. Chaque tentative est classée une seule fois comme réussie ou échouée ; les requêtes incomplètes et expirées sont des sous-catégories des échecs. Le taux d'échec est calculé sur toutes les tentatives, et non uniquement sur les réponses ayant fourni une latence exploitable. Les conflits HTTP 409 du scénario de déplacement restent visibles comme échecs de requête, même lorsqu'ils sont attendus par le scénario. Les latences ne sont calculées que sur les mesures réellement reçues ; les compteurs d'échec rendent explicite ce qui manque.
+
+Les rapports du smoke test HTTP, du runtime P2P natif, du runtime Pyodide et du benchmark P2P phase 0 publient ces informations avec les paramètres de scénario, les nombres d'échantillons et les mesures de dispersion. Le XML JUnit du benchmark de l'aventure conserve les propriétés détaillées du test et reste livré avec l'artefact de performance. Les durées ne sont jamais normalisées ou simulées pour rendre deux exécutions identiques : la reproductibilité porte sur le scénario, la configuration, les résultats fonctionnels et les règles de calcul, pas sur l'égalité des temps mesurés.
+
+Tests ciblés du contrat statistique et des compteurs :
+
+```bash
+python -m pytest -q test/performance/test_metrics.py
+python -m pytest -q -m performance test/performance
+python test/checks/verify_load.py --seconds 5 --users 10 --combat-users 5 --poll-interval 1 --max-p95 500 --output test/load/ci_smoke.json
+```
+
+Aucun budget de performance n'est relevé par cette instrumentation. Un rapport qui contient des échecs, des délais d'attente, des réponses incomplètes ou des échantillons manquants ne doit pas les retirer du taux d'échec ni être présenté comme une exécution entièrement réussie.
