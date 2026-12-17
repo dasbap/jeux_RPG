@@ -172,7 +172,7 @@ Les validations du HEAD `f417730` mentionnées plus haut sont historiques ; cett
 
 ## Validation des restaurations P2P — 17 décembre 2026
 
-Le schéma SQLite passe à la version 5 avec une colonne `tutorials.format_version` et la table `p2p_clients`. Le format de snapshot courant est la version 1. Les lignes historiques non versionnées sont traitées comme version 0 : elles ne sont promues en version 1 qu'après validation complète, dans une transaction qui ne réécrit pas le JSON. Les versions inconnues, les données mal formées, les champs fondamentaux manquants et les valeurs numériques non finies sont refusés sans écrasement.
+Le schéma SQLite commun reste en version 4. La table `tutorials` reste inchangée ; le runtime P2P initialise séparément la table latérale `p2p_tutorial_versions` et la table de clients `p2p_clients`. Le format de snapshot courant est la version 1. Les lignes historiques non versionnées sont traitées comme version 0 : elles ne sont promues en version 1 qu'après validation complète, dans une transaction qui ne réécrit pas le JSON. Les versions inconnues, les données mal formées, les champs fondamentaux manquants et les valeurs numériques non finies sont refusés sans écrasement.
 
 La validation stricte est activée uniquement dans `P2PHostRuntime`. Le `SQLiteSimulationStore` du `GameService` ordinaire conserve le mode historique par défaut afin de ne pas modifier la restauration du mode solo.
 
