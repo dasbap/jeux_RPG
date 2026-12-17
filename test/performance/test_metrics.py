@@ -59,7 +59,7 @@ def test_summary_handles_extreme_finite_values():
 
     assert result["min"] == 0
     assert result["max"] == 1e150
-    assert result["p99"] == 1e300
+    assert result["p99"] == 1e150
 
 
 @pytest.mark.parametrize("values", [[math.nan], [math.inf], [-1], [True]])
