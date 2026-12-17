@@ -302,7 +302,7 @@ def main():
     pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
     report = compare_reports(scenario, native, pyodide)
     Path(args.output).write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     print(json.dumps(report, sort_keys=True))
 

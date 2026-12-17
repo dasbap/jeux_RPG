@@ -1,6 +1,9 @@
+import json
+import sys
+
 import pytest
 
-from scripts.compare_p2p_runtimes import compare_reports
+from scripts.compare_p2p_runtimes import compare_reports, main
 
 
 @pytest.fixture
@@ -189,3 +192,29 @@ def test_runtime_comparison_requires_simulation_diagnostics(scenario, reports):
 
     with pytest.raises(ValueError, match="Diagnostics de simulation absents"):
         compare_reports(scenario, *reports)
+
+
+def test_runtime_comparison_writes_valid_json(tmp_path, scenario, reports, monkeypatch):
+    scenario_path = tmp_path / "scenario.json"
+    native_path = tmp_path / "native.json"
+    pyodide_path = tmp_path / "pyodide.json"
+    output_path = tmp_path / "comparison.json"
+    scenario_path.write_text(json.dumps(scenario), encoding="utf-8")
+    native_path.write_text(json.dumps(reports[0]), encoding="utf-8")
+    pyodide_path.write_text(json.dumps(reports[1]), encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "compare_p2p_runtimes.py",
+            "--native", str(native_path),
+            "--pyodide", str(pyodide_path),
+            "--scenario", str(scenario_path),
+            "--output", str(output_path),
+        ],
+    )
+
+    main()
+
+    result = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result["same_simulation_diagnostics"] is True
