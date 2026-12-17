@@ -267,3 +267,46 @@ def test_manual_connection_does_not_create_reverse_without_request():
         gate.get("destination") == "assembly_a"
         for gate in result["assembly_b"]["exits"]
     )
+
+
+
+def test_repeated_zoom_redraws_grid_after_each_viewport_reposition():
+    operations = []
+    canvas = SimpleNamespace(
+        canvasx=lambda x: x + 100,
+        canvasy=lambda y: y + 200,
+        cget=lambda name: "-1000 -1000 2000 2000",
+        xview_moveto=lambda value: operations.append(("x", value)),
+        yview_moveto=lambda value: operations.append(("y", value)),
+    )
+    for _ in range(4):
+        zoom_canvas(
+            canvas,
+            10,
+            20,
+            lambda: None,
+            50,
+            80,
+            lambda: operations.append(("grid", None)),
+        )
+    assert [name for name, _ in operations] == ["x", "y", "grid"] * 4
+
+
+def test_grid_viewport_tracks_pan_in_world_coordinates():
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    offset = {"x": 3200, "y": -1600}
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.scale = 16
+    window.bounds = (-10000, -10000, 10000, 10000)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: offset["x"] + x,
+        canvasy=lambda y: offset["y"] + y,
+        winfo_width=lambda: 800,
+        winfo_height=lambda: 800,
+    )
+    before = window._visible_grid_bounds()
+    offset.update(x=4800, y=0)
+    after = window._visible_grid_bounds()
+    assert before == (200, -100, 250, -50)
+    assert after == (300, 0, 350, 50)
