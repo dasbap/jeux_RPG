@@ -310,3 +310,43 @@ def test_grid_viewport_tracks_pan_in_world_coordinates():
     after = window._visible_grid_bounds()
     assert before == (200, -100, 250, -50)
     assert after == (300, 0, 350, 50)
+
+
+
+def test_repeated_zoom_keeps_the_same_world_point_under_the_pointer():
+    scale = {"value": 10}
+    origin = {"x": 500.0, "y": 800.0}
+    pointer = (50, 80)
+    world_point = (
+        (origin["x"] + pointer[0]) / scale["value"],
+        (origin["y"] + pointer[1]) / scale["value"],
+    )
+
+    def scrollregion():
+        factor = scale["value"]
+        return f"{-1000 * factor} {-1000 * factor} {2000 * factor} {2000 * factor}"
+
+    def move_x(fraction):
+        left, _, right, _ = map(float, scrollregion().split())
+        origin["x"] = left + fraction * (right - left)
+
+    def move_y(fraction):
+        _, top, _, bottom = map(float, scrollregion().split())
+        origin["y"] = top + fraction * (bottom - top)
+
+    canvas = SimpleNamespace(
+        canvasx=lambda x: origin["x"] + x,
+        canvasy=lambda y: origin["y"] + y,
+        cget=lambda name: scrollregion(),
+        xview_moveto=move_x,
+        yview_moveto=move_y,
+    )
+    for new_scale in (20, 30, 16, 24, 8):
+        old_scale = scale["value"]
+        scale["value"] = new_scale
+        zoom_canvas(canvas, old_scale, new_scale, lambda: None, *pointer)
+        actual = (
+            (origin["x"] + pointer[0]) / new_scale,
+            (origin["y"] + pointer[1]) / new_scale,
+        )
+        assert actual == pytest.approx(world_point)
