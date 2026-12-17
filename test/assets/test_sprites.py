@@ -187,3 +187,65 @@ def test_controller_sprite_tab_and_global_undo_redo(tmp_path):
             maker.window.after_cancel(maker.timer)
             maker.window.destroy()
         root.destroy()
+
+
+
+def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
+    import tkinter as tk
+
+    from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
+
+    root = tk.Tk()
+    root.withdraw()
+    project = Project(tmp_path / "generated-replacement")
+    body = original("Old body")
+    weapon = blank("Sword", 16)
+    weapon["layer"] = "weapon"
+    project.content["sprites"] = {
+        "assets": {"hero": body, "sword": weapon},
+        "bindings": {"class:Knight": "hero"},
+        "equipment": {"class:Knight": "sword"},
+        "colors": {"class:Knight": "#336699"},
+    }
+    maker = None
+    try:
+        maker = SpriteMaker(root, project, lambda before: project.validate(), visible=False)
+        generated = original("Generated hero", accent="#aa5533")
+        generated["frames"][0][0] = "0000000000000000"
+        assert maker.commit_generated_sprite(generated, "hero")
+        sprites = project.content["sprites"]
+        assert sprites["assets"]["hero"]["name"] == "Generated hero"
+        assert sprites["bindings"] == {"class:Knight": "hero"}
+        assert sprites["equipment"] == {"class:Knight": "sword"}
+        assert sprites["colors"] == {"class:Knight": "#336699"}
+        assert "sword" in sprites["assets"]
+    finally:
+        if maker is not None:
+            maker.window.after_cancel(maker.timer)
+            maker.window.destroy()
+        root.destroy()
+
+
+def test_generated_sprite_preview_does_not_mutate_catalog_before_acceptance(tmp_path):
+    import tkinter as tk
+
+    from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
+
+    root = tk.Tk()
+    root.withdraw()
+    project = Project(tmp_path / "generated-preview")
+    project.content["sprites"] = data()
+    original_catalog = json.loads(json.dumps(project.content["sprites"]))
+    maker = None
+    preview = None
+    try:
+        maker = SpriteMaker(root, project, lambda before: None, visible=False)
+        preview = maker.show_generated_preview(original("Preview only"))
+        assert project.content["sprites"] == original_catalog
+    finally:
+        if preview is not None and preview.winfo_exists():
+            preview.destroy()
+        if maker is not None:
+            maker.window.after_cancel(maker.timer)
+            maker.window.destroy()
+        root.destroy()
