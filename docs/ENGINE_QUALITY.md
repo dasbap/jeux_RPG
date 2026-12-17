@@ -101,7 +101,7 @@ Commande ciblée :
 python -m pytest -q -m performance test/performance/test_engine_performance.py::test_persistent_adventure_budget
 ```
 
-Le test enregistre désormais le nombre total de rounds ainsi que les durées cumulées de combat/craft, d’auto-craft et de sauvegarde. Ces mesures permettent de distinguer le coût du combat de celui de la fabrication et de la persistance sans modifier les règles du scénario.
+Le test enregistre le nombre total de rounds, les durées cumulées de combat/craft, d’auto-craft et de sauvegarde, ainsi que les latences p50, p95 et p99 de chacune de ces opérations sur les 100 combats. Les percentiles utilisent le rang le plus proche (nearest-rank) sur les échantillons triés. Ces mesures distinguent le coût du combat de celui de la fabrication et de la persistance sans modifier les règles du scénario. Le smoke test HTTP expose également p50/p95/p99 pour les réponses client, le traitement serveur et les déplacements ; la cible CI reste strictement inférieure à 500 ms au p95.
 
 **Diagnostic du workflow de la PR #130 au 17 décembre 2026 :** le run `50060596673` sur le commit `3dfa3629c4bf57acf76048b39545d44969b26632` ne contient pas d'échec du budget des 100 combats persistés. Il passe le benchmark Python natif et échoue plus tard dans `test/checks/verify_load.py`, avec un p95 client de 550,51 ms pour une cible stricte inférieure à 500 ms. Le p95 du traitement serveur est de 543,54 ms et celui des déplacements de 565,39 ms ; aucune requête n'échoue et le serveur reste actif. La mesure de 112,895 secondes précédemment associée à ce run n'est pas vérifiée et a été retirée du diagnostic. Le suivi du smoke test est documenté dans l'[issue #160](https://github.com/dasbap/jeux_RPG/issues/160).
 
