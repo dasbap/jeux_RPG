@@ -431,6 +431,7 @@ class SpriteMaker:
         ).pack(side="right")
         preview.protocol("WM_DELETE_WINDOW", reject)
         animate()
+        return preview
 
     def commit_generated_sprite(self, sprite, replace_id=None):
         assets = catalog(self.project.content)["assets"]
