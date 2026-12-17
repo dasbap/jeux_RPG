@@ -1,3 +1,8 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from scripts.compare_p2p_runtimes import compare_reports
@@ -168,3 +173,37 @@ def test_runtime_comparison_rejects_different_session_counts(scenario, reports):
 
     with pytest.raises(ValueError, match="nombre de sessions diffère"):
         compare_reports(scenario, *reports)
+
+
+def test_comparison_cli_writes_parseable_json(tmp_path, scenario, reports):
+    root = Path(__file__).resolve().parents[2]
+    native_path = tmp_path / "native.json"
+    pyodide_path = tmp_path / "pyodide.json"
+    scenario_path = tmp_path / "scenario.json"
+    output_path = tmp_path / "comparison.json"
+    native_path.write_text(json.dumps(reports[0]), encoding="utf-8")
+    pyodide_path.write_text(json.dumps(reports[1]), encoding="utf-8")
+    scenario_path.write_text(json.dumps(scenario), encoding="utf-8")
+
+    subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts" / "compare_p2p_runtimes.py"),
+            "--native",
+            str(native_path),
+            "--pyodide",
+            str(pyodide_path),
+            "--scenario",
+            str(scenario_path),
+            "--output",
+            str(output_path),
+        ],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    result = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result["same_scenario"] is True
+    assert result["sample_outcomes"]["successful"] == 4
