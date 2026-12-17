@@ -6,7 +6,7 @@ import pytest
 
 from jeuxRPG._balance.simulator import simulate_duel
 from jeuxRPG._class.character import Character
-from test.performance.metrics import nearest_rank
+from scripts.performance_metrics import nearest_rank
 
 
 @pytest.mark.performance
