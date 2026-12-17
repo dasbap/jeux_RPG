@@ -81,6 +81,10 @@ def test_outcome_counts_include_timeouts_and_incomplete_requests_as_failures():
     }
 
 
+def test_outcome_counts_support_zero_attempts_without_division_errors():
+    assert outcome_counts(0, 0, 0)["failure_rate"] == 0
+
+
 def test_outcome_counts_reject_unclassified_attempts():
     with pytest.raises(ValueError, match="Chaque tentative"):
         outcome_counts(4, 3, 0)
