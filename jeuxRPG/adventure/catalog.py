@@ -293,8 +293,9 @@ class Catalog(Definition):
     def validate_geography(self):
         """Valide les mondes, zones, chemins et points de départ géographiques.
 
-        Retourne None sans erreur si aucune donnée géographique n'est définie ;
-        une configuration partielle ou incohérente lève ValueError.
+        Retourne sans erreur si les mondes, zones et chemins sont vides et si
+        `geography` vaut None. Sinon, une configuration partielle ou incohérente
+        lève ValueError.
         """
         if (
             not self.worlds
