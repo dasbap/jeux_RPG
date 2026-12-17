@@ -101,7 +101,9 @@ def test_generation_uploads_image_and_returns_validated_glb():
             Response(b'{"status":"COMPLETE","progress":100,"busy":false}'),
             Response(),
             Response(b'{"status":"COMPLETE","progress":100,"busy":false}'),
-            Response(b"glTF" + b"\x00" * 8, headers={"Content-Type": "model/gltf-binary"}),
+            Response(
+                b"glTF" + b"\x00" * 8, headers={"Content-Type": "model/gltf-binary"}
+            ),
         ]
     )
 
@@ -189,7 +191,7 @@ def test_close_is_idempotent_and_status_becomes_absent():
     calls = []
     adapter = TrellisAdapter(
         config(),
-        opener=lambda request, timeout: (calls.append(request.full_url) or Response()),
+        opener=lambda request, timeout: calls.append(request.full_url) or Response(),
     )
 
     adapter.close()
