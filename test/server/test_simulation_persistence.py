@@ -785,6 +785,14 @@ def test_simulation_store_trade_pair_rolls_back_both_parties_on_revision_failure
 
 
 def _create_persisted_tutorial(service, request_id):
+    service.db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS p2p_tutorial_versions (
+            session_id TEXT PRIMARY KEY REFERENCES tutorials(session_id) ON DELETE CASCADE,
+            format_version INTEGER NOT NULL CHECK (format_version >= 0)
+        )
+        """
+    )
     service.simulation_store.strict_validation = True
     player = service.register("P2P restauration", "Knight")
     created = service.command(
@@ -794,6 +802,24 @@ def _create_persisted_tutorial(service, request_id):
         field_mode=True,
     )
     return created["session"]["id"]
+
+def _snapshot_format_version(connection, session_id):
+    row = connection.execute(
+        "SELECT format_version FROM p2p_tutorial_versions WHERE session_id=?",
+        (session_id,),
+    ).fetchone()
+    return row["format_version"] if row is not None else 0
+
+
+def _set_snapshot_format_version(connection, session_id, version):
+    connection.execute(
+        """
+        INSERT INTO p2p_tutorial_versions(session_id, format_version)
+        VALUES (?, ?)
+        ON CONFLICT(session_id) DO UPDATE SET format_version=excluded.format_version
+        """,
+        (session_id, version),
+    )
 
 
 @pytest.mark.parametrize(
@@ -826,10 +852,11 @@ def test_simulation_restore_rejects_malformed_or_non_object_json_without_mutatio
             service.simulation_store.load_state(session_id)
 
         stored = service.db.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()
-        assert tuple(stored) == (raw, 1)
+        assert stored["data"] == raw
+        assert _snapshot_format_version(service.db, session_id) == 1
     finally:
         service.close()
 
@@ -878,19 +905,17 @@ def test_simulation_restore_rejects_unknown_format_version_without_mutation(
             "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()["data"]
-        service.db.execute(
-            "UPDATE tutorials SET format_version=99 WHERE session_id=?",
-            (session_id,),
-        )
+        _set_snapshot_format_version(service.db, session_id, 99)
 
         with pytest.raises(ValueError, match="Version"):
             service.simulation_store.load_state(session_id)
 
         stored = service.db.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()
-        assert tuple(stored) == (original, 99)
+        assert stored["data"] == original
+        assert _snapshot_format_version(service.db, session_id) == 99
     finally:
         service.close()
 
@@ -907,20 +932,17 @@ def test_simulation_restore_migrates_valid_legacy_snapshot_atomically(tmp_path):
             "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()["data"]
-        service.db.execute(
-            "UPDATE tutorials SET format_version=0 WHERE session_id=?",
-            (session_id,),
-        )
+        _set_snapshot_format_version(service.db, session_id, 0)
 
         restored = service.simulation_store.load_state(session_id)
 
         assert restored.data["party"] == json.loads(original)
         stored = service.db.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()
         assert stored["data"] == original
-        assert stored["format_version"] == 1
+        assert _snapshot_format_version(service.db, session_id) == 1
     finally:
         service.close()
 
@@ -944,7 +966,7 @@ def test_failed_legacy_snapshot_migration_keeps_original_row_unchanged(tmp_path)
         service.db.execute(
             """
             CREATE TRIGGER reject_snapshot_version_upgrade
-            BEFORE UPDATE OF format_version ON tutorials
+            BEFORE UPDATE OF format_version ON p2p_tutorial_versions
             WHEN NEW.format_version=1
             BEGIN
                 SELECT RAISE(ABORT, 'forced snapshot migration failure');
@@ -956,11 +978,11 @@ def test_failed_legacy_snapshot_migration_keeps_original_row_unchanged(tmp_path)
             service.simulation_store.load_state(session_id)
 
         stored = service.db.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()
         assert stored["data"] == original
-        assert stored["format_version"] == 0
+        assert _snapshot_format_version(service.db, session_id) == 0
     finally:
         service.close()
 
@@ -975,18 +997,20 @@ def test_corrupt_legacy_snapshot_is_not_marked_as_migrated(tmp_path):
         session_id = _create_persisted_tutorial(service, "legacy-party-corrupt")
         raw = "{broken legacy data"
         service.db.execute(
-            "UPDATE tutorials SET data=?, format_version=0 WHERE session_id=?",
+            "UPDATE tutorials SET data=? WHERE session_id=?",
             (raw, session_id),
         )
+        _set_snapshot_format_version(service.db, session_id, 0)
 
         with pytest.raises(ValueError):
             service.simulation_store.load_tutorial_data(session_id)
 
         stored = service.db.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()
-        assert tuple(stored) == (raw, 0)
+        assert stored["data"] == raw
+        assert _snapshot_format_version(service.db, session_id) == 0
     finally:
         service.close()
 
@@ -1054,9 +1078,10 @@ def test_snapshot_write_cannot_overwrite_corrupt_or_incompatible_existing_data(
             (session_id,),
         ).fetchone()["revision"]
         service.db.execute(
-            "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
-            (raw, format_version, session_id),
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (raw, session_id),
         )
+        _set_snapshot_format_version(service.db, session_id, format_version)
 
         with pytest.raises(ValueError):
             service.simulation_store.save_tutorial_data(
@@ -1066,9 +1091,10 @@ def test_snapshot_write_cannot_overwrite_corrupt_or_incompatible_existing_data(
             )
 
         stored = service.db.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()
-        assert tuple(stored) == (raw, format_version)
+        assert stored["data"] == raw
+        assert _snapshot_format_version(service.db, session_id) == format_version
     finally:
         service.close()
