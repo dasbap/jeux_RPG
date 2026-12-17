@@ -485,7 +485,9 @@ def finish(party, squad, actors, now, messages):
         member["effect_at"] = party.get("effect_at", {}).pop(key, member["effect_at"])
 
 
-def attach(world_life, runtime_presence, party, session_id, now):
+def attach(
+    world_life, runtime_presence, party, session_id, now, *, world_advanced=False
+):
     """Claim one shared patrol; another adventure may observe but never double-tick it."""
     from . import fields, tactics
 
@@ -495,7 +497,9 @@ def attach(world_life, runtime_presence, party, session_id, now):
         return None
     first = next(iter(party["characters"]), None)
     realm = runtime_presence.get(first, {}).get("realm", 1)
-    source_state = life.advance(realm, now)
+    source_state = (
+        life.current(realm, now) if world_advanced else life.advance(realm, now)
+    )
     simulation = life.simulation
     if simulation.catching_up(source_state, now * life.speed):
         return None
