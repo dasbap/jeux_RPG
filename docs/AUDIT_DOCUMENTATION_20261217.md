@@ -80,3 +80,25 @@ Le sujet identifie le domaine concerné ; l'action décrit la modification. Les 
 - Les descriptions et checklists des PR doivent être réévaluées après chaque nouveau commit.
 
 Aucune PR n'est fusionnée par cet audit. Les documents historiques doivent rester datés et ne pas être réécrits pour leur attribuer des preuves nouvelles.
+
+
+## 6. Suivi postérieur à l'instantané initial — 17 décembre 2026
+
+Cette section complète l'instantané initial sans réécrire les constats historiques des sections précédentes. Les statuts ci-dessous correspondent aux HEAD et exécutions GitHub observés lors du contrôle complémentaire ; ils peuvent évoluer après un nouveau push.
+
+| PR | HEAD contrôlé | État CI au contrôle complémentaire |
+|---|---|---|
+| [#130](https://github.com/dasbap/jeux_RPG/pull/130) — synchronisation `master` vers `prod` | `3dfa3629c4bf57acf76048b39545d44969b26632` | Lint et Installation réussis ; Performance échoue sur `test_persistent_adventure_budget` (112,895 ms mesurés pour un seuil strict inférieur à 10 ms) ; Client Windows en cours ; Tests moteur/POC en attente. |
+| [#131](https://github.com/dasbap/jeux_RPG/pull/131) — P2P phase 2 | `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931` | Nouveau HEAD différent du SHA précédemment validé : Performance en cours ; les quatre autres workflows sont en attente ou en file d'attente. Les succès du SHA antérieur ne valident pas ce HEAD. |
+| [#141](https://github.com/dasbap/jeux_RPG/pull/141) — assistant IA Builder | `d7e3aac89176ca60cd548d9664376cfd9d04683e` | Installation, Client Windows et Performance réussis ; Tests moteur/POC en cours ; Lint échoue sur le formatage de `test/builder/test_builder_ai.py:237`. |
+| [#152](https://github.com/dasbap/jeux_RPG/pull/152) — génération IA de sprites | `38e48a91d488afc05f75ae59e9acc973b6f4da8a` | Les cinq workflows sont terminés avec succès. Les limites UI décrites dans la section 3 restent néanmoins hors du périmètre livré. |
+| [#156](https://github.com/dasbap/jeux_RPG/pull/156) — navigation et transitions | `1b2b9040c3ff24a6efb41583e1acccd7ac0045d6` | Lint, Installation, Client Windows et Performance réussis ; Tests moteur/POC en cours. Les issues #153 à #155 restent ouvertes en attente de ce résultat final. |
+| [#157](https://github.com/dasbap/jeux_RPG/pull/157) — présent audit documentaire | `c53eacc6ee2c6186433352350bc9bfc863626de2` | Lint, Installation et Performance réussis ; Tests moteur/POC en cours au moment du contrôle. Cette PR n'était pas incluse dans l'instantané initial. |
+
+Évolutions de suivi depuis le premier relevé :
+
+- La PR [#150](https://github.com/dasbap/jeux_RPG/pull/150) a été fusionnée. L'issue [#139](https://github.com/dasbap/jeux_RPG/issues/139) a été rouverte car la CI valide `pre-commit run --all-files`, mais les essais réels d'un commit local bloqué puis d'un commit corrigé accepté ne sont pas encore prouvés.
+- L'issue [#120](https://github.com/dasbap/jeux_RPG/issues/120) est clôturée après validation documentée de la phase 2 du runtime hôte ; la matrice transversale [#125](https://github.com/dasbap/jeux_RPG/issues/125) reste ouverte.
+- La PR #130 a été renommée et sa description précise désormais qu'il s'agit d'une synchronisation cumulative de `master` vers `prod`, pas d'une fonctionnalité P2P isolée. Son échec Performance interdit de la décrire comme entièrement verte.
+
+Le relevé initial de la section 1 reste une photographie historique. Pour décider de l'état courant, utiliser les HEAD et statuts de cette section, puis vérifier à nouveau GitHub après chaque nouveau push.
