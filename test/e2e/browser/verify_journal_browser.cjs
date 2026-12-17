@@ -88,7 +88,9 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
       compass:[...svg.querySelectorAll(".atlas-compass-label")].map(node=>node.textContent),
       directed:[...svg.querySelectorAll(".atlas-branch[data-cardinal-directions]")].map(node=>node.dataset.cardinalDirections).filter(Boolean),
       explored:svg.querySelectorAll(".map-node .visited-node").length,
+      known:svg.querySelectorAll(".map-node .known-node").length,
       undiscovered:svg.querySelectorAll(".map-node .unknown-node").length,
+      knowledgeMatches:nodes.every(node=>{const place=places.find(item=>item.id===node.dataset.destination),circle=node.querySelector("circle"),expected=place.knowledge==="reported"?"known-node":place.visited?"visited-node":"unknown-node";return place&&circle.classList.contains(expected);}),
       routeCount:svg.querySelectorAll("path.atlas-branch[data-route-id]").length,
       positionsMatch:nodes.length===places.length&&nodes.every(node=>{
        const place=places.find(item=>item.id===node.dataset.destination),circle=node.querySelector("circle");
@@ -101,6 +103,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
     assert(cardinalAudit.routeCount>0,JSON.stringify(cardinalAudit));
     assert(cardinalAudit.positionsMatch,JSON.stringify(cardinalAudit));
     assert(cardinalAudit.explored>0&&cardinalAudit.undiscovered>0,JSON.stringify(cardinalAudit));
+    assert(cardinalAudit.knowledgeMatches,JSON.stringify(cardinalAudit));
     const map=page.locator('#region-map > svg[data-map]:not([hidden])');
     const geometry=await map.evaluate(svg=>{const rect=svg.getBoundingClientRect(),page=document.getElementById("journal-content").getBoundingClientRect(),style=getComputedStyle(svg);return {bottom:rect.bottom,pageBottom:page.bottom,top:rect.top,pageTop:page.top,background:style.backgroundColor,backgroundImage:style.backgroundImage,border:style.borderTopWidth};});
     assert(geometry.bottom<=geometry.pageBottom+1&&geometry.top>=geometry.pageTop-1,JSON.stringify(geometry));assert.equal(geometry.background,"rgba(0, 0, 0, 0)");assert.equal(geometry.backgroundImage,"none");assert.equal(geometry.border,"0px");
