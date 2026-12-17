@@ -6,6 +6,7 @@ from pathlib import Path
 from scripts.performance_metrics import (
     environment_metadata,
     nearest_rank,
+    outcome_counts,
     summarize_samples,
 )
 
@@ -175,6 +176,11 @@ def compare_reports(scenario, native, pyodide):
             scenario["scenario_id"],
             expected,
             len(native_wall) + len(pyodide_wall),
+        ),
+        "sample_outcomes": outcome_counts(
+            len(native_wall) + len(pyodide_wall),
+            len(native_wall) + len(pyodide_wall),
+            0,
         ),
         "native_python": {
             "register_latency_ms": round(native_startup[0], 4),
