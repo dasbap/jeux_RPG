@@ -187,7 +187,9 @@ class BuilderAIAssistant:
                 ).encode("utf-8")
                 scheme, target = url.split("://", 1)
                 authority, _, path = target.partition("/")
-                connection_type = HTTPSConnection if scheme == "https" else HTTPConnection
+                connection_type = (
+                    HTTPSConnection if scheme == "https" else HTTPConnection
+                )
                 connection = connection_type(authority, timeout=60)
                 try:
                     connection.request(
