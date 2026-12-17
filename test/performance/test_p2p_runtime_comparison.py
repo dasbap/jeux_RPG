@@ -207,10 +207,14 @@ def test_runtime_comparison_writes_valid_json(tmp_path, scenario, reports, monke
         "argv",
         [
             "compare_p2p_runtimes.py",
-            "--native", str(native_path),
-            "--pyodide", str(pyodide_path),
-            "--scenario", str(scenario_path),
-            "--output", str(output_path),
+            "--native",
+            str(native_path),
+            "--pyodide",
+            str(pyodide_path),
+            "--scenario",
+            str(scenario_path),
+            "--output",
+            str(output_path),
         ],
     )
 
