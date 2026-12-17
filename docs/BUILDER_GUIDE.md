@@ -1,33 +1,32 @@
-# Guide complet du builder de cartes RPG
+# Guide détaillé du Builder de cartes RPG
 
-Version : alpha 0.11.0a5.
+Ce document couvre l'éditeur graphique de cartes : peinture du terrain, objets, spawners, PNJ, portes, zones, assemblage et trajets. Pour apprendre à utiliser l'application complète **Atelier de création** (catalogues, règles, quêtes, économie, interface, sprites et audio), commencer par le [guide d'utilisation du Builder principal](UTILISATION_BUILDER.md).
 
-Le builder est un éditeur de bureau indépendant du jeu. Il permet de modifier les cartes fixes, leur décor, les spawners de créatures, les passages et les PNJ. Les modifications sont enregistrées dans un fichier JSON choisi par l’utilisateur, puis chargées par le serveur à son démarrage.
+L'éditeur de cartes est intégré à l'Atelier principal et peut aussi être lancé seul. Il ne faut pas le confondre avec le serveur du jeu.
 
-## 1. Installer et lancer
+## 1. Ouvrir le Builder de cartes
 
-Depuis le dossier du dépôt, dans PowerShell :
+### Depuis l'Atelier principal
 
-```powershell
-git pull origin secure-multiplayer-poc
-python -m pip install --upgrade .
-python map_editor.py
-```
-
-Pour ouvrir directement un fichier existant :
+Lancer l'Atelier depuis la racine du dépôt :
 
 ```powershell
-python map_editor.py .\maps.json
+python -m jeuxRPG.multiplayer.controller
 ```
 
-Autres commandes disponibles après installation :
+Cliquer sur **Ouvrir le Builder de cartes** dans la barre latérale. L'éditeur travaille alors sur le projet actuellement ouvert. Son bouton **Enregistrer** enregistre le projet complet.
+
+### En mode autonome
+
+Pour ouvrir uniquement l'éditeur de cartes :
 
 ```powershell
 python -m jeuxRPG.multiplayer.map_editor
-jeux-rpg-map-editor
 ```
 
-L’éditeur utilise Tkinter. L’installation officielle de Python sous Windows doit inclure Tcl/Tk. Sur Linux, installer le paquet Tkinter adapté à la distribution. Le builder ne nécessite pas de serveur de jeu actif.
+Après installation du paquet, la commande `jeux-rpg-map-editor` est également disponible. Le mode autonome charge et enregistre les données de cartes via son propre fichier JSON.
+
+L'éditeur utilise Tkinter. Sous Windows, Python doit inclure Tcl/Tk. Sous Linux, installer le paquet Tkinter adapté à la distribution. Aucun serveur de jeu actif n'est nécessaire pendant l'édition.
 
 ## 2. Choisir une carte et lire l’écran
 
