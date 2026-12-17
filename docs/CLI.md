@@ -31,7 +31,7 @@ Le point d'entrée historique `main.py` est partagé avec le serveur web :
 
 | Commande | Fonction |
 | --- | --- |
-| `combat` | Affiche l'état du combat courant |
+| `combat` | Lance une rencontre et affiche son résultat |
 | `personnage` | Affiche les caractéristiques du personnage |
 | `inventaire` | Affiche matériaux, objets et équipement |
 | `recettes` | Liste les recettes et les ingrédients disponibles |
