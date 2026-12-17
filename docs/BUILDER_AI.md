@@ -51,4 +51,4 @@ python -m pytest test/builder/test_builder_ai.py -q
 python -m ruff check jeuxRPG/multiplayer/builder_ai.py test/builder/test_builder_ai.py
 ```
 
-Les tests couvrent la construction du contexte autorisé, l’absence de fuite de champs non autorisés, les contrats des outils de lecture, les limites, le rejet des outils inconnus, l’isolation de l’instantané, la validation de l’URL fournisseur et le contrat de requête sans streaming. Ils n’exigent ni GPU, ni fournisseur distant, ni clé d’API.
+Les tests couvrent la construction du contexte autorisé, l’absence de fuite de champs non autorisés, les contrats des outils de lecture, les limites, le rejet des outils inconnus, l’isolation de l’instantané, la validation de l’URL fournisseur et le contrat de requête sans streaming. Ils vérifient également l’annulation par requête, la fermeture de la connexion à la fermeture du panneau, le rejet d’une réponse obsolète et l’indisponibilité du fournisseur (HTTP 503). Les fournisseurs sont simulés : les tests n’exigent ni GPU, ni service distant, ni clé d’API.
