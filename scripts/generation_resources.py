@@ -125,10 +125,11 @@ def generation_slot(
                 if os.name == "nt":
                     import msvcrt
 
-                    handle.seek(0)
+                    handle.seek(0, os.SEEK_END)
                     if handle.tell() == 0:
                         handle.write(b"0")
                         handle.flush()
+                    handle.seek(0)
                     msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
                 else:
                     import fcntl
@@ -196,7 +197,10 @@ def run(
             ),
             flush=True,
         )
-        process = subprocess.Popen(command)
+        if os.name == "nt" and Path(command[0]).suffix.lower() in {".cmd", ".bat"}:
+            process = subprocess.Popen(subprocess.list2cmdline(command), shell=True)
+        else:
+            process = subprocess.Popen(command)
         try:
             return process.wait()
         except KeyboardInterrupt:
