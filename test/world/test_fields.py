@@ -83,6 +83,17 @@ def test_cave_has_three_rooms_and_only_a_return_at_its_end():
     ]
 
 
+def test_stale_passage_from_previous_map_cannot_be_reused():
+    data = party()
+    stale_gate = deepcopy(fields.MAPS["clearing"]["exits"][0])
+    fields.transition(data, stale_gate, "p", 1)
+    assert data["field_map"] == "clearing_trail"
+    before = deepcopy(data)
+    messages = fields.transition(data, stale_gate, "p", 2)
+    assert messages == ["Ce passage n'appartient pas à la carte actuelle."]
+    assert data == before
+
+
 def test_fixed_mobs_and_terrain_survive_return_without_respawn():
     data = party()
     first_id = data["mobs"][0]["combat_id"]
