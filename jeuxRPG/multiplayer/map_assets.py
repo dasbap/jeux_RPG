@@ -154,6 +154,10 @@ def _validate_map_objects(key, definition, width, height, point):
                 raise ValueError(f"{key} : mur ou rempart sans collision.")
             if field != "decorations" and tuple(item["position"]) in blocked:
                 raise ValueError(f"{key} : passage ou PNJ sur un obstacle.")
+        if field == "exits" and len(
+            {tuple(item["position"]) for item in values}
+        ) != len(values):
+            raise ValueError(f"{key} : plusieurs passages occupent la même case.")
     if not definition.get("exits"):
         raise ValueError(f"{key} : au moins un passage est nécessaire.")
 
