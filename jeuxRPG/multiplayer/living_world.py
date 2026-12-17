@@ -822,6 +822,10 @@ class LivingWorld:
         raw = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False)
         self.store.save(realm, raw)
 
+    def current(self, realm, now):
+        cached = self.cache.get(realm)
+        return cached[1] if cached is not None else self.load(realm, now)
+
     def advance(self, realm, now):
         state = self.load(realm, now)
         updated, count = self.simulation.advance(state, now * self.speed)
