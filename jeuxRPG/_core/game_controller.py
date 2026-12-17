@@ -68,7 +68,8 @@ class GameController:
             si le fichier est absent ou si sa lecture/décodification échoue.
 
         Raises:
-            ValueError: Si l'identifiant ne respecte pas le format autorisé.
+            ValueError: Si l'identifiant est invalide ou si le chemin cible sort
+                du répertoire de sauvegarde.
         """
         if not self.save_path:
             return None
@@ -93,7 +94,8 @@ class GameController:
             ou si sa suppression échoue ; True après suppression.
 
         Raises:
-            ValueError: Si l'identifiant ne respecte pas le format autorisé.
+            ValueError: Si l'identifiant est invalide ou si le chemin cible sort
+                du répertoire de sauvegarde.
         """
         if not self.save_path:
             return False
@@ -140,6 +142,9 @@ class GameController:
 
     def update_factory_target(self, type: ObjectCreation, new_target: object):
         """Remplace la classe cible et retourne le résultat du setter.
+
+        Returns:
+            Résultat booléen du setter de la factory.
 
         Raises:
             ValueError: Si aucune factory ne correspond au type demandé.
