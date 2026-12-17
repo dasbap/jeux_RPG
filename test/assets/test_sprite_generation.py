@@ -200,7 +200,6 @@ def test_provider_rejects_invalid_reference_image_before_network():
         provider.generate(options(), reference_image=b"not an image")
 
 
-
 def test_provider_discards_result_when_cancelled_during_request(monkeypatch):
     from jeuxRPG.multiplayer import sprite_generation
 
