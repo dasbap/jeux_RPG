@@ -23,6 +23,10 @@ Aucune génération n'est lancée à l'import d'un fichier ou à l'ouverture du
 Builder. Le panneau IA du Sprite Maker déclenche l'appel uniquement après clic
 sur **Générer**. L'appel réseau s'exécute dans un thread de travail ; les
 résultats sont récupérés par la boucle Tkinter pour ne pas bloquer l'éditeur.
+L'action **Annuler** ferme le panneau et invalide le résultat, qui ne pourra pas
+être inséré même si la réponse arrive ensuite. Le fournisseur HTTP peut toutefois
+continuer son traitement distant jusqu'à sa réponse ou son délai d'attente ;
+annuler côté Builder ne garantit pas l'arrêt ni la non-facturation du service.
 Les tests remplacent le transport HTTP par une réponse simulée.
 
 ## Interface du Sprite Maker
@@ -58,12 +62,21 @@ durée. Le convertisseur exige une grille exacte, refuse les cellules vides,
 découpe dans l'ordre gauche à droite puis haut en bas, redimensionne chaque
 cellule et limite la palette au format actuel (15 couleurs plus transparence).
 Le résultat est validé par le catalogue existant avant d'être proposé à
-l'utilisateur.
+l'utilisateur. Les assets générés conservent dans le catalogue les métadonnées
+`asset_type`, `style`, `prompt` et `generator`. Ces métadonnées sont validées,
+sauvegardées avec le projet et restent facultatives pour les anciens sprites.
+L'export PNG d'un sprite généré embarque ces champs dans les métadonnées textuelles
+PNG. Toutes les frames sont sérialisées dans une bande horizontale de cellules,
+avec leur nombre et leur durée. La réimportation reconstruit les frames et restaure
+les métadonnées ; sans Pillow, l'export PNG reste disponible mais se limite à la
+frame courante sans métadonnées.
 
 ## Vérifications
 
 Les tests couvrent les paramètres invalides, l'appel fournisseur simulé, le
 transfert multipart d'une référence PNG, le refus d'une référence invalide, le
 découpage des spritesheets, l'aperçu Tkinter sans mutation prématurée du
-catalogue et le remplacement en conservant les associations. Aucun test ne
-nécessite de clé API ni d'accès réseau réel.
+catalogue et le remplacement en conservant les associations. Les tests vérifient
+également l'annulation avant envoi et l'invalidation d'une réponse reçue après
+annulation, ainsi que la validation et la persistance des métadonnées. Aucun test
+ne nécessite de clé API ni d'accès réseau réel.

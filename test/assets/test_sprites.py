@@ -41,6 +41,14 @@ def test_legacy_project_and_sprite_roundtrip(tmp_path):
         lambda d: d["bindings"].update({"class:Knight": "absent"}),
         lambda d: d["bindings"].update({"class:Knight": []}),
         lambda d: d["bindings"].update({"image:https://invalid": "hero"}),
+        lambda d: d["assets"]["hero"].update(
+            metadata={
+                "asset_type": "unknown",
+                "style": "pixel_art",
+                "prompt": "A hero",
+                "generator": "ai",
+            }
+        ),
     ],
 )
 def test_invalid_or_remote_sprite_data_is_rejected(change):
@@ -212,10 +220,33 @@ def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
             root, project, lambda before: project.validate(), visible=False
         )
         generated = original("Generated hero", accent="#aa5533")
+        generated["metadata"] = {
+            "asset_type": "character",
+            "style": "pixel_art",
+            "prompt": "A medieval hero",
+            "generator": "ai",
+        }
         generated["frames"][0][0] = "0000000000000000"
+        generated["frames"].append(list(generated["frames"][0]))
+        generated["frames"][1][0] = "1000000000000000"
+        generated["frame_ms"] = 240
         assert maker.commit_generated_sprite(generated, "hero")
         sprites = project.content["sprites"]
         assert sprites["assets"]["hero"]["name"] == "Generated hero"
+        assert sprites["assets"]["hero"]["metadata"]["prompt"] == "A medieval hero"
+        export_path = tmp_path / "generated.png"
+        maker.export_png(str(export_path))
+        from PIL import Image
+
+        with Image.open(export_path) as exported:
+            assert exported.info["rpg_sprite_prompt"] == "A medieval hero"
+            assert exported.info["rpg_sprite_frame_count"] == "2"
+            assert exported.info["rpg_sprite_frame_ms"] == "240"
+            assert exported.size == (32, 16)
+        maker.import_png(str(export_path))
+        assert maker.document.sprite["metadata"]["prompt"] == "A medieval hero"
+        assert maker.document.sprite["frames"] == generated["frames"]
+        assert maker.document.sprite["frame_ms"] == 240
         assert sprites["bindings"] == {"class:Knight": "hero"}
         assert sprites["equipment"] == {"class:Knight": "sword"}
         assert sprites["colors"] == {"class:Knight": "#336699"}

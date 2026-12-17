@@ -1,12 +1,14 @@
 import base64
 import io
 import json
+from threading import Event
 
 import pytest
 
 from jeuxRPG.multiplayer.sprite_generation import (
     ImageGenerationConfig,
     OpenAICompatibleImageProvider,
+    SpriteGenerationCancelled,
     SpriteGenerationRequest,
     png_to_sprite,
 )
@@ -125,6 +127,12 @@ def test_sprite_sheet_is_sliced_in_reading_order_and_validated():
     assert sprite["frames"][0] != sprite["frames"][1]
     assert sprite["width"] == 16
     assert sprite["height"] == 16
+    assert sprite["metadata"] == {
+        "asset_type": "character",
+        "style": "pixel_art",
+        "prompt": "A forest ranger with a green cloak",
+        "generator": "ai",
+    }
 
 
 def test_sprite_sheet_rejects_misaligned_grid_and_empty_frame():
@@ -190,3 +198,48 @@ def test_provider_rejects_invalid_reference_image_before_network():
     )
     with pytest.raises(ValueError, match="PNG"):
         provider.generate(options(), reference_image=b"not an image")
+
+
+def test_provider_discards_result_when_cancelled_during_request(monkeypatch):
+    from jeuxRPG.multiplayer import sprite_generation
+
+    cancelled = Event()
+    image_data = base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps({"data": [{"b64_json": image_data}]}).encode()
+
+    def fake_urlopen(request, timeout):
+        cancelled.set()
+        return Response()
+
+    monkeypatch.setattr(sprite_generation, "urlopen", fake_urlopen)
+    provider = OpenAICompatibleImageProvider(
+        ImageGenerationConfig("https://example.test/images", "test-model", "secret")
+    )
+    with pytest.raises(SpriteGenerationCancelled, match="annulée"):
+        provider.generate(options(), cancel_event=cancelled)
+
+
+def test_provider_does_not_start_a_cancelled_request(monkeypatch):
+    from jeuxRPG.multiplayer import sprite_generation
+
+    cancelled = Event()
+    cancelled.set()
+    monkeypatch.setattr(
+        sprite_generation,
+        "urlopen",
+        lambda *args, **kwargs: pytest.fail("Aucune requête ne doit être envoyée"),
+    )
+    provider = OpenAICompatibleImageProvider(
+        ImageGenerationConfig("https://example.test/images", "test-model", "secret")
+    )
+    with pytest.raises(SpriteGenerationCancelled, match="annulée"):
+        provider.generate(options(), cancel_event=cancelled)
