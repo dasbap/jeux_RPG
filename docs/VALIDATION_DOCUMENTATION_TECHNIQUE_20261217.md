@@ -89,3 +89,8 @@ L'inventaire des chemins est vérifié. Les écarts documentaires confirmés ci-
 ## État après corrections — nouveau HEAD
 
 Nouveau HEAD après le commit documentaire initial : `5ff60b04ce27438c4eb6dbce4d6144b80a40aacf`. Un commit de suivi corrige l'assertion du test de déclenchement YAML et finalise son formatage. Aucun run CI n'est encore associé au HEAD courant au moment de la rédaction. Les quatre workflows verts listés plus haut valident uniquement l'arbre précédent, identique à l'arbre du commit de fusion de test ; ils ne valident pas les changements de cette mission. Le test `test/docs/test_documentation_contracts.py` doit encore être exécuté par la CI du HEAD courant.
+
+
+## Correction du premier contrôle CI — 17 décembre 2026
+
+Le contrôle Lint du HEAD `36516ffd7ada0abaa6737862ae751dad67b18534` a détecté uniquement un ordre d'import non conforme dans le nouveau test documentaire (`I001`). Le contrôle de formatage avait déjà été corrigé dans les commits précédents. Le groupe d'import a été réorganisé selon Ruff, sans correction automatique, sans suppression de règle et sans neutralisation de test. La CI doit être relue sur le HEAD suivant avant de conclure.
