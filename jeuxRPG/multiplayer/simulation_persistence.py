@@ -94,10 +94,7 @@ def _validate_character_energies(energies):
 
 def _validate_character_cooldowns(cooldowns):
     if not isinstance(cooldowns, dict) or any(
-        not isinstance(key, str)
-        or not key
-        or not _finite_number(value)
-        or value < 0
+        not isinstance(key, str) or not key or not _finite_number(value) or value < 0
         for key, value in cooldowns.items()
     ):
         raise ValueError("Temps de recharge persistés invalides")
@@ -605,9 +602,7 @@ class SQLiteSimulationStore:
         if row is None:
             raise ValueError("Tutoriel introuvable")
         if self.strict_validation:
-            self._load_tutorial_snapshot(
-                session_id, row["data"], row["format_version"]
-            )
+            self._load_tutorial_snapshot(session_id, row["data"], row["format_version"])
         return row
 
     def save_state(self, state):
