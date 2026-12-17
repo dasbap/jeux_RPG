@@ -84,7 +84,7 @@ class BuilderAIAssistant:
         self.window.transient(editor.root)
         self.messages = []
         self.pending = queue.Queue()
-        self.cancelled = threading.Event()
+        self.active_cancel_event = None
         self.connection_lock = threading.Lock()
         self.active_connection = None
         self.closed = False
@@ -148,7 +148,8 @@ class BuilderAIAssistant:
         self.messages.append({"role": "user", "content": prompt})
         self.send_button.configure(state="disabled")
         self.cancel_button.configure(state="normal")
-        self.cancelled.clear()
+        cancel_event = threading.Event()
+        self.active_cancel_event = cancel_event
         self.request_id += 1
         request_id = self.request_id
         messages = list(self.messages)
@@ -164,12 +165,14 @@ class BuilderAIAssistant:
             + prompt,
         }
         thread = threading.Thread(
-            target=self.request, args=(messages, request_id, snapshot), daemon=True
+            target=self.request,
+            args=(messages, request_id, snapshot, cancel_event),
+            daemon=True,
         )
         thread.start()
         self.status.set("Réponse en cours…")
 
-    def request(self, messages, request_id, snapshot):
+    def request(self, messages, request_id, snapshot, cancel_event):
         from .builder_ai_tools import TOOL_DEFINITIONS, execute_tool
 
         try:
@@ -184,6 +187,8 @@ class BuilderAIAssistant:
             tool_calls_used = 0
             answer = None
             for _ in range(4):
+                if cancel_event.is_set():
+                    raise OSError("Requête annulée.")
                 payload = json.dumps(
                     make_payload(working_messages, model, TOOL_DEFINITIONS)
                 ).encode("utf-8")
@@ -194,7 +199,7 @@ class BuilderAIAssistant:
                 )
                 connection = connection_type(authority, timeout=60)
                 with self.connection_lock:
-                    if self.cancelled.is_set():
+                    if cancel_event.is_set():
                         connection.close()
                         raise OSError("Requête annulée.")
                     self.active_connection = connection
@@ -211,7 +216,7 @@ class BuilderAIAssistant:
                     with self.connection_lock:
                         if self.active_connection is connection:
                             self.active_connection = None
-                if self.cancelled.is_set():
+                if cancel_event.is_set():
                     raise OSError("Requête annulée.")
                 message = data["choices"][0]["message"]
                 calls = message.get("tool_calls") or []
@@ -220,7 +225,7 @@ class BuilderAIAssistant:
                     break
                 working_messages.append(message)
                 for call in calls:
-                    if self.cancelled.is_set():
+                    if cancel_event.is_set():
                         raise OSError("Requête annulée.")
                     tool_calls_used += 1
                     if tool_calls_used > 8:
@@ -264,7 +269,7 @@ class BuilderAIAssistant:
         try:
             while True:
                 request_id, kind, value = self.pending.get_nowait()
-                if request_id != self.request_id or self.cancelled.is_set():
+                if request_id != self.request_id:
                     continue
                 self.send_button.configure(state="normal")
                 self.cancel_button.configure(state="disabled")
@@ -279,7 +284,10 @@ class BuilderAIAssistant:
         self.window.after(100, self.poll)
 
     def _invalidate_request(self):
-        self.cancelled.set()
+        cancel_event = self.active_cancel_event
+        if cancel_event is not None:
+            cancel_event.set()
+        self.active_cancel_event = None
         with self.connection_lock:
             connection = self.active_connection
             self.active_connection = None
@@ -306,6 +314,6 @@ class BuilderAIAssistant:
         self.status.set(self.provider_status())
 
     def close(self):
+        self._invalidate_request()
         self.closed = True
-        self.cancelled.set()
         self.window.destroy()

@@ -236,7 +236,7 @@ def test_assistant_executes_read_tool_calls_and_returns_final_answer(monkeypatch
     monkeypatch.delenv("RPG_BUILDER_AI_API_KEY", raising=False)
     assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
     assistant.pending = Queue()
-    assistant.cancelled = builder_ai.threading.Event()
+    assistant.active_cancel_event = builder_ai.threading.Event()
     assistant.connection_lock = builder_ai.threading.Lock()
     assistant.active_connection = None
 
@@ -244,6 +244,7 @@ def test_assistant_executes_read_tool_calls_and_returns_final_answer(monkeypatch
         [{"role": "user", "content": "Quelles cartes existent ?"}],
         7,
         {"maps": {"rosee": {"name": "Rosée"}}},
+        builder_ai.threading.Event(),
     )
 
     assert assistant.pending.get_nowait() == (7, "success", "Carte Rosée.")
@@ -262,7 +263,7 @@ def test_cancel_closes_active_provider_connection():
             self.closed = True
 
     assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
-    assistant.cancelled = builder_ai.threading.Event()
+    assistant.active_cancel_event = builder_ai.threading.Event()
     assistant.connection_lock = builder_ai.threading.Lock()
     assistant.active_connection = Connection()
     assistant.request_id = 3
@@ -270,9 +271,150 @@ def test_cancel_closes_active_provider_connection():
     assistant.cancel_button = SimpleNamespace(configure=lambda **kwargs: None)
 
     connection = assistant.active_connection
+    cancel_event = assistant.active_cancel_event
     assistant._invalidate_request()
 
-    assert assistant.cancelled.is_set()
+    assert cancel_event.is_set()
     assert connection.closed
     assert assistant.active_connection is None
     assert assistant.request_id == 4
+
+
+def test_request_uses_its_own_cancellation_event(monkeypatch):
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.pending = Queue()
+    assistant.connection_lock = builder_ai.threading.Lock()
+    assistant.active_connection = None
+    active_event = builder_ai.threading.Event()
+    request_event = builder_ai.threading.Event()
+    request_event.set()
+    assistant.active_cancel_event = active_event
+
+    def unexpected_connection(*args, **kwargs):
+        raise AssertionError("Une requête annulée ne doit pas ouvrir de connexion.")
+
+    monkeypatch.setattr(builder_ai, "HTTPConnection", unexpected_connection)
+
+    assistant.request(
+        [{"role": "user", "content": "Bonjour"}],
+        11,
+        {"maps": {}},
+        request_event,
+    )
+
+    assert assistant.active_cancel_event is active_event
+    assert assistant.pending.get_nowait() == (
+        11,
+        "error",
+        "Fournisseur IA indisponible ou réponse incompatible. "
+        "Vérifiez l’URL, le modèle et le service configurés.",
+    )
+
+
+def test_poll_rejects_obsolete_provider_response():
+    class Widget:
+        def configure(self, **kwargs):
+            return None
+
+        def set(self, value):
+            self.value = value
+
+        def after(self, delay, callback):
+            return None
+
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.pending = Queue()
+    assistant.pending.put((8, "success", "Réponse obsolète"))
+    assistant.request_id = 9
+    assistant.closed = False
+    assistant.window = Widget()
+    assistant.send_button = Widget()
+    assistant.cancel_button = Widget()
+    assistant.status = Widget()
+    assistant.messages = []
+    assistant.append = lambda role, content: None
+
+    assistant.poll()
+
+    assert assistant.messages == []
+
+
+def test_close_cancels_request_and_closes_provider_connection():
+    class Connection:
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    class Window:
+        def __init__(self):
+            self.destroyed = False
+
+        def destroy(self):
+            self.destroyed = True
+
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.active_cancel_event = builder_ai.threading.Event()
+    assistant.connection_lock = builder_ai.threading.Lock()
+    assistant.active_connection = Connection()
+    assistant.request_id = 4
+    assistant.send_button = SimpleNamespace(configure=lambda **kwargs: None)
+    assistant.cancel_button = SimpleNamespace(configure=lambda **kwargs: None)
+    assistant.window = Window()
+    connection = assistant.active_connection
+    cancel_event = assistant.active_cancel_event
+
+    assistant.close()
+
+    assert assistant.closed is True
+    assert assistant.window.destroyed is True
+    assert cancel_event.is_set()
+    assert connection.closed
+    assert assistant.active_connection is None
+    assert assistant.request_id == 5
+
+
+def test_unavailable_provider_returns_safe_error_without_cloud_credentials(monkeypatch):
+    class Response:
+        status = 503
+
+        def read(self):
+            return b"provider unavailable"
+
+    class Connection:
+        def __init__(self, authority, timeout):
+            assert authority == "127.0.0.1:11434"
+            assert timeout == 60
+
+        def request(self, method, path, body, headers):
+            assert "Authorization" not in headers
+            assert "secret" not in body.decode("utf-8")
+
+        def getresponse(self):
+            return Response()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(builder_ai, "HTTPConnection", Connection)
+    monkeypatch.setenv("RPG_BUILDER_AI_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.delenv("RPG_BUILDER_AI_API_KEY", raising=False)
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.pending = Queue()
+    assistant.connection_lock = builder_ai.threading.Lock()
+    assistant.active_connection = None
+
+    assistant.request(
+        [{"role": "user", "content": "Bonjour"}],
+        12,
+        {"maps": {}},
+        builder_ai.threading.Event(),
+    )
+
+    assert assistant.pending.get_nowait() == (
+        12,
+        "error",
+        "Fournisseur IA indisponible ou réponse incompatible. "
+        "Vérifiez l’URL, le modèle et le service configurés.",
+    )
