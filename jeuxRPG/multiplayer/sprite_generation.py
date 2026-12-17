@@ -154,20 +154,24 @@ class OpenAICompatibleImageProvider:
             )
             chunks = []
             for key, value in payload.items():
-                chunks.extend((
-                    f"--{boundary}\r\n".encode(),
-                    f'Content-Disposition: form-data; name="{key}"\r\n\r\n'.encode(),
-                    str(value).encode("utf-8"),
-                    b"\r\n",
-                ))
-            chunks.extend((
-                f"--{boundary}\r\n".encode(),
-                b'Content-Disposition: form-data; name="image"; filename="reference.png"\r\n',
-                b"Content-Type: image/png\r\n\r\n",
-                reference_image,
-                b"\r\n",
-                f"--{boundary}--\r\n".encode(),
-            ))
+                chunks.extend(
+                    (
+                        f"--{boundary}\\r\\n".encode(),
+                        f'Content-Disposition: form-data; name="{key}"\\r\\n\\r\\n'.encode(),
+                        str(value).encode("utf-8"),
+                        b"\\r\\n",
+                    )
+                )
+            chunks.extend(
+                (
+                    f"--{boundary}\\r\\n".encode(),
+                    b'Content-Disposition: form-data; name="image"; filename="reference.png"\\r\\n',
+                    b"Content-Type: image/png\\r\\n\\r\\n",
+                    reference_image,
+                    b"\\r\\n",
+                    f"--{boundary}--\\r\\n".encode(),
+                )
+            )
             body = b"".join(chunks)
             headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
         request = Request(endpoint, data=body, headers=headers, method="POST")
