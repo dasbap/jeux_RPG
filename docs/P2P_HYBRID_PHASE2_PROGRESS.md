@@ -1,6 +1,6 @@
 # P2P hybride — progression de la phase 2
 
-Dernière mise à jour : 16 décembre 2026.
+Dernière mise à jour : 17 décembre 2026.
 
 Issue suivie : [#120 — Prototype du runtime hôte](https://github.com/dasbap/jeux_RPG/issues/120).
 
