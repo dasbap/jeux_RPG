@@ -111,8 +111,14 @@ def measure_runtime_restore(sessions, ticks):
     return {
         "snapshot_restore_wall_metrics_ms": wall_metrics,
         "snapshot_restore_cpu_metrics_ms": cpu_metrics,
-        **{f"snapshot_restore_wall_ms_{key}": value for key, value in wall_metrics.items()},
-        **{f"snapshot_restore_cpu_ms_{key}": value for key, value in cpu_metrics.items()},
+        **{
+            f"snapshot_restore_wall_ms_{key}": value
+            for key, value in wall_metrics.items()
+        },
+        **{
+            f"snapshot_restore_cpu_ms_{key}": value
+            for key, value in cpu_metrics.items()
+        },
         "snapshot_restore_scope": (
             "RuntimeStore.restore_simulation_snapshot with an in-memory SQLite "
             "transaction; excludes remote persistence and network latency"
