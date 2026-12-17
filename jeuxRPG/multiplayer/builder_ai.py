@@ -33,8 +33,10 @@ def build_context(editor):
         },
         "active_tool": editor.tool.get(),
         "available_capabilities": [
+            "lister les cartes du projet",
+            "consulter les métadonnées et compteurs d'une carte",
+            "consulter un échantillon borné des objets d'un calque",
             "conseiller sur le terrain et les dimensions",
-            "expliquer les outils et le format des cartes",
             "proposer un plan de modifications à effectuer manuellement",
         ],
         "execution_capabilities": [],
