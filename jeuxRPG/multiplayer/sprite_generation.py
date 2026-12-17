@@ -81,7 +81,9 @@ class ImageGenerationConfig:
 
     @classmethod
     def from_environment(cls):
-        endpoint = os.environ.get("RPG_SPRITE_IMAGE_API_URL", "https://api.openai.com/v1/images/generations")
+        endpoint = os.environ.get(
+            "RPG_SPRITE_IMAGE_API_URL", "https://api.openai.com/v1/images/generations"
+        )
         model = os.environ.get("RPG_SPRITE_IMAGE_MODEL", "gpt-image-1")
         api_key = os.environ.get("RPG_SPRITE_IMAGE_API_KEY", "")
         return cls(endpoint=endpoint, model=model, api_key=api_key)
@@ -108,7 +110,11 @@ class OpenAICompatibleImageProvider:
             f"read left to right then top to bottom. Use exactly {options.frame_count} animation frames; "
             "keep the subject centered consistently in every cell, with identical cell dimensions, "
             "stable silhouette, scale and baseline. No labels, captions, borders or cell separators. "
-            + ("Use a transparent background." if options.transparent_background else "Use a plain uniform background.")
+            + (
+                "Use a transparent background."
+                if options.transparent_background
+                else "Use a plain uniform background."
+            )
         )
         payload = {
             "model": self.config.model,
@@ -178,32 +184,45 @@ def png_to_sprite(
     palette = [None]
     for index in range(options.frame_count):
         column, row = index % options.columns, index // options.columns
-        frame = image.crop((
-            column * cell_width,
-            row * cell_height,
-            (column + 1) * cell_width,
-            (row + 1) * cell_height,
-        ))
+        frame = image.crop(
+            (
+                column * cell_width,
+                row * cell_height,
+                (column + 1) * cell_width,
+                (row + 1) * cell_height,
+            )
+        )
         if frame.getchannel("A").getbbox() is None:
             raise ValueError(f"La cellule d'animation {index + 1} est vide.")
-        frame = frame.resize((options.width, options.height), Image.Resampling.NEAREST if options.style == "pixel_art" else Image.Resampling.LANCZOS)
+        frame = frame.resize(
+            (options.width, options.height),
+            Image.Resampling.NEAREST
+            if options.style == "pixel_art"
+            else Image.Resampling.LANCZOS,
+        )
         rgba = frame.load()
-        quantized = frame.convert("RGB").quantize(colors=15, method=Image.Quantize.MEDIANCUT)
+        quantized = frame.convert("RGB").quantize(
+            colors=15, method=Image.Quantize.MEDIANCUT
+        )
         colors = quantized.getpalette()[:45]
         used = sorted(set(quantized.getdata()))
         remap = {}
         for color_index in used:
             offset = color_index * 3
-            color = "#{:02x}{:02x}{:02x}".format(*colors[offset:offset + 3])
+            color = "#{:02x}{:02x}{:02x}".format(*colors[offset : offset + 3])
             if color not in palette:
                 palette.append(color)
             remap[color_index] = palette.index(color)
         rows = []
         for y in range(options.height):
-            rows.append("".join(
-                "0" if rgba[x, y][3] < 128 else "0123456789abcdef"[remap[quantized.getpixel((x, y))]]
-                for x in range(options.width)
-            ))
+            rows.append(
+                "".join(
+                    "0"
+                    if rgba[x, y][3] < 128
+                    else "0123456789abcdef"[remap[quantized.getpixel((x, y))]]
+                    for x in range(options.width)
+                )
+            )
         frames.append(rows)
     sprite = {
         "name": name.strip()[:80] or "Sprite généré",
