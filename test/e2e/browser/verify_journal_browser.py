@@ -20,7 +20,7 @@ from pathlib import Path
 def main():
     root = Path(__file__).resolve().parents[3]
     os.environ["RPG_MAPS_FILE"] = str(root / "jeuxRPG/maps")
-    from jeuxRPG.multiplayer import content, fields, forge, narrative
+    from jeuxRPG.multiplayer import cartography, content, fields, forge, narrative
     from jeuxRPG.multiplayer.local_state import PresenceRegistry
     from jeuxRPG.multiplayer.server import RPGServer
     from jeuxRPG.multiplayer.service import GameService
@@ -58,6 +58,9 @@ def main():
             fields.enter(party, map_id, site["position"], service.clock.now())
             party["seen_mobs"] = ["goblin", "orc", "dragon_whelp"]
             party["visited"] = ["clearing", "rosee", "forest", "brume"]
+            for explored_map in party["visited"]:
+                cartography.explore(party, explored_map)
+            cartography.learn(party, player, ["lisiere"], "journal-ui-test")
             party["gold"][player] = 500
             party["stored_equipment"][player] = {
                 recipe: forge.piece(recipe, 2)
