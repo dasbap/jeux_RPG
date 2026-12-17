@@ -142,7 +142,6 @@ def test_sprite_sheet_rejects_misaligned_grid_and_empty_frame():
         png_to_sprite(buffer.getvalue(), options(columns=2, rows=1, frame_count=2))
 
 
-
 def test_provider_sends_reference_image_as_multipart_without_local_path(monkeypatch):
     from jeuxRPG.multiplayer import sprite_generation
 
