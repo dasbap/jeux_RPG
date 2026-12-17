@@ -205,7 +205,7 @@ def test_provider_discards_result_when_cancelled_during_request(monkeypatch):
     from jeuxRPG.multiplayer import sprite_generation
 
     cancelled = Event()
-    image_data = base64.b64encode(b"\\x89PNG\\r\\n\\x1a\\nfixture").decode()
+    image_data = base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
 
     class Response:
         def __enter__(self):
