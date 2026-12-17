@@ -297,3 +297,73 @@ def test_drag_from_negative_origin_keeps_saved_and_displayed_positions_on_cells(
     window.drag(SimpleNamespace(x=-17, y=-25))
     assert data["assembly_a"]["world_origin"] == [-12, -23]
     assert moves == [("map:assembly_a", -16, -24)]
+
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [[100000, -100000], [-100000, 100000], [1000000, -1000000]],
+)
+def test_drag_snap_preserves_large_positive_and_negative_world_coordinates(origin):
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    data["assembly_a"]["world_origin"] = list(origin)
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.editor = SimpleNamespace(maps=data, remember=lambda: None)
+    window.selected = "assembly_a"
+    window.scale = 8
+    window.dragging = (0, 0, list(origin), False)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: x,
+        canvasy=lambda y: y,
+        move=lambda *args: None,
+    )
+    window.drag(SimpleNamespace(x=16, y=16))
+    assert data["assembly_a"]["world_origin"] == [origin[0] + 2, origin[1] + 2]
+
+
+def test_visible_grid_bounds_are_clipped_to_the_canvas_viewport():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.scale = 16
+    window.bounds = (-10000, -10000, 10000, 10000)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: 3200 + x,
+        canvasy=lambda y: -1600 + y,
+        winfo_width=lambda: 800,
+        winfo_height=lambda: 800,
+    )
+    assert window._visible_grid_bounds() == (200, -100, 250, -50)
+
+
+def test_grid_redraw_cost_depends_on_viewport_not_total_assembly_extent():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow, draw_grid
+
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.scale = 16
+    window.bounds = (-1000000, -1000000, 1000000, 1000000)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: 3200 + x,
+        canvasy=lambda y: -1600 + y,
+        winfo_width=lambda: 800,
+        winfo_height=lambda: 800,
+    )
+    lines = []
+    canvas = SimpleNamespace(
+        create_line=lambda *args, **kwargs: lines.append((args, kwargs))
+    )
+    draw_grid(canvas, window.scale, window._visible_grid_bounds())
+    assert len(lines) == 102
+    assert all(
+        -1000000 <= coordinate / window.scale <= 1000000
+        for args, _ in lines
+        for coordinate in args
+    )
