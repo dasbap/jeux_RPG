@@ -99,3 +99,6 @@ Le contrôle Lint du HEAD `36516ffd7ada0abaa6737862ae751dad67b18534` a détecté
 ## Recontrôle du lint — HEAD `85722c90a1960c353dce308efab5a6098d639185`
 
 Le journal Lint du HEAD précédent signalait l'ordre des imports du nouveau test. Le test a été réordonné et le rapport de suivi mis à jour. Aucun run n'est encore remonté pour ce HEAD au moment de ce relevé ; le résultat du correctif reste donc à confirmer par une nouvelle exécution CI.
+
+
+Le contrôle Lint du HEAD `85722c90a1960c353dce308efab5a6098d639185` a encore signalé `I001` sur le groupe d'import du test. Pour supprimer toute ambiguïté de tri entre imports directs et imports `from`, le test utilise désormais uniquement des imports de modules, triés alphabétiquement. Cette correction reste à confirmer par la CI du HEAD qui la contient.

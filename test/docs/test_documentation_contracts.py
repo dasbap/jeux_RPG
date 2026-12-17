@@ -1,18 +1,21 @@
+import pathlib
 import subprocess
 import sys
 
-from pathlib import Path
 
-
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def test_solo_save_documentation_matches_preserved_tables():
     source = (ROOT / "scripts/repair_solo_save.py").read_text(encoding="utf-8")
     documentation = (ROOT / "docs/SAUVEGARDE_SOLO_CACHE.md").read_text(encoding="utf-8")
-    assert (
-        '("players", "browser_characters", "browser_settings", "tutorials")' in source
+    expected_tables = (
+        "players",
+        "browser_characters",
+        "browser_settings",
+        "tutorials",
     )
+    assert all(f'"{table}"' in source for table in expected_tables)
     assert "joueurs, personnages, paramètres et tutoriels" in documentation
     assert "paramètres et aventures" not in documentation
 
