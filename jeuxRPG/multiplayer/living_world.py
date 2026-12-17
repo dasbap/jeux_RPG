@@ -821,7 +821,10 @@ class LivingWorld:
     def save(self, realm, state):
         raw = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False)
         self.store.save(realm, raw)
-        self.cache[realm] = (raw, state)
+        if state.get("version") == 1 and state.get("catalog") == self.simulation.identity:
+            self.cache[realm] = (raw, state)
+        else:
+            self.cache.pop(realm, None)
 
     def current(self, realm, now):
         cached = self.cache.get(realm)
