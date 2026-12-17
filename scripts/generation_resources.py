@@ -125,7 +125,11 @@ def generation_slot(
     if gpu_index < 0:
         raise ValueError("gpu_index doit être positif ou nul.")
 
-    path = Path(lock_path) if lock_path else Path(tempfile.gettempdir()) / "jeux-rpg-3d-generation.lock"
+    path = (
+        Path(lock_path)
+        if lock_path
+        else Path(tempfile.gettempdir()) / "jeux-rpg-3d-generation.lock"
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = path.open("a+b")
     locked = False
@@ -207,7 +211,10 @@ def run(
             ),
             flush=True,
         )
-        batch_file = os.name == "nt" and Path(command[0]).suffix.lower() in {".cmd", ".bat"}
+        batch_file = os.name == "nt" and Path(command[0]).suffix.lower() in {
+            ".cmd",
+            ".bat",
+        }
         if batch_file:
             process = subprocess.Popen(
                 subprocess.list2cmdline(command),
