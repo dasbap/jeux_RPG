@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import math
 import os
 import shutil
 import subprocess
@@ -111,12 +112,18 @@ def generation_slot(
     lock_path: str | Path | None = None,
     poll_seconds: float = 0.25,
 ) -> Iterator[ResourceSnapshot]:
-    if required_ram_gib is not None and required_ram_gib <= 0:
-        raise ValueError("required_ram_gib doit être strictement positif.")
-    if required_vram_gib is not None and required_vram_gib <= 0:
-        raise ValueError("required_vram_gib doit être strictement positif.")
-    if poll_seconds <= 0:
-        raise ValueError("poll_seconds doit être strictement positif.")
+    if required_ram_gib is not None and (
+        not math.isfinite(required_ram_gib) or required_ram_gib <= 0
+    ):
+        raise ValueError("required_ram_gib doit être fini et strictement positif.")
+    if required_vram_gib is not None and (
+        not math.isfinite(required_vram_gib) or required_vram_gib <= 0
+    ):
+        raise ValueError("required_vram_gib doit être fini et strictement positif.")
+    if not math.isfinite(poll_seconds) or poll_seconds <= 0:
+        raise ValueError("poll_seconds doit être fini et strictement positif.")
+    if gpu_index < 0:
+        raise ValueError("gpu_index doit être positif ou nul.")
 
     path = Path(lock_path) if lock_path else Path(tempfile.gettempdir()) / "jeux-rpg-3d-generation.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -213,12 +220,17 @@ def run(
             return process.wait()
         except KeyboardInterrupt:
             if os.name == "nt":
-                subprocess.run(
-                    ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                    capture_output=True,
-                    check=False,
-                    timeout=10,
-                )
+                try:
+                    result = subprocess.run(
+                        ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                        capture_output=True,
+                        check=False,
+                        timeout=10,
+                    )
+                    if result.returncode:
+                        process.kill()
+                except subprocess.TimeoutExpired:
+                    process.kill()
             else:
                 process.terminate()
             try:
