@@ -63,3 +63,29 @@ Le nettoyage supprime les 457 diagnostics historiques et les 152 anomalies de tr
 Le détecteur de duplication compare des fenêtres de trois instructions identiques, d’au moins vingt nœuds AST. Les fenêtres peuvent se chevaucher et concerner des initialisations ou des structures de données similaires : il ne démontre pas que chaque ressemblance doit devenir une abstraction commune.
 
 Ces contrôles rendent les exigences de qualité vérifiables et empêchent les régressions mesurées. Ils ne constituent pas une preuve d’absence universelle de bugs ou de dette technique. La couverture reste partielle ; les essais Windows et web sont automatisés, et une recette humaine peut toujours révéler un problème absent des scénarios actuels.
+
+
+## Hooks Git pre-commit
+
+Installer les outils de développement puis activer le hook dans le dépôt :
+
+```bash
+python -m pip install -e ".[dev]"
+pre-commit install
+```
+
+À chaque commit, le hook exécute `ruff check` puis `ruff format --check` sur les fichiers concernés. Une erreur de lint ou de formatage bloque le commit ; les hooks ne corrigent pas silencieusement les fichiers.
+
+Pour contrôler tout le dépôt manuellement :
+
+```bash
+pre-commit run --all-files
+```
+
+Pour vérifier un fichier avant de le committer :
+
+```bash
+pre-commit run --files chemin/du/fichier.py
+```
+
+La version de Ruff est fixée à 0.16.10 dans `pyproject.toml` et dans `.pre-commit-config.yaml`. La CI exécute le même ensemble de hooks sur tous les fichiers.
