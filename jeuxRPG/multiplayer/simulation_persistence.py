@@ -418,9 +418,10 @@ class SQLiteSimulationStore:
                 party, allow_nan=False, separators=(",", ":"), sort_keys=True
             )
             self.connection.execute(
-                "INSERT INTO tutorials(session_id, data, format_version) VALUES (?, ?, ?)",
-                (session_id, encoded, TUTORIAL_FORMAT_VERSION),
+                "INSERT INTO tutorials(session_id, data) VALUES (?, ?)",
+                (session_id, encoded),
             )
+            self._write_tutorial_version(session_id, TUTORIAL_FORMAT_VERSION)
         else:
             encoded = json.dumps(party)
             self.connection.execute(
@@ -536,15 +537,27 @@ class SQLiteSimulationStore:
     def load_state(self, session_id, game_time=None):
         if not isinstance(session_id, str) or not session_id:
             raise ValueError("Identifiant de restauration invalide")
-        row = self.connection.execute(
-            """
-            SELECT s.revision, t.data, t.format_version
-            FROM sessions s
-            JOIN tutorials t ON t.session_id=s.id
-            WHERE s.id=? AND s.state IN ('running', 'finished')
-            """,
-            (session_id,),
-        ).fetchone()
+        if self.strict_validation:
+            row = self.connection.execute(
+                """
+                SELECT s.revision, t.data, COALESCE(v.format_version, 0) AS format_version
+                FROM sessions s
+                JOIN tutorials t ON t.session_id=s.id
+                LEFT JOIN p2p_tutorial_versions v ON v.session_id=t.session_id
+                WHERE s.id=? AND s.state IN ('running', 'finished')
+                """,
+                (session_id,),
+            ).fetchone()
+        else:
+            row = self.connection.execute(
+                """
+                SELECT s.revision, t.data
+                FROM sessions s
+                JOIN tutorials t ON t.session_id=s.id
+                WHERE s.id=? AND s.state IN ('running', 'finished')
+                """,
+                (session_id,),
+            ).fetchone()
         if row is None:
             return None
         if game_time is None:
@@ -571,6 +584,17 @@ class SQLiteSimulationStore:
             data={"party": party},
         )
 
+    def _write_tutorial_version(self, session_id, version):
+        self.connection.execute(
+            """
+            INSERT INTO p2p_tutorial_versions(session_id, format_version)
+            VALUES (?, ?)
+            ON CONFLICT(session_id) DO UPDATE
+            SET format_version=excluded.format_version
+            """,
+            (session_id, version),
+        )
+
     def _load_tutorial_snapshot(self, session_id, raw, format_version):
         if type(format_version) is not int or format_version not in (
             LEGACY_TUTORIAL_FORMAT_VERSION,
@@ -580,29 +604,49 @@ class SQLiteSimulationStore:
         party = _decode_tutorial_data(raw)
         if format_version == LEGACY_TUTORIAL_FORMAT_VERSION:
             with self._atomic():
-                cursor = self.connection.execute(
-                    "UPDATE tutorials SET format_version=? "
-                    "WHERE session_id=? AND format_version=? AND data=?",
-                    (
-                        TUTORIAL_FORMAT_VERSION,
-                        session_id,
-                        LEGACY_TUTORIAL_FORMAT_VERSION,
-                        raw,
-                    ),
-                )
-                if cursor.rowcount != 1:
-                    raise RuntimeError("Migration de tutoriel concurrente")
+                stored = self.connection.execute(
+                    "SELECT data FROM tutorials WHERE session_id=?",
+                    (session_id,),
+                ).fetchone()
+                if stored is None or stored["data"] != raw:
+                    raise RuntimeError("Snapshot modifié pendant sa migration")
+                current = self.connection.execute(
+                    "SELECT format_version FROM p2p_tutorial_versions "
+                    "WHERE session_id=?",
+                    (session_id,),
+                ).fetchone()
+                if current is None:
+                    self._write_tutorial_version(session_id, TUTORIAL_FORMAT_VERSION)
+                elif current["format_version"] == LEGACY_TUTORIAL_FORMAT_VERSION:
+                    cursor = self.connection.execute(
+                        "UPDATE p2p_tutorial_versions SET format_version=? "
+                        "WHERE session_id=? AND format_version=?",
+                        (
+                            TUTORIAL_FORMAT_VERSION,
+                            session_id,
+                            LEGACY_TUTORIAL_FORMAT_VERSION,
+                        ),
+                    )
+                    if cursor.rowcount != 1:
+                        raise RuntimeError("Migration de tutoriel concurrente")
+                elif current["format_version"] != TUTORIAL_FORMAT_VERSION:
+                    raise ValueError("Version de tutoriel inconnue ou incompatible")
         return party
 
     def _validate_existing_tutorial_snapshot(self, session_id):
         row = self.connection.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()
         if row is None:
             raise ValueError("Tutoriel introuvable")
         if self.strict_validation:
-            self._load_tutorial_snapshot(session_id, row["data"], row["format_version"])
+            version = self.connection.execute(
+                "SELECT format_version FROM p2p_tutorial_versions WHERE session_id=?",
+                (session_id,),
+            ).fetchone()
+            format_version = version["format_version"] if version is not None else 0
+            self._load_tutorial_snapshot(session_id, row["data"], format_version)
         return row
 
     def save_state(self, state):
@@ -615,7 +659,7 @@ class SQLiteSimulationStore:
                 party, allow_nan=False, separators=(",", ":"), sort_keys=True
             )
             update_sql = """
-                UPDATE tutorials SET data=?, format_version=?
+                UPDATE tutorials SET data=?
                 WHERE session_id=? AND EXISTS (
                     SELECT 1 FROM sessions
                     WHERE id=? AND revision=? AND state IN ('running', 'finished')
@@ -623,7 +667,6 @@ class SQLiteSimulationStore:
             """
             parameters = (
                 encoded,
-                TUTORIAL_FORMAT_VERSION,
                 state.session_id,
                 state.session_id,
                 state.revision,
@@ -649,6 +692,8 @@ class SQLiteSimulationStore:
             cursor = self.connection.execute(update_sql, parameters)
             if cursor.rowcount != 1:
                 raise RuntimeError("État de simulation périmé ou session inactive")
+            if self.strict_validation:
+                self._write_tutorial_version(state.session_id, TUTORIAL_FORMAT_VERSION)
             cursor = self.connection.execute(
                 """
                 UPDATE sessions
@@ -690,13 +735,23 @@ class SQLiteSimulationStore:
         return saved_state
 
     def load_latest_tutorial_for_player(self, player_id):
-        row = self.connection.execute(
-            "SELECT t.session_id, t.data, t.format_version, s.revision FROM tutorials t "
-            "JOIN members m ON m.session_id=t.session_id "
-            "JOIN sessions s ON s.id=t.session_id "
-            "WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
-            (player_id,),
-        ).fetchone()
+        if self.strict_validation:
+            row = self.connection.execute(
+                "SELECT t.session_id, t.data, COALESCE(v.format_version, 0) AS format_version, s.revision "
+                "FROM tutorials t JOIN members m ON m.session_id=t.session_id "
+                "JOIN sessions s ON s.id=t.session_id "
+                "LEFT JOIN p2p_tutorial_versions v ON v.session_id=t.session_id "
+                "WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
+                (player_id,),
+            ).fetchone()
+        else:
+            row = self.connection.execute(
+                "SELECT t.session_id, t.data, s.revision FROM tutorials t "
+                "JOIN members m ON m.session_id=t.session_id "
+                "JOIN sessions s ON s.id=t.session_id "
+                "WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
+                (player_id,),
+            ).fetchone()
         if row is None:
             return None
         if type(row["revision"]) is not int or row["revision"] < 0:
@@ -738,12 +793,12 @@ class SQLiteSimulationStore:
                 self._validate_existing_tutorial_snapshot(source_session_id)
                 self._validate_existing_tutorial_snapshot(target_session_id)
                 source_update = self.connection.execute(
-                    "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
-                    (source_data, TUTORIAL_FORMAT_VERSION, source_session_id),
+                    "UPDATE tutorials SET data=? WHERE session_id=?",
+                    (source_data, source_session_id),
                 )
                 target_update = self.connection.execute(
-                    "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
-                    (target_data, TUTORIAL_FORMAT_VERSION, target_session_id),
+                    "UPDATE tutorials SET data=? WHERE session_id=?",
+                    (target_data, target_session_id),
                 )
             else:
                 source_update = self.connection.execute(
@@ -756,16 +811,27 @@ class SQLiteSimulationStore:
                 )
             if source_update.rowcount != 1 or target_update.rowcount != 1:
                 raise ValueError("Tutoriel source ou cible introuvable")
+            if self.strict_validation:
+                self._write_tutorial_version(source_session_id, TUTORIAL_FORMAT_VERSION)
+                self._write_tutorial_version(target_session_id, TUTORIAL_FORMAT_VERSION)
             self.connection.execute(
                 "UPDATE sessions SET revision=revision+1 WHERE id IN (?,?)",
                 (source_session_id, target_session_id),
             )
 
     def load_tutorial_data(self, session_id):
-        row = self.connection.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?",
-            (session_id,),
-        ).fetchone()
+        if self.strict_validation:
+            row = self.connection.execute(
+                "SELECT data, COALESCE(v.format_version, 0) AS format_version "
+                "FROM tutorials t LEFT JOIN p2p_tutorial_versions v "
+                "ON v.session_id=t.session_id WHERE t.session_id=?",
+                (session_id,),
+            ).fetchone()
+        else:
+            row = self.connection.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()
         if row is None:
             return None
         return (
@@ -796,8 +862,8 @@ class SQLiteSimulationStore:
             if self.strict_validation:
                 self._validate_existing_tutorial_snapshot(session_id)
                 cursor = self.connection.execute(
-                    "UPDATE tutorials SET data=?, format_version=? WHERE session_id=?",
-                    (serialized, TUTORIAL_FORMAT_VERSION, session_id),
+                    "UPDATE tutorials SET data=? WHERE session_id=?",
+                    (serialized, session_id),
                 )
             else:
                 cursor = self.connection.execute(
@@ -806,6 +872,8 @@ class SQLiteSimulationStore:
                 )
             if cursor.rowcount != 1:
                 raise ValueError("Tutoriel introuvable")
+            if self.strict_validation:
+                self._write_tutorial_version(session_id, TUTORIAL_FORMAT_VERSION)
             cursor = self.connection.execute(
                 "UPDATE sessions SET revision=revision+1 WHERE id=? AND revision=?",
                 (session_id, expected_revision),
