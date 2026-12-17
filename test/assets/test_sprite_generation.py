@@ -140,3 +140,54 @@ def test_sprite_sheet_rejects_misaligned_grid_and_empty_frame():
     empty.save(buffer, format="PNG")
     with pytest.raises(ValueError, match="vide"):
         png_to_sprite(buffer.getvalue(), options(columns=2, rows=1, frame_count=2))
+
+
+
+def test_provider_sends_reference_image_as_multipart_without_local_path(monkeypatch):
+    from jeuxRPG.multiplayer import sprite_generation
+
+    image_data = base64.b64encode(b"\\x89PNG\\r\\n\\x1a\\nfixture").decode()
+    captured = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps({"data": [{"b64_json": image_data}]}).encode()
+
+    def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
+        captured["content_type"] = request.get_header("Content-type")
+        captured["body"] = request.data
+        captured["authorization"] = request.get_header("Authorization")
+        return Response()
+
+    monkeypatch.setattr(sprite_generation, "urlopen", fake_urlopen)
+    provider = OpenAICompatibleImageProvider(
+        ImageGenerationConfig(
+            "https://example.test/v1/images/generations",
+            "test-model",
+            "test-secret",
+            15,
+        )
+    )
+    result = provider.generate(options(), reference_image=b"\\x89PNG\\r\\n\\x1a\\nreference")
+    assert result.startswith(b"\\x89PNG")
+    assert captured["url"] == "https://example.test/v1/images/edits"
+    assert captured["content_type"].startswith("multipart/form-data; boundary=")
+    assert b'name="image"; filename="reference.png"' in captured["body"]
+    assert b"\\x89PNG\\r\\n\\x1a\\nreference" in captured["body"]
+    assert b"reference.png" in captured["body"]
+    assert captured["authorization"] == "Bearer test-secret"
+
+
+def test_provider_rejects_invalid_reference_image_before_network():
+    provider = OpenAICompatibleImageProvider(
+        ImageGenerationConfig("https://example.test/images", "test-model", "secret")
+    )
+    with pytest.raises(ValueError, match="PNG"):
+        provider.generate(options(), reference_image=b"not an image")
