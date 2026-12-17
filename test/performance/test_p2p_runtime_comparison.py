@@ -214,6 +214,7 @@ def test_comparison_cli_writes_parseable_json(tmp_path, scenario, reports):
     result = json.loads(output_path.read_text(encoding="utf-8"))
     assert result["same_scenario"] is True
     assert result["sample_outcomes"]["successful"] == 4
+    assert result["performance_budget"]["met"] is True
 
 
 def test_comparison_cli_keeps_json_when_budget_is_exceeded(tmp_path, scenario, reports):
