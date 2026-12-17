@@ -24,6 +24,20 @@ Les sorties rouges sont des passages physiques vers une autre zone ; les
 sorties jaunes de la minicarte restent des repères internes. Les diligences
 suivent leurs lignes dirigées et leurs droits d'embarquement propres.
 
+## Invariant des transitions
+
+Chaque sortie physique est dirigée depuis la carte qui la déclare. Une transition
+ne doit jamais déduire une destination inverse depuis l'historique du joueur :
+un retour n'existe que si la carte d'arrivée déclare elle-même une sortie vers
+la carte de départ. La résolution d'une sortie doit également vérifier qu'elle
+appartient à la carte actuellement occupée, afin qu'une ancienne sortie ne
+puisse pas être réutilisée après un changement de carte.
+
+Les tests de topologie couvrent une progression répétée dans une même direction
+(A → B → C → D), l'absence de retour implicite et l'ajout explicite d'une sortie
+inverse. Le test de transition vérifie qu'une sortie conservée depuis une carte
+précédente est rejetée sans modifier l'état du joueur.
+
 ## Corrections vérifiées
 
 - Avant correction, Entrée sur une zone ou un point lançait un déplacement,
