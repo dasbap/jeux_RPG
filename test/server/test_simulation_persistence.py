@@ -1126,3 +1126,37 @@ def test_strict_snapshot_store_refuses_unknown_version_table_schema_without_rewr
         assert columns == {"session_id": "TEXT", "format_version": "TEXT"}
     finally:
         connection.close()
+
+
+def test_simulation_restore_rejects_missing_snapshot_row_without_mutation(tmp_path):
+    service = GameService(
+        tmp_path / "simulation-missing-row.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "missing-snapshot-row")
+        service.db.execute(
+            "DELETE FROM tutorials WHERE session_id=?",
+            (session_id,),
+        )
+
+        with pytest.raises(ValueError, match="Snapshot de tutoriel absent"):
+            service.simulation_store.load_state(session_id)
+
+        session = service.db.execute(
+            "SELECT state, revision FROM sessions WHERE id=?",
+            (session_id,),
+        ).fetchone()
+        assert session["state"] == "running"
+        assert session["revision"] >= 1
+        assert service.db.execute(
+            "SELECT 1 FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone() is None
+        assert service.db.execute(
+            "SELECT 1 FROM p2p_tutorial_versions WHERE session_id=?",
+            (session_id,),
+        ).fetchone() is None
+    finally:
+        service.close()
