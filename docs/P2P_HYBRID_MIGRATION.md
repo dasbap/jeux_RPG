@@ -478,3 +478,14 @@ Le benchmark multi-tailles donne un tick p95 de 3.0585 / 2.1785 / 20.0967 / 51.0
 Les contrats RNG SplitMix64 v1, snapshot backend-only v1, horloge restaurée, rollback atomique, spawn_sequence déterministe, reprise du tick de patrouille, isolation HTTP/WebSocket et transport des nouvelles sont couverts par des tests ciblés. Voir la checklist d'audit, section O.5, pour les détails et les limites.
 
 **Limites conservées :** le benchmark ne mesure pas D1/Turso distant ni la latence réseau. La cartographie de sous-clés imbriquées mutées dynamiquement par chaque helper reste un verrou de phase 1 avant extraction de ces helpers. La phase 0 ne livre ni WebRTC, ni TURN, ni hôte joueur, ni élection, ni failover.
+
+
+## 10.3 Suivi après la clôture de phase 0 — 17 décembre 2026
+
+La section 10.2 décrit la clôture de la préparation phase 0 au SHA qu'elle cite ; elle ne signifie pas que la migration P2P hybride est achevée. Des travaux ultérieurs de phase 2 sont suivis séparément dans la [PR #131](https://github.com/dasbap/jeux_RPG/pull/131) et dans son document de progression de branche [P2P_HYBRID_PHASE2_PROGRESS.md](P2P_HYBRID_PHASE2_PROGRESS.md).
+
+Au relevé du 17 décembre, la PR #131 est encore ouverte et en brouillon. Son corps référence le SHA validé `c5eb75b47cb622b0355731cc721eb82127d05181`. Cette validation est attachée à ce SHA et ne doit pas être transposée à un HEAD ultérieur sans nouvelle vérification.
+
+Les travaux phase 2 de séparation du runtime et des adaptateurs ne démontrent pas, à eux seuls, la livraison de WebRTC, TURN, d'une élection d'hôte joueur ou du failover en production. Ces capacités restent à déclarer séparément comme présentes, testées, activées et déployées, chacune avec ses preuves propres.
+
+Le [dernier audit documentaire transversal](AUDIT_DOCUMENTATION_20261217.md) recense les PR ouvertes et leurs limites documentaires.
