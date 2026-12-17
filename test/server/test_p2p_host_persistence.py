@@ -420,3 +420,36 @@ def test_p2p_host_revoke_rolls_back_player_token_when_client_revocation_fails():
         assert "atomic-revoke" not in host.clients
     finally:
         host.close()
+
+
+def test_revocation_on_another_host_invalidates_cached_runtime_authority(tmp_path):
+    database_path = tmp_path / "cross-host-revocation.sqlite3"
+    original_host = P2PHostRuntime(database_path=database_path)
+    revoking_host = P2PHostRuntime(database_path=database_path)
+    try:
+        original_host.register(
+            "cross-host-client", "Cross host", "Knight", "a" * 64
+        )
+        assert "cross-host-client" in original_host.clients
+
+        revoking_host.revoke("cross-host-client")
+
+        assert "cross-host-client" in original_host.clients
+        for operation in (
+            lambda: original_host.state("cross-host-client"),
+            lambda: original_host.command(
+                "cross-host-client", "stale-command", "move", {}
+            ),
+        ):
+            try:
+                operation()
+            except GameError as error:
+                assert error.code == "unauthorized"
+                assert error.status == 401
+            else:
+                raise AssertionError(
+                    "Une autorité mise en cache après révocation doit être refusée"
+                )
+    finally:
+        revoking_host.close()
+        original_host.close()
