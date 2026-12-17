@@ -114,6 +114,101 @@ def _prepare_clients(database, users, combat_users, fixed_zones):
     return clients
 
 
+
+def _build_report(results, started, health_samples, seconds, users, combat_users, poll_interval, max_p95, fixed_zones):
+    latencies = sorted(value for result in results for value in result[0])
+    errors = [value for result in results for value in result[1]]
+    server_times = sorted(value for result in results for value in result[8])
+    action_times = sorted(value for result in results for value in result[9])
+    request_attempts = sum(result[10] for result in results)
+    successful_requests = sum(result[11] for result in results)
+    failed_requests = sum(result[12] for result in results)
+    incomplete_requests = sum(result[13] for result in results)
+    timeout_requests = sum(result[14] for result in results)
+    outcomes = outcome_counts(
+        request_attempts,
+        successful_requests,
+        failed_requests,
+        incomplete=incomplete_requests,
+        timeouts=timeout_requests,
+    )
+    full_count = sum(result[5] for result in results)
+    delta_count = sum(result[6] for result in results)
+    full = sum(result[3] for result in results) / full_count if full_count else 0
+    delta = sum(result[4] for result in results) / delta_count if delta_count else 0
+    health = {
+        key: value
+        for key, value in health_samples[-1].items()
+        if key != "elapsed_seconds"
+    }
+    latency_summary = summarize_samples(latencies)
+    server_summary = summarize_samples(server_times)
+    movement_summary = summarize_samples(action_times)
+    latency_p95 = latency_summary["p95"]
+    report = {
+        "metadata": environment_metadata(
+            "http-load-smoke",
+            {
+                "seconds": seconds,
+                "users": users,
+                "combat_users": combat_users,
+                "poll_interval_seconds": poll_interval,
+                "max_p95_ms": max_p95,
+                "fixed_zones": fixed_zones,
+                "expected_state_requests_per_second_per_user": 1 / poll_interval,
+            },
+            len(latencies),
+        ),
+        "request_outcomes": outcomes,
+        "fixed_zones": fixed_zones,
+        "users": users,
+        "combat_users": combat_users,
+        "town_users": users - combat_users,
+        "duration_seconds": round(time.monotonic() - started, 2),
+        "state_requests": len(latencies),
+        "successful_movement_actions": sum(result[7] for result in results),
+        "expected_action_conflicts": [
+            value for result in results for value in result[2]
+        ],
+        "errors": errors,
+        "latency_ms": latency_summary,
+        "server_processing_ms": server_summary,
+        "movement_latency_ms": movement_summary,
+        "latency_target_ms": max_p95,
+        "latency_target_met": bool(latencies)
+        and bool(server_times)
+        and (
+            max_p95 is None
+            or (
+                latency_p95 < max_p95
+                and (
+                    not action_times
+                    or movement_summary["p95"] < max_p95
+                )
+            )
+        ),
+        "average_full_bytes": round(full),
+        "average_delta_bytes": round(delta),
+        "reduction_percent": round(100 * (1 - delta / full), 1)
+        if full
+        else None,
+        **health,
+        "separate_server_process": True,
+        "persistent_http_connections": True,
+        "poll_interval_seconds": poll_interval,
+        "fixture": f"{combat_users} independent combat sessions with real mob AI, boosted player HP to keep fighting; {users - combat_users} town sessions; {1 / poll_interval:g} state requests/second/user, movement every 4 seconds in combat; localhost",
+    }
+    report["health_samples"] = health_samples
+    report["request_attempts"] = request_attempts
+    report["successful_requests"] = successful_requests
+    report["failed_requests"] = failed_requests
+    report["incomplete_requests"] = incomplete_requests
+    report["timeout_requests"] = timeout_requests
+    report["error_rate"] = outcomes["failure_rate"]
+    report["percentile_method"] = "nearest-rank (one-based rank, ceil(n*p))"
+    return report
+
+
 def run(
     seconds=30,
     users=30,
@@ -342,97 +437,17 @@ def run(
                         }
                     )
                 results = [future.result() for future in futures]
-            latencies = sorted(value for result in results for value in result[0])
-            errors = [value for result in results for value in result[1]]
-            server_times = sorted(value for result in results for value in result[8])
-            action_times = sorted(value for result in results for value in result[9])
-            request_attempts = sum(result[10] for result in results)
-            successful_requests = sum(result[11] for result in results)
-            failed_requests = sum(result[12] for result in results)
-            incomplete_requests = sum(result[13] for result in results)
-            timeout_requests = sum(result[14] for result in results)
-            outcomes = outcome_counts(
-                request_attempts,
-                successful_requests,
-                failed_requests,
-                incomplete=incomplete_requests,
-                timeouts=timeout_requests,
+            return _build_report(
+                results,
+                started,
+                health_samples,
+                seconds,
+                users,
+                combat_users,
+                poll_interval,
+                max_p95,
+                fixed_zones,
             )
-            full_count = sum(result[5] for result in results)
-            delta_count = sum(result[6] for result in results)
-            full = sum(result[3] for result in results) / full_count if full_count else 0
-            delta = sum(result[4] for result in results) / delta_count if delta_count else 0
-            health = {
-                key: value
-                for key, value in health_samples[-1].items()
-                if key != "elapsed_seconds"
-            }
-            latency_summary = summarize_samples(latencies)
-            server_summary = summarize_samples(server_times)
-            movement_summary = summarize_samples(action_times)
-            latency_p95 = latency_summary["p95"]
-            report = {
-                "metadata": environment_metadata(
-                    "http-load-smoke",
-                    {
-                        "seconds": seconds,
-                        "users": users,
-                        "combat_users": combat_users,
-                        "poll_interval_seconds": poll_interval,
-                        "max_p95_ms": max_p95,
-                        "fixed_zones": fixed_zones,
-                        "expected_state_requests_per_second_per_user": 1 / poll_interval,
-                    },
-                    len(latencies),
-                ),
-                "request_outcomes": outcomes,
-                "fixed_zones": fixed_zones,
-                "users": users,
-                "combat_users": combat_users,
-                "town_users": users - combat_users,
-                "duration_seconds": round(time.monotonic() - started, 2),
-                "state_requests": len(latencies),
-                "successful_movement_actions": sum(result[7] for result in results),
-                "expected_action_conflicts": [
-                    value for result in results for value in result[2]
-                ],
-                "errors": errors,
-                "latency_ms": latency_summary,
-                "server_processing_ms": server_summary,
-                "movement_latency_ms": movement_summary,
-                "latency_target_ms": max_p95,
-                "latency_target_met": bool(latencies)
-                and bool(server_times)
-                and (
-                    max_p95 is None
-                    or (
-                        latency_p95 < max_p95
-                        and (
-                            not action_times
-                            or movement_summary["p95"] < max_p95
-                        )
-                    )
-                ),
-                "average_full_bytes": round(full),
-                "average_delta_bytes": round(delta),
-                "reduction_percent": round(100 * (1 - delta / full), 1)
-                if full
-                else None,
-                **health,
-                "separate_server_process": True,
-                "persistent_http_connections": True,
-                "poll_interval_seconds": poll_interval,
-                "fixture": f"{combat_users} independent combat sessions with real mob AI, boosted player HP to keep fighting; {users - combat_users} town sessions; {1 / poll_interval:g} state requests/second/user, movement every 4 seconds in combat; localhost",
-            }
-            report["health_samples"] = health_samples
-            report["request_attempts"] = request_attempts
-            report["successful_requests"] = successful_requests
-            report["failed_requests"] = failed_requests
-            report["incomplete_requests"] = incomplete_requests
-            report["timeout_requests"] = timeout_requests
-            report["error_rate"] = outcomes["failure_rate"]
-            report["percentile_method"] = "nearest-rank (one-based rank, ceil(n*p))"
-            return report
         finally:
             if process.is_alive():
                 with suppress(OSError):
