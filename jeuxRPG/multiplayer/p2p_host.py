@@ -55,11 +55,7 @@ class P2PHostRuntime:
         if cached is None:
             raise GameError("unauthorized", "Client local non enregistré.", 401)
         client = self.client_store.find(client_id)
-        if (
-            client is None
-            or client["revoked"]
-            or client["expires_at"] <= time.time()
-        ):
+        if client is None or client["revoked"] or client["expires_at"] <= time.time():
             self.clients.pop(client_id, None)
             raise GameError("unauthorized", "Client local révoqué ou expiré.", 401)
         player = self.service.player_store.find_player_by_id(client["player_id"])
