@@ -7,12 +7,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_solo_save_documentation_matches_preserved_tables():
-    source = (ROOT / "scripts/repair_solo_save.py").read_text(
-        encoding="utf-8"
-    )
-    documentation = (ROOT / "docs/SAUVEGARDE_SOLO_CACHE.md").read_text(
-        encoding="utf-8"
-    )
+    source = (ROOT / "scripts/repair_solo_save.py").read_text(encoding="utf-8")
+    documentation = (ROOT / "docs/SAUVEGARDE_SOLO_CACHE.md").read_text(encoding="utf-8")
     assert (
         '("players", "browser_characters", "browser_settings", "tutorials")'
         in source
@@ -22,9 +18,9 @@ def test_solo_save_documentation_matches_preserved_tables():
 
 
 def test_vercel_publication_documentation_matches_manual_trigger():
-    workflow = (ROOT / ".github/workflows/deploy-vercel.yml").read_text(
-        encoding="utf-8"
-    )
+    workflow = (
+        ROOT / ".github/workflows/deploy-vercel.yml"
+    ).read_text(encoding="utf-8")
     documentation = (ROOT / "docs/VERCEL.md").read_text(encoding="utf-8")
     assert workflow.splitlines()[1:3] == ["on:", "  workflow_dispatch"]
     assert "uniquement par un lancement manuel" in documentation
