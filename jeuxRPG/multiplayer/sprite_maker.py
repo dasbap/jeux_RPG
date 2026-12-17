@@ -280,7 +280,7 @@ class SpriteMaker:
             )
             if path:
                 reference["path"] = path
-                reference_label.set("Référence : " + path.rsplit("/", 1)[-1].rsplit("\\\\", 1)[-1])
+                reference_label.set("Référence : " + path.rsplit("/", 1)[-1].rsplit("\\", 1)[-1])
 
         ttk.Button(
             dialog, text="Importer une image de référence PNG…",
