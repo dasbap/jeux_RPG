@@ -230,7 +230,19 @@ def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
         generated["frames"].append(list(generated["frames"][0]))
         generated["frames"][1][0] = "1000000000000000"
         generated["frame_ms"] = 240
-        assert maker.commit_generated_sprite(generated, "hero")
+        from tkinter import messagebox
+
+        preview = maker.show_generated_preview(generated, "hero")
+        monkeypatch.setattr(
+            messagebox, "askyesno", lambda *args, **kwargs: True
+        )
+        accept = next(
+            widget
+            for widget in preview.winfo_children()[-1].winfo_children()
+            if widget.cget("text") == "Valider et insérer au catalogue"
+        )
+        accept.invoke()
+        assert not preview.winfo_exists()
         sprites = project.content["sprites"]
         assert sprites["assets"]["hero"]["name"] == "Generated hero"
         assert sprites["assets"]["hero"]["metadata"]["prompt"] == "A medieval hero"
@@ -372,6 +384,53 @@ def test_generation_replacement_keeps_target_selected_at_start(tmp_path, monkeyp
             SimpleNamespace(configure=lambda **kwargs: None),
         )
         assert captured == ["hero"]
+    finally:
+        maker.window.after_cancel(maker.timer)
+        maker.window.destroy()
+        root.destroy()
+
+def test_png_import_handles_partial_metadata_invalid_metadata_and_corrupt_files(
+    tmp_path,
+):
+    import tkinter as tk
+
+    from PIL import Image, PngImagePlugin
+    from jeuxRPG.multiplayer.controller_project import Project
+    from jeuxRPG.multiplayer.sprite_catalog import blank
+    from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
+
+    root = tk.Tk()
+    root.withdraw()
+    maker = SpriteMaker(root, Project(tmp_path / "png-import-cases"), lambda before: None, visible=False)
+    try:
+        partial_path = tmp_path / "partial.png"
+        image = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        image.putpixel((4, 4), (255, 0, 0, 255))
+        info = PngImagePlugin.PngInfo()
+        info.add_text("rpg_sprite_asset_type", "character")
+        image.save(partial_path, format="PNG", pnginfo=info)
+        maker.import_png(str(partial_path))
+        assert "metadata" not in maker.document.sprite
+        assert len(maker.document.sprite["frames"]) == 1
+
+        maker.load(None)
+        invalid_path = tmp_path / "invalid-metadata.png"
+        invalid_info = PngImagePlugin.PngInfo()
+        invalid_info.add_text("rpg_sprite_asset_type", "character")
+        invalid_info.add_text("rpg_sprite_style", "pixel_art")
+        invalid_info.add_text("rpg_sprite_prompt", "A test sprite")
+        invalid_info.add_text("rpg_sprite_generator", "ai")
+        invalid_info.add_text("rpg_sprite_frame_count", "0")
+        invalid_info.add_text("rpg_sprite_frame_ms", "180")
+        image.save(invalid_path, format="PNG", pnginfo=invalid_info)
+        maker.import_png(str(invalid_path))
+        assert maker.document.sprite == blank()
+
+        maker.load(None)
+        corrupt_path = tmp_path / "corrupt.png"
+        corrupt_path.write_bytes(b"not a PNG")
+        maker.import_png(str(corrupt_path))
+        assert maker.document.sprite == blank()
     finally:
         maker.window.after_cancel(maker.timer)
         maker.window.destroy()
