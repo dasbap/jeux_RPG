@@ -24,6 +24,7 @@ REQUIRED_TABLES = {
     "tutorials",
     "account_status",
     "admin_audit",
+    "p2p_clients",
     "request_limits",
     "chat_streams",
 }
