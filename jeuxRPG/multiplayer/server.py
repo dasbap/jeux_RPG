@@ -74,6 +74,11 @@ class RPGServer(ThreadingHTTPServer):
 
         public_origin, lorsqu'il est fourni, doit être une origine HTTPS sans
         identifiants, requête ni fragment ; seul le chemin vide ou `/` est accepté.
+        L'initialisation crée le socket HTTP, configure les composants réseau et
+        démarre le thread de simulation.
+
+        Raises:
+            ValueError: Si l'origine publique ne respecte pas ce format.
         """
         self.network_log = create_logger(log_directory)
         service.configure_chat_log(log_directory)
@@ -241,7 +246,12 @@ class Handler(BaseHTTPRequestHandler):
             )
 
     def _guard(self):
-        """Applique les contrôles d'origine, d'hôte et de limitation réseau."""
+        """Applique les contrôles d'origine, d'hôte et de limitation réseau.
+
+        Raises:
+            GameError: Si l'hôte ou l'origine est refusé, ou si la limite réseau
+                est atteinte.
+        """
         hosts = self.headers.get_all("Host", [])
         if len(hosts) != 1 or hosts[0] not in self.server.hosts:
             raise GameError("invalid_host", "Hôte non autorisé.", 403)
@@ -260,7 +270,11 @@ class Handler(BaseHTTPRequestHandler):
         return headers[0][7:]
 
     def _body(self, max_length=4096):
-        """Lit et valide un corps HTTP dans la limite de taille autorisée."""
+        """Lit un corps JSON et vérifie son type MIME et sa taille maximale.
+
+        Raises:
+            GameError: Si le type MIME, la taille ou le JSON reçu est invalide.
+        """
         if (
             self.headers.get("Content-Type", "").split(";")[0].strip().lower()
             != "application/json"
