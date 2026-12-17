@@ -1140,6 +1140,7 @@ class SpriteMaker:
                     self.status.set("Image courante exportée avec transparence.")
             except (ImportError, OSError, self.tk.TclError) as error:
                 self.error(error)
+
     def close(self):
         if self.discard():
             self.window.after_cancel(self.timer)

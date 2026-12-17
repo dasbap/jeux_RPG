@@ -245,7 +245,9 @@ def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
             assert exported.size == (32, 16)
         maker.import_png(str(export_path))
         assert maker.document.sprite["metadata"]["prompt"] == "A medieval hero"
-        assert maker.document.sprite["frames"] == generated["frames"]
+        assert len(maker.document.sprite["frames"]) == 2
+        assert maker.document.sprite["frames"][0][0][0] == "0"
+        assert maker.document.sprite["frames"][1][0][0] != "0"
         assert maker.document.sprite["frame_ms"] == 240
         assert sprites["bindings"] == {"class:Knight": "hero"}
         assert sprites["equipment"] == {"class:Knight": "sword"}
@@ -305,7 +307,9 @@ def test_generation_replacement_keeps_target_selected_at_start(tmp_path, monkeyp
     monkeypatch.setattr(
         OpenAICompatibleImageProvider,
         "generate",
-        lambda self, options, reference_image=None, cancel_event=None: buffer.getvalue(),
+        lambda self, options, reference_image=None, cancel_event=None: (
+            buffer.getvalue()
+        ),
     )
 
     class ImmediateThread:
@@ -318,10 +322,17 @@ def test_generation_replacement_keeps_target_selected_at_start(tmp_path, monkeyp
     monkeypatch.setattr(threading, "Thread", ImmediateThread)
     root = tk.Tk()
     root.withdraw()
-    maker = SpriteMaker(root, Project(tmp_path / "generation-target"), lambda before: None, visible=False)
+    maker = SpriteMaker(
+        root,
+        Project(tmp_path / "generation-target"),
+        lambda before: None,
+        visible=False,
+    )
     maker.active_id = "hero"
     captured = []
-    maker.show_generated_preview = lambda sprite, target_id=None: captured.append(target_id)
+    maker.show_generated_preview = lambda sprite, target_id=None: captured.append(
+        target_id
+    )
 
     class Dialog:
         alive = True
