@@ -236,6 +236,9 @@ def test_assistant_executes_read_tool_calls_and_returns_final_answer(monkeypatch
     monkeypatch.delenv("RPG_BUILDER_AI_API_KEY", raising=False)
     assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
     assistant.pending = Queue()
+    assistant.cancelled = builder_ai.threading.Event()
+    assistant.connection_lock = builder_ai.threading.Lock()
+    assistant.active_connection = None
 
     assistant.request(
         [{"role": "user", "content": "Quelles cartes existent ?"}],
@@ -248,3 +251,28 @@ def test_assistant_executes_read_tool_calls_and_returns_final_answer(monkeypatch
     assert requests[0]["tools"] == TOOL_DEFINITIONS
     assert requests[1]["messages"][-1]["role"] == "tool"
     assert '"id": "rosee"' in requests[1]["messages"][-1]["content"]
+
+
+def test_cancel_closes_active_provider_connection():
+    class Connection:
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.cancelled = builder_ai.threading.Event()
+    assistant.connection_lock = builder_ai.threading.Lock()
+    assistant.active_connection = Connection()
+    assistant.request_id = 3
+    assistant.send_button = SimpleNamespace(configure=lambda **kwargs: None)
+    assistant.cancel_button = SimpleNamespace(configure=lambda **kwargs: None)
+
+    connection = assistant.active_connection
+    assistant._invalidate_request()
+
+    assert assistant.cancelled.is_set()
+    assert connection.closed
+    assert assistant.active_connection is None
+    assert assistant.request_id == 4
