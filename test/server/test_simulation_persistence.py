@@ -1014,9 +1014,6 @@ def test_default_simulation_store_keeps_legacy_solo_restore_behavior(tmp_path):
 
         assert restored.data["party"]["legacy_extension"] != restored.data[
             "party"
-        ]["legacy_extension"] - 1
-        assert restored.data["party"]["legacy_extension"] != restored.data[
-            "party"
         ]["legacy_extension"]
     finally:
         service.close()
