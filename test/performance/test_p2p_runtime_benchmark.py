@@ -6,7 +6,11 @@ import tracemalloc
 
 import pytest
 
-from scripts.performance_metrics import environment_metadata, outcome_counts, summarize_samples
+from scripts.performance_metrics import (
+    environment_metadata,
+    outcome_counts,
+    summarize_samples,
+)
 
 SCENARIO = json.loads(
     (pathlib.Path(__file__).with_name("p2p_runtime_scenario.json")).read_text(
