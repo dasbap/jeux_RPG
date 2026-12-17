@@ -290,7 +290,6 @@ class AssemblyWindow:
         self.bounds = assembly_bounds(
             self.editor.maps, layout, getattr(self, "bounds", None)
         )
-        draw_grid(self.canvas, self.scale, self._visible_grid_bounds())
         self.offset = [0, 0]
         for key, data in self.editor.maps.items():
             x, y = layout[key]
@@ -386,6 +385,7 @@ class AssemblyWindow:
         self.canvas.configure(
             scrollregion=tuple(value * self.scale for value in self.bounds)
         )
+        self.redraw_grid()
 
     def _visible_grid_bounds(self):
         canvas = self.canvas
