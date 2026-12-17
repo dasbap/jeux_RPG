@@ -291,7 +291,11 @@ class Catalog(Definition):
                 raise ValueError(f"Panoplie incompatible : {identifier}")
 
     def validate_geography(self):
-        """Valide les mondes, zones, chemins et points de départ géographiques."""
+        """Valide les mondes, zones, chemins et points de départ géographiques.
+
+        Retourne None sans erreur si aucune donnée géographique n'est définie ;
+        une configuration partielle ou incohérente lève ValueError.
+        """
         if (
             not self.worlds
             and not self.zones
@@ -471,7 +475,11 @@ class Catalog(Definition):
         return result
 
     def recipe(self, identifier):
-        """Résout un identifiant de recette en définition et rang."""
+        """Résout un identifiant de recette en clé de définition et rang.
+
+        Raises:
+            ValueError: Si le format, le rang ou la recette est invalide.
+        """
         family, tier, slot = identifier.split(":")
         if not tier.isdecimal() or int(tier) < 1 or str(int(tier)) != tier:
             raise ValueError("Rang de recette invalide")
@@ -481,7 +489,11 @@ class Catalog(Definition):
         return key, int(tier)
 
     def material(self, identifier):
-        """Résout un identifiant de matériau en définition et rang."""
+        """Résout un identifiant de matériau en clé de définition et rang.
+
+        Raises:
+            ValueError: Si le format, le rang ou le matériau est invalide.
+        """
         family, tier, kind = identifier.split(":")
         key = f"{family}:{kind}"
         if (
@@ -508,6 +520,7 @@ def load_catalog(path: str | Path | None = None):
 
     Raises:
         ValueError: Si les fichiers sont absents, invalides ou contradictoires.
+        OSError: Si un fichier ne peut pas être lu.
     """
     source = (
         Path(path) if path is not None else Path(__file__).parent.parent / "resources"
