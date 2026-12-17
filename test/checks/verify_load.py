@@ -20,7 +20,7 @@ from pathlib import Path
 from jeuxRPG.multiplayer import tactics, tutorial
 from jeuxRPG.multiplayer.server import RPGServer
 from jeuxRPG.multiplayer.service import GameService
-from test.performance.metrics import nearest_rank
+from scripts.performance_metrics import nearest_rank
 
 
 def serve_load(database, tokens, connection):
