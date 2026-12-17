@@ -82,10 +82,9 @@ def _validate_character_stats(stats):
 def _validate_character_energies(energies):
     if not isinstance(energies, list):
         raise ValueError("Énergies de personnage persistées invalides")
+    required_fields = {"type", "max", "current", "regen"}
     for energy in energies:
-        if not isinstance(energy, dict) or not {
-            "type", "max", "current", "regen"
-        } <= energy.keys():
+        if not isinstance(energy, dict) or required_fields - energy.keys():
             raise ValueError("Énergie persistée incomplète")
         if not isinstance(energy["type"], str) or not energy["type"]:
             raise ValueError("Type d'énergie persisté invalide")
@@ -128,10 +127,7 @@ def _validate_character_effects(effects):
             or not _finite_number(effect["value"])
             or not _finite_number(effect["duration"])
             or effect["duration"] < 0
-            or (
-                effect["stat"] is not None
-                and not isinstance(effect["stat"], str)
-            )
+            or (effect["stat"] is not None and not isinstance(effect["stat"], str))
         ):
             raise ValueError("Valeur d'effet persisté invalide")
 
@@ -569,9 +565,7 @@ class SQLiteSimulationStore:
         if type(revision) is not int or revision < 0:
             raise ValueError("Révision de restauration invalide")
         party = (
-            self._load_tutorial_snapshot(
-                session_id, row["data"], row["format_version"]
-            )
+            self._load_tutorial_snapshot(session_id, row["data"], row["format_version"])
             if self.strict_validation
             else json.loads(row["data"])
         )
@@ -777,7 +771,8 @@ class SQLiteSimulationStore:
 
     def load_tutorial_data(self, session_id):
         row = self.connection.execute(
-            "SELECT data, format_version FROM tutorials WHERE session_id=?", (session_id,)
+            "SELECT data, format_version FROM tutorials WHERE session_id=?",
+            (session_id,),
         ).fetchone()
         if row is None:
             return None
