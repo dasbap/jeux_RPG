@@ -934,7 +934,10 @@ def test_simulation_restore_migrates_valid_legacy_snapshot_atomically(tmp_path):
             "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
         ).fetchone()["data"]
-        _set_snapshot_format_version(service.db, session_id, 0)
+        service.db.execute(
+            "DELETE FROM p2p_tutorial_versions WHERE session_id=?",
+            (session_id,),
+        )
 
         restored = service.simulation_store.load_state(session_id)
 
