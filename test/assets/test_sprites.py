@@ -391,6 +391,7 @@ def test_generation_replacement_keeps_target_selected_at_start(tmp_path, monkeyp
         maker.window.destroy()
         root.destroy()
 
+
 def test_png_import_handles_partial_metadata_invalid_metadata_and_corrupt_files(
     tmp_path,
 ):
@@ -443,6 +444,7 @@ def test_png_import_handles_partial_metadata_invalid_metadata_and_corrupt_files(
         maker.window.after_cancel(maker.timer)
         maker.window.destroy()
         root.destroy()
+
 
 def test_png_roundtrip_preserves_animation_without_descriptive_metadata(tmp_path):
     import tkinter as tk
