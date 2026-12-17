@@ -1,6 +1,6 @@
 import pytest
 
-from test.performance.metrics import nearest_rank
+from scripts.performance_metrics import nearest_rank
 
 
 @pytest.mark.parametrize(
