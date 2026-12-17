@@ -230,7 +230,7 @@ Chaque phase doit avoir sa propre revue, des tests ciblés et une preuve sur le 
 - [x] Ajouter la signalisation via le backend existant, avec file persistante SQLite/D1, TTL et lecture à usage unique.
 - [x] Établir deux DataChannels entre deux navigateurs (canal fiable/ordonné et canal transitoire/non ordonné).
 - [x] Ajouter la configuration ICE et un TURN de test ; le parcours CI force aussi le relais.
-- [ ] Mesurer latence, pertes, débit, reconnexion et coût du relais de façon reproductible.
+- [x] Mesurer latence, pertes, débit, reconnexion et coût du relais de façon reproductible dans le parcours CI Chromium + coturn.
 - [x] Garder le transport actuel disponible comme fallback.
 
 **Critère de transport :** le test navigateur CI établit une connexion directe puis une connexion forcée via TURN. Les DataChannels échangent les données entre pairs ; le backend ne transporte que les offres, réponses et candidats ICE. Les mesures réseau détaillées et la validation d'un Worker D1 réellement déployé restent ouvertes.
@@ -239,9 +239,22 @@ Chaque phase doit avoir sa propre revue, des tests ciblés et une preuve sur le 
 
 La PR [#159](https://github.com/dasbap/jeux_RPG/pull/159) ajoute la migration `0005_p2p_signals.sql`. La table de signalisation est incluse dans les snapshots et transactions runtime, et le handler serverless utilise le stockage SQLite/D1 plutôt qu'un broker mémoire recréé à chaque requête. Le Worker D1 expose la table dans ses snapshots et exige le schéma version 5. Aucun déploiement ni migration distante n'a été exécuté.
 
-Tests ajoutés : validation des enveloppes incompatibles, signalisation HTTP authentifiée et réservée aux membres, consommation unique, reprise après restauration d'un snapshot RuntimeStore, et prise en compte de la table dans le test local du Worker D1. Le parcours navigateur direct + TURN existant reste dans la CI.
+Tests ajoutés : validation des enveloppes incompatibles, signalisation HTTP authentifiée et réservée aux membres, consommation unique, reprise après restauration d'un snapshot RuntimeStore, prise en compte de la table dans le test local du Worker D1, et séquences de canal restaurées après reconnexion via `getSequenceState()` (état conservé par l'appelant).
 
-La Phase 3 n'est pas clôturée : il reste à mesurer RTT, pertes transitoires, débit fiable, temps de reconnexion et octets relayés, puis à vérifier le parcours contre un Worker D1 déployé après migration contrôlée de la base.
+Mesures d'un passage CI local Chromium + coturn (50 messages fiables et 50 transitoires par scénario) :
+
+| Mesure | Direct | TURN forcé |
+| --- | ---: | ---: |
+| RTT aller-retour | 5 ms | 4 ms |
+| Débit fiable observé | 2 941 msg/s | 10 000 msg/s |
+| Pertes transitoires observées | 0 / 50 | 0 / 50 |
+| Reconnexion | 1 025 ms | 1 092 ms |
+| Type du pair sélectionné | host | relay |
+| Octets envoyés/reçus après reconnexion | 1 568 / 1 738 | 1 326 / 1 277 |
+
+Ces chiffres sont des mesures de boucle locale CI sur un échantillon court, pas des objectifs de production ni une comparaison de débit sur Internet. Le JSON complet est archivé dans l'artefact Performance (`p2p-transport-metrics.json`). Le parcours navigateur direct + TURN a réussi ; le workflow complet est relancé après correction d'un défaut du broker mémoire révélé par le smoke test HTTP.
+
+La Phase 3 n'est pas clôturée : il reste à vérifier le parcours contre un Worker D1 réellement déployé après migration contrôlée de la base, et à terminer les compléments RNG, timers autoritaires et prédictions clientes de l'issue #121.
 
 ### Phase 4 — Élection et fencing
 
