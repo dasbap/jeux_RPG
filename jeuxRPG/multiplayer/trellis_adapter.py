@@ -192,7 +192,7 @@ class TrellisAdapter:
                 )
             )
 
-        filename = Path(filename).name.replace('"', "_").replace("\\r", "_").replace("\\n", "_")
+        filename = Path(filename).name.replace('"', "_").replace("\r", "_").replace("\n", "_")
         mime_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
         chunks.extend(
             (
