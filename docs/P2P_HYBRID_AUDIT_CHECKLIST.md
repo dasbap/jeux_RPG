@@ -711,3 +711,50 @@ Ratios Pyodide / natif : p95 mural 0,733 ; p95 CPU 0,969 ; mémoire Python 1,385
 - Le benchmark synthétique Phase 0 mesure 1/4/16/40 joueurs et 1/4/20/51 entités. Il n'inclut ni clients réseau ni base distante ; il ne valide pas les performances de production ou de D1/Turso.
 
 **Statut :** les contrôles de code et le comparatif de scénario sont validés sur ce SHA. Cela ne clôt pas la Phase 2 : restent notamment l'évaluation de charge à plus grande échelle, les garanties de persistance navigateur (le rapport précédent indiquait `storagePersistenceGranted: false`), la validation de toutes les frontières de reprise et la décision d'architecture documentée pour le déploiement. Aucun transport WebRTC/ICE/DataChannel n'est démarré par cette validation.
+
+
+## O.13 Validation finale sur le HEAD 70fc3be — 17 décembre 2026
+
+**HEAD contrôlé :** `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931` sur `rpg/p2p-phase2-hardening`. Cette section remplace les états de validation antérieurs des sections O.12 et précédentes pour ce HEAD.
+
+### CI complète
+
+Les cinq workflows Actions sont terminés avec succès sur ce SHA :
+- [Lint et syntaxe](https://github.com/dasbap/jeux_RPG/actions/runs/50061376408)
+- [Installation et lancement](https://github.com/dasbap/jeux_RPG/actions/runs/50061376414)
+- [Client Windows](https://github.com/dasbap/jeux_RPG/actions/runs/50061376661)
+- [Tests du moteur et du POC](https://github.com/dasbap/jeux_RPG/actions/runs/50061376290)
+- [Performance du moteur](https://github.com/dasbap/jeux_RPG/actions/runs/50061376453)
+
+L'artefact `performance` du run 50061376453 contient les six rapports natif/Pyodide et les trois comparaisons validées.
+
+### Comparaison multi-échelle
+
+Scénarios Chromium avec 2, 4 et 8 clients, soit respectivement 1, 2 et 4 sessions, 5, 10 et 20 entités. Chaque comparaison indique `same_scenario: true`, 12 ticks et une révision 4 → 16.
+
+| Clients | Sessions / entités | p95 CPU/session natif | p95 CPU/session Pyodide | p95 mural Pyodide |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 1 / 5 | 17,75 ms | 24,80 ms | 30,30 ms |
+| 4 | 2 / 10 | 11,57 ms | 21,20 ms | 48,40 ms |
+| 8 | 4 / 20 | 5,88 ms | 18,85 ms | 80,20 ms |
+
+Les trois cas restent sous le budget de 100 ms CPU par session et par tick, 256 MiB de mémoire Python et 256 MiB de tas WebAssembly. Le tas WebAssembly observé est de 37 748 736 octets. Démarrage et reprise Pyodide restent autour de 2,0 à 2,12 secondes. Les horloges CPU diffèrent (`thread_time` en natif, `process_time` dans Pyodide) : les valeurs CPU vérifient les budgets séparément et ne doivent pas être interprétées comme une comparaison absolue de vitesse.
+
+Le smoke test HTTP de ce run couvre 10 utilisateurs locaux, 50 requêtes d'état et 10 déplacements, sans erreur ; p95 HTTP 169,60 ms pour une cible de 500 ms. Il ne constitue pas un test de charge distribué.
+
+### Contrôles fonctionnels confirmés dans le code et les tests
+
+- Le tick autoritaire est distinct de `prepare_views`; le test de projection vérifie que la vue reçoit une copie et ne modifie ni le candidat autoritaire ni l'état persisté.
+- Le test de transport JSON vérifie, pour deux joueurs membres de la même session, que chacun reçoit son propre carnet PNJ et ne reçoit ni les noms ni les secrets de l'autre.
+- `tutorial.view` exclut `npc_notes` de la projection et construit `npc_notebook` avec l'identité du joueur courant. Le runtime hôte filtre également récursivement les champs privés des réponses.
+- Les snapshots de simulation sont marqués `backend_only` ; ils ne constituent pas un format de snapshot pair.
+- Les tests couvrent fermeture des ports/pages, redémarrage du SharedWorker, reprise et rotation de jetons, réutilisation refusée, révocation inter-hôtes, rollback d'inscription/reprise/révocation, échec de synchronisation, quota simulé et restauration après indisponibilité simulée.
+- Aucun test n'a été ignoré, désactivé ou rendu non bloquant dans les changements de cette campagne.
+
+### Limites qui restent explicitement ouvertes
+
+Le runner ne prouve pas l'épuisement physique du quota IndexedDB, l'éviction effective, le mode privé, l'effacement des données du site ni Safari natif macOS/iOS. Les erreurs de quota et d'indisponibilité sont injectées ; WebKit CI n'est pas Safari natif. Ces essais exigent des appareils et navigateurs réels.
+
+La matrice de panne réseau multi-phase (partition, double autorité, perte DataChannel/TURN, ancien hôte, réplication et réconciliation) reste suivie dans #125 et les phases 3 à 6. Les scénarios non testés ne sont pas cochés.
+
+**Décision :** les critères techniques de sortie de Phase 2 sont validés sur le HEAD `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931` par le code, les tests ciblés, les benchmarks et les cinq workflows CI. La Phase 2 peut être considérée terminée dans le périmètre du prototype. #125 reste ouverte pour les essais terrain et les scénarios transversaux. Cette validation n'autorise ni merge, ni activation en production, ni déploiement.

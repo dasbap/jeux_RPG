@@ -220,3 +220,25 @@ Sur le HEAD `f4177304601517ab0f4d6159193d07d914d5e947`, les cinq workflows sont 
 - En cas de stockage navigateur refusé ou dégradé, IDBFS reste un stockage de prototype soumis aux politiques du navigateur ; l'application doit conserver le chemin serveur et l'export de sauvegarde. Aucun hôte joueur, WebRTC de production ni déploiement n'est activé par cette clôture.
 
 **Décision :** les critères de sortie de la Phase 2 définis dans l'issue #120 sont satisfaits par le code, les tests et les rapports CI disponibles. La Phase 2 du prototype hôte est clôturable. Les limites terrain ci-dessus restent des conditions avant activation/production, pas des preuves que la persistance navigateur serait garantie. L'issue #125 reste ouverte pour la campagne transversale des phases 2 à 6. La PR #131 reste ouverte en brouillon et ne doit pas être fusionnée sans autorisation explicite.
+
+
+## Mise à jour de validation — HEAD 70fc3be — 17 décembre 2026
+
+**HEAD courant de la PR #131 :** `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931`.
+
+Les cinq workflows CI du HEAD sont terminés avec succès :
+- [Lint et syntaxe](https://github.com/dasbap/jeux_RPG/actions/runs/50061376408)
+- [Installation et lancement](https://github.com/dasbap/jeux_RPG/actions/runs/50061376414)
+- [Client Windows](https://github.com/dasbap/jeux_RPG/actions/runs/50061376661)
+- [Tests du moteur et du POC](https://github.com/dasbap/jeux_RPG/actions/runs/50061376290)
+- [Performance du moteur](https://github.com/dasbap/jeux_RPG/actions/runs/50061376453)
+
+L'artefact du workflow Performance produit trois comparaisons natives/Pyodide pour 2, 4 et 8 clients (1, 2 et 4 sessions ; 5, 10 et 20 entités). Les trois rapports confirment le même scénario, 12 ticks et la révision 4 → 16. Le p95 CPU Pyodide par session est de 24,80 ms, 21,20 ms et 18,85 ms, sous le budget de 100 ms/session/tick. Le p95 mural Pyodide est de 30,30 ms, 48,40 ms et 80,20 ms. Le tas WebAssembly est de 37 748 736 octets. Les horloges CPU native et Pyodide diffèrent ; les budgets sont donc contrôlés séparément et les ratios CPU restent indicatifs.
+
+Le smoke test HTTP du même run rapporte 50 requêtes d'état, 10 déplacements réussis, aucune erreur et un p95 de 169,60 ms sur localhost. Ce résultat n'est pas un test de charge réseau distribué.
+
+Les tests couvrent également la fermeture des ports et pages, le redémarrage du SharedWorker, la reprise des clients, la rotation des jetons, le refus de réutilisation, les erreurs de synchronisation, le quota injecté, l'indisponibilité du stockage injectée et la reprise depuis un nouveau runtime. La demande `navigator.storage.persist()` est exposée après action explicite et son comportement accord/refus/API absente est testé.
+
+**Limites non validées sur appareil réel :** quota physiquement épuisé, éviction réelle, mode privé, effacement des données du site et Safari natif macOS/iOS. WebKit CI et les erreurs injectées ne prouvent pas ces comportements. Le runtime serveur et l'export restent les voies de repli ; IDBFS ne doit pas être présenté comme une sauvegarde durable garantie.
+
+Cette mise à jour remplace les références de validation précédentes au SHA `f417730` pour l'état courant de la PR. Aucun merge, déploiement ou activation production n'est autorisé.

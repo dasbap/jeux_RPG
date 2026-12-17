@@ -155,3 +155,16 @@ Le rapport Chromium de CI indique `storagePersistenceGranted: false`. Cela signi
 ### Limites terrain non couvertes par la clôture du prototype
 
 L'épuisement réel du quota, l'éviction effective, le mode privé, l'effacement volontaire des données du site, une coupure physique arbitraire pendant une synchronisation et Safari natif macOS/iOS exigent un environnement réel. WebKit sous Linux et les API simulées ne sont pas une preuve de ces comportements. Le runtime serveur reste le chemin de repli ; aucun déploiement ni activation en production n'est autorisé par cette validation.
+
+
+## Validation sur le HEAD final de la PR #131 — 17 décembre 2026
+
+**HEAD :** `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931`. **Workflow Performance :** [run 50061376453](https://github.com/dasbap/jeux_RPG/actions/runs/50061376453), artefact `performance`.
+
+Les cinq workflows du HEAD sont verts : Lint, Installation, Client Windows, Tests moteur/POC et Performance. Les rapports natif/Pyodide couvrent 2, 4 et 8 clients, avec 1, 2 et 4 sessions, 5, 10 et 20 entités, 12 ticks et révisions 4 → 16. Le p95 CPU Pyodide par session est de 24,80 / 21,20 / 18,85 ms ; le p95 mural est de 30,30 / 48,40 / 80,20 ms. Tous respectent le budget de 100 ms CPU par session/tick. Les horloges CPU natives et Pyodide étant différentes, les comparaisons CPU restent indicatives.
+
+Les tests automatisés couvrent la fermeture des ports/pages, la reprise après redémarrage du SharedWorker, la rotation et la réutilisation refusée des jetons, les échecs de synchronisation, le quota injecté et l'indisponibilité de restauration simulée. La restauration depuis un nouveau runtime confirme que l'inscription refusée n'a pas été persistée.
+
+**Limites terrain :** aucun test n'a provoqué une saturation physique du quota IndexedDB ni une éviction réelle. Le mode privé, l'effacement des données du site et Safari natif macOS/iOS restent à vérifier sur appareils réels. WebKit CI ne vaut pas validation Safari. La demande de persistance navigateur peut être refusée ; l'export et le runtime serveur restent nécessaires comme solutions de repli.
+
+Les validations du HEAD `f417730` mentionnées plus haut sont historiques ; cette section est la référence pour `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931`. Aucun déploiement ni activation en production n'a été effectué.
