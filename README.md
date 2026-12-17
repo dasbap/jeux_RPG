@@ -54,7 +54,7 @@ Si le venv est déjà créé et activé, reprendre à `python -m pip install .`.
 
 `python -m pip install -r requirements.txt` installe également le projet et toutes ses dépendances. L’option `-r` est en minuscule ; `-R` n’existe pas.
 
-Ouvrir **http://127.0.0.1:8080**.
+Ouvrir **http://127.0.0.1:8080**. Cette commande démarre le serveur web local, pas le jeu en ligne de commande. Le [guide du jeu CLI](docs/CLI.md) décrit le moteur d'aventure terminal, son point d'entrée explicite et ses modes de simulation.
 
 Pour essayer le monde vivant dans une base séparée (PNJ, caravane, patrouilles,
 attaques et reconstruction des villes), suivre la [recette locale](docs/LIVING_WORLD.md).
