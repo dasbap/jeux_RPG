@@ -13,6 +13,15 @@ from urllib.request import Request, urlopen
 
 from .sprite_catalog import validate
 
+class SpriteGenerationCancelled(RuntimeError):
+    pass
+
+
+def _check_cancelled(cancel_event):
+    if cancel_event is not None and cancel_event.is_set():
+        raise SpriteGenerationCancelled("Génération annulée.")
+
+
 ASSET_TYPES = ("character", "npc", "creature", "item", "icon", "environment", "effect")
 STYLES = ("pixel_art", "illustration_2d")
 SIZES = (8, 16, 24, 32)
@@ -107,7 +116,9 @@ class OpenAICompatibleImageProvider:
         self,
         options: SpriteGenerationRequest,
         reference_image: bytes | None = None,
+        cancel_event=None,
     ) -> bytes:
+        _check_cancelled(cancel_event)
         options.validate()
         if reference_image is not None and not reference_image.startswith(
             b"\x89PNG\r\n\x1a\n"
@@ -174,6 +185,7 @@ class OpenAICompatibleImageProvider:
             )
             body = b"".join(chunks)
             headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+        _check_cancelled(cancel_event)
         request = Request(endpoint, data=body, headers=headers, method="POST")
         try:
             with urlopen(request, timeout=self.config.timeout) as response:
@@ -187,6 +199,7 @@ class OpenAICompatibleImageProvider:
             raise RuntimeError(
                 f"Le fournisseur IA est indisponible: {error}"
             ) from error
+        _check_cancelled(cancel_event)
         try:
             encoded = result["data"][0]["b64_json"]
             image = base64.b64decode(encoded, validate=True)
@@ -273,6 +286,12 @@ def png_to_sprite(
         "palette": palette,
         "frames": frames,
         "frame_ms": options.frame_ms,
+        "metadata": {
+            "asset_type": options.asset_type,
+            "style": options.style,
+            "prompt": options.prompt.strip(),
+            "generator": "ai",
+        },
     }
     validate({"assets": {"generated": sprite}, "bindings": {}})
     return sprite
