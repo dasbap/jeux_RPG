@@ -1091,56 +1091,48 @@ class SpriteMaker:
         if path:
             try:
                 sprite = self.document.sprite
-                metadata = sprite.get("metadata")
-                if metadata:
-                    try:
-                        from PIL import Image, PngImagePlugin
-                    except ImportError:
-                        self.image(self.document.frame).write(path, format="png")
-                        self.status.set(
-                            "PNG exporté sans métadonnées ni animation ; "
-                            "installez Pillow pour les intégrer."
-                        )
-                    else:
-                        frame_count = len(sprite["frames"])
-                        image = Image.new(
-                            "RGBA",
-                            (sprite["width"] * frame_count, sprite["height"]),
-                        )
-                        pixels = []
-                        for y in range(sprite["height"]):
-                            for frame in sprite["frames"]:
-                                for digit in frame[y]:
-                                    index = int(digit, 16)
-                                    if index == 0:
-                                        pixels.append((0, 0, 0, 0))
-                                    else:
-                                        color = sprite["palette"][index]
-                                        pixels.append(
-                                            tuple(
-                                                int(color[offset : offset + 2], 16)
-                                                for offset in (1, 3, 5)
-                                            )
-                                            + (255,)
-                                        )
-                        image.putdata(pixels)
-                        pnginfo = PngImagePlugin.PngInfo()
-                        for key, value in metadata.items():
-                            pnginfo.add_text(f"rpg_sprite_{key}", value)
-                        pnginfo.add_text(
-                            "rpg_sprite_frame_count", str(frame_count)
-                        )
-                        pnginfo.add_text(
-                            "rpg_sprite_frame_ms", str(sprite["frame_ms"])
-                        )
-                        image.save(path, format="PNG", pnginfo=pnginfo)
-                        self.status.set(
-                            f"PNG exporté avec {frame_count} frame(s), "
-                            "transparence et métadonnées."
-                        )
-                else:
+                metadata = sprite.get("metadata", {})
+                try:
+                    from PIL import Image, PngImagePlugin
+                except ImportError:
                     self.image(self.document.frame).write(path, format="png")
-                    self.status.set("Image courante exportée avec transparence.")
+                    self.status.set(
+                        "PNG exporté sans animation ni métadonnées ; "
+                        "installez Pillow pour exporter toutes les frames."
+                    )
+                else:
+                    frame_count = len(sprite["frames"])
+                    image = Image.new(
+                        "RGBA",
+                        (sprite["width"] * frame_count, sprite["height"]),
+                    )
+                    pixels = []
+                    for y in range(sprite["height"]):
+                        for frame in sprite["frames"]:
+                            for digit in frame[y]:
+                                index = int(digit, 16)
+                                if index == 0:
+                                    pixels.append((0, 0, 0, 0))
+                                else:
+                                    color = sprite["palette"][index]
+                                    pixels.append(
+                                        tuple(
+                                            int(color[offset : offset + 2], 16)
+                                            for offset in (1, 3, 5)
+                                        )
+                                        + (255,)
+                                    )
+                    image.putdata(pixels)
+                    pnginfo = PngImagePlugin.PngInfo()
+                    for key, value in metadata.items():
+                        pnginfo.add_text(f"rpg_sprite_{key}", value)
+                    pnginfo.add_text("rpg_sprite_frame_count", str(frame_count))
+                    pnginfo.add_text("rpg_sprite_frame_ms", str(sprite["frame_ms"]))
+                    image.save(path, format="PNG", pnginfo=pnginfo)
+                    self.status.set(
+                        f"PNG exporté avec {frame_count} frame(s), transparence "
+                        "et métadonnées descriptives si disponibles."
+                    )
             except (ImportError, OSError, self.tk.TclError) as error:
                 self.error(error)
 
