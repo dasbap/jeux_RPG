@@ -10,6 +10,13 @@ L’assistant reçoit un contexte réduit et construit par liste blanche :
 - outil actuellement sélectionné ;
 - capacités de conseil explicitement disponibles.
 
+L’assistant dispose également d’une allowlist d’outils de lecture :
+- `list_maps` : liste bornée des cartes et de leurs compteurs ;
+- `get_map_overview` : métadonnées et compteurs d’une carte identifiée ;
+- `list_map_objects` : échantillon limité à 50 éléments d’un calque autorisé (décorations, spawners, PNJ ou sorties), avec champs explicitement filtrés.
+
+Les appels sont exécutés sur un instantané isolé de l’éditeur. Les noms d’outils, paramètres, calques et limites sont validés côté Builder. Aucun accès aux fichiers, aucune lecture de chemin arbitraire, aucune exécution de code et aucune mutation ne sont exposés. Les réponses d’outils sont renvoyées au modèle comme données JSON structurées ; les erreurs de validation sont explicites.
+
 Le document complet, les chemins locaux, les variables d’environnement et les secrets ne sont pas transmis dans le contexte.
 
 ## Fournisseur configurable
@@ -35,7 +42,7 @@ Cette première intégration est volontairement en **mode conseil uniquement**. 
 
 Les demandes sont envoyées dans un thread séparé pour préserver la réactivité de l’éditeur. L’historique est conservé pendant la durée de vie du panneau. L’annulation ignore la réponse dans l’interface ; elle ne garantit pas l’interruption d’une requête déjà transmise au fournisseur. Fermer le panneau invalide également les réponses tardives.
 
-L’API d’outils contrôlée, l’exécution des mutations, les aperçus transactionnels et les confirmations destructrices relèvent des étapes dédiées #142 et #147. Cette interface ne prétend pas les fournir.
+Les outils de lecture sont la première tranche de l’API suivie dans #142. L’exécution des mutations, les aperçus transactionnels et les confirmations destructrices restent à implémenter (#142 et #147). Cette interface ne prétend pas les fournir.
 
 ## Vérification
 
@@ -44,4 +51,4 @@ python -m pytest test/builder/test_builder_ai.py -q
 python -m ruff check jeuxRPG/multiplayer/builder_ai.py test/builder/test_builder_ai.py
 ```
 
-Les tests couvrent la construction du contexte autorisé, l’absence de fuite de champs non autorisés, la validation de l’URL fournisseur et le contrat de requête sans streaming. Ils n’exigent ni GPU, ni fournisseur distant, ni clé d’API.
+Les tests couvrent la construction du contexte autorisé, l’absence de fuite de champs non autorisés, les contrats des outils de lecture, les limites, le rejet des outils inconnus, l’isolation de l’instantané, la validation de l’URL fournisseur et le contrat de requête sans streaming. Ils n’exigent ni GPU, ni fournisseur distant, ni clé d’API.
