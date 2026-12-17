@@ -294,6 +294,7 @@ class SpriteMaker:
         ).grid(row=10, column=1, sticky="w", padx=8, pady=3)
 
         reference_label = self.tk.StringVar(value="Aucune image de référence")
+
         def choose_reference():
             path = filedialog.askopenfilename(
                 parent=dialog, filetypes=[("Images PNG", "*.png")]
