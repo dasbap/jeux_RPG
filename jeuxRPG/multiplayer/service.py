@@ -914,8 +914,15 @@ class GameService(AccountMixin, LivingWorldMixin):
     def command(self, token, request_id, action, _compact=False, **params):
         """Valide et exécute une commande de jeu pour le joueur authentifié.
 
-        `request_id` sert à identifier la requête et à protéger le traitement
-        contre les répétitions. Les paramètres autorisés dépendent de l'action.
+        Raises:
+            GameError: Si l'identifiant, l'action, les paramètres, l'authentification
+                ou la réutilisation d'un identifiant de requête sont invalides.
+
+        `request_id` doit contenir 8 à 80 caractères autorisés. Une répétition
+        avec le même identifiant et la même commande renvoie le reçu enregistré ;
+        le même identifiant associé à une autre commande provoque un conflit.
+        Les paramètres autorisés dépendent de l'action. L'exécution et le reçu
+        sont enregistrés dans une transaction.
         """
         if not isinstance(request_id, str) or not re.fullmatch(
             r"[A-Za-z0-9_-]{8,80}", request_id
