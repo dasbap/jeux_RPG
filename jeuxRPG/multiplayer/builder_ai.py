@@ -211,11 +211,14 @@ class BuilderAIAssistant:
             pass
         self.window.after(100, self.poll)
 
-    def cancel(self):
+    def _invalidate_request(self):
         self.cancelled.set()
         self.request_id += 1
         self.send_button.configure(state="normal")
         self.cancel_button.configure(state="disabled")
+
+    def cancel(self):
+        self._invalidate_request()
         self.status.set("Réponse annulée côté interface")
         self.append(
             "assistant",
@@ -223,10 +226,7 @@ class BuilderAIAssistant:
         )
 
     def clear(self):
-        self.cancelled.set()
-        self.request_id += 1
-        self.send_button.configure(state="normal")
-        self.cancel_button.configure(state="disabled")
+        self._invalidate_request()
         self.messages.clear()
         self.transcript.configure(state="normal")
         self.transcript.delete("1.0", "end")
