@@ -35,9 +35,14 @@ class GameController:
         return True
 
     def create_save(self, id, **data) -> bool:
-        """Écrit une sauvegarde JSON et met à jour la mémoire locale.
+        """Écrit une sauvegarde JSON et met à jour l'historique en mémoire.
 
-        Retourne False si le chemin n'est pas configuré ou si l'écriture échoue.
+        Returns:
+            False si le répertoire n'est pas configuré ou si l'écriture échoue ;
+            True après une écriture réussie.
+
+        Raises:
+            ValueError: Si l'identifiant ne respecte pas le format autorisé.
         """
         if not self.save_path:
             return False
@@ -55,7 +60,15 @@ class GameController:
             return False
 
     def load_save(self, id) -> dict | None:
-        """Charge la sauvegarde identifiée, ou retourne None si elle est absente/illisible."""
+        """Charge une sauvegarde JSON depuis le répertoire configuré.
+
+        Returns:
+            Le document décodé, ou None si le répertoire n'est pas configuré,
+            si le fichier est absent ou si sa lecture/décodification échoue.
+
+        Raises:
+            ValueError: Si l'identifiant ne respecte pas le format autorisé.
+        """
         if not self.save_path:
             return None
         filename = contained(
@@ -72,7 +85,15 @@ class GameController:
             return None
 
     def del_save(self, id) -> bool:
-        """Supprime une sauvegarde et retire sa référence de la mémoire locale."""
+        """Supprime une sauvegarde et met à jour l'historique en mémoire.
+
+        Returns:
+            False si le répertoire n'est pas configuré, si le fichier est absent
+            ou si sa suppression échoue ; True après suppression.
+
+        Raises:
+            ValueError: Si l'identifiant ne respecte pas le format autorisé.
+        """
         if not self.save_path:
             return False
         filename = contained(
@@ -101,7 +122,7 @@ class GameController:
         self.factory.add(factory)
 
     def get_factory(self, type: ObjectCreation):
-        """Retourne la factory enregistrée pour le type demandé."""
+        """Retourne la factory du type demandé, ou None si elle est absente."""
         return self.factory.get(type)
 
     def clear_memory(self):
@@ -109,28 +130,49 @@ class GameController:
         self.memory = {"creation": [], "last creation": None}
 
     def set_factory_target(self, type: ObjectCreation, new_target: object):
-        """Configure la classe cible de la factory sélectionnée."""
+        """Configure la classe cible de la factory sélectionnée.
+
+        Raises:
+            AttributeError: Si aucune factory ne correspond au type demandé.
+        """
         self.factory.get(type).set_object_target(new_target)
 
     def update_factory_target(self, type: ObjectCreation, new_target: object):
         """Remplace la classe cible ou lève ValueError si la factory est absente."""
-        # `ObjectCreation` définit `set_object_target`, not `update_object_target`.
-        # Use `set_object_target` to change the target class/type for the factory.
         factory = self.factory.get(type)
         if factory is None:
             raise ValueError("Factory not found for given type")
         return factory.set_object_target(new_target)
 
     def update_factory_attribute(self, type: ObjectCreation, attribute: dict):
-        """Ajoute ou remplace les attributs communs de la factory."""
+        """Fusionne les attributs fournis avec ceux déjà configurés sur la factory.
+
+        La factory spécialisée peut valider les clés et valeurs. La méthode ne
+        retourne pas le résultat de cette validation.
+        """
         self.factory.get(type).update_attribute_required(**attribute)
 
     def set_factory_attribute(self, type: ObjectCreation, attribute: dict):
-        """Remplace les attributs communs de la factory."""
+        """Remplace les attributs communs de la factory sélectionnée.
+
+        La factory spécialisée peut refuser les clés ou valeurs et lever une
+        exception ; son résultat éventuel n'est pas propagé par cette méthode.
+        """
         self.factory.get(type).set_attribute_required(**attribute)
 
     def factory_create(self, type: ObjectCreation | str, **arg) -> object:
-        """Crée un objet via une factory et mémorise le résultat obtenu."""
+        """Crée un objet via une factory et mémorise le résultat obtenu.
+
+        Si *type* est une chaîne, elle est résolue par nom de classe. Les
+        arguments supplémentaires remplacent les attributs communs de la
+        factory avant l'appel au constructeur ; la configuration reste donc
+        modifiée pour les créations suivantes. Le résultat, y compris None,
+        est ajouté à l'historique en mémoire.
+
+        Raises:
+            ValueError: Si le nom fourni ne correspond à aucune factory.
+            AttributeError: Si une factory demandée par instance est absente.
+        """
         if isinstance(type, str):
             type = self.factory.get_by_name(type)
         if type is None:
