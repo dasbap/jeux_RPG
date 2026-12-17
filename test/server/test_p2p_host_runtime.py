@@ -2375,12 +2375,17 @@ def test_resume_rejects_corrupt_snapshot_and_rolls_back_token_rotation():
         assert response["body"]["error"] == "host_storage_unavailable"
         restored_client = host.client_store.find("corrupt-snapshot-client")
         restored_player = host.service.player_store.find_player_by_id(player_id)
-        assert restored_client["resume_token_hash"] == original_client["resume_token_hash"]
+        assert (
+            restored_client["resume_token_hash"] == original_client["resume_token_hash"]
+        )
         assert restored_client["revoked"] == original_client["revoked"]
         assert restored_player["token_hash"] == original_player["token_hash"]
-        assert host.db.execute(
-            "SELECT data FROM tutorials WHERE session_id=?",
-            (session_id,),
-        ).fetchone()["data"] == "{invalid snapshot"
+        assert (
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+            == "{invalid snapshot"
+        )
     finally:
         host.close()
