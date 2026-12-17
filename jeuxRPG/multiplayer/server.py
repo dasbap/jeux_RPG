@@ -132,7 +132,8 @@ class RPGServer(ThreadingHTTPServer):
     def server_close(self):
         """Demande l'arrêt du ticker et attend sa fin pendant au plus cinq secondes.
 
-        Ferme ensuite le serveur HTTP, le limiteur, les files et le broker P2P.
+        Ferme ensuite le serveur HTTP, le limiteur, la file de commandes, le
+        broker P2P et les handlers du journal réseau.
         """
         if hasattr(self, "_stop"):
             self._stop.set()
