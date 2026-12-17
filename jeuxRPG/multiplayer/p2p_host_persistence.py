@@ -1,3 +1,5 @@
+import math
+import re
 import sqlite3
 import typing
 
@@ -54,9 +56,9 @@ class SQLiteP2PHostStore:
             CREATE TABLE IF NOT EXISTS p2p_clients (
                 client_id TEXT PRIMARY KEY,
                 player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
-                resume_token_hash TEXT NOT NULL,
+                resume_token_hash TEXT NOT NULL CHECK (length(resume_token_hash) = 64),
                 expires_at REAL NOT NULL,
-                revoked INTEGER NOT NULL DEFAULT 0,
+                revoked INTEGER NOT NULL DEFAULT 0 CHECK (revoked IN (0, 1)),
                 created_at REAL NOT NULL
             )
             """
@@ -65,14 +67,41 @@ class SQLiteP2PHostStore:
     def find(self, client_id):
         row = self.connection.execute(
             """
-            SELECT player_id, resume_token_hash, expires_at, revoked
+            SELECT client_id, player_id, resume_token_hash, expires_at, revoked, created_at
             FROM p2p_clients WHERE client_id=?
             """,
             (client_id,),
         ).fetchone()
-        return dict(row) if row is not None else None
+        if row is None:
+            return None
+        client = dict(row)
+        if (
+            client["client_id"] != client_id
+            or not isinstance(client["player_id"], str)
+            or not client["player_id"]
+            or not self._valid_hash(client["resume_token_hash"])
+            or not self._valid_timestamp(client["expires_at"])
+            or not self._valid_timestamp(client["created_at"])
+            or type(client["revoked"]) is not int
+            or client["revoked"] not in (0, 1)
+        ):
+            raise ValueError("Enregistrement de client P2P corrompu ou incomplet")
+        return {
+            key: client[key]
+            for key in ("player_id", "resume_token_hash", "expires_at", "revoked")
+        }
 
     def create(self, client_id, player_id, resume_token_hash, expires_at, created_at):
+        if (
+            not isinstance(client_id, str)
+            or not client_id
+            or not isinstance(player_id, str)
+            or not player_id
+            or not self._valid_hash(resume_token_hash)
+            or not self._valid_timestamp(expires_at)
+            or not self._valid_timestamp(created_at)
+        ):
+            raise ValueError("Enregistrement de client P2P invalide")
         self.connection.execute(
             """
             INSERT INTO p2p_clients
@@ -83,6 +112,10 @@ class SQLiteP2PHostStore:
         )
 
     def update_player_token(self, player_id, token_hash):
+        if not isinstance(player_id, str) or not player_id or not self._valid_hash(
+            token_hash
+        ):
+            raise ValueError("Jeton interne P2P invalide")
         cursor = self.connection.execute(
             "UPDATE players SET token_hash=? WHERE id=?",
             (token_hash, player_id),
@@ -92,6 +125,14 @@ class SQLiteP2PHostStore:
     def rotate(
         self, client_id, expected_resume_token_hash, resume_token_hash, expires_at
     ):
+        if (
+            not isinstance(client_id, str)
+            or not client_id
+            or not self._valid_hash(expected_resume_token_hash)
+            or not self._valid_hash(resume_token_hash)
+            or not self._valid_timestamp(expires_at)
+        ):
+            raise ValueError("Rotation de jeton P2P invalide")
         cursor = self.connection.execute(
             """
             UPDATE p2p_clients
@@ -103,6 +144,10 @@ class SQLiteP2PHostStore:
         return cursor.rowcount == 1
 
     def revoke(self, client_id, player_token_hash):
+        if not isinstance(player_token_hash, str) or not self._valid_hash(
+            player_token_hash
+        ):
+            raise ValueError("Révocation P2P invalide")
         client = self.find(client_id)
         if client is None:
             return False
