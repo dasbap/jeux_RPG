@@ -152,6 +152,7 @@ class SpriteMaker:
         actions = ttk.Frame(main)
         actions.pack(fill="x")
         for label, callback in (
+            ("Générer avec IA…", self.generate_ai),
             ("Importer PNG…", self.import_png),
             ("Exporter l'image PNG…", self.export_png),
             ("Appliquer le sprite au projet", self.apply),
@@ -209,6 +210,250 @@ class SpriteMaker:
             self.window.deiconify()
             if self.previous_grab is not None:
                 self.window.grab_set()
+
+    def generate_ai(self):
+        import queue
+        import threading
+        from tkinter import filedialog, messagebox
+
+        if not self.discard():
+            return
+        dialog = self.tk.Toplevel(self.window)
+        dialog.title("Générer un sprite avec IA")
+        dialog.transient(self.window)
+        dialog.geometry("620x570")
+        dialog.columnconfigure(1, weight=1)
+        prompt = self.tk.StringVar()
+        asset_type = self.tk.StringVar(value="character")
+        style = self.tk.StringVar(value="pixel_art")
+        width = self.tk.StringVar(value="32")
+        height = self.tk.StringVar(value="32")
+        columns = self.tk.StringVar(value="1")
+        rows = self.tk.StringVar(value="1")
+        frame_count = self.tk.StringVar(value="1")
+        frame_ms = self.tk.StringVar(value="180")
+        transparent = self.tk.BooleanVar(value=True)
+        replace_existing = self.tk.BooleanVar(value=bool(self.active_id))
+        reference = {"path": None}
+        result_queue = queue.Queue()
+        ttk = self.ttk
+        ttk.Label(dialog, text="Description du sprite").grid(
+            row=0, column=0, sticky="nw", padx=8, pady=6
+        )
+        prompt_entry = self.tk.Text(dialog, height=5, wrap="word")
+        prompt_entry.grid(row=0, column=1, sticky="nsew", padx=8, pady=6)
+        prompt_entry.insert("1.0", "Personnage médiéval vu de face, silhouette lisible")
+        fields = (
+            ("Type", asset_type, ("character", "npc", "creature", "item", "icon", "environment", "effect")),
+            ("Style", style, ("pixel_art", "illustration_2d")),
+            ("Largeur finale", width, ("8", "16", "24", "32")),
+            ("Hauteur finale", height, ("8", "16", "24", "32")),
+            ("Colonnes", columns, tuple(str(value) for value in range(1, 9))),
+            ("Lignes", rows, tuple(str(value) for value in range(1, 9))),
+            ("Nombre de frames", frame_count, tuple(str(value) for value in range(1, 9))),
+        )
+        for index, (label, variable, choices) in enumerate(fields, start=1):
+            ttk.Label(dialog, text=label).grid(
+                row=index, column=0, sticky="w", padx=8, pady=3
+            )
+            ttk.Combobox(
+                dialog, textvariable=variable, values=choices,
+                state="readonly", width=24,
+            ).grid(row=index, column=1, sticky="w", padx=8, pady=3)
+        ttk.Label(dialog, text="Durée par frame (ms)").grid(
+            row=8, column=0, sticky="w", padx=8, pady=3
+        )
+        ttk.Spinbox(
+            dialog, textvariable=frame_ms, from_=80, to=2000, width=8
+        ).grid(row=8, column=1, sticky="w", padx=8, pady=3)
+        ttk.Checkbutton(
+            dialog, text="Fond transparent", variable=transparent
+        ).grid(row=9, column=1, sticky="w", padx=8, pady=3)
+        ttk.Checkbutton(
+            dialog, text="Remplacer le sprite sélectionné (conserver ses associations)",
+            variable=replace_existing,
+        ).grid(row=10, column=1, sticky="w", padx=8, pady=3)
+
+        reference_label = self.tk.StringVar(value="Aucune image de référence")
+        def choose_reference():
+            path = filedialog.askopenfilename(
+                parent=dialog, filetypes=[("Images PNG", "*.png")]
+            )
+            if path:
+                reference["path"] = path
+                reference_label.set("Référence : " + path.rsplit("/", 1)[-1].rsplit("\\\\", 1)[-1])
+
+        ttk.Button(
+            dialog, text="Importer une image de référence PNG…",
+            command=choose_reference,
+        ).grid(row=11, column=0, sticky="w", padx=8, pady=6)
+        ttk.Label(dialog, textvariable=reference_label, wraplength=390).grid(
+            row=11, column=1, sticky="w", padx=8, pady=6
+        )
+        status = self.tk.StringVar(value="La génération démarre uniquement après validation.")
+        ttk.Label(dialog, textvariable=status, wraplength=580).grid(
+            row=12, column=0, columnspan=2, sticky="w", padx=8, pady=8
+        )
+        buttons = ttk.Frame(dialog)
+        buttons.grid(row=13, column=0, columnspan=2, sticky="e", padx=8, pady=8)
+        generate_button = ttk.Button(buttons, text="Générer", command=lambda: start_generation())
+        generate_button.pack(side="left", padx=4)
+        ttk.Button(buttons, text="Fermer", command=dialog.destroy).pack(side="left", padx=4)
+
+        def start_generation():
+            from .sprite_generation import (
+                ImageGenerationConfig,
+                OpenAICompatibleImageProvider,
+                SpriteGenerationRequest,
+                png_to_sprite,
+            )
+
+            try:
+                options = SpriteGenerationRequest(
+                    prompt=prompt_entry.get("1.0", "end").strip(),
+                    asset_type=asset_type.get(),
+                    style=style.get(),
+                    width=int(width.get()),
+                    height=int(height.get()),
+                    columns=int(columns.get()),
+                    rows=int(rows.get()),
+                    frame_count=int(frame_count.get()),
+                    frame_ms=int(frame_ms.get()),
+                    transparent_background=transparent.get(),
+                ).validate()
+            except (ValueError, TypeError) as error:
+                messagebox.showerror("Paramètres de génération", str(error), parent=dialog)
+                return
+            generate_button.configure(state="disabled")
+            status.set("Génération en cours. Le Builder reste utilisable.")
+            dialog.protocol("WM_DELETE_WINDOW", lambda: None)
+
+            def worker():
+                try:
+                    reference_bytes = None
+                    if reference["path"]:
+                        with open(reference["path"], "rb") as source:
+                            reference_bytes = source.read()
+                    provider = OpenAICompatibleImageProvider(
+                        ImageGenerationConfig.from_environment()
+                    )
+                    png = provider.generate(options, reference_image=reference_bytes)
+                    sprite = png_to_sprite(
+                        png, options, name=options.prompt.strip()[:80]
+                    )
+                    result_queue.put((sprite, None, replace_existing.get()))
+                except Exception as error:
+                    result_queue.put((None, str(error), False))
+
+            threading.Thread(target=worker, daemon=True).start()
+
+            def poll():
+                try:
+                    sprite, error, replace = result_queue.get_nowait()
+                except queue.Empty:
+                    if dialog.winfo_exists():
+                        dialog.after(100, poll)
+                    return
+                if not dialog.winfo_exists():
+                    return
+                dialog.destroy()
+                if error:
+                    messagebox.showerror("Génération IA", error, parent=self.window)
+                    self.status.set("Échec de la génération IA.")
+                else:
+                    self.show_generated_preview(
+                        sprite, self.active_id if replace else None
+                    )
+
+            dialog.after(100, poll)
+
+    def show_generated_preview(self, sprite, replace_id=None):
+        preview = self.tk.Toplevel(self.window)
+        preview.title("Aperçu du sprite généré")
+        preview.transient(self.window)
+        preview.geometry("420x430")
+        ttk = self.ttk
+        ttk.Label(
+            preview,
+            text=f"{sprite['name']} · {sprite['width']} × {sprite['height']} · "
+            f"{len(sprite['frames'])} frame(s)",
+        ).pack(pady=8)
+        image_label = self.tk.Label(preview, background="#384457", width=160, height=160)
+        image_label.pack(pady=8)
+        frame_label = self.tk.StringVar(value="")
+        ttk.Label(preview, textvariable=frame_label).pack()
+        ttk.Label(
+            preview,
+            text="Vérifiez l'animation avant d'insérer le résultat au catalogue.",
+            wraplength=380,
+        ).pack(pady=8)
+        state = {"frame": 0, "closed": False}
+
+        def animate():
+            if state["closed"] or not preview.winfo_exists():
+                return
+            index = state["frame"] % len(sprite["frames"])
+            photo = self.image(index, sprite=sprite).zoom(
+                max(1, min(8, 160 // max(sprite["width"], sprite["height"]))),
+                max(1, min(8, 160 // max(sprite["width"], sprite["height"]))),
+            )
+            image_label.configure(image=photo)
+            image_label.image = photo
+            frame_label.set(f"Image {index + 1}/{len(sprite['frames'])}")
+            state["frame"] += 1
+            preview.after(sprite["frame_ms"], animate)
+
+        def reject():
+            state["closed"] = True
+            preview.destroy()
+            self.status.set("Résultat IA rejeté ; le catalogue n'a pas été modifié.")
+
+        def accept():
+            from tkinter import messagebox
+
+            if not messagebox.askyesno(
+                "Insérer le sprite",
+                "Insérer ce résultat dans le catalogue du projet ?",
+                parent=preview,
+            ):
+                return
+            state["closed"] = True
+            if self.commit_generated_sprite(sprite, replace_id):
+                preview.destroy()
+
+        buttons = ttk.Frame(preview)
+        buttons.pack(fill="x", padx=12, pady=12)
+        ttk.Button(buttons, text="Rejeter", command=reject).pack(side="left")
+        ttk.Button(
+            buttons, text="Valider et insérer au catalogue", command=accept
+        ).pack(side="right")
+        preview.protocol("WM_DELETE_WINDOW", reject)
+        animate()
+
+    def commit_generated_sprite(self, sprite, replace_id=None):
+        assets = catalog(self.project.content)["assets"]
+        value = deepcopy(sprite)
+        if replace_id and replace_id in assets:
+            existing = assets[replace_id]
+            if existing.get("layer"):
+                value["layer"] = existing["layer"]
+            self.load(replace_id, value)
+            identifier = replace_id
+        else:
+            identifier = "sprite_genere"
+            suffix = 2
+            while identifier in assets:
+                identifier = f"sprite_genere_{suffix}"
+                suffix += 1
+            self.load(None, value)
+        self.identifier.set(identifier)
+        self.name.set(value["name"])
+        if self.apply():
+            self.status.set(
+                "Sprite généré inséré. Les associations existantes ont été conservées lors du remplacement."
+            )
+            return True
+        return False
 
     def error(self, error):
         self.status.set(str(error))
