@@ -2,7 +2,7 @@
 
 Date : 17 décembre 2026  
 Branche : `rpg/p2p-phase3-webrtc`  
-HEAD audité : `d3fc8307e8c629e206a632f7f39884fab8984942`  
+HEAD audité : `ef58ab36172963d4353d9757a25d34921d43034f`  
 Périmètre : audit statique du transport, de la signalisation, des contrats de simulation et des tests CI. Aucun déploiement n'a été exécuté.
 
 ## Conclusion
@@ -106,7 +106,7 @@ Cela prouve l'isolation du transport expérimental actuel, pas la confidentialit
 - La migration `0005_p2p_signals.sql`, le schéma D1 et le test local du Worker couvrent la table de signalisation.
 - Les tests actuels ne prouvent pas qu'un Worker D1 a été déployé et migré dans un environnement Cloudflare de test réel.
 - Aucun déploiement ni migration distante n'a été exécuté pendant cet audit. La validation non-production nécessite un environnement de test identifié, isolé de la production, avec droits de lecture/écriture limités et sans afficher les secrets.
-- Les cinq workflows associés au HEAD `d3fc8307e8c629e206a632f7f39884fab8984942` sont terminés avec succès : Lint et syntaxe, Installation et lancement, Performance du moteur, Client Windows, Tests du moteur et du POC.
+- Les cinq workflows associés au HEAD `ef58ab36172963d4353d9757a25d34921d43034f` sont terminés avec succès : Lint et syntaxe, Installation et lancement, Performance du moteur, Client Windows, Tests du moteur et du POC.
 
 ## 8. Critères restant bloquants
 
@@ -125,3 +125,65 @@ Cela prouve l'isolation du transport expérimental actuel, pas la confidentialit
 - [ ] Validation du Worker sur un environnement D1 de test réellement déployé.
 
 La Phase 3 n'est pas déclarée terminée. La PR doit rester ouverte et aucun merge ou déploiement de production n'est autorisé par cet audit.
+
+
+## Revalidation du HEAD ef58ab36172963d4353d9757a25d34921d43034f — 17 décembre 2026
+
+### CI
+
+Les cinq workflows GitHub Actions du HEAD exact sont terminés avec succès :
+
+- Lint et syntaxe — run 50087989630.
+- Installation et lancement — run 50087989689.
+- Client Windows — run 50087989638.
+- Performance du moteur — run 50087989596.
+- Tests du moteur et du POC — run 50087989655.
+
+L'interface affiche 30/30 vérifications réussies. Le détail des jobs récupéré sur ces cinq runs ne contient aucun job en échec ou en attente ; le run moteur/POC comprend notamment les tests Python 3.11/3.12/3.13, les shards serveur/persistance/assets, les suites UI P2P et le test D1 Worker. L'artefact Performance du HEAD contient le rapport structuré `p2p-transport-metrics.json`.
+
+### Parcours navigateur direct et TURN
+
+Le test `test/e2e/browser/verify_p2p_transport_browser.cjs` ouvre deux contextes Chromium indépendants et exécute deux scénarios distincts :
+
+- Direct : ICE sans serveur TURN.
+- TURN : `iceTransportPolicy: "relay"`, avec vérification d'un candidat relay sélectionné/nominé.
+
+Chaque scénario vérifie l'ouverture des deux DataChannels, l'échange fiable et transitoire, un aller-retour de latence, le débit fiable sur 50 messages, la réception/perte sur 50 messages transitoires, puis une fermeture/recréation des transports avec restauration explicite de `getSequenceState()`. Le rapport exporte RTT, débit, pertes, temps de reconnexion et paires candidates sélectionnées.
+
+Limites de la preuve : ce parcours navigateur utilise Chromium et un serveur HTTP de signalisation simulé dans le test. L'authentification et l'appartenance à la session sont couvertes séparément par les tests serveur. Le TURN est local au runner CI ; les résultats ne représentent pas une mesure Internet ni une validation multi-navigateurs. La reconnexion testée est une recréation contrôlée du transport avec état de séquence fourni par le test, pas une reprise durable automatique après crash.
+
+### Signalisation, sécurité et restauration
+
+- Les routes réelles `/api/p2p/signal/send` et `/api/p2p/signal/poll` authentifient le jeton, exigent l'appartenance de l'appelant à la session, vérifient que le destinataire est membre de cette session et limitent les fréquences d'envoi/lecture.
+- Le store persistant valide les types offer/answer/ICE, borne les tailles, applique un TTL et une limite de file, et supprime les messages lors du polling.
+- Les tests serveur couvrent les destinataires/sessions incorrects, les messages invalides, les files bornées/expirées et la consommation unique.
+- Le test de restauration RuntimeStore sérialise une offre dans le snapshot, restaure le store, la récupère avec le bon membre, refuse un tiers et vérifie que le message consommé n'est plus dans le snapshot.
+
+Limite : la consommation est destructive au moment du polling, sans accusé de traitement client. Un crash après lecture mais avant traitement peut donc perdre le message. L'ordre D1 `created_at,id` n'est pas une séquence causale.
+
+### Séquences et idempotence
+
+Les séquences fiables et transitoires sont séparées, exportables et réinjectables. Le récepteur rejette les séquences dupliquées/anciennes et les watermarks epoch/tick/révision incompatibles. Le test de reconnexion confirme que la séquence fiable reprend au-delà de la valeur restaurée.
+
+Cela ne constitue pas une garantie d'idempotence métier : l'état est fourni par l'appelant, n'est pas lié à une identité client authentifiée ni persisté côté serveur, les trous de séquence ne sont pas détectés comme tels, et l'identifiant d'enveloppe ne dispose pas d'un cache durable de déduplication. Les contrats métier, le rejeu et la resynchronisation restent à définir avec l'issue #123.
+
+### Dépendance Phase 2 — PR #131
+
+Contrôle du 17 décembre 2026 : PR #131 est toujours ouverte en brouillon, non fusionnée, au HEAD `704ee143911a8addb008b1e1289473692651f772`. Ses cinq workflows (Lint, Installation, Client Windows, Performance, Tests du moteur et du POC) sont terminés avec succès sur ce HEAD. La Phase 2 est donc validée dans le périmètre prototype documenté par la PR ; cela ne signifie pas que la PR #131 est fusionnée ni que les essais physiques de quota/éviction navigateur sont terminés.
+
+La matrice transversale #125 reste ouverte et incomplète. Les scénarios de partition, double autorité, perte d'hôte pendant mutations, ancien hôte, snapshots/journaux corrompus ou désordonnés, bascule TURN en panne et réconciliation complète ne sont pas tous validés par cette PR.
+
+### Décision
+
+- [x] Cinq workflows CI verts sur le HEAD `ef58ab36172963d4353d9757a25d34921d43034f`.
+- [x] Parcours navigateur direct et TURN avec deux pairs et mesures réseau.
+- [x] Signalisation authentifiée, bornée, limitée aux membres et consommée une seule fois.
+- [x] Persistance SQLite/D1 intégrée au snapshot RuntimeStore et test de restauration.
+- [x] Séquences de transport exportables/réinjectables et vérifiées après recréation du transport.
+- [x] DataChannels toujours isolés des mutations métier ; aucune autorité joueur activée.
+- [ ] Accusé de traitement et reprise de signalisation sans perte après crash.
+- [ ] Séquences métier durables, idempotence, gestion des trous, rejeu et resynchronisation (#123).
+- [ ] Validation du Worker sur un environnement D1 de test réellement déployé.
+- [ ] Compléter la matrice transversale de pannes #125.
+
+La Phase 3 n'est pas terminée. Cette actualisation documentaire ne change pas le périmètre fonctionnel et ne vaut pas validation de D1 distant, de l'idempotence métier ou de la campagne #125. La PR reste en brouillon ; aucun merge, déploiement, raccordement métier ou activation d'autorité joueur.
