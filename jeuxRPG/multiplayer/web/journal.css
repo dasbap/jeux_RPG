@@ -365,3 +365,5 @@ body.journal-visible #adaptive-guide:not(#rpg-journal #adaptive-guide){visibilit
 #rpg-journal .journal-content .atlas-point-button :is(strong, small) {
   color: inherit;
 }
+
+#rpg-journal #region-map .known-node{fill:#b28b4d;stroke:#70502b;stroke-width:2;stroke-dasharray:3 2}
