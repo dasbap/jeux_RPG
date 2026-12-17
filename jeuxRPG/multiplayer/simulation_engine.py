@@ -47,9 +47,7 @@ class SimulationEngine:
     @staticmethod
     def _transition(state, context, party, messages, tick):
         data = {
-            key: deepcopy(value)
-            for key, value in state.data.items()
-            if key != "party"
+            key: deepcopy(value) for key, value in state.data.items() if key != "party"
         }
         data["party"] = party
         next_state = SimulationState(
