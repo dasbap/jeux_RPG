@@ -1,9 +1,53 @@
+import math
 from copy import deepcopy
 
 from .map_assets import validate
 from .map_building import map_level, zone_of
 
 CORE = {"clearing", "rosee", "lisiere", "hunt", "forest", "cave_1", "brume"}
+
+
+def snap_to_grid(value, cell_size=1):
+    if (
+        type(value) not in (int, float)
+        or type(cell_size) not in (int, float)
+        or cell_size <= 0
+    ):
+        raise ValueError("Coordonnée ou taille de case invalide.")
+    return round(value / cell_size) * cell_size
+
+
+def draw_grid(canvas, scale, bounds):
+    if not hasattr(canvas, "create_line") or scale <= 0:
+        return
+    left, top, right, bottom = bounds
+    step = 1 if scale >= 16 else 10
+    start_x = math.floor(left / step) * step
+    start_y = math.floor(top / step) * step
+    end_x = math.ceil(right / step) * step
+    end_y = math.ceil(bottom / step) * step
+    for x in range(start_x, end_x + 1, step):
+        major = x % 100 == 0
+        canvas.create_line(
+            x * scale,
+            top * scale,
+            x * scale,
+            bottom * scale,
+            fill="#405166" if major else "#263544",
+            width=1,
+            tags=("grid",),
+        )
+    for y in range(start_y, end_y + 1, step):
+        major = y % 100 == 0
+        canvas.create_line(
+            left * scale,
+            y * scale,
+            right * scale,
+            y * scale,
+            fill="#405166" if major else "#263544",
+            width=1,
+            tags=("grid",),
+        )
 
 
 def positions(maps):
@@ -242,6 +286,12 @@ class AssemblyWindow:
         self.selection.set(self.selected)
         self.canvas.delete("all")
         layout = positions(self.editor.maps)
+        from .map_viewport import assembly_bounds
+
+        self.bounds = assembly_bounds(
+            self.editor.maps, layout, getattr(self, "bounds", None)
+        )
+        draw_grid(self.canvas, self.scale, self.bounds)
         self.offset = [0, 0]
         for key, data in self.editor.maps.items():
             x, y = layout[key]
@@ -334,11 +384,6 @@ class AssemblyWindow:
                 width=2,
                 arrow="both" if route.get("bidirectional", True) else "last",
             )
-        from .map_viewport import assembly_bounds
-
-        self.bounds = assembly_bounds(
-            self.editor.maps, layout, getattr(self, "bounds", None)
-        )
         self.canvas.configure(
             scrollregion=tuple(value * self.scale for value in self.bounds)
         )
@@ -381,8 +426,8 @@ class AssemblyWindow:
             remembered = True
         if remembered:
             self.editor.maps[self.selected]["world_origin"] = [
-                origin[0] + dx,
-                origin[1] + dy,
+                snap_to_grid(origin[0] + dx),
+                snap_to_grid(origin[1] + dy),
             ]
             self.dragging = (x, y, origin, remembered)
             tag = "map:" + self.selected

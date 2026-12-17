@@ -79,7 +79,9 @@ def test_invalid_travel_time_is_rejected_atomically(minutes):
 
 
 def test_fast_route_without_portals_supports_independent_directions(monkeypatch):
-    data = create_zone(maps(), "new_zone", "Zone", 20, 12, "forest", 2, [100, 100])
+    data = maps()
+    data["clearing"]["world_origin"] = [0, 0]
+    data = create_zone(data, "new_zone", "Zone", 20, 12, "forest", 2, [100, 100])
     old_exits = deepcopy(data["clearing"]["exits"])
     result = connect_maps(
         data, "clearing", "new_zone", "Route", 4, "rapide", bidirectional=True
@@ -189,3 +191,79 @@ def test_graphical_connection_cancel_is_atomic_and_four_points_are_independent(
         assert applied[0]["assembly_a"]["exits"][-1]["entry"] == [3, 2]
     else:
         assert not applied
+
+
+@pytest.mark.parametrize("mode", ["passage", "trajet"])
+def test_manual_anchor_rejects_maps_on_different_axes_atomically(mode):
+    data = maps()
+    data["assembly_b"]["world_origin"] = [18, 30]
+    before = deepcopy(data)
+    with pytest.raises(ValueError, match="même axe"):
+        connect_maps(
+            data,
+            "assembly_a",
+            "assembly_b",
+            "Sentier",
+            1 if mode == "trajet" else 0,
+            mode,
+            [2, 2],
+            [3, 2],
+        )
+    assert data == before
+
+
+@pytest.mark.parametrize("mode", ["passage", "trajet"])
+def test_manual_anchor_accepts_any_distance_on_one_axis(mode):
+    data = maps()
+    data["assembly_b"]["world_origin"] = [1800, 10]
+    result = connect_maps(
+        data,
+        "assembly_a",
+        "assembly_b",
+        "Sentier",
+        1 if mode == "trajet" else 0,
+        mode,
+        [2, 2],
+        [3, 2],
+    )
+    assert result["assembly_a"]["exits"][-1]["destination"] == "assembly_b"
+
+
+def test_relay_ignores_manual_anchor_alignment_rule():
+    data = maps()
+    data["clearing"]["world_origin"] = [0, 0]
+    data = create_zone(data, "new_zone", "Zone", 20, 12, "forest", 2, [100, 100])
+    result = connect_maps(
+        data, "clearing", "new_zone", "Relais", 4, "rapide", bidirectional=True
+    )
+    assert result["clearing"]["travel_routes"][-1]["to"] == "new_zone"
+
+
+def test_adjacent_map_blocks_are_not_connected_implicitly():
+    data = maps()
+    assert not any(
+        destination == "assembly_b"
+        for _, _, destination, _ in links_from(data, "assembly_a")
+    )
+
+
+def test_manual_connection_does_not_create_reverse_without_request():
+    result = connect_maps(
+        maps(),
+        "assembly_a",
+        "assembly_b",
+        "Passage à sens unique",
+        0,
+        "passage",
+        [2, 2],
+        [3, 2],
+        bidirectional=False,
+    )
+    assert any(
+        gate.get("destination") == "assembly_b"
+        for gate in result["assembly_a"]["exits"]
+    )
+    assert not any(
+        gate.get("destination") == "assembly_a"
+        for gate in result["assembly_b"]["exits"]
+    )

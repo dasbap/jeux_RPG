@@ -4,7 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from jeuxRPG.multiplayer.map_assembly import align, merge, positions
+from jeuxRPG.multiplayer.map_assembly import (
+    align,
+    draw_grid,
+    merge,
+    positions,
+    snap_to_grid,
+)
 from jeuxRPG.multiplayer.map_assets import validate
 
 
@@ -232,3 +238,17 @@ def test_assembly_draw_uses_map_biome(biome, ground, cover):
     window.draw()
     assert [rectangle["fill"] for rectangle in rectangles] == [ground, cover]
     assert rectangles[0]["outline"] == "#ffdc83"
+
+
+def test_world_grid_is_visible_at_cell_resolution_and_snapping_is_integer():
+    from types import SimpleNamespace
+
+    lines = []
+    canvas = SimpleNamespace(
+        create_line=lambda *args, **kwargs: lines.append((args, kwargs))
+    )
+    draw_grid(canvas, 16, (0, 0, 2, 2))
+    assert len(lines) == 6
+    assert all(value % 16 == 0 for args, _ in lines for value in args)
+    assert snap_to_grid(12.6) == 13
+    assert snap_to_grid(-12.6) == -13
