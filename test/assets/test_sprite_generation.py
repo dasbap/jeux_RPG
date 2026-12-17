@@ -243,3 +243,17 @@ def test_provider_does_not_start_a_cancelled_request(monkeypatch):
     )
     with pytest.raises(SpriteGenerationCancelled, match="annulée"):
         provider.generate(options(), cancel_event=cancelled)
+
+
+def test_sprite_sheet_rejects_frame_with_only_subthreshold_alpha():
+    Image = pytest.importorskip("PIL.Image")
+    sheet = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    sheet.paste((255, 0, 0, 64), (0, 0, 32, 32))
+    sheet.paste((0, 255, 0, 255), (32, 0, 64, 32))
+    buffer = io.BytesIO()
+    sheet.save(buffer, format="PNG")
+    with pytest.raises(ValueError, match="vide"):
+        png_to_sprite(
+            buffer.getvalue(),
+            options(columns=2, rows=1, frame_count=2),
+        )

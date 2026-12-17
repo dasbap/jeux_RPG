@@ -248,7 +248,10 @@ def png_to_sprite(
                 (row + 1) * cell_height,
             )
         )
-        if frame.getchannel("A").getbbox() is None:
+        visible_alpha = frame.getchannel("A").point(
+            lambda value: 255 if value >= 128 else 0
+        )
+        if visible_alpha.getbbox() is None:
             raise ValueError(f"La cellule d'animation {index + 1} est vide.")
         frame = frame.resize(
             (options.width, options.height),

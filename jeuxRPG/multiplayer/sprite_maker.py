@@ -1059,6 +1059,9 @@ class SpriteMaker:
                 ]
                 for frame in range(frame_count)
             ]
+            for index, frame in enumerate(frames):
+                if not any(pixel != "0" for row in frame for pixel in row):
+                    raise ValueError(f"La frame PNG {index + 1} est vide.")
             sprite = {
                 "name": "Import PNG",
                 "width": cell_width,
