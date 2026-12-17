@@ -2354,6 +2354,10 @@ def test_resume_rejects_corrupt_snapshot_and_rolls_back_token_rotation():
         player_id = registered["player"]["id"]
         original_client = host.client_store.find("corrupt-snapshot-client")
         original_player = host.service.player_store.find_player_by_id(player_id)
+        original_snapshot = host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
         host.db.execute(
             "UPDATE tutorials SET data=? WHERE session_id=?",
             ("{invalid snapshot", session_id),
@@ -2386,6 +2390,27 @@ def test_resume_rejects_corrupt_snapshot_and_rolls_back_token_rotation():
                 (session_id,),
             ).fetchone()["data"]
             == "{invalid snapshot"
+        )
+
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (original_snapshot, session_id),
+        )
+        recovered = json.loads(
+            host.handle(
+                {
+                    "type": "resume",
+                    "client_id": "corrupt-snapshot-client",
+                    "resume_token": "d" * 64,
+                    "next_resume_token": "f" * 64,
+                    "session_id": session_id,
+                }
+            )
+        )
+        assert recovered["status"] == 200
+        assert (
+            host.client_store.find("corrupt-snapshot-client")["resume_token_hash"]
+            != original_client["resume_token_hash"]
         )
     finally:
         host.close()
