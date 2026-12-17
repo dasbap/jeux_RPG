@@ -75,9 +75,7 @@ def _validate_character_stats(stats):
     for entry in stats.values():
         if not isinstance(entry, dict) or not {"max", "current"} <= entry.keys():
             raise ValueError("Statistique de personnage persistée invalide")
-        if any(
-            not _finite_number(entry[key]) for key in ("max", "current")
-        ):
+        if any(not _finite_number(entry[key]) for key in ("max", "current")):
             raise ValueError("Valeur de statistique persistée invalide")
 
 
