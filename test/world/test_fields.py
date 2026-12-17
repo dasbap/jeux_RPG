@@ -94,6 +94,16 @@ def test_stale_passage_from_previous_map_cannot_be_reused():
     assert data == before
 
 
+def test_transition_rejects_forged_destination_without_mutating_state():
+    data = party()
+    gate = deepcopy(fields.MAPS["clearing"]["exits"][0])
+    supplied = {**gate, "destination": "forged_destination"}
+    before = deepcopy(data)
+    messages = fields.transition(data, supplied, "p", 1)
+    assert messages == ["Ce passage n'appartient pas à la carte actuelle."]
+    assert data == before
+
+
 def test_transition_uses_authored_gate_metadata_not_caller_copy():
     data = party()
     gate = {
