@@ -7,12 +7,12 @@ Les terrains du jeu sont stockés dans les fichiers JSON de ce dossier. Le moteu
 
 Les cartes fixes peuvent être réparties entre plusieurs fichiers JSON contenant chacun un dictionnaire de cartes. Chaque identifiant doit apparaître une seule fois dans le dossier. Ne pas ajouter un export complet à côté du fichier original : cela dupliquerait les identifiants.
 
-En mode autonome, `python -m jeuxRPG.multiplayer.map_editor` charge le catalogue intégré et demande un chemin lors de la première sauvegarde. Pour ouvrir explicitement le dossier du catalogue du dépôt, lancer `python -m jeuxRPG.multiplayer.map_editor .\\jeuxRPG\\maps`. Le chargement du dossier sélectionne les données de cartes (`kind: fields`) et l'enregistrement autonome écrit un fichier JSON choisi par l'utilisateur. Conserver cet export hors du dossier source pour éviter les identifiants dupliqués.
+En mode autonome, `python -m jeuxRPG.multiplayer.map_editor` charge le catalogue intégré et demande un chemin lors de la première sauvegarde. Pour ouvrir explicitement le dossier du catalogue du dépôt, lancer `python -m jeuxRPG.multiplayer.map_editor .\jeuxRPG\maps`. Le chargement du dossier sélectionne les données de cartes (`kind: fields`) et l'enregistrement autonome écrit un fichier JSON choisi par l'utilisateur. Conserver cet export hors du dossier source pour éviter les identifiants dupliqués.
 
 Pour utiliser directement les JSON du dépôt dans PowerShell :
 
 ```powershell
-$env:RPG_MAPS_FILE = (Resolve-Path .\maps).Path
+$env:RPG_MAPS_FILE = (Resolve-Path .\jeuxRPG\maps).Path
 python main.py
 ```
 
