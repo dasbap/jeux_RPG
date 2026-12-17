@@ -176,3 +176,47 @@ Les populations de 2/4/8 clients ne remplacent pas un test de charge de producti
 L'épuisement réel du quota, l'éviction effective par le navigateur, la suppression des données du site, le mode privé et Safari natif sur macOS/iOS ne peuvent pas être prouvés par les mocks ou par WebKit sous Linux. Ces vérifications doivent être exécutées sur les appareils/navigateurs cibles avant de qualifier IDBFS de stockage durable garanti. Le prototype doit rester explicitement soumis aux politiques de stockage du navigateur.
 
 **Critère de clôture :** tous les workflows CI du HEAD final doivent être verts ; les rapports 2/4/8 doivent tous exister et satisfaire les budgets ; les tests de confidentialité, de reprise et de dégradation doivent passer. La validation quota/éviction réelle et Safari natif reste une validation terrain distincte et ne doit pas être déclarée accomplie par la CI.
+
+
+## Clôture technique de la Phase 2 — 17 décembre 2026
+
+**HEAD de référence avant cette mise à jour documentaire :** `f4177304601517ab0f4d6159193d07d914d5e947`.
+**PR :** [#131](https://github.com/dasbap/jeux_RPG/pull/131), maintenue ouverte et en brouillon.
+
+### Critères fonctionnels de l'issue #120
+
+- Le runtime Pyodide dédié au multijoueur tourne dans un SharedWorker ; son pont de messages, son ticker et la sérialisation des commandes sont couverts par les tests Node/Pyodide et Playwright.
+- Le runtime candidat exécute les commandes et ticks de simulation localement, sans appel de simulation à Vercel. Le runtime serveur reste disponible.
+- La simulation, les contrats RNG, le monde vivant, le transport HTTP et le runtime hôte ne portent pas de requêtes SQLite métier directes. Les accès persistants sont concentrés dans les adaptateurs ; un test AST verrouille les frontières du runtime, du serveur, du monde, du moteur et du signaling, ainsi que les accès résiduels de connexion de `GameService` à son initialisation.
+- Les projections restent séparées des mutations autoritaires. Les tests de rollback couvrent les transitions, événements, checkpoints du monde, inscriptions, reprises et révocations.
+- La persistance IDBFS restaure la base avant l'ouverture de SQLite et synchronise les mutations avant acquittement. Un échec de synchronisation ou de quota place le worker en état dégradé et bloque les mutations suivantes. L'interface propose explicitement la demande `navigator.storage.persist()` et recommande l'export si le navigateur refuse.
+- La reprise utilise des jetons tournants à usage unique, avec contrôle du hash attendu et révocation partagée entre instances. Les tests couvrent les reprises concurrentes, les révocations inter-hôtes et le rollback en cas d'échec de persistance.
+
+### Benchmark comparatif 2 / 4 / 8 clients
+
+**Source :** workflow « Performance du moteur », run [50056909480](https://github.com/dasbap/jeux_RPG/actions/runs/50056909480), job [benchmark](https://github.com/dasbap/jeux_RPG/actions/runs/50056909480). Trois rapports natifs et trois rapports Pyodide ont été produits, puis comparés séparément. Chaque paire confirme `same_scenario: true`, 12 échantillons de ticks, les mêmes actions, graines, nombres de clients, sessions et entités, ainsi qu'une progression de révision 4 → 16.
+
+| Clients | Sessions / entités | p95 CPU par session — natif | p95 CPU par session — Pyodide | p95 mural Pyodide |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 1 / 5 | 17,6638 ms | 19,2 ms | 23,4 ms |
+| 4 | 2 / 10 | 11,522 ms | 20,5 ms | 46,2 ms |
+| 8 | 4 / 20 | 5,5524 ms | 18,45 ms | 78,5 ms |
+
+Les trois tailles respectent le budget CPU de 100 ms par session et par tick. Les temps de création restent entre 1,24 et 7,71 ms, le démarrage/reprise Pyodide entre environ 1,96 et 2,03 s, le pic mémoire Python sous 0,7 Mio et le tas WebAssembly à 36 Mio. Les nombres de ticks sont identiques ; aucun tick supplémentaire n'est utilisé pour la mesure mémoire.
+
+Les horloges CPU ne sont pas identiques (`thread_time` en natif, `process_time` dans Pyodide) : les valeurs CPU servent à contrôler séparément les budgets, pas à affirmer une supériorité comparative. Ce benchmark est une mesure CI locale, pas une preuve de charge réseau distribuée ou de production.
+
+### Contrôles de charge et CI du HEAD
+
+Le même run Performance rapporte un smoke test HTTP de 10 utilisateurs, dont 5 en combat : 50 requêtes d'état, 10 déplacements réussis, aucune erreur, ticker et serveur actifs, p95 HTTP 216,93 ms pour une cible de 500 ms. Cette mesure est réalisée sur localhost.
+
+Sur le HEAD `f4177304601517ab0f4d6159193d07d914d5e947`, les cinq workflows sont terminés avec succès : Lint et syntaxe, Installation et lancement, Client Windows, Tests du moteur et du POC (tous les shards et versions Python 3.11/3.12/3.13), Performance du moteur. Le shard serveur et les contrôles de concurrence SQLite sont verts. Aucun test n'a été supprimé, ignoré ou rendu non bloquant.
+
+### Limites opérationnelles qui restent explicites
+
+- Le runner Chromium a renvoyé `storagePersistenceGranted: false`. Le parcours de demande explicite est implémenté et testé pour accord/refus/API absente, mais le navigateur ne garantit pas l'octroi.
+- L'épuisement réel du quota, l'éviction effective, le mode privé, l'effacement volontaire des données et Safari natif sur macOS/iOS exigent des essais sur appareils/navigateurs réels. Ils ne sont pas déclarés validés par les mocks ou par WebKit sous Linux.
+- Le test de charge est local et ne remplace pas un test multi-appareils sur réseau distant. Les scénarios de partition réseau, de double autorité et de bascule TURN relèvent de la matrice transversale #125 et des phases suivantes.
+- En cas de stockage navigateur refusé ou dégradé, IDBFS reste un stockage de prototype soumis aux politiques du navigateur ; l'application doit conserver le chemin serveur et l'export de sauvegarde. Aucun hôte joueur, WebRTC de production ni déploiement n'est activé par cette clôture.
+
+**Décision :** les critères de sortie de la Phase 2 définis dans l'issue #120 sont satisfaits par le code, les tests et les rapports CI disponibles. La Phase 2 du prototype hôte est clôturable. Les limites terrain ci-dessus restent des conditions avant activation/production, pas des preuves que la persistance navigateur serait garantie. L'issue #125 reste ouverte pour la campagne transversale des phases 2 à 6. La PR #131 reste ouverte en brouillon et ne doit pas être fusionnée sans autorisation explicite.
