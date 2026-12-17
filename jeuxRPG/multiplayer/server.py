@@ -597,7 +597,10 @@ class Handler(BaseHTTPRequestHandler):
                     raise GameError(
                         "rate_limit", "Trop de lectures de signalisation.", 429
                     )
-                messages = self.server.p2p_signaling.poll(session_id, player["id"])
+                with self.server.service._transaction():
+                    messages = self.server.p2p_signaling.poll(
+                        session_id, player["id"]
+                    )
                 self._respond(200, {"messages": messages})
                 return
             recipient = body["to_player_id"]
@@ -614,9 +617,10 @@ class Handler(BaseHTTPRequestHandler):
             if not self.server.limiter.accept(("p2p-send", digest(token)), 120):
                 raise GameError("rate_limit", "Trop de messages de signalisation.", 429)
             try:
-                self.server.p2p_signaling.publish(
-                    session_id, player["id"], recipient, body["message"]
-                )
+                with self.server.service._transaction():
+                    self.server.p2p_signaling.publish(
+                        session_id, player["id"], recipient, body["message"]
+                    )
             except (TypeError, ValueError, OverflowError) as error:
                 raise GameError("invalid_signal", str(error)) from None
         self._respond(202, {"queued": True})
