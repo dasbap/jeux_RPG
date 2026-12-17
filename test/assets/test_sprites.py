@@ -231,6 +231,15 @@ def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
         sprites = project.content["sprites"]
         assert sprites["assets"]["hero"]["name"] == "Generated hero"
         assert sprites["assets"]["hero"]["metadata"]["prompt"] == "A medieval hero"
+        export_path = tmp_path / "generated.png"
+        maker.export_png(str(export_path))
+        from PIL import Image
+
+        with Image.open(export_path) as exported:
+            assert exported.info["rpg_sprite_prompt"] == "A medieval hero"
+            assert exported.info["rpg_sprite_frame_count"] == "1"
+        maker.import_png(str(export_path))
+        assert maker.document.sprite["metadata"]["prompt"] == "A medieval hero"
         assert sprites["bindings"] == {"class:Knight": "hero"}
         assert sprites["equipment"] == {"class:Knight": "sword"}
         assert sprites["colors"] == {"class:Knight": "#336699"}
