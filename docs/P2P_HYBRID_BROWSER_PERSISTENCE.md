@@ -168,3 +168,14 @@ Les tests automatisés couvrent la fermeture des ports/pages, la reprise après 
 **Limites terrain :** aucun test n'a provoqué une saturation physique du quota IndexedDB ni une éviction réelle. Le mode privé, l'effacement des données du site et Safari natif macOS/iOS restent à vérifier sur appareils réels. WebKit CI ne vaut pas validation Safari. La demande de persistance navigateur peut être refusée ; l'export et le runtime serveur restent nécessaires comme solutions de repli.
 
 Les validations du HEAD `f417730` mentionnées plus haut sont historiques ; cette section est la référence pour `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931`. Aucun déploiement ni activation en production n'a été effectué.
+
+
+## Validation des restaurations P2P — 17 décembre 2026
+
+Le schéma SQLite passe à la version 5 avec une colonne `tutorials.format_version` et la table `p2p_clients`. Le format de snapshot courant est la version 1. Les lignes historiques non versionnées sont traitées comme version 0 : elles ne sont promues en version 1 qu'après validation complète, dans une transaction qui ne réécrit pas le JSON. Les versions inconnues, les données mal formées, les champs fondamentaux manquants et les valeurs numériques non finies sont refusés sans écrasement.
+
+La validation stricte est activée uniquement dans `P2PHostRuntime`. Le `SQLiteSimulationStore` du `GameService` ordinaire conserve le mode historique par défaut afin de ne pas modifier la restauration du mode solo.
+
+Les enregistrements de reprise P2P sont contrôlés à la lecture. Une corruption entraîne une réponse `503 host_storage_unavailable`. Le chargement du snapshot et la rotation du jeton de reprise restent dans la même transaction : un refus de restauration annule la rotation et conserve les données originales.
+
+La spécification et les limites sont détaillées dans [P2P_PERSISTED_RESTORE_VALIDATION.md](P2P_PERSISTED_RESTORE_VALIDATION.md). Les tests automatisés prouvent les refus et les rollbacks SQLite ; ils ne fournissent pas de mécanisme de réparation des données déjà corrompues. Une copie de sauvegarde préalable reste nécessaire pour toute intervention manuelle.
