@@ -6,17 +6,17 @@
 
 La validation stricte est activée explicitement par `P2PHostRuntime` via `SQLiteSimulationStore(strict_validation=True)`. Le `SQLiteSimulationStore` utilisé par le `GameService` ordinaire conserve son comportement historique par défaut : cette mission ne change donc pas le chemin de restauration du mode solo.
 
-Le schéma SQLite commun passe de la version 4 à la version 5. La migration ajoute une colonne de version aux données de tutoriel et crée la table de persistance des clients P2P. Elle est additive ; elle ne supprime ni ne remplace les données déjà présentes.
+Le schéma SQLite commun reste en version 4. Le versionnement P2P est isolé dans la table latérale `p2p_tutorial_versions`, créée par l'adaptateur P2P lors de son initialisation. La table `tutorials` et ses colonnes restent inchangées ; le mode solo ne dépend pas de cette table latérale.
 
 ## Formats de snapshots de tutoriel
 
 | Version | Format | Traitement |
 | --- | --- | --- |
-| 0 | JSON historique non versionné, stocké directement dans `tutorials.data` | Pris en charge comme format hérité. Validation complète avant passage atomique à la version 1. Le JSON d'origine n'est pas réécrit. |
-| 1 | Même objet JSON de groupe, avec `tutorials.format_version = 1` | Format courant. Validation stricte avant restauration et avant chaque écriture P2P. |
+| 0 | JSON historique non versionné, sans ligne dans `p2p_tutorial_versions` | Pris en charge comme format hérité. Validation complète avant ajout atomique de la version 1. Le JSON d'origine n'est pas réécrit. |
+| 1 | Même objet JSON de groupe, avec `p2p_tutorial_versions.format_version = 1` | Format courant. Validation stricte avant restauration et avant chaque écriture P2P. |
 | Toute autre valeur | Version inconnue, négative, non entière ou incompatible | Refus explicite. Aucun remplacement par un groupe vide et aucune modification de la ligne. |
 
-La migration 0 → 1 est volontairement non destructive : elle valide d'abord le JSON et les champs structurels, puis met à jour uniquement `format_version` dans une transaction SQLite. Les données JSON restent octet pour octet identiques. Une erreur de validation ou d'écriture annule la transaction et laisse la ligne originale inchangée.
+La migration 0 → 1 est volontairement non destructive : elle valide d'abord le JSON et les champs structurels, puis ajoute ou met à jour uniquement la version dans `p2p_tutorial_versions` dans une transaction SQLite. Les données JSON restent octet pour octet identiques. Une erreur de validation ou d'écriture annule la transaction et laisse la ligne originale inchangée.
 
 ## Contrôles effectués
 
