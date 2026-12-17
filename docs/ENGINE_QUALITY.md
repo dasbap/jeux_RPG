@@ -89,3 +89,18 @@ pre-commit run --files chemin/du/fichier.py
 ```
 
 La version de Ruff est fixée à 0.16.10 dans `pyproject.toml` et dans `.pre-commit-config.yaml`. La CI exécute le même ensemble de hooks sur tous les fichiers.
+
+
+## Budget de performance de l’aventure persistée
+
+Le scénario `test_persistent_adventure_budget` exécute 100 combats successifs avec `Adventure.encounter(auto_craft=True)`, puis recharge la sauvegarde et vérifie l’égalité de l’état public et de l’inventaire. Le budget est strictement inférieur à 10 secondes et la sauvegarde doit rester inférieure à 1 Mio. Ce test ne doit pas être rendu permissif en diminuant le nombre de combats, en ignorant le test ou en augmentant le seuil.
+
+Commande ciblée :
+
+```bash
+python -m pytest -q -m performance test/performance/test_engine_performance.py::test_persistent_adventure_budget
+```
+
+Le test enregistre désormais le nombre total de rounds ainsi que les durées cumulées de combat/craft, d’auto-craft et de sauvegarde. Ces mesures permettent de distinguer le coût du combat de celui de la fabrication et de la persistance sans modifier les règles du scénario.
+
+**Incident de référence au 17 décembre 2026 :** sur le commit `3dfa3629c4bf57acf76048b39545d44969b26632`, le workflow GitHub Actions (Python 3.12.16) a mesuré 112,895 secondes pour 100 combats, au lieu du budget strict de 10 secondes. La valeur est en secondes, pas en millisecondes. Le suivi de la correction est l’[issue #160](https://github.com/dasbap/jeux_RPG/issues/160). Cette mesure est un constat d’échec, pas une référence de performance acceptable.
