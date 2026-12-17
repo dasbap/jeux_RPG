@@ -210,6 +210,7 @@ def test_generation_timeout_sends_interrupt():
             Response(b'{"status":"PROCESSING","busy":false}'),
             Response(),
             Response(b'{"status":"PROCESSING","busy":true}'),
+            Response(b'{"status":"PROCESSING","busy":true}'),
             Response(),
         ]
     )
