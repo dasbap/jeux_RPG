@@ -107,3 +107,6 @@ Le contrôle Lint du HEAD `85722c90a1960c353dce308efab5a6098d639185` a encore si
 ## Dernière correction du contrôle Ruff — HEAD `8ec2522d2ad9ff6cff690624af71ddd000dd6e10`
 
 Le test documentaire utilise maintenant uniquement des imports de modules standard, triés alphabétiquement, afin d'éviter l'ambiguïté d'ordre entre imports directs et imports `from`. Ce commit n'a pas encore de résultat CI associé au moment du relevé. La vérification Lint et la suite de tests doivent confirmer ce dernier état.
+
+
+Le contrôle Lint du HEAD `c1f302d4276e39ec77e912fe984d7a8c4c876059` a ensuite précisé que le groupe d'import conservait une ligne vide excédentaire avant la constante de module. Le fichier est ramené à une seule ligne vide après les imports. Ce correctif doit encore passer le contrôle Lint du HEAD qui le contient.
