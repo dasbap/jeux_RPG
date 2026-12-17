@@ -1,4 +1,3 @@
-import math
 import statistics
 import time
 import tracemalloc
@@ -7,6 +6,7 @@ import pytest
 
 from jeuxRPG._balance.simulator import simulate_duel
 from jeuxRPG._class.character import Character
+from test.performance.metrics import nearest_rank
 
 
 @pytest.mark.performance
@@ -97,11 +97,9 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
     for operation, values in samples.items():
         ordered = sorted(values)
         for percentile in (50, 95, 99):
-            index = min(
-                len(ordered) - 1, math.ceil(len(ordered) * percentile / 100) - 1
-            )
             record_property(
-                f"persistent_{operation}_p{percentile}_seconds", ordered[index]
+                f"persistent_{operation}_p{percentile}_seconds",
+                nearest_rank(ordered, percentile),
             )
     record_property("save_bytes", session.path.stat().st_size)
     assert duration < 10, (
@@ -111,3 +109,19 @@ def test_persistent_adventure_budget(tmp_path, record_property, monkeypatch):
         f"save: {timings['save']:.3f}s"
     )
     assert session.path.stat().st_size < 1024 * 1024
+
+
+
+@pytest.mark.performance
+def test_persistent_adventure_seed_reproduces_outcomes(tmp_path):
+    from jeuxRPG.adventure import Adventure
+
+    outcomes = []
+    for run in range(2):
+        session = Adventure(tmp_path / f"repro-{run}.json", seed=42)
+        rounds = [
+            session.encounter(auto_craft=True)["rounds"] for _ in range(100)
+        ]
+        outcomes.append((rounds, session.status(), session.inventory))
+
+    assert outcomes[0] == outcomes[1]
