@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 
 TOOL_DEFINITIONS = [
     {
@@ -73,7 +74,7 @@ _OBJECT_FIELDS = {
 
 def snapshot_editor(editor):
     return {
-        "maps": editor.maps.copy() if isinstance(editor.maps, dict) else {},
+        "maps": deepcopy(editor.maps) if isinstance(editor.maps, dict) else {},
         "active_map": editor.selected.get(),
         "active_tool": editor.tool.get(),
     }
