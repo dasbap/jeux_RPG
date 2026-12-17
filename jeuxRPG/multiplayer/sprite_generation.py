@@ -150,8 +150,7 @@ class OpenAICompatibleImageProvider:
         else:
             boundary = "rpg-sprite-" + os.urandom(16).hex()
             endpoint = (
-                self.config.edit_endpoint
-                or endpoint.rsplit("/", 1)[0] + "/edits"
+                self.config.edit_endpoint or endpoint.rsplit("/", 1)[0] + "/edits"
             )
             chunks = []
             for key, value in payload.items():
