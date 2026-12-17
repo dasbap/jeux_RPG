@@ -400,9 +400,7 @@ class SpriteMaker:
                 transparent_background=fields["transparent"].get(),
             ).validate()
         except (ValueError, TypeError) as error:
-            messagebox.showerror(
-                "Paramètres de génération", str(error), parent=dialog
-            )
+            messagebox.showerror("Paramètres de génération", str(error), parent=dialog)
             return
         replace_choice = replace_existing.get()
         reference_path = reference["path"]
@@ -429,9 +427,7 @@ class SpriteMaker:
                 )
                 if cancel_event.is_set():
                     return
-                sprite = png_to_sprite(
-                    png, options, name=options.prompt.strip()[:80]
-                )
+                sprite = png_to_sprite(png, options, name=options.prompt.strip()[:80])
                 if not cancel_event.is_set():
                     result_queue.put((sprite, None, replace_choice))
             except Exception as error:
@@ -456,9 +452,7 @@ class SpriteMaker:
                 messagebox.showerror("Génération IA", error, parent=self.window)
                 self.status.set("Échec de la génération IA.")
             else:
-                self.show_generated_preview(
-                    sprite, self.active_id if replace else None
-                )
+                self.show_generated_preview(sprite, self.active_id if replace else None)
 
         dialog.after(100, poll)
 
