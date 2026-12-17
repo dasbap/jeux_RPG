@@ -11,6 +11,7 @@ from .p2p_host_persistence import (
     open_p2p_host_database,
 )
 from .service import GameError, GameService, digest
+from .simulation_persistence import SQLiteSimulationStore
 
 RESUME_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
 
@@ -28,6 +29,9 @@ class P2PHostRuntime:
         self.db = open_p2p_host_database(database_path)
         self.service = GameService(
             connection=self.db,
+            simulation_store=SQLiteSimulationStore(
+                self.db, strict_validation=True
+            ),
             clock=clock,
             log_directory="-",
             presence_registry=PresenceRegistry(),
