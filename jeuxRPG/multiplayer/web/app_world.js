@@ -1054,15 +1054,17 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
     const lane=siblings.indexOf(route),offset=(lane-(siblings.length-1)/2)*26;
     const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy)||1;
     const control={x:(from.x+to.x)/2-dy/length*offset,y:(from.y+to.y)/2+dx/length*offset};
+    const hasPhysicalReverse=world.routes.some(other=>other!==route&&other.from===route.to&&other.to===route.from);
+    const oneWay=route.bidirectional===false&&!hasPhysicalReverse;
     const path=svgElement("path",{
       d:`M${from.x} ${from.y} Q${control.x} ${control.y} ${to.x} ${to.y}`,
-      class:"known-route atlas-branch"+(route.kind==="passage"?" zone-passage-link":"")+(route.bidirectional===false?" one-way-route":""),
+      class:"known-route atlas-branch"+(route.kind==="passage"?" zone-passage-link":"")+(oneWay?" one-way-route":""),
       "data-route-id":route.id,
       "data-route-from":route.from,
       "data-route-to":route.to,
       "data-cardinal-directions":route.direction||""
     });
-    if(route.bidirectional===false){
+    if(oneWay){
       if(!routeMarker){
         const id=`atlas-arrow-${mapContainer.id||"map"}-general`;
         const defs=svgElement("defs"),marker=svgElement("marker",{id,viewBox:"0 0 8 8",refX:8,refY:4,markerWidth:6,markerHeight:6,orient:"auto"});
@@ -1071,7 +1073,7 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
       path.setAttribute("marker-end",routeMarker);
     }
     const direction=route.direction? "Sortie "+route.direction:"Direction non renseignée";
-    path.append(svgElement("title",{},[route.name,direction,route.bidirectional===false?"Sens unique":""].filter(Boolean).join(" · ")));
+    path.append(svgElement("title",{},[route.name,direction,oneWay?"Sens unique":""].filter(Boolean).join(" · ")));
     svg.append(path);
     if(route.direction){
       const labelX=.25*from.x+.5*control.x+.25*to.x;
