@@ -359,6 +359,7 @@ class SpriteMaker:
 
     def _start_ai_generation(self, dialog, form, generate_button):
         from tkinter import messagebox
+
         from .sprite_generation import SpriteGenerationRequest
 
         try:
