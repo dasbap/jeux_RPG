@@ -119,9 +119,7 @@ def test_persistent_adventure_seed_reproduces_outcomes(tmp_path):
     outcomes = []
     for run in range(2):
         session = Adventure(tmp_path / f"repro-{run}.json", seed=42)
-        rounds = [
-            session.encounter(auto_craft=True)["rounds"] for _ in range(100)
-        ]
+        rounds = [session.encounter(auto_craft=True)["rounds"] for _ in range(100)]
         outcomes.append((rounds, session.status(), session.inventory))
 
     assert outcomes[0] == outcomes[1]
