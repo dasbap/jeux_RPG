@@ -72,7 +72,8 @@ class RPGServer(ThreadingHTTPServer):
     def __init__(self, address, service, public_origin=None, log_directory=".logs"):
         """Configure le service, les contrôles réseau et le cycle de simulation.
 
-        public_origin, lorsqu'il est fourni, doit être une origine HTTPS sans chemin.
+        public_origin, lorsqu'il est fourni, doit être une origine HTTPS sans
+        identifiants, requête ni fragment ; seul le chemin vide ou `/` est accepté.
         """
         self.network_log = create_logger(log_directory)
         service.configure_chat_log(log_directory)
@@ -124,7 +125,10 @@ class RPGServer(ThreadingHTTPServer):
                     return
 
     def server_close(self):
-        """Arrête les tâches de fond et libère les ressources réseau du serveur."""
+        """Demande l'arrêt du ticker et attend sa fin pendant au plus cinq secondes.
+
+        Ferme ensuite le serveur HTTP, le limiteur, les files et le broker P2P.
+        """
         if hasattr(self, "_stop"):
             self._stop.set()
             self._ticker.join(timeout=5)
