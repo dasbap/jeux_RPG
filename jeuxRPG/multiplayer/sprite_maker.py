@@ -235,6 +235,7 @@ class SpriteMaker:
         replace_existing = self.tk.BooleanVar(value=bool(self.active_id))
         reference = {"path": None}
         result_queue = queue.Queue()
+        cancel_event = threading.Event()
         ttk = self.ttk
         ttk.Label(dialog, text="Description du sprite").grid(
             row=0, column=0, sticky="nw", padx=8, pady=6
@@ -319,13 +320,23 @@ class SpriteMaker:
         ttk.Label(dialog, textvariable=status, wraplength=580).grid(
             row=12, column=0, columnspan=2, sticky="w", padx=8, pady=8
         )
+        def cancel_generation():
+            cancel_event.set()
+            if dialog.winfo_exists():
+                dialog.destroy()
+            self.status.set(
+                "Génération annulée côté Builder. Le fournisseur distant peut "
+                "terminer son traitement, mais son résultat sera ignoré."
+            )
+
+        dialog.protocol("WM_DELETE_WINDOW", cancel_generation)
         buttons = ttk.Frame(dialog)
         buttons.grid(row=13, column=0, columnspan=2, sticky="e", padx=8, pady=8)
         generate_button = ttk.Button(
             buttons, text="Générer", command=lambda: start_generation()
         )
         generate_button.pack(side="left", padx=4)
-        ttk.Button(buttons, text="Fermer", command=dialog.destroy).pack(
+        ttk.Button(buttons, text="Annuler", command=cancel_generation).pack(
             side="left", padx=4
         )
 
@@ -358,7 +369,7 @@ class SpriteMaker:
             replace_choice = replace_existing.get()
             generate_button.configure(state="disabled")
             status.set("Génération en cours. Le Builder reste utilisable.")
-            dialog.protocol("WM_DELETE_WINDOW", lambda: None)
+            dialog.protocol("WM_DELETE_WINDOW", cancel_generation)
 
             def worker():
                 try:
@@ -371,17 +382,27 @@ class SpriteMaker:
                     provider = OpenAICompatibleImageProvider(
                         ImageGenerationConfig.from_environment()
                     )
-                    png = provider.generate(options, reference_image=reference_bytes)
+                    png = provider.generate(
+                        options,
+                        reference_image=reference_bytes,
+                        cancel_event=cancel_event,
+                    )
+                    if cancel_event.is_set():
+                        return
                     sprite = png_to_sprite(
                         png, options, name=options.prompt.strip()[:80]
                     )
-                    result_queue.put((sprite, None, replace_choice))
+                    if not cancel_event.is_set():
+                        result_queue.put((sprite, None, replace_choice))
                 except Exception as error:
-                    result_queue.put((None, str(error), False))
+                    if not cancel_event.is_set():
+                        result_queue.put((None, str(error), False))
 
             threading.Thread(target=worker, daemon=True).start()
 
             def poll():
+                if cancel_event.is_set():
+                    return
                 try:
                     sprite, error, replace = result_queue.get_nowait()
                 except queue.Empty:
