@@ -694,8 +694,9 @@ class GameService(AccountMixin, LivingWorldMixin):
         """Construit l'état visible par un joueur authentifié.
 
         Peut cibler une session précise et réutiliser une vue préparée lorsque
-        l'appelant le demande. L'authentification et la mise à jour de présence
-        sont effectuées dans la transaction du service.
+        l'appelant le demande. Dans une transaction, l'appel authentifie le
+        joueur, actualise son activité de chat et sa présence, puis expire les
+        états arrivés à échéance avant de construire la vue.
         """
         with self._transaction():
             player = self._authenticate(token)
