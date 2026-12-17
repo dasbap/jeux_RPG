@@ -1,0 +1,47 @@
+# Assistant IA du Builder
+
+## Utilisation
+
+L’éditeur de cartes expose **Assistant IA** dans sa barre supérieure. Le panneau s’ouvre dans une fenêtre séparée : il ne remplace pas l’éditeur et ne bloque pas la manipulation de la carte.
+
+L’assistant reçoit un contexte réduit et construit par liste blanche :
+- identifiant, nom, dimensions et biome de la carte active ;
+- nombres de décorations, spawners, PNJ et sorties ;
+- outil actuellement sélectionné ;
+- capacités de conseil explicitement disponibles.
+
+Le document complet, les chemins locaux, les variables d’environnement et les secrets ne sont pas transmis dans le contexte.
+
+## Fournisseur configurable
+
+Le fournisseur utilise l’API HTTP compatible OpenAI Chat Completions. Par défaut, l’assistant vise une instance locale Ollama :
+
+- URL de base : `http://127.0.0.1:11434/v1`
+- Modèle : `qwen2.5-coder:7b`
+
+Variables d’environnement facultatives :
+
+| Variable | Rôle |
+| --- | --- |
+| `RPG_BUILDER_AI_BASE_URL` | URL de base du fournisseur compatible |
+| `RPG_BUILDER_AI_MODEL` | Identifiant du modèle |
+| `RPG_BUILDER_AI_API_KEY` | Clé d’API, si le fournisseur en exige une |
+
+La clé est lue uniquement à l’exécution et n’est jamais ajoutée au contexte, à l’historique affiché ou aux messages d’erreur. Aucun service cloud ni abonnement n’est imposé. Si le fournisseur n’est pas disponible, le Builder reste utilisable et le panneau indique l’échec.
+
+## Limites de sécurité et d’exécution
+
+Cette première intégration est volontairement en **mode conseil uniquement**. Elle ne donne pas à l’IA d’accès au système de fichiers, d’exécution de code ou de mutation du projet. Elle peut expliquer les outils et proposer un plan, mais ne peut pas appliquer ni enregistrer les changements. L’interface indique explicitement qu’aucune opération n’a été exécutée.
+
+Les demandes sont envoyées dans un thread séparé pour préserver la réactivité de l’éditeur. L’historique est conservé pendant la durée de vie du panneau. L’annulation ignore la réponse dans l’interface ; elle ne garantit pas l’interruption d’une requête déjà transmise au fournisseur. Fermer le panneau invalide également les réponses tardives.
+
+L’API d’outils contrôlée, l’exécution des mutations, les aperçus transactionnels et les confirmations destructrices relèvent des étapes dédiées #142 et #147. Cette interface ne prétend pas les fournir.
+
+## Vérification
+
+```powershell
+python -m pytest test/builder/test_builder_ai.py -q
+python -m ruff check jeuxRPG/multiplayer/builder_ai.py test/builder/test_builder_ai.py
+```
+
+Les tests couvrent la construction du contexte autorisé, l’absence de fuite de champs non autorisés, la validation de l’URL fournisseur et le contrat de requête sans streaming. Ils n’exigent ni GPU, ni fournisseur distant, ni clé d’API.
