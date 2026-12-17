@@ -53,9 +53,7 @@ def _unique_json_object(pairs):
 
 
 def _finite_number(value):
-    return type(value) is int or (
-        type(value) is float and math.isfinite(value)
-    )
+    return type(value) is int or (type(value) is float and math.isfinite(value))
 
 
 def _validate_finite_values(value):
