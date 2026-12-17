@@ -443,3 +443,47 @@ def test_png_import_handles_partial_metadata_invalid_metadata_and_corrupt_files(
         maker.window.after_cancel(maker.timer)
         maker.window.destroy()
         root.destroy()
+
+def test_png_roundtrip_preserves_animation_without_descriptive_metadata(tmp_path):
+    import tkinter as tk
+
+    from PIL import Image
+    from jeuxRPG.multiplayer.controller_project import Project
+    from jeuxRPG.multiplayer.sprite_catalog import blank
+    from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
+
+    root = tk.Tk()
+    root.withdraw()
+    maker = SpriteMaker(
+        root,
+        Project(tmp_path / "metadata-free-animation"),
+        lambda before: None,
+        visible=False,
+    )
+    try:
+        sprite = blank(size=16)
+        sprite["frames"][0][0] = "1000000000000000"
+        second_frame = list(sprite["frames"][0])
+        second_frame[0] = "0200000000000000"
+        sprite["frames"].append(second_frame)
+        sprite["frame_ms"] = 320
+        maker.load(None, sprite)
+
+        path = tmp_path / "metadata-free-animation.png"
+        maker.export_png(str(path))
+        with Image.open(path) as exported:
+            assert exported.size == (32, 16)
+            assert exported.info["rpg_sprite_frame_count"] == "2"
+            assert exported.info["rpg_sprite_frame_ms"] == "320"
+
+        maker.import_png(str(path))
+        restored = maker.document.sprite
+        assert len(restored["frames"]) == 2
+        assert restored["frame_ms"] == 320
+        assert "metadata" not in restored
+        assert any(pixel != "0" for row in restored["frames"][0] for pixel in row)
+        assert any(pixel != "0" for row in restored["frames"][1] for pixel in row)
+    finally:
+        maker.window.after_cancel(maker.timer)
+        maker.window.destroy()
+        root.destroy()
