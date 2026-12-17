@@ -197,7 +197,9 @@ def test_controller_sprite_tab_and_global_undo_redo(tmp_path):
         root.destroy()
 
 
-def test_generated_sprite_replacement_preserves_catalog_references(tmp_path):
+def test_generated_sprite_replacement_preserves_catalog_references(
+    tmp_path, monkeypatch
+):
     import tkinter as tk
 
     from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
@@ -401,7 +403,12 @@ def test_png_import_handles_partial_metadata_invalid_metadata_and_corrupt_files(
 
     root = tk.Tk()
     root.withdraw()
-    maker = SpriteMaker(root, Project(tmp_path / "png-import-cases"), lambda before: None, visible=False)
+    maker = SpriteMaker(
+        root,
+        Project(tmp_path / "png-import-cases"),
+        lambda before: None,
+        visible=False,
+    )
     try:
         partial_path = tmp_path / "partial.png"
         image = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
