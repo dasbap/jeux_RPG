@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 from .sprite_catalog import validate
 
+
 class SpriteGenerationCancelled(RuntimeError):
     pass
 
