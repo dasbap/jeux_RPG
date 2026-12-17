@@ -10,8 +10,8 @@ class P2PSignalingBroker:
         self, clock=None, message_ttl=45, max_pending=128, max_message_bytes=16384
     ):
         self.clock = clock or time.time
-        self.validator.message_ttl = message_ttl
-        self.validator.max_pending = max_pending
+        self.message_ttl = message_ttl
+        self.max_pending = max_pending
         self.max_message_bytes = max_message_bytes
         self._queues = defaultdict(deque)
         self._lock = threading.Lock()
@@ -71,7 +71,7 @@ class P2PSignalingBroker:
         return normalized
 
     def _prune(self, queue, now):
-        while queue and now - queue[0]["created_at"] > self.validator.message_ttl:
+        while queue and now - queue[0]["created_at"] > self.message_ttl:
             queue.popleft()
 
     def publish(self, session_id, sender_id, recipient_id, message):
@@ -83,13 +83,13 @@ class P2PSignalingBroker:
         if sender_id == recipient_id:
             raise ValueError("Un pair ne peut pas se signaler lui-même.")
         normalized = self._validate(message)
-        now = self.validator.clock()
+        now = self.clock()
         with self._lock:
             if self._closed:
                 raise RuntimeError("Signalisation arrêtée.")
             queue = self._queues[(session_id, recipient_id)]
             self._prune(queue, now)
-            if len(queue) >= self.validator.max_pending:
+            if len(queue) >= self.max_pending:
                 raise OverflowError("Boîte de signalisation pleine.")
             queue.append(
                 {
@@ -101,7 +101,7 @@ class P2PSignalingBroker:
             )
 
     def poll(self, session_id, recipient_id):
-        now = self.validator.clock()
+        now = self.clock()
         with self._lock:
             if self._closed:
                 return []
