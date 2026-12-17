@@ -237,7 +237,6 @@ def test_generation_timeout_sends_interrupt():
     assert any(url.endswith("/interrupt") for url in calls)
 
 
-
 @contextmanager
 def mock_trellis_server():
     state = {"upload": b"", "interrupts": 0}
