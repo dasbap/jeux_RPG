@@ -72,13 +72,9 @@ def outcome_counts(
             "Les compteurs de requêtes doivent être des entiers positifs ou nuls"
         )
     if attempts != successes + failures:
-        raise ValueError(
-            "Chaque tentative doit être classée comme réussie ou échouée"
-        )
+        raise ValueError("Chaque tentative doit être classée comme réussie ou échouée")
     if incomplete > failures or timeouts > failures or incomplete + timeouts > failures:
-        raise ValueError(
-            "Les requêtes incomplètes et expirées doivent être des échecs"
-        )
+        raise ValueError("Les requêtes incomplètes et expirées doivent être des échecs")
     return {
         "attempts": attempts,
         "successful": successes,
@@ -97,9 +93,7 @@ def environment_metadata(
     if not isinstance(scenario_id, str) or not scenario_id:
         raise ValueError("L'identifiant du scénario est obligatoire")
     if type(sample_count) is not int or sample_count < 0:
-        raise ValueError(
-            "Le nombre d'échantillons doit être un entier positif ou nul"
-        )
+        raise ValueError("Le nombre d'échantillons doit être un entier positif ou nul")
     if not isinstance(parameters, Mapping):
         raise ValueError("Les paramètres du scénario doivent être un objet")
     return {
