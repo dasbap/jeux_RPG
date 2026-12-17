@@ -14,9 +14,9 @@ def test_global_routes_keep_the_cardinal_direction_of_the_declared_exit():
     passage = next(
         route
         for route in routes
-        if route["from_point"] == "lisiere" and route["to_point"] == "cave_1"
+        if route["from_point"] == "rosee_remparts" and route["to_point"] == "lisiere"
     )
-    assert passage["direction"] == "Nord"
+    assert passage["direction"] == "Est"
 
 
 def test_invalid_gate_geometry_has_no_cardinal_direction():
