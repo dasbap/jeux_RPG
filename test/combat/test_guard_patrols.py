@@ -224,6 +224,29 @@ def test_another_session_cannot_double_tick_an_engaged_patrol(game):  # noqa: F8
         )
 
 
+def test_attach_reuses_world_already_advanced_for_tick(game, monkeypatch):  # noqa: F811
+    _, session, _ = town_party(game)
+    game.tick()
+    data = party_of(game, session)
+    world = game.world_life
+    monkeypatch.setattr(
+        world,
+        "advance",
+        lambda *args: pytest.fail("Le monde ne doit pas être avancé une seconde fois."),
+    )
+    with game._transaction():
+        context = guard_patrols.attach(
+            world,
+            game.runtime_presence,
+            data,
+            session["id"],
+            0,
+            world_advanced=True,
+        )
+        assert context is not None
+        guard_patrols.commit(world, data, context, session["id"], 0)
+
+
 def test_offscreen_recovery_is_bounded_and_idempotent(arena):
     _, squad, _ = arena
     squad.pop("route_definition", None)
