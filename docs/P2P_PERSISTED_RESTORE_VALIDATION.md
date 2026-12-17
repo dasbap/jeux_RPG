@@ -31,7 +31,8 @@ Les lignes de clients P2P sont également contrôlées à la lecture : identifia
 
 ## Atomicité et erreurs remontées
 
-- La validation complète est exécutée avant toute mise à niveau de version.
+- La validation complète est exécutée avant toute mise à niveau de version et avant tout écrasement par une écriture ultérieure.
+- Les opérations de sauvegarde P2P relisent et valident le snapshot existant ; elles refusent de remplacer une donnée corrompue ou de version inconnue.
 - La mise à niveau d'un snapshot hérité utilise une transaction ou un savepoint et vérifie que la ligne n'a pas changé entre lecture et écriture.
 - La reprise P2P fait tourner le jeton et charge l'état dans la même transaction ; si le snapshot est refusé, la rotation du jeton et le changement de hash du joueur sont annulés.
 - Les erreurs de persistance/corruption remontent au transport P2P comme HTTP 503 `host_storage_unavailable`. Les données fautives restent présentes pour diagnostic ou restauration manuelle.
