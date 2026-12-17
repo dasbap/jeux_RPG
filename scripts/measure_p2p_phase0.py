@@ -11,11 +11,18 @@ from jeuxRPG.multiplayer import content, tutorial
 from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
 from jeuxRPG.multiplayer.simulation_snapshot import decode_snapshot, encode_snapshot
-from scripts.performance_metrics import (
-    environment_metadata,
-    outcome_counts,
-    summarize_samples,
-)
+if __package__:
+    from .performance_metrics import (
+        environment_metadata,
+        outcome_counts,
+        summarize_samples,
+    )
+else:
+    from performance_metrics import (
+        environment_metadata,
+        outcome_counts,
+        summarize_samples,
+    )
 
 
 class BenchmarkClock:
