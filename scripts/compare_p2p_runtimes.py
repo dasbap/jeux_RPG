@@ -3,7 +3,11 @@ import json
 import math
 from pathlib import Path
 
-from scripts.performance_metrics import nearest_rank, summarize_samples
+from scripts.performance_metrics import (
+    environment_metadata,
+    nearest_rank,
+    summarize_samples,
+)
 
 
 def _value(report, snake, camel=None):
@@ -167,6 +171,11 @@ def compare_reports(scenario, native, pyodide):
         "wasm_heap_bytes": scenario["max_wasm_heap_bytes"],
     }
     measured = {
+        "metadata": environment_metadata(
+            scenario["scenario_id"],
+            expected,
+            len(native_wall) + len(pyodide_wall),
+        ),
         "native_python": {
             "register_latency_ms": round(native_startup[0], 4),
             "create_latency_ms": round(create_latencies[0], 4),
