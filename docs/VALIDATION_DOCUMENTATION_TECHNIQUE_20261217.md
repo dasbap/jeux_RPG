@@ -94,3 +94,8 @@ Nouveau HEAD après le commit documentaire initial : `5ff60b04ce27438c4eb6dbce4d
 ## Correction du premier contrôle CI — 17 décembre 2026
 
 Le contrôle Lint du HEAD `36516ffd7ada0abaa6737862ae751dad67b18534` a détecté uniquement un ordre d'import non conforme dans le nouveau test documentaire (`I001`). Le contrôle de formatage avait déjà été corrigé dans les commits précédents. Le groupe d'import a été réorganisé selon Ruff, sans correction automatique, sans suppression de règle et sans neutralisation de test. La CI doit être relue sur le HEAD suivant avant de conclure.
+
+
+## Recontrôle du lint — HEAD `85722c90a1960c353dce308efab5a6098d639185`
+
+Le journal Lint du HEAD précédent signalait l'ordre des imports du nouveau test. Le test a été réordonné et le rapport de suivi mis à jour. Aucun run n'est encore remonté pour ce HEAD au moment de ce relevé ; le résultat du correctif reste donc à confirmer par une nouvelle exécution CI.
