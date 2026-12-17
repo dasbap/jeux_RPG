@@ -77,23 +77,6 @@ class SQLiteP2PHostStore:
         }
         if columns != expected:
             raise ValueError("Schéma de persistance P2P inconnu ou incompatible")
-        self.connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS p2p_tutorial_versions (
-                session_id TEXT PRIMARY KEY
-                    REFERENCES tutorials(session_id) ON DELETE CASCADE,
-                format_version INTEGER NOT NULL CHECK (format_version >= 0)
-            )
-            """
-        )
-        version_columns = {
-            row["name"]: row["type"].upper()
-            for row in self.connection.execute(
-                "PRAGMA table_info(p2p_tutorial_versions)"
-            )
-        }
-        if version_columns != {"session_id": "TEXT", "format_version": "INTEGER"}:
-            raise ValueError("Schéma de versionnement des snapshots P2P incompatible")
 
     @staticmethod
     def _valid_hash(value):
