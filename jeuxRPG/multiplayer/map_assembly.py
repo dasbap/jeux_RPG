@@ -254,8 +254,8 @@ class AssemblyWindow:
         frame.pack(fill="both", expand=True)
         self.canvas = tk.Canvas(frame, background="#101721")
         self.canvas.grid(row=0, column=0, sticky="nsew")
-        xs = ttk.Scrollbar(frame, orient="horizontal", command=self.canvas.xview)
-        ys = ttk.Scrollbar(frame, orient="vertical", command=self.canvas.yview)
+        xs = ttk.Scrollbar(frame, orient="horizontal", command=self.scroll_x)
+        ys = ttk.Scrollbar(frame, orient="vertical", command=self.scroll_y)
         xs.grid(row=1, column=0, sticky="ew")
         ys.grid(row=0, column=1, sticky="ns")
         frame.rowconfigure(0, weight=1)
@@ -271,9 +271,8 @@ class AssemblyWindow:
         self.canvas.bind("<Button-4>", lambda e: self.zoom(1, e))
         self.canvas.bind("<Button-5>", lambda e: self.zoom(-1, e))
         self.canvas.bind("<Button-2>", lambda e: self.canvas.scan_mark(e.x, e.y))
-        self.canvas.bind(
-            "<B2-Motion>", lambda e: self.canvas.scan_dragto(e.x, e.y, gain=1)
-        )
+        self.canvas.bind("<B2-Motion>", self.pan)
+        self.canvas.bind("<Configure>", self.viewport_changed)
         self.window.bind("<Escape>", lambda e: self.cancel_connect())
         self.draw()
 
@@ -407,10 +406,27 @@ class AssemblyWindow:
         )
 
     def redraw_grid(self):
+        if not self.bounds:
+            return
         self.canvas.delete("grid")
         draw_grid(self.canvas, self.scale, self._visible_grid_bounds())
         if hasattr(self.canvas, "tag_lower"):
             self.canvas.tag_lower("grid")
+
+    def pan(self, event):
+        self.canvas.scan_dragto(event.x, event.y, gain=1)
+        self.redraw_grid()
+
+    def scroll_x(self, *args):
+        self.canvas.xview(*args)
+        self.redraw_grid()
+
+    def scroll_y(self, *args):
+        self.canvas.yview(*args)
+        self.redraw_grid()
+
+    def viewport_changed(self, event=None):
+        self.redraw_grid()
 
     def press(self, event):
         items = self.canvas.find_overlapping(
