@@ -40,7 +40,7 @@ La clé est lue uniquement à l’exécution et n’est jamais ajoutée au conte
 
 Cette première intégration est volontairement en **mode conseil uniquement**. Elle ne donne pas à l’IA d’accès au système de fichiers, d’exécution de code ou de mutation du projet. Elle peut expliquer les outils et proposer un plan, mais ne peut pas appliquer ni enregistrer les changements. L’interface indique explicitement qu’aucune opération n’a été exécutée.
 
-Les demandes sont envoyées dans un thread séparé pour préserver la réactivité de l’éditeur. L’historique est conservé pendant la durée de vie du panneau. L’annulation ignore la réponse dans l’interface ; elle ne garantit pas l’interruption d’une requête déjà transmise au fournisseur. Fermer le panneau invalide également les réponses tardives.
+Les demandes sont envoyées dans un thread séparé pour préserver la réactivité de l’éditeur. L’historique est conservé pendant la durée de vie du panneau. L’annulation ferme la connexion HTTP active pour interrompre l’échange lorsque le transport le permet, puis invalide la réponse côté interface. Un fournisseur peut néanmoins avoir déjà reçu et commencé à traiter la demande avant la fermeture. Fermer le panneau applique le même mécanisme et invalide les réponses tardives.
 
 Les outils de lecture sont la première tranche de l’API suivie dans #142. L’exécution des mutations, les aperçus transactionnels et les confirmations destructrices restent à implémenter (#142 et #147). Cette interface ne prétend pas les fournir.
 
