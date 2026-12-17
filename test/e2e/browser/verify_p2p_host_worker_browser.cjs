@@ -317,7 +317,7 @@ async function send(page, type, payload) {
     assert(tickMemoryPeakBytes < benchmarkScenario.max_python_memory_bytes, "La mémoire Python tracée dépasse 256 Mio.");
     const tickWallP95Ms = tickWallMetrics.p95;
     const tickCpuP95Ms = tickCpuMetrics.p95;
-    assert(tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
+
 
     const postTicks = await send(firstPage, "state", {session_id: sessionId});
     assert.equal(postTicks.status, 200);
@@ -442,6 +442,12 @@ async function send(page, type, payload) {
       },
       tickWallMetricsMs: tickWallMetrics,
       tickCpuMetricsMs: tickCpuMetrics,
+      performanceBudget: {
+        metric: "tick_cpu_p95_ms",
+        value_ms: tickCpuP95Ms,
+        limit_ms: benchmarkScenario.max_tick_cpu_ms,
+        met: tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms,
+      },
       runtime: "pyodide-sharedworker",
       randomSeed: benchmarkScenario.random_seed,
       entityCount: tickSamples[0].entityCount,
@@ -488,6 +494,10 @@ async function send(page, type, payload) {
       );
     }
     process.stdout.write(JSON.stringify(report) + "\n");
+    assert(
+      tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms,
+      `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de ${benchmarkScenario.max_tick_cpu_ms} ms.`,
+    );
     await context.close();
   } finally {
     await browser.close();
