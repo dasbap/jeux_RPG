@@ -102,16 +102,17 @@ def test_hidden_websocket_renews_presence_without_sending_state(monkeypatch):
         deadline = time.monotonic() + 3
         socket.send_json({"type": "ping"})
         assert socket.receive_json()["type"] == "pong"
-        assert (
-            time.time() - store.service.runtime_presence[player["player_id"]]["seen"]
-            < 10
-        )
         current = before
-        while current == before and time.monotonic() < deadline:
-            time.sleep(0.05)
+        seen = store.service.runtime_presence[player["player_id"]]["seen"]
+        while time.monotonic() < deadline:
             current = store.db.execute(
                 "SELECT data FROM tutorials WHERE session_id=?", (room,)
             ).fetchone()[0]
+            seen = store.service.runtime_presence[player["player_id"]]["seen"]
+            if current != before and time.time() - seen < 10:
+                break
+            time.sleep(0.05)
+        assert time.time() - seen < 10
         assert current != before
 
 
