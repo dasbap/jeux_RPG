@@ -118,3 +118,15 @@ Le module `jeuxRPG/cli.py` est un moteur de jeu en ligne de commande distinct. I
 - recommandation de `python -m jeuxRPG.cli --interactive` pour lancer explicitement le jeu terminal, sans dépendre du répartiteur partiel de `main.py`.
 
 **Limite technique à conserver visible :** les options CLI `--class`, `--name`, `--seed`, `--resources`, `--json`, `--interval` et `--no-auto-craft`, utilisées seules avec `python main.py`, ne figurent pas dans la liste de dispatch de `main.py`. Pour ces options, l'invocation directe du module CLI est la voie documentée. Ce relevé n'a pas modifié le code du répartiteur.
+
+
+## 8. Suivi de la PR documentaire après ajout du guide CLI
+
+La PR #157 a été enrichie avec `docs/CLI.md`, une clarification du README et une mise à jour de l'architecture. Le dernier commit de cette mise à jour est `fee1873be62bb4451e0c2247ef475dae43d53b35`.
+
+Au contrôle immédiatement après ce push :
+- la CI du nouveau SHA a créé les workflows Performance, Lint, Tests moteur/POC et Installation ; ils sont encore en attente/en file d'attente ;
+- la branche est en avance de 11 commits et en retard de 1 commit(s) sur `master` ;
+- le retard de branche doit être résorbé avant validation finale ; les résultats CI d'un SHA antérieur ne valident pas ce dernier commit.
+
+Le guide CLI a été contrôlé contre `main.py`, `jeuxRPG/cli.py`, `jeuxRPG/multiplayer/server.py`, `pyproject.toml` et `test/server/test_i18n_and_cli.py`. Le test de parseur existant ne valide pas à lui seul l'ensemble des exemples du guide ; une exécution réelle des exemples CLI reste à ajouter ou à effectuer.
