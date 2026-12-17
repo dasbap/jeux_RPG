@@ -37,6 +37,7 @@ class P2PHostRuntime:
             simulation_rules=simulation_rules,
             random_source=random_source,
         )
+        self.service.simulation_store.ensure_schema()
         self.client_store = (
             client_store if client_store is not None else SQLiteP2PHostStore(self.db)
         )
