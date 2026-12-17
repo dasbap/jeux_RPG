@@ -85,6 +85,8 @@ class BuilderAIAssistant:
         self.messages = []
         self.pending = queue.Queue()
         self.cancelled = threading.Event()
+        self.connection_lock = threading.Lock()
+        self.active_connection = None
         self.closed = False
         self.request_id = 0
         self.status = tk.StringVar(value=self.provider_status())
@@ -191,6 +193,11 @@ class BuilderAIAssistant:
                     HTTPSConnection if scheme == "https" else HTTPConnection
                 )
                 connection = connection_type(authority, timeout=60)
+                with self.connection_lock:
+                    if self.cancelled.is_set():
+                        connection.close()
+                        raise OSError("Requête annulée.")
+                    self.active_connection = connection
                 try:
                     connection.request(
                         "POST", "/" + path, body=payload, headers=headers
@@ -201,6 +208,11 @@ class BuilderAIAssistant:
                     data = json.loads(response.read().decode("utf-8"))
                 finally:
                     connection.close()
+                    with self.connection_lock:
+                        if self.active_connection is connection:
+                            self.active_connection = None
+                if self.cancelled.is_set():
+                    raise OSError("Requête annulée.")
                 message = data["choices"][0]["message"]
                 calls = message.get("tool_calls") or []
                 if not calls:
@@ -208,6 +220,8 @@ class BuilderAIAssistant:
                     break
                 working_messages.append(message)
                 for call in calls:
+                    if self.cancelled.is_set():
+                        raise OSError("Requête annulée.")
                     tool_calls_used += 1
                     if tool_calls_used > 8:
                         raise ValueError("Limite d’appels aux outils atteinte.")
@@ -266,6 +280,11 @@ class BuilderAIAssistant:
 
     def _invalidate_request(self):
         self.cancelled.set()
+        with self.connection_lock:
+            connection = self.active_connection
+            self.active_connection = None
+        if connection is not None:
+            connection.close()
         self.request_id += 1
         self.send_button.configure(state="normal")
         self.cancel_button.configure(state="disabled")
