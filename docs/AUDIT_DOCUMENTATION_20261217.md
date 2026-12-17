@@ -127,3 +127,58 @@ La PR #157 a été enrichie avec `docs/CLI.md`, une clarification du README et u
 Au contrôle complémentaire, la branche était en retard d'un commit sur `master`. Cette divergence doit être résorbée avant validation finale. Les statuts CI sont propres à chaque SHA et doivent être relus sur la PR ; un succès sur un commit antérieur ne valide pas les commits documentaires ultérieurs.
 
 Le guide CLI a été contrôlé contre `main.py`, `jeuxRPG/cli.py`, `jeuxRPG/multiplayer/server.py`, `pyproject.toml` et `test/server/test_i18n_and_cli.py`. Le test de parseur existant ne valide pas à lui seul l'ensemble des exemples du guide ; une exécution réelle des exemples CLI reste à ajouter ou à effectuer.
+
+
+## 9. Inventaire global du Markdown et recontrôle — 17 décembre 2026
+
+### Inventaire reproductible
+
+Arbre Git interrogé : `d87fba091a4125eca0cb874bceaf67d4552802f6`, via l'API GitHub `git/trees/{sha}?recursive=1`. La réponse indique `truncated=false` et 1 333 entrées. Le comptage des blobs dont le chemin se termine par `.md` (sans distinction de casse) donne **172 fichiers Markdown** dans l'arbre complet :
+
+| Périmètre | Nombre |
+|---|---:|
+| Racine du dépôt | 7 |
+| `.agents/` (skills et références) | 52 |
+| `docs/` | 106 |
+| Autres répertoires (`__doc__`, `cloudflare`, `jeuxRPG`, `projects`, `test`) | 7 |
+| **Total** | **172** |
+
+Le nombre de 138 Markdown cité dans les sections précédentes correspond au périmètre historique rapporté pour la PR #130 ; il ne correspond pas au nombre total de Markdown présents dans l'arbre de la PR #157 au SHA ci-dessus. Ces deux nombres ne doivent pas être comparés comme s'ils décrivaient le même périmètre.
+
+Cet inventaire est un comptage de chemins, pas un audit sémantique. Il ne prouve ni l'absence de liens cassés, ni l'absence de contradictions ou de doublons. Aucun des 172 fichiers n'est déclaré intégralement contrôlé sur la seule base de ce comptage.
+
+### Vérification ciblée du guide CLI
+
+Le contenu de `jeuxRPG/cli.py` et `main.py` au même SHA a été comparé aux exemples et commandes de `docs/CLI.md`. Les options `--interactive`, `--battles`, `--save`, `--mode`, `--floors`, `--seed`, `--world-save`, `--ticks`, `--interval`, `--resources`, `--json` et `--no-auto-craft` existent dans le parseur. Les commandes interactives documentées correspondent aux gestionnaires présents dans `jeuxRPG/cli.py`. Le dispatch limité de `main.py` est également décrit : l'invocation directe `python -m jeuxRPG.cli` évite cette limite.
+
+**Limite :** cette comparaison est statique. Les exemples CLI n'ont pas été exécutés dans un environnement installé pour ce contrôle ; elle ne vaut pas preuve de rejeu.
+
+### Portée du vérificateur documentaire présent dans le dépôt
+
+`.agents/skills/game-docs/scripts/check_docs.py` décrit un vérificateur de liens et de conventions pour un GDD organisé autour de `GDD.md` et de dossiers de fonctionnalités. Son propre en-tête indique qu'il lit un répertoire documentaire donné et ne lance pas d'autres programmes. Il ne constitue pas, sans adaptation ni invocation documentée sur l'ensemble du dépôt, une preuve d'audit exhaustif des 172 fichiers Markdown.
+
+### CI du HEAD connu et divergence de branche
+
+Sur le HEAD `d87fba091a4125eca0cb874bceaf67d4552802f6`, quatre workflows GitHub Actions ont été retrouvés, tous terminés avec succès :
+
+| Workflow | Exécution |
+|---|---|
+| Lint et syntaxe | [50074102788](https://github.com/dasbap/jeux_RPG/actions/runs/50074102788) |
+| Installation et lancement | [50074102322](https://github.com/dasbap/jeux_RPG/actions/runs/50074102322) |
+| Performance du moteur | [50074102592](https://github.com/dasbap/jeux_RPG/actions/runs/50074102592) |
+| Tests du moteur et du POC | [50074102323](https://github.com/dasbap/jeux_RPG/actions/runs/50074102323) |
+
+Ces quatre résultats valident uniquement ce SHA. Ils ne constituent pas une exécution de contrôles spécifiques de liens Markdown ou de rejeu des commandes de tous les guides. Aucun workflow Client Windows n'est associé à ce SHA.
+
+Au nouveau contrôle, `master` pointe sur `3dfa3629c4bf57acf76048b39545d44969b26632`, alors que la base enregistrée dans la PR est encore `547c55cb1500b807e2fe2d80fa21b6804a6d0812`. La comparaison de `master` courant avec le HEAD de la PR indique une divergence : **17 commits en avance et 1 commit en retard**. La synchronisation de la branche et une nouvelle CI sur le HEAD résultant restent nécessaires.
+
+### État de clôture
+
+- [x] Inventorier les chemins Markdown de l'arbre complet au SHA indiqué (172 fichiers, arbre non tronqué).
+- [x] Comparer statiquement le guide CLI avec son parseur et son point d'entrée.
+- [x] Relever les quatre résultats CI du HEAD exact.
+- [ ] Auditer le contenu des 172 Markdown, leurs liens et leurs références croisées.
+- [ ] Contrôler les commandes, installations, builds et procédures de déploiement, et rejouer celles qui sont exécutables.
+- [ ] Synchroniser la branche avec `master` et rejouer la CI complète sur le nouveau HEAD.
+
+L'audit demeure **partiel**. La mission ne doit pas être déclarée terminée avant les éléments non cochés.
