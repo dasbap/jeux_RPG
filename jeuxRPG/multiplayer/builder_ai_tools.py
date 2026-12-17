@@ -6,7 +6,9 @@ TOOL_DEFINITIONS = [
         "type": "function",
         "function": {
             "name": "list_maps",
-            "description": "Lister les cartes du projet avec leurs métadonnées et compteurs.",
+            "description": (
+                "Lister les cartes du projet avec leurs métadonnées et compteurs."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {},
@@ -31,7 +33,9 @@ TOOL_DEFINITIONS = [
         "type": "function",
         "function": {
             "name": "list_map_objects",
-            "description": "Lister un échantillon borné des objets d'un calque de carte.",
+            "description": (
+                "Lister un échantillon borné des objets d'un calque de carte."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
