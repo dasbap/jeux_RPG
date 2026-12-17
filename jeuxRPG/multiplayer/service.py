@@ -323,6 +323,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                         party,
                         row["session_id"],
                         now,
+                        world_advanced=True,
                     )
                     rng, persistent_rng, initial_rng_state = self._session_random(
                         party, row["session_id"]
