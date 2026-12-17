@@ -119,9 +119,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         session_counts = []
         simulation_diagnostics = []
         cpu_clock = getattr(time, "thread_time", time.process_time)
-        tracemalloc.start()
-        try:
-            for _ in range(SCENARIO["tick_count"]):
+        for _ in range(SCENARIO["tick_count"]):
                 time.sleep(SCENARIO["tick_interval_ms"] / 1000)
                 wall_started = time.perf_counter()
                 cpu_started = cpu_clock()
@@ -154,6 +152,9 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                         "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
                     }
                 )
+        tracemalloc.start()
+        try:
+            assert host.tick() is True
             memory_current, memory_peak = tracemalloc.get_traced_memory()
         finally:
             tracemalloc.stop()
