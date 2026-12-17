@@ -803,6 +803,7 @@ def _create_persisted_tutorial(service, request_id):
     )
     return created["session"]["id"]
 
+
 def _snapshot_format_version(connection, session_id):
     row = connection.execute(
         "SELECT format_version FROM p2p_tutorial_versions WHERE session_id=?",
