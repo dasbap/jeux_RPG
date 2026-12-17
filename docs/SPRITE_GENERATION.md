@@ -65,11 +65,13 @@ Le résultat est validé par le catalogue existant avant d'être proposé à
 l'utilisateur. Les assets générés conservent dans le catalogue les métadonnées
 `asset_type`, `style`, `prompt` et `generator`. Ces métadonnées sont validées,
 sauvegardées avec le projet et restent facultatives pour les anciens sprites.
-L'export PNG d'un sprite généré embarque ces champs dans les métadonnées textuelles
-PNG. Toutes les frames sont sérialisées dans une bande horizontale de cellules,
-avec leur nombre et leur durée. La réimportation reconstruit les frames et restaure
-les métadonnées ; sans Pillow, l'export PNG reste disponible mais se limite à la
-frame courante sans métadonnées.
+L'export PNG sérialise toutes les frames de tout sprite (y compris les sprites
+sans métadonnées descriptives) dans une bande horizontale de cellules. Le nombre
+de frames et leur durée sont toujours inscrits dans les métadonnées textuelles PNG ;
+les champs descriptifs restent facultatifs pour les sprites historiques. La
+réimportation reconstruit les frames dans leur ordre et restaure leur durée. Sans
+Pillow, l'export reste disponible pour la frame courante uniquement, sans
+métadonnées ni animation.
 
 ## Vérifications
 
