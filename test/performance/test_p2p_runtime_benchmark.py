@@ -120,38 +120,38 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         simulation_diagnostics = []
         cpu_clock = getattr(time, "thread_time", time.process_time)
         for _ in range(SCENARIO["tick_count"]):
-                time.sleep(SCENARIO["tick_interval_ms"] / 1000)
-                wall_started = time.perf_counter()
-                cpu_started = cpu_clock()
-                assert host.tick() is True
-                cpu_samples.append((cpu_clock() - cpu_started) * 1000)
-                wall_samples.append((time.perf_counter() - wall_started) * 1000)
-                entity_counts.append(host.service.simulation_entity_counts())
-                session_counts.append(host.service.simulation_session_count())
-                party = host.service.simulation_store.load_tutorial_data(session_ids[0])
-                simulation_diagnostics.append(
-                    {
-                        "position": party.get("position"),
-                        "step": party.get("step"),
-                        "levels": sorted(
-                            character.get("level")
-                            for character in party.get("characters", {}).values()
-                        ),
-                        "rng_state": party.get("_simulation_rng", {}).get("state"),
-                        "spawner_count": len(
+            time.sleep(SCENARIO["tick_interval_ms"] / 1000)
+            wall_started = time.perf_counter()
+            cpu_started = cpu_clock()
+            assert host.tick() is True
+            cpu_samples.append((cpu_clock() - cpu_started) * 1000)
+            wall_samples.append((time.perf_counter() - wall_started) * 1000)
+            entity_counts.append(host.service.simulation_entity_counts())
+            session_counts.append(host.service.simulation_session_count())
+            party = host.service.simulation_store.load_tutorial_data(session_ids[0])
+            simulation_diagnostics.append(
+                {
+                    "position": party.get("position"),
+                    "step": party.get("step"),
+                    "levels": sorted(
+                        character.get("level")
+                        for character in party.get("characters", {}).values()
+                    ),
+                    "rng_state": party.get("_simulation_rng", {}).get("state"),
+                    "spawner_count": len(
+                        __import__(
+                            "jeuxRPG.multiplayer.map_building",
+                            fromlist=["spawners"],
+                        ).spawners(
                             __import__(
-                                "jeuxRPG.multiplayer.map_building",
-                                fromlist=["spawners"],
-                            ).spawners(
-                                __import__(
-                                    "jeuxRPG.multiplayer.fields",
-                                    fromlist=["MAPS"],
-                                ).MAPS["clearing"]
-                            )
-                        ),
-                        "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
-                    }
-                )
+                                "jeuxRPG.multiplayer.fields",
+                                fromlist=["MAPS"],
+                            ).MAPS["clearing"]
+                        )
+                    ),
+                    "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
+                }
+            )
         tracemalloc.start()
         try:
             assert host.tick() is True
