@@ -56,5 +56,8 @@ def test_global_routes_keep_the_cardinal_direction_of_the_declared_exit(monkeypa
 
 
 def test_invalid_gate_geometry_has_no_cardinal_direction():
+    definition = {"width": 10, "height": 8}
     assert world.gate_direction({"width": 0, "height": 8}, {"position": [0, 0]}) is None
-    assert world.gate_direction({"width": 10, "height": 8}, {"position": [0]}) is None
+    assert world.gate_direction(definition, {"position": [0]}) is None
+    assert world.gate_direction(definition, {"position": [4, 3]}) is None
+    assert world.gate_direction(definition, {"position": [0, 0]}) is None

@@ -52,20 +52,25 @@ def gate_direction(definition, gate):
     if (
         not isinstance(position, list)
         or len(position) != 2
-        or not isinstance(width, int)
-        or not isinstance(height, int)
+        or any(type(value) is not int for value in position)
+        or type(width) is not int
+        or type(height) is not int
         or width < 1
         or height < 1
     ):
         return None
     x, y = position
-    distances = {
-        "Nord": y,
-        "Est": width - 1 - x,
-        "Sud": height - 1 - y,
-        "Ouest": x,
-    }
-    return min(distances, key=distances.get)
+    directions = [
+        direction
+        for direction, matches in (
+            ("Nord", y == 0),
+            ("Est", x == width - 1),
+            ("Sud", y == height - 1),
+            ("Ouest", x == 0),
+        )
+        if matches
+    ]
+    return directions[0] if len(directions) == 1 else None
 
 
 def _known_places(visited, step):
