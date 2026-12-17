@@ -8,3 +8,11 @@ Ce répertoire contient la documentation fonctionnelle et technique de `jeux_RPG
 - Les documents liés à une migration ou à une PR ne prouvent pas à eux seuls qu'une fonctionnalité est livrée. Vérifier le code, les tests et les exécutions CI correspondants.
 
 Le README racine sert de point d'entrée général ; ce répertoire approfondit les sujets techniques.
+
+## Guides d'utilisation
+
+- [Utilisation du Builder principal](UTILISATION_BUILDER.md) : démarrage de l'Atelier, navigation dans les catalogues, édition des cartes, interface, sprites, audio, validation, sauvegarde et export.
+- [Guide détaillé du Builder de cartes](BUILDER_GUIDE.md) : outils de terrain, spawners, PNJ, portes, zones, assemblage et trajets.
+- [Onglet Interface du Builder](INTERFACE_BUILDER.md) : réglages visuels et application au jeu.
+- [Sprite Maker](SPRITES.md) : création et association des sprites.
+- [Audio](AUDIO_8BIT.md) : sons et associations audio.
