@@ -309,7 +309,9 @@ def run(
             action_times = sorted(value for result in results for value in result[9])
             request_attempts = sum(result[10] for result in results)
             if not latencies:
-                raise RuntimeError("Le smoke test n'a produit aucune latence HTTP valide")
+                raise RuntimeError(
+                    "Le smoke test n'a produit aucune latence HTTP valide"
+                )
             if not server_times:
                 raise RuntimeError("Le smoke test n'a produit aucune mesure serveur")
             full = sum(result[3] for result in results) / max(
@@ -360,10 +362,7 @@ def run(
                 "latency_target_met": max_p95 is None
                 or (
                     nearest_rank(latencies, 95) < max_p95
-                    and (
-                        not action_times
-                        or nearest_rank(action_times, 95) < max_p95
-                    )
+                    and (not action_times or nearest_rank(action_times, 95) < max_p95)
                 ),
                 "average_full_bytes": round(full),
                 "average_delta_bytes": round(delta),
