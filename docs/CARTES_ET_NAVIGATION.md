@@ -24,6 +24,15 @@ Les sorties rouges sont des passages physiques vers une autre zone ; les
 sorties jaunes de la minicarte restent des repères internes. Les diligences
 suivent leurs lignes dirigées et leurs droits d'embarquement propres.
 
+La carte générale du journal reprend les coordonnées `world_view.position`
+du catalogue Builder pour placer les zones ; elle ne recalcule plus une
+disposition en branches indépendante du plan d'auteur. Les liaisons sont
+tracées entre les positions de leurs zones source et destination. Leur
+étiquette cardinale (N, E, S, O) et leur sens de circulation proviennent de la
+sortie physique déclarée sur la carte source. La rose des vents fixe le nord en
+haut. Les zones explorées, connues mais non explorées et non découvertes
+conservent des états visuels distincts.
+
 ## Invariant des transitions
 
 Chaque sortie physique est dirigée depuis la carte qui la déclare. Une transition
