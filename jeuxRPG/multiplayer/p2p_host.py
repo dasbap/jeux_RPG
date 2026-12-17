@@ -29,9 +29,7 @@ class P2PHostRuntime:
         self.db = open_p2p_host_database(database_path)
         self.service = GameService(
             connection=self.db,
-            simulation_store=SQLiteSimulationStore(
-                self.db, strict_validation=True
-            ),
+            simulation_store=SQLiteSimulationStore(self.db, strict_validation=True),
             clock=clock,
             log_directory="-",
             presence_registry=PresenceRegistry(),
