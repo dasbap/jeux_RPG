@@ -402,7 +402,7 @@ class SpriteMaker:
         except (ValueError, TypeError) as error:
             messagebox.showerror("Paramètres de génération", str(error), parent=dialog)
             return
-        replace_choice = replace_existing.get()
+        replace_id = self.active_id if replace_existing.get() else None
         reference_path = reference["path"]
         generate_button.configure(state="disabled")
         status.set("Génération en cours. Le Builder reste utilisable.")
@@ -429,10 +429,10 @@ class SpriteMaker:
                     return
                 sprite = png_to_sprite(png, options, name=options.prompt.strip()[:80])
                 if not cancel_event.is_set():
-                    result_queue.put((sprite, None, replace_choice))
+                    result_queue.put((sprite, None, replace_id))
             except Exception as error:
                 if not cancel_event.is_set():
-                    result_queue.put((None, str(error), False))
+                    result_queue.put((None, str(error), None))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -440,7 +440,7 @@ class SpriteMaker:
             if cancel_event.is_set():
                 return
             try:
-                sprite, error, replace = result_queue.get_nowait()
+                sprite, error, target_id = result_queue.get_nowait()
             except queue.Empty:
                 if dialog.winfo_exists():
                     dialog.after(100, poll)
@@ -452,7 +452,7 @@ class SpriteMaker:
                 messagebox.showerror("Génération IA", error, parent=self.window)
                 self.status.set("Échec de la génération IA.")
             else:
-                self.show_generated_preview(sprite, self.active_id if replace else None)
+                self.show_generated_preview(sprite, target_id)
 
         dialog.after(100, poll)
 

@@ -284,3 +284,83 @@ def test_generated_sprite_preview_does_not_mutate_catalog_before_acceptance(tmp_
             maker.window.after_cancel(maker.timer)
             maker.window.destroy()
         root.destroy()
+
+
+def test_generation_replacement_keeps_target_selected_at_start(tmp_path, monkeypatch):
+    import io
+    import queue
+    import threading
+    import tkinter as tk
+    from types import SimpleNamespace
+
+    from PIL import Image
+    from jeuxRPG.multiplayer.controller_project import Project
+    from jeuxRPG.multiplayer.sprite_maker import SpriteMaker
+    from jeuxRPG.multiplayer.sprite_generation import OpenAICompatibleImageProvider
+
+    buffer = io.BytesIO()
+    image = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    image.putpixel((8, 8), (255, 0, 0, 255))
+    image.save(buffer, format="PNG")
+    monkeypatch.setattr(
+        OpenAICompatibleImageProvider,
+        "generate",
+        lambda self, options, reference_image=None, cancel_event=None: buffer.getvalue(),
+    )
+
+    class ImmediateThread:
+        def __init__(self, target, daemon=None):
+            self.target = target
+
+        def start(self):
+            self.target()
+
+    monkeypatch.setattr(threading, "Thread", ImmediateThread)
+    root = tk.Tk()
+    root.withdraw()
+    maker = SpriteMaker(root, Project(tmp_path / "generation-target"), lambda before: None, visible=False)
+    maker.active_id = "hero"
+    captured = []
+    maker.show_generated_preview = lambda sprite, target_id=None: captured.append(target_id)
+
+    class Dialog:
+        alive = True
+
+        def winfo_exists(self):
+            return self.alive
+
+        def destroy(self):
+            self.alive = False
+
+        def after(self, delay, callback):
+            maker.active_id = "other"
+            callback()
+
+    fields = {
+        "asset_type": SimpleNamespace(get=lambda: "character"),
+        "style": SimpleNamespace(get=lambda: "pixel_art"),
+        "width": SimpleNamespace(get=lambda: "32"),
+        "height": SimpleNamespace(get=lambda: "32"),
+        "columns": SimpleNamespace(get=lambda: "1"),
+        "rows": SimpleNamespace(get=lambda: "1"),
+        "frame_count": SimpleNamespace(get=lambda: "1"),
+        "frame_ms": SimpleNamespace(get=lambda: "180"),
+        "transparent": SimpleNamespace(get=lambda: True),
+    }
+    try:
+        maker.start_ai_generation(
+            Dialog(),
+            SimpleNamespace(get=lambda *args: "A test hero"),
+            fields,
+            SimpleNamespace(get=lambda: True),
+            {"path": None},
+            threading.Event(),
+            queue.Queue(),
+            SimpleNamespace(set=lambda value: None),
+            SimpleNamespace(configure=lambda **kwargs: None),
+        )
+        assert captured == ["hero"]
+    finally:
+        maker.window.after_cancel(maker.timer)
+        maker.window.destroy()
+        root.destroy()
