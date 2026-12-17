@@ -36,6 +36,29 @@ def test_month_offline_has_bounded_calendar_and_resumable_work():
     assert simulation.advance(json.loads(json.dumps(state)), target)[1] == 0
 
 
+def test_saved_world_state_is_immediately_available_from_cache(catalog):
+    class Store:
+        def __init__(self):
+            self.raw = None
+
+        def load(self, realm):
+            return self.raw
+
+        def save(self, realm, raw):
+            self.raw = raw
+
+    store = Store()
+    world = LivingWorld(catalog, store=store)
+    state = world.advance(1, 0)
+    updated = deepcopy(state)
+    updated["events"].append(
+        {"id": "cache-check", "at": 0, "kind": "test", "town": "a", "message": "test"}
+    )
+    world.save(1, updated)
+    assert world.current(1, 0) is updated
+    assert json.loads(store.raw) == updated
+
+
 def test_town_stalls_never_occupy_an_exit_tile():
     from jeuxRPG.multiplayer import world
 
