@@ -113,6 +113,8 @@ class OpenAICompatibleImageProvider:
             b"\\x89PNG\\r\\n\\x1a\\n"
         ):
             raise ValueError("L'image de référence doit être un fichier PNG valide.")
+        if reference_image is not None and len(reference_image) > 10 * 1024 * 1024:
+            raise ValueError("L'image de référence dépasse 10 Mo.")
         if not self.config.api_key:
             raise RuntimeError(
                 "Configurez RPG_SPRITE_IMAGE_API_KEY avant de lancer une génération."
