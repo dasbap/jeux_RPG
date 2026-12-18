@@ -54,8 +54,8 @@ class CommandQueue:
                                     task[0],
                                     task[1],
                                     task[2],
+                                    task[3],
                                     compact=task[6],
-                                    **task[3],
                                 )
                             )
                         except GameError as error:
