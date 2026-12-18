@@ -421,7 +421,6 @@ def test_existing_save_migrates_entities_off_new_water_and_clears_old_routes():
     assert data["battle"]["players"]["p"]["route"] == []
 
 
-
 def test_terrain_migration_reuses_reachable_cells_for_identical_signature(monkeypatch):
     monkeypatch.setattr(fields, "_REACHABLE_TERRAIN_CACHE", {})
     data = party()
