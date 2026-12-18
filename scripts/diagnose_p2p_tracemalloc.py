@@ -79,7 +79,9 @@ def _prepare_database(database_path, scenario):
                 {"invite": created["invite"]},
             )
             if len(joined["session"]["players"]) != 2:
-                raise AssertionError("La session de diagnostic doit avoir deux joueurs.")
+                raise AssertionError(
+                    "La session de diagnostic doit avoir deux joueurs."
+                )
             started = host.command(
                 first["client_id"],
                 f"benchmark-tutorial-{pair_index}",
@@ -158,9 +160,7 @@ def main():
         raise ValueError("P2P_TRACE_MEMORY doit valoir 0, 1 ou both.")
     profile_enabled = os.environ.get("P2P_PROFILE", "0") == "1"
     scenario = benchmark._scenario_for_requested_client_count()
-    os.environ["RPG_MAPS_FILE"] = str(
-        ROOT / "test" / "fixtures" / "reference_world"
-    )
+    os.environ["RPG_MAPS_FILE"] = str(ROOT / "test" / "fixtures" / "reference_world")
     tick_count = benchmark.SCENARIO["tick_count"]
     tick_interval_ms = benchmark.SCENARIO["tick_interval_ms"]
     timeout_ms = benchmark.SCENARIO["measurement_timeout_ms"]
@@ -170,9 +170,7 @@ def main():
         "client_count": len(scenario["clients"]),
         "tick_count": tick_count,
         "tick_interval_ms": tick_interval_ms,
-        "cpu_clock": "thread_time"
-        if hasattr(time, "thread_time")
-        else "process_time",
+        "cpu_clock": "thread_time" if hasattr(time, "thread_time") else "process_time",
         "passes": {},
     }
     with tempfile.TemporaryDirectory(prefix="p2p-tracemalloc-diagnostic-") as temp:
