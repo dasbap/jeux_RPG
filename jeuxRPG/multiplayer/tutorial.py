@@ -110,15 +110,7 @@ def create_character(player):
     actor = progression.configure(
         Character.create(player["class_name"], player["id"], player["name"])
     )
-    key = _blueprint_key(actor.char_class, actor.level)
-    with _BLUEPRINT_LOCK:
-        if key not in _BLUEPRINTS:
-            model = _clone_blueprint(actor)
-            model.user_id = "blueprint"
-            model.name = "Modèle"
-            _store_blueprint(key, model)
-        else:
-            _BLUEPRINTS.move_to_end(key)
+    _cached_blueprint(actor.char_class, actor.level)
     if fatigue.settings():
         for energy in actor.energie:
             if type(energy).__name__ == "Foie":
