@@ -1408,9 +1408,6 @@ class Controller(
             self.messagebox.showerror("Enregistrement", str(exc), parent=self.root)
 
     def close(self):
-        trellis_builder = getattr(self, "trellis_builder", None)
-        if trellis_builder is not None:
-            trellis_builder.close()
         self.stop_audio()
         maker = getattr(self, "sprite_maker", None)
         if maker is not None and maker.window.winfo_exists() and not maker.discard():
@@ -1427,6 +1424,9 @@ class Controller(
                 self.save()
                 if self.project.state() != self.project.snapshot:
                     return
+        trellis_builder = getattr(self, "trellis_builder", None)
+        if trellis_builder is not None:
+            trellis_builder.close()
         self.root.destroy()
 
 

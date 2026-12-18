@@ -63,6 +63,9 @@ def test_builder_exposes_trellis_tab_and_generation_states(tmp_path):
         ) == "Génération TRELLIS.2"
         tab = controller.trellis_builder
         assert tab.state_text.get() == "En attente"
+        tab._set_state("Vérification", "Contrôle en cours", busy=True)
+        assert tab.check_button.instate(["disabled"])
+        tab._set_state("En attente", "Serveur prêt")
         tab._set_state("Traitement", "Génération en cours", 35, busy=True)
         assert tab.state_text.get() == "Traitement"
         assert tab.generate_button.instate(["disabled"])
