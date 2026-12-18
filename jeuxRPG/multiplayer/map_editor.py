@@ -1204,6 +1204,8 @@ class MapEditor:
         if "travel_minutes" in result:
             gate["travel_minutes"] = float(result["travel_minutes"])
         gate["world_exit"] = result.get("world_exit", False) in (True, "True", "1")
+        if previous.get("id"):
+            gate["id"] = previous["id"]
         if previous.get("link_id"):
             gate["link_id"] = previous["link_id"]
         if fast_destination and not destination:
@@ -1240,6 +1242,11 @@ class MapEditor:
             }
             if gate.get("access"):
                 reverse_gate["access"] = deepcopy(gate["access"])
+        from .passage_contract import validate_exit
+
+        validate_exit(self.maps, self.selected.get(), gate)
+        if reverse_gate:
+            validate_exit(self.maps, destination, reverse_gate)
         source["exits"] = [
             item for item in source["exits"] if item["position"] != point
         ] + [gate]
