@@ -12,7 +12,7 @@ from jeuxRPG.multiplayer.service import GameError, GameService
 
 
 def test_phase_0_matrix_covers_every_command_and_declared_parameter():
-    method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
+    method = ast.parse(textwrap.dedent(inspect.getsource(GameService._command))).body[0]
     assignments = {
         target.id: node.value
         for node in ast.walk(method)
@@ -107,7 +107,7 @@ def test_phase_0_matrix_covers_every_command_and_declared_parameter():
 
 
 def test_p2p_host_authenticates_every_declared_command_before_execution():
-    method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
+    method = ast.parse(textwrap.dedent(inspect.getsource(GameService._command))).body[0]
     assignments = {
         target.id: node.value
         for node in ast.walk(method)
@@ -165,7 +165,7 @@ def test_p2p_host_authenticates_every_declared_command_before_execution():
 def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
     monkeypatch,
 ):
-    method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
+    method = ast.parse(textwrap.dedent(inspect.getsource(GameService._command))).body[0]
     assignments = {
         target.id: node.value
         for node in ast.walk(method)
@@ -260,7 +260,7 @@ def test_p2p_host_forwards_every_declared_command_without_changing_parameters(
 
 
 def test_phase_0_mutation_matrix_maps_every_command_to_handler_state_and_tests():
-    method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
+    method = ast.parse(textwrap.dedent(inspect.getsource(GameService._command))).body[0]
     assignments = {
         target.id: node.value
         for node in ast.walk(method)
