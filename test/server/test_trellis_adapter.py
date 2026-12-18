@@ -52,13 +52,14 @@ class Response:
 
 
 def config(**values):
-    return TrellisConfig(
-        base_url="http://127.0.0.1:7960",
-        timeout=0.1,
-        generation_timeout=0.2,
-        poll_interval=0.01,
-        **values,
-    )
+    options = {
+        "base_url": "http://127.0.0.1:7960",
+        "timeout": 0.1,
+        "generation_timeout": 0.2,
+        "poll_interval": 0.01,
+    }
+    options.update(values)
+    return TrellisConfig(**options)
 
 
 def test_unconfigured_adapter_reports_absent():
