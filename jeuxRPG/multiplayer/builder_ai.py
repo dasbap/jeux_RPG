@@ -72,7 +72,11 @@ def parse_provider_response(data):
     if not isinstance(calls, list):
         raise ValueError("Appels d’outils invalides.")
     for call in calls:
-        if not isinstance(call, dict) or not isinstance(call.get("id"), str) or not call["id"]:
+        if (
+            not isinstance(call, dict)
+            or not isinstance(call.get("id"), str)
+            or not call["id"]
+        ):
             raise ValueError("Appel d’outil invalide.")
         if call.get("type") != "function":
             raise ValueError("Type d’appel d’outil invalide.")
