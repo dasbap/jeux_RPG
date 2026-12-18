@@ -214,13 +214,17 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
 def process_tree_snapshot(pid: int) -> dict:
     try:
         root = psutil.Process(pid)
-        processes = [root, *root.children(recursive=True)]
     except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
         return {"status": "unavailable", "pids": [], "rss_bytes": None, "unavailable_process_count": 1}
+    unavailable = 0
+    try:
+        processes = [root, *root.children(recursive=True)]
+    except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+        processes = [root]
+        unavailable = 1
     seen = set()
     rss_total = 0
     pids = []
-    unavailable = 0
     for process in processes:
         if process.pid in seen:
             continue
