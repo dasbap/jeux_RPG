@@ -98,3 +98,27 @@ sur bureau, écran large et paysage mobile. Les captures sont dans
 sorties rouges de la Lisière, le passage interne jaune, la marche jusqu'à la
 grotte, l'arrivée dans la première salle et sa sauvegarde, sans ouverture
 automatique de l'atlas.
+
+## Contrat de visibilité de l'atlas
+
+L'atlas mondial n'énumère que les zones correspondant à une carte explorée ou à
+une carte connue par un renseignement cartographique. Une zone inconnue ne doit
+pas être envoyée au client et ne doit donc pas apparaître comme un nœud
+« non découvert ». Les nœuds visibles sont classés en deux états : exploré ou
+connu mais non exploré. Cette séparation évite de révéler indirectement les
+régions absentes du journal.
+
+Le test navigateur `test/e2e/browser/verify_journal_browser.py` prépare quatre
+cartes explorées et un renseignement sur la Lisière. Sur le HEAD
+`8e55ad79bf4792df3aed0eb2f8792d60d9c8df96`, le journal renvoyait quatre nœuds
+explorés, un nœud connu et aucun nœud inconnu ; les directions, les positions,
+les itinéraires et la correspondance des états étaient corrects. L'échec
+provenait de l'assertion du test qui exigeait simultanément un nœud inconnu,
+contrairement au filtrage volontaire de `cartography.project`.
+
+La régression est couverte en exigeant au moins un nœud exploré et un nœud
+connu, et en vérifiant qu'aucun nœud inconnu n'est exposé. Les tests de
+navigation continuent également à vérifier les transitions physiques,
+l'ouverture de l'atlas sans déplacement, la fermeture à l'arrivée, la
+préservation des autres menus, le retour explicite entre pages du journal et
+la conservation de l'état de navigation après actualisation.
