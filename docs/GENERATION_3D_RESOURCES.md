@@ -5,9 +5,15 @@
 Le dépôt intègre Blender 5.3 portable pour la génération des GLB et les rendus
 Cycles. Les commandes et options Blender sont celles du script
 `scripts/blender_rpg_pack.py` : `--only`, `--render` et `--output`.
-Le rendu utilise Cycles, 24 samples, une résolution de 512 × 512 et le
-débruitage. Le script ne définit pas de backend TRELLIS.2, d'offloading CPU,
-de quantification ni de paramètre de déchargement mémoire.
+Le rendu sélectionne le moteur Cycles, 24 samples, une résolution de
+512 × 512 et le débruitage. En revanche, `render_setup()` ne sélectionne pas
+explicitement `scene.cycles.device = "GPU"` et n'active aucun périphérique
+CUDA/OptiX dans les préférences Blender. L'option `--render` seule ne prouve
+donc pas une utilisation de la RTX 4070 : le rendu peut rester sur CPU. Avant
+une campagne VRAM, configurer et vérifier le périphérique GPU dans Blender,
+puis conserver cette configuration identique pour chaque répétition. Le script
+ne définit pas de backend TRELLIS.2, d'offloading CPU, de quantification ni de
+paramètre de déchargement mémoire.
 
 TRELLIS.2 n'est pas présent dans les dépendances ou l'arborescence suivie de ce
 dépôt à la date de cet audit. Les options de son fork doivent être relevées
