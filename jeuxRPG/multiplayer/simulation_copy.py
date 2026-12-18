@@ -4,16 +4,20 @@ from enum import Enum
 
 
 def _is_atomic(value):
-    return value is None or type(value) in (str, bytes, int, float, bool, complex) or isinstance(
-        value,
+    return (
+        value is None
+        or type(value) in (str, bytes, int, float, bool, complex)
+        or isinstance(
+            value,
         (
             Enum,
             type,
             types.FunctionType,
             types.BuiltinFunctionType,
             types.MethodType,
-            types.BuiltinMethodType,
-        ),
+                types.BuiltinMethodType,
+            ),
+        )
     )
 
 
