@@ -290,3 +290,38 @@ def test_keyboard_interrupt_terminates_grandchild_process(monkeypatch, tmp_path)
     assert not marker.exists()
     with resources.generation_slot(lock_path=tmp_path / "generation.lock"):
         pass
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Ce test vérifie les Windows Job Objects.")
+def test_parent_termination_kills_job_children_and_releases_lock(tmp_path):
+    lock = tmp_path / "generation.lock"
+    started = tmp_path / "windows-child-started"
+    marker = tmp_path / "windows-child-survived"
+    child_code = (
+        "import time; from pathlib import Path; "
+        f"Path({str(started)!r}).write_text('started'); "
+        "time.sleep(0.8); "
+        f"Path({str(marker)!r}).write_text('alive')"
+    )
+    parent_code = (
+        "import sys; from scripts.generation_resources import run; "
+        f"run([sys.executable, '-c', {child_code!r}], "
+        f"lock_path={str(lock)!r}, sample_interval_seconds=0.01)"
+    )
+    parent = subprocess.Popen([sys.executable, "-c", parent_code])
+    deadline = time.monotonic() + 5
+    while not started.exists() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert started.exists()
+    time.sleep(0.1)
+    parent.kill()
+    parent.wait(timeout=3)
+
+    with resources.generation_slot(
+        lock_path=lock,
+        poll_seconds=0.01,
+        lock_timeout_seconds=0.5,
+    ):
+        pass
+    time.sleep(0.9)
+    assert not marker.exists()
