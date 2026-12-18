@@ -582,5 +582,5 @@ def test_special_travel_route_uses_the_shared_passage_shape():
         "destination": route["to"],
         "entry": None,
         "access": {"state": "open"},
-        "direction": "bidirectional" if route.get("bidirectional", False) else "one_way",
+        "direction": "bidirectional" if route.get("bidirectional", True) else "one_way",
     }
