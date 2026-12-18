@@ -467,7 +467,10 @@ def test_native_tick_watchdog_terminates_blocking_child():
 
 @pytest.mark.performance
 def test_native_tick_child_normal_exit_is_reported():
-    wall_ms, cpu_ms = _run_isolated_process(_blocking_tick_worker, (0.01,), 1000)
+    advanced, wall_ms, cpu_ms = _run_isolated_process(
+        _blocking_tick_worker, (0.01,), 1000
+    )
+    assert advanced is True
     assert wall_ms == pytest.approx(10, abs=5)
     assert cpu_ms == 0
     assert multiprocessing.active_children() == []
