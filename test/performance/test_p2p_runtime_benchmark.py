@@ -175,10 +175,18 @@ def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, 
             "violations": ["benchmark_incomplete"],
         },
     }
-    pathlib.Path(output).write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
+    report_path = pathlib.Path(output)
+    temporary_path = report_path.with_name(
+        f"{report_path.name}.{os.getpid()}.tmp"
     )
+    try:
+        temporary_path.write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary_path, report_path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 SCENARIO = json.loads(
