@@ -102,6 +102,7 @@ jobs:
           Write-Host "TK_LIBRARY=$tk"
           Write-Host "$restoredCount fichiers Tcl/Tk vérifiés"
           python -c "import tkinter as tk; from tkinter import ttk; root=tk.Tk(); root.withdraw(); version=root.tk.call('package','require','Tk'); assert version == '${{ steps.tk-version.outputs.version }}', version; widgets=[ttk.Combobox(root, values=('idle','walk')), ttk.Spinbox(root, from_=1, to=8), ttk.Button(root, text='Sprite Maker'), ttk.Checkbutton(root, text='Visible'), ttk.Entry(root), ttk.Notebook(root), ttk.Treeview(root), ttk.Progressbar(root), ttk.Scrollbar(root)]; widgets[0].current(0); root.update_idletasks(); print('Tk', version, ':', ', '.join(type(widget).__name__ for widget in widgets)); root.destroy()"
+      - run: python -m pip install -c constraints.txt '.[test]'
       - name: Test ciblé du Sprite Maker et de l'annulation globale
         if: always()
         run: python -m pytest test/assets/test_sprites.py::test_controller_sprite_tab_and_global_undo_redo -q -rs
