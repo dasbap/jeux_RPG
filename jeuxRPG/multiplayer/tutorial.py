@@ -54,7 +54,7 @@ def create_character(player):
     actor = progression.configure(
         Character.create(player["class_name"], player["id"], player["name"])
     )
-    key = (player["class_name"], actor.level)
+    key = (actor.char_class, actor.level)
     if key not in _BLUEPRINTS:
         _store_blueprint(key, _clone_blueprint(actor))
     else:
