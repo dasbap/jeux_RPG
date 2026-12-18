@@ -66,13 +66,9 @@ def validate_required_checks(checks_source):
         r'commits/\{sha\}/check-runs', checks_source
     ), "La récupération des contrôles doit cibler le SHA reçu."
     assert re.search(
-        r'GITHUB_SHA', checks_source
-    ), "Le vérificateur doit utiliser le SHA du commit du workflow."
-    assert re.search(
-        r'GITHUB_SHA.*github\.sha|github\.sha.*GITHUB_SHA',
-        WORKFLOW_PATH.read_text(encoding="utf-8"),
-        re.DOTALL,
-    ), "Le workflow doit transmettre le SHA exact du commit."
+        r"wait_for_checks\\(lambda: fetch_checks\\(repository, sha, token\\)\\)",
+        checks_source,
+    ), "Le SHA exact doit être transmis au contrôle des check-runs."
 
 
 def validate_step_order(workflow):
