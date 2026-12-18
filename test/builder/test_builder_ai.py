@@ -663,3 +663,64 @@ def test_provider_error_does_not_expose_credentials_or_sensitive_url(monkeypatch
     assert secret not in message
     assert sensitive_url not in message
     assert "do-not-leak" not in message
+
+
+
+def test_cancelled_worker_releases_its_connection_and_thread(monkeypatch):
+    started = builder_ai.threading.Event()
+    closed = builder_ai.threading.Event()
+
+    class Response:
+        status = 200
+
+        def read(self):
+            return json.dumps(
+                {"choices": [{"message": {"content": "late response"}}]}
+            ).encode("utf-8")
+
+    class Connection:
+        def __init__(self, authority, timeout):
+            assert authority == "127.0.0.1:11434"
+            assert timeout == 60
+
+        def request(self, method, path, body, headers):
+            started.set()
+            assert closed.wait(2)
+
+        def getresponse(self):
+            return Response()
+
+        def close(self):
+            closed.set()
+
+    monkeypatch.setattr(builder_ai, "HTTPConnection", Connection)
+    monkeypatch.setenv("RPG_BUILDER_AI_BASE_URL", "http://127.0.0.1:11434/v1")
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.pending = Queue()
+    assistant.connection_lock = builder_ai.threading.Lock()
+    assistant.active_connection = None
+    assistant.active_cancel_event = builder_ai.threading.Event()
+    assistant.request_id = 1
+    assistant.send_button = SimpleNamespace(configure=lambda **kwargs: None)
+    assistant.cancel_button = SimpleNamespace(configure=lambda **kwargs: None)
+    cancel_event = assistant.active_cancel_event
+    worker = builder_ai.threading.Thread(
+        target=assistant.request,
+        args=(
+            [{"role": "user", "content": "Bonjour"}],
+            1,
+            {"maps": {}},
+            cancel_event,
+        ),
+        daemon=True,
+    )
+
+    worker.start()
+    assert started.wait(1)
+    assistant._invalidate_request()
+    worker.join(2)
+
+    assert not worker.is_alive()
+    assert cancel_event.is_set()
+    assert closed.is_set()
+    assert assistant.active_connection is None
