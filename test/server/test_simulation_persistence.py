@@ -1466,6 +1466,15 @@ def test_simulation_insertion_order_migration_preserves_legacy_rowid_order(tmp_p
         )
         assert implicit_players == ("player-a", "player-z")
         assert rowid_players == ("player-z", "player-a")
+        legacy_member_view = tuple(
+            row[0]
+            for row in connection.execute(
+                "SELECT p.id FROM members m JOIN players p ON p.id=m.player_id "
+                "WHERE m.session_id=? ORDER BY p.id",
+                ("session-z",),
+            )
+        )
+        assert legacy_member_view == ("player-a", "player-z")
 
         migration = migrations / "0005_simulation_insertion_order.sql"
         connection.executescript(migration.read_text(encoding="utf-8"))
