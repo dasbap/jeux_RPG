@@ -332,20 +332,26 @@ def _scenario_for_requested_client_count():
 
 
 def _simulation_snapshot_digest(host, session_pairs):
-    aliases = {}
+    session_aliases = {}
+    player_aliases = {}
     snapshots = {}
-    for index, pair in enumerate(session_pairs):
+    for pair in session_pairs:
         session_id = pair["session_id"]
-        aliases[session_id] = f"session-{index}"
+        if session_id not in session_aliases:
+            session_aliases[session_id] = f"session_{len(session_aliases) + 1}"
         for role in ("first", "second"):
             client = pair[role]
             record = host.client_store.find(client["client_id"])
             if record is None:
                 raise AssertionError("Client absent pendant le calcul du hash.")
-            aliases[record["player_id"]] = f"player-{index}-{role}"
-        snapshots[aliases[session_id]] = (
+            player_id = record["player_id"]
+            if player_id not in player_aliases:
+                player_aliases[player_id] = f"player_{len(player_aliases) + 1}"
+        snapshots[session_aliases[session_id]] = (
             host.service.simulation_store.load_tutorial_data(session_id)
         )
+
+    aliases = {**session_aliases, **player_aliases}
 
     def normalize(value):
         if isinstance(value, dict):
@@ -369,8 +375,14 @@ def _simulation_snapshot_digest(host, session_pairs):
 
 
 @pytest.mark.performance
-def test_simulation_snapshot_digest_normalizes_runtime_identity_ids():
-    def build_digest(session_id, first_player_id, second_player_id):
+def test_simulation_snapshot_digest_preserves_structure_and_detects_changes():
+    def build_digest(
+        session_id,
+        first_player_id,
+        second_player_id,
+        random_state=20261213,
+        target_id=None,
+    ):
         snapshots = {
             session_id: {
                 "characters": {
@@ -378,7 +390,12 @@ def test_simulation_snapshot_digest_normalizes_runtime_identity_ids():
                     second_player_id: {"id": second_player_id, "name": "Second"},
                 },
                 "ready": {first_player_id: True, second_player_id: False},
-                "mobs": [{"target": second_player_id}],
+                "mobs": [{"target": target_id or second_player_id}],
+                "_simulation_rng": {
+                    "version": 1,
+                    "algorithm": "splitmix64",
+                    "state": random_state,
+                },
             }
         }
 
@@ -412,8 +429,16 @@ def test_simulation_snapshot_digest_normalizes_runtime_identity_ids():
             ],
         )
 
-    assert build_digest("session-a", "player-a", "player-b") == build_digest(
-        "session-b", "player-c", "player-d"
+    baseline = build_digest("session-a", "player-a", "player-b")
+    assert baseline == build_digest("session-b", "player-c", "player-d")
+    assert baseline != build_digest(
+        "session-b", "player-c", "player-d", random_state=20261214
+    )
+    assert baseline != build_digest(
+        "session-b",
+        "player-c",
+        "player-d",
+        target_id="missing-player-reference",
     )
 
 
