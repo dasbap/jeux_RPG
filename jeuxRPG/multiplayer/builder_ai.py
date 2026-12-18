@@ -3,6 +3,7 @@ import math
 import os
 import queue
 import threading
+from itertools import islice
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 
 DEFAULT_BASE_URL = "http://127.0.0.1:11434/v1"
@@ -25,8 +26,10 @@ SYSTEM_PROMPT = (
 def _safe_project_value(value, depth=0):
     if depth > 3:
         return None
-    if value is None or isinstance(value, (bool, int)):
+    if value is None or isinstance(value, bool):
         return value
+    if isinstance(value, int):
+        return value if abs(value) <= 1_000_000_000_000 else None
     if isinstance(value, float):
         return value if math.isfinite(value) else None
     if isinstance(value, str):
@@ -35,7 +38,7 @@ def _safe_project_value(value, depth=0):
         return [_safe_project_value(item, depth + 1) for item in value[:16]]
     if isinstance(value, dict):
         result = {}
-        for key, item in list(value.items())[:16]:
+        for key, item in islice(value.items(), 16):
             if isinstance(key, str) and len(key) <= 64:
                 safe_value = _safe_project_value(item, depth + 1)
                 if safe_value is not None:
