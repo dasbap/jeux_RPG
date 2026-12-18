@@ -185,3 +185,16 @@ qu'au moins un modèle Blender soit réellement rendu dans l'aventure.
 Les scénarios de contrôle produisent les cinq captures de poses et un rapport
 WebGL dans `.data/blender-runtime/`. Les projectiles sont aussi vérifiés avec
 ces nouveaux modèles. Aucun changement des règles de jeu ni déploiement distant.
+
+
+## Sérialiser les générations locales
+
+Pour éviter de faire coexister deux processus lourds, lancer les commandes de génération via `scripts/generation_resources.py`. Le verrou inter-processus est partagé avec un futur adaptateur TRELLIS.2 qui utilisera le même lanceur. Sans budget déclaré, le gestionnaire sérialise les jobs et affiche la RAM disponible, mais ne prétend pas garantir l'absence de saturation.
+
+Exemple de pilote sans seuil mémoire inventé :
+
+```powershell
+.venv-reprise\Scripts\python.exe scripts/generation_resources.py -- .\scripts\blender.cmd --background --python-exit-code 1 --python scripts/blender_rpg_pack.py -- --only chevalier_original --render --output dist/blender-pilot
+```
+
+Après mesure du pic nécessaire sur la machine cible, ajouter `--required-ram-gib` et, pour un rendu utilisant réellement le GPU, `--required-vram-gib`. Les valeurs doivent provenir des mesures consignées dans [le protocole de ressources](GENERATION_3D_RESOURCES.md). Un lancement direct de Blender qui contourne ce lanceur ne partage pas le verrou.
