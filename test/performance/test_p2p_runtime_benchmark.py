@@ -208,7 +208,7 @@ def _stop_isolated_process(process, connection, check_exit=True):
 def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, error):
     attempts = tick_index + 1
     successful = len(wall_samples)
-    timed_out = isinstance(error, TimeoutError)
+    timed_out = isinstance(error, TimeoutError) and attempts > successful
     report = {
         "metadata": environment_metadata(
             SCENARIO["scenario_id"],
