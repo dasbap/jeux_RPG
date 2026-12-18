@@ -300,9 +300,7 @@ def test_keyboard_interrupt_terminates_grandchild_process(tmp_path):
         pass
 
 
-@pytest.mark.skipif(
-    os.name != "nt", reason="Ce test vérifie les Windows Job Objects."
-)
+@pytest.mark.skipif(os.name != "nt", reason="Ce test vérifie les Windows Job Objects.")
 def test_parent_termination_kills_job_children_and_releases_lock(tmp_path):
     lock = tmp_path / "generation.lock"
     started = tmp_path / "windows-child-started"
