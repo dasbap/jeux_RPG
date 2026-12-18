@@ -88,17 +88,16 @@ def available_vram_bytes(gpu_index: int = 0) -> int:
             check=False,
             timeout=10,
         )
-    except subprocess.TimeoutExpired as error:
-        raise ResourceCheckError("Délai dépassé pendant la mesure VRAM.") from error
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ResourceCheckError("Lecture VRAM impossible avec nvidia-smi.") from error
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip()
         raise ResourceCheckError(f"Lecture VRAM impossible : {detail}")
-    try:
-        mib = int(result.stdout.strip().splitlines()[0])
-    except (IndexError, ValueError) as error:
-        raise ResourceCheckError("Réponse nvidia-smi invalide pour la VRAM.") from error
+    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    if len(lines) != 1 or not lines[0].isdecimal():
+        raise ResourceCheckError("Réponse nvidia-smi invalide pour la VRAM.")
+    mib = int(lines[0])
     return mib * 1024**2
-
 
 def process_rss_bytes(pid: int) -> int | None:
     if os.name == "nt":
