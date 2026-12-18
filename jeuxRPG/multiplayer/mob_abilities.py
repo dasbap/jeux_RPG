@@ -1,7 +1,7 @@
+import copy
 import math
 
 from . import progression
-from .simulation_copy import clone_simulation_tree
 
 
 def native_skill(ability):
@@ -12,7 +12,7 @@ def native_skill(ability):
     return (
         skill_from_data(ability["skill_data"])
         if ability.get("skill_data")
-        else clone_simulation_tree(builtins()[ability["native"]])
+        else copy.copy(builtins()[ability["native"]])
     )
 
 
