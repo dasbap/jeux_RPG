@@ -92,6 +92,9 @@ def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     assert data["system_memory"]["ram_available_delta_bytes"] == resources.GIB
     assert data["system_memory"]["vram_available_before_bytes"] is None
     assert data["generator_process"]["pid"] > 0
+    assert data["generator_process"]["process_scope"] == "direct_child_only"
+    assert data["generator_process"]["descendants"]["measurement_status"] == "not_measured"
+    assert data["generator_process"]["vram_measurement_status"] == "not_requested"
     assert "estimated_ram_consumption_bytes" not in data
 
 
@@ -221,15 +224,85 @@ def test_lock_timeout_rejects_non_positive_values(tmp_path):
         pass
 
 
-def test_process_vram_measurement_matches_exact_pid(monkeypatch):
+def test_process_vram_measurement_matches_exact_pid_and_converts_mib(monkeypatch):
     class Result:
         returncode = 0
         stdout = "123, 256\n456, 1024\n"
 
     monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
     monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
-    assert resources.process_vram_bytes(456, 0) == 1024 * 1024
+    assert resources.process_vram_bytes(456, 0) == 1024 * 1024**2
     assert resources.process_vram_bytes(789, 0) is None
+
+
+def test_process_vram_measurement_uses_selected_gpu(monkeypatch):
+    calls = []
+
+    class Result:
+        returncode = 0
+        stdout = "456, 64\n"
+
+    def run(command, **kwargs):
+        calls.append(command)
+        return Result()
+
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", run)
+    assert resources.process_vram_bytes(456, 1) == 64 * 1024**2
+    assert "--id=1" in calls[0]
+
+
+@pytest.mark.parametrize(
+    "stdout",
+    [
+        "456, N/A\n",
+        "456, [N/A]\n",
+        "456\n",
+        "456, 1, unexpected\n",
+        "456, not-a-number\n",
+        "456, 64\n456, 128\n",
+    ],
+)
+def test_process_vram_measurement_rejects_missing_invalid_or_ambiguous_rows(
+    monkeypatch, stdout
+):
+    class Result:
+        returncode = 0
+
+    Result.stdout = stdout
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    assert resources.process_vram_bytes(456, 0) is None
+
+
+def test_process_vram_measurement_returns_none_when_command_fails(monkeypatch):
+    class Result:
+        returncode = 1
+        stdout = ""
+        stderr = "driver unavailable"
+
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    assert resources.process_vram_bytes(456, 0) is None
+
+
+@pytest.mark.parametrize(
+    "error",
+    [OSError("nvidia-smi failed"), subprocess.TimeoutExpired("nvidia-smi", 5)],
+)
+def test_process_vram_measurement_returns_none_on_execution_errors(monkeypatch, error):
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(resources.subprocess, "run", fail)
+    assert resources.process_vram_bytes(456, 0) is None
+
+
+def test_process_vram_measurement_returns_none_when_nvidia_smi_is_missing(monkeypatch):
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: None)
+    assert resources.process_vram_bytes(456, 0) is None
 
 
 @pytest.mark.skipif(
