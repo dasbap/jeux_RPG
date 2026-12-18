@@ -39,6 +39,12 @@ def access_state(passage):
 
 def validate_exit(maps, source, passage):
     identifier = passage.get("id")
+    link_id = passage.get("link_id")
+    if link_id is not None and (
+        not isinstance(link_id, str)
+        or not re.fullmatch(r"[a-zA-Z0-9_:-]{1,100}", link_id)
+    ):
+        raise ValueError(f"{source} : identifiant de liaison invalide.")
     if identifier is not None and (
         not isinstance(identifier, str)
         or not re.fullmatch(r"[a-zA-Z0-9_:-]{1,100}", identifier)
@@ -113,3 +119,16 @@ def access_message(party, passage):
         if not isinstance(flags, dict) or flags.get(access.get("event_id")) is not True:
             return "Cet événement n’a pas encore débloqué le passage."
     return None
+
+
+
+def route_contract(route):
+    return {
+        "id": route["id"],
+        "type": "special",
+        "position": None,
+        "destination": route["to"],
+        "entry": None,
+        "access": deepcopy(route.get("access", {"state": "open"})),
+        "direction": "bidirectional" if route.get("bidirectional", False) else "one_way",
+    }
