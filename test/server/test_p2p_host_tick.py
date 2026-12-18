@@ -55,7 +55,11 @@ def test_p2p_host_owns_tick_scheduling_and_skips_idle_sessions(monkeypatch):
 
 
 def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
+    import copy
+    from types import SimpleNamespace
+
     from jeuxRPG._class import character as character_module
+    from jeuxRPG._class.skills import skill as skill_module
     from jeuxRPG.multiplayer import (
     fields,
     free_movement,
@@ -134,6 +138,11 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
         monkeypatch.setattr(mob_rules, "deepcopy", forbidden_deepcopy, raising=False)
         monkeypatch.setattr(
             character_module, "deepcopy", forbidden_deepcopy, raising=False
+        )
+        monkeypatch.setattr(
+            skill_module,
+            "copy",
+            SimpleNamespace(copy=copy.copy, deepcopy=forbidden_deepcopy),
         )
         monkeypatch.setattr(store_type, "load_state", count_load_state)
         monkeypatch.setattr(store_type, "_load_tutorial_snapshot", count_load_snapshot)
