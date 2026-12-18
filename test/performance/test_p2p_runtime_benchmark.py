@@ -228,7 +228,7 @@ def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, 
             successful,
             attempts - successful,
             incomplete=0 if timed_out else attempts - successful,
-            timeouts=1 if timed_out else 0,
+            timeouts=1 if timed_out and attempts > successful else 0,
         ),
         "tick_wall_metrics_ms": summarize_samples(wall_samples),
         "tick_cpu_metrics_ms": summarize_samples(cpu_samples),
@@ -665,3 +665,24 @@ def test_native_tick_failure_writes_partial_json_with_counters(tmp_path):
     assert report["tick_cpu_metrics_ms"]["sample_count"] == 0
     assert report["performance_budget"]["met"] is False
     assert report["error"]["message"] == "tick timeout"
+
+
+
+@pytest.mark.performance
+def test_native_tick_startup_timeout_report_has_no_fake_attempt(tmp_path):
+    output = tmp_path / "native-startup-timeout.json"
+
+    _write_native_failure_report(
+        output, -1, [], [], TimeoutError("child startup timeout")
+    )
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["sample_outcomes"] == {
+        "attempts": 0,
+        "successful": 0,
+        "failed": 0,
+        "incomplete": 0,
+        "timeouts": 0,
+        "failure_rate": 0.0,
+    }
+    assert report["error"]["type"] == "TimeoutError"
