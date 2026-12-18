@@ -12,6 +12,7 @@ from jeuxRPG.multiplayer import (
     living_world_service,
     simulation_contracts,
     simulation_engine,
+    simulation_persistence,
 )
 from jeuxRPG.multiplayer.clock import GameClock
 from jeuxRPG.multiplayer.service import GameService
@@ -1108,7 +1109,7 @@ def test_snapshot_write_cannot_overwrite_corrupt_or_incompatible_existing_data(
 
 
 def test_save_state_validates_new_snapshot_without_revalidating_replaced_disk_data(
-    tmp_path,
+    tmp_path, monkeypatch
 ):
     service = GameService(
         tmp_path / "simulation-save-state-validation.sqlite3",
@@ -1117,13 +1118,28 @@ def test_save_state_validates_new_snapshot_without_revalidating_replaced_disk_da
     )
     try:
         session_id = _create_persisted_tutorial(service, "save-state-validation")
+        validation_calls = 0
+        validate = simulation_persistence._validate_tutorial_data
+
+        def counted_validation(party):
+            nonlocal validation_calls
+            validation_calls += 1
+            return validate(party)
+
+        monkeypatch.setattr(
+            simulation_persistence, "_validate_tutorial_data", counted_validation
+        )
         state = service.simulation_store.load_state(session_id)
+        assert validation_calls == 1
         invalid_state = copy.deepcopy(state)
         invalid_state.data["party"]["untrusted_extension"] = float("nan")
+        validation_calls = 0
 
         with pytest.raises(ValueError):
             service.simulation_store.save_state(invalid_state)
+        assert validation_calls == 1
 
+        validation_calls = 0
         row = service.db.execute(
             "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
@@ -1138,8 +1154,11 @@ def test_save_state_validates_new_snapshot_without_revalidating_replaced_disk_da
 
         saved = service.simulation_store.save_state(state)
 
+        assert validation_calls == 1
         assert saved.revision == state.revision + 1
+        validation_calls = 0
         restored = service.simulation_store.load_state(session_id)
+        assert validation_calls == 1
         assert restored.data["party"] == state.data["party"]
         assert _snapshot_format_version(service.db, session_id) == 1
     finally:
