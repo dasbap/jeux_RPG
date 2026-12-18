@@ -448,17 +448,19 @@ def main():
     pyodide = {}
     input_error = None
     try:
-        native = json.loads(Path(args.native).read_text(encoding="utf-8"))
-        if not isinstance(native, dict):
+        loaded_native = json.loads(Path(args.native).read_text(encoding="utf-8"))
+        if not isinstance(loaded_native, dict):
             raise ValueError("Le rapport natif doit être un objet JSON.")
+        native = loaded_native
     except Exception as error:
         input_error = RuntimeError(
             f"Rapport natif illisible : {type(error).__name__}: {error}"
         )
     try:
-        pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
-        if not isinstance(pyodide, dict):
+        loaded_pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
+        if not isinstance(loaded_pyodide, dict):
             raise ValueError("Le rapport Pyodide doit être un objet JSON.")
+        pyodide = loaded_pyodide
     except Exception as error:
         if input_error is None:
             input_error = RuntimeError(
