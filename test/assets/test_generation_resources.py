@@ -1,7 +1,12 @@
 """Tests for generation resource checks and lock cleanup."""
 
 import json
+import multiprocessing
+import os
+import subprocess
 import sys
+import time
+from pathlib import Path
 
 import pytest
 
@@ -85,3 +90,69 @@ def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     assert data["elapsed_seconds"] >= 0.1
     assert data["estimated_ram_consumption_bytes"] == resources.GIB
     assert data["vram_available_before_bytes"] is None
+
+
+
+def _generation_worker(lock_path, events, duration):
+    with resources.generation_slot(lock_path=lock_path, poll_seconds=0.01):
+        events.put(("start", time.monotonic()))
+        time.sleep(duration)
+        events.put(("end", time.monotonic()))
+
+
+def test_independent_processes_never_hold_the_generation_slot_together(tmp_path):
+    context = multiprocessing.get_context("spawn")
+    events = context.Queue()
+    lock = str(tmp_path / "generation.lock")
+    processes = [
+        context.Process(target=_generation_worker, args=(lock, events, 0.15))
+        for _ in range(3)
+    ]
+    for process in processes:
+        process.start()
+    for process in processes:
+        process.join(timeout=5)
+        assert process.exitcode == 0
+    received = [events.get(timeout=1) for _ in range(6)]
+    active = 0
+    for event, _timestamp in sorted(received, key=lambda item: item[1]):
+        active += 1 if event == "start" else -1
+        assert active in (0, 1)
+    assert active == 0
+
+
+@pytest.mark.skipif(os.name == "nt", reason="L'héritage du descripteur de verrou est POSIX.")
+def test_child_keeps_lock_after_parent_is_killed(tmp_path):
+    lock = tmp_path / "generation.lock"
+    marker = tmp_path / "child-started"
+    child_code = (
+        "from pathlib import Path; import time; "
+        f"Path({str(marker)!r}).write_text('started'); time.sleep(0.8)"
+    )
+    parent_code = (
+        "import sys; from scripts.generation_resources import run; "
+        f"run([sys.executable, '-c', {child_code!r}], "
+        f"lock_path={str(lock)!r}, sample_interval_seconds=0.01)"
+    )
+    parent = subprocess.Popen([sys.executable, "-c", parent_code])
+    deadline = time.monotonic() + 3
+    while not marker.exists() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert marker.exists()
+    parent.kill()
+    parent.wait(timeout=2)
+
+    contender_code = (
+        "import time; from scripts.generation_resources import generation_slot; "
+        f"start=time.monotonic(); "
+        f"with_slot=generation_slot(lock_path={str(lock)!r}, poll_seconds=0.01); "
+        "with with_slot: print(time.monotonic()-start)"
+    )
+    contender = subprocess.run(
+        [sys.executable, "-c", contender_code],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=4,
+    )
+    assert float(contender.stdout.strip()) >= 0.4
