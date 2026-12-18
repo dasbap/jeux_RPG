@@ -547,8 +547,11 @@ def test_new_send_cancels_previous_request_and_invalidates_its_id(monkeypatch):
             return None
 
     class Button:
+        def __init__(self):
+            self.states = []
+
         def configure(self, **kwargs):
-            return None
+            self.states.append(kwargs.get("state"))
 
     class Status:
         def set(self, value):
@@ -595,6 +598,7 @@ def test_new_send_cancels_previous_request_and_invalidates_its_id(monkeypatch):
     assert Thread.created[-1].args[1] > first_request_id
     assert Thread.created[-1].args[3] is assistant.active_cancel_event
     assert assistant.messages[-1]["content"] == "deuxième demande"
+    assert "disabled" not in assistant.send_button.states
 
 
 def test_repeated_invalidation_cancels_each_request_and_closes_each_connection():
