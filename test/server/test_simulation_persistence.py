@@ -131,6 +131,10 @@ def test_simulation_store_iteration_order_does_not_depend_on_identity_ids(
                 "INSERT INTO tutorials(session_id, data) VALUES (?, '{}')",
                 (second_session,),
             )
+            service.db.execute(
+                "UPDATE sessions SET state='running' WHERE id IN (?, ?)",
+                (first_session, second_session),
+            )
 
         assert first_id > second_id
         assert [
@@ -1422,6 +1426,10 @@ def test_simulation_insertion_order_migration_preserves_legacy_rowid_order(tmp_p
                 ("session-z", "player-a"),
                 ("session-a", "player-a"),
             ),
+        )
+        connection.executemany(
+            "INSERT INTO tutorials(session_id, data) VALUES (?, '{}')",
+            (("session-z",), ("session-a",)),
         )
         implicit_sessions = tuple(
             row[0]
