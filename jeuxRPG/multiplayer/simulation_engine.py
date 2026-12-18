@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from .simulation_contracts import Command, SimulationState, TickContext
+from .simulation_copy import clone_simulation_tree
 
 
 class SimulationRules(Protocol):
@@ -14,20 +15,6 @@ class SimulationRules(Protocol):
 class SimulationTransition:
     state: SimulationState
     messages: tuple[str, ...]
-
-
-def _clone_state_tree(value):
-    if isinstance(value, dict):
-        return {key: _clone_state_tree(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_clone_state_tree(item) for item in value]
-    if isinstance(value, tuple):
-        return tuple(_clone_state_tree(item) for item in value)
-    if isinstance(value, set):
-        return {_clone_state_tree(item) for item in value}
-    if isinstance(value, frozenset):
-        return frozenset(_clone_state_tree(item) for item in value)
-    return value
 
 
 class SimulationEngine:
@@ -55,12 +42,12 @@ class SimulationEngine:
 
     def _runtime(self, state, context):
         self._validate_time(state, context)
-        return _clone_state_tree(self._party(state)), self._rules()
+        return clone_simulation_tree(self._party(state)), self._rules()
 
     @staticmethod
     def _transition(state, context, party, messages, tick):
         data = {
-            key: _clone_state_tree(value)
+            key: clone_simulation_tree(value)
             for key, value in state.data.items()
             if key != "party"
         }
@@ -99,7 +86,7 @@ class SimulationEngine:
         if context.tick != state.tick + 1:
             raise ValueError("Le tick de simulation doit progresser de un")
         self._validate_time(state, context)
-        party = _clone_state_tree(self._party(state))
+        party = clone_simulation_tree(self._party(state))
         tutorial = self._rules()
         messages = tutorial.advance(party, context.game_time, context.random_source)
         return self._transition(state, context, party, messages, context.tick)
