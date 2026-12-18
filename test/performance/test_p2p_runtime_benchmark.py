@@ -1079,6 +1079,7 @@ def _error_tick_worker(connection):
 
 
 @pytest.mark.performance
+@pytest.mark.performance
 def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch):
     from jeuxRPG.multiplayer import p2p_host
 
@@ -1136,6 +1137,7 @@ def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch
     assert result[-1] == {}
 
 
+@pytest.mark.performance
 def test_native_cpu_pass_never_uses_tracemalloc(monkeypatch):
     import sys
     from jeuxRPG.multiplayer import fields, map_building, p2p_host
