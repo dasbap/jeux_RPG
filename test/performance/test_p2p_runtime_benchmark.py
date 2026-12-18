@@ -270,6 +270,9 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         second_view = host.state(second["client_id"], session_id)
         assert first_view["revision"] == second_view["revision"]
         assert first_view["revision"] == started["session"]["revision"] + 1
+        client_registry = {
+            client_id: dict(client) for client_id, client in host.clients.items()
+        }
         wall_samples = []
         cpu_samples = []
         entity_counts = []
@@ -293,6 +296,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                     )
                 raise
             host = P2PHostRuntime(database_path=database_path, living_world=True)
+            host.clients.update(client_registry)
             cpu_samples.append(cpu_ms)
             wall_samples.append(wall_ms)
             memory_current_samples.append(memory_current)
