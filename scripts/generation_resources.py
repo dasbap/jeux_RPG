@@ -178,7 +178,9 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
     return None
 
 
-def _terminate_process_tree(process: subprocess.Popen, grace_seconds: float = 2) -> None:
+def _terminate_process_tree(
+    process: subprocess.Popen, grace_seconds: float = 2
+) -> None:
     if os.name == "nt":
         try:
             result = subprocess.run(
@@ -485,7 +487,8 @@ def run(
                             else None
                         ),
                         "interpretation": (
-                            "System-wide availability variation; not process consumption."
+                            "System-wide availability variation; "
+                            "not process consumption."
                         ),
                     },
                     "telemetry_errors": telemetry_errors,
