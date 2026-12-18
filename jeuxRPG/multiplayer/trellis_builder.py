@@ -60,7 +60,9 @@ class TrellisBuilderTab:
         self.detail_text = self.controller.tk.StringVar(
             value="Le fournisseur local n'est pas démarré par le Builder."
         )
-        self.progress_text = self.controller.tk.StringVar(value="Progression non disponible")
+        self.progress_text = self.controller.tk.StringVar(
+            value="Progression non disponible"
+        )
         self.progress_value = self.controller.tk.DoubleVar(value=0)
         self._build()
         self._schedule_poll()
