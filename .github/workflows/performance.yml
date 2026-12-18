@@ -275,3 +275,27 @@ jobs:
             path-comparison.json
             test/load/ci_smoke.json
             phase0-benchmark.json
+
+  hash-equivalence:
+    needs: [benchmark-baseline, benchmark]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: performance-baseline
+          path: baseline
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: performance
+          path: optimized
+      - name: Vérifier les hashes de référence et optimisés
+        run: |
+          python scripts/verify_p2p_hash_equivalence.py \
+            --baseline baseline/p2p-native-baseline-repeat-summary.json \
+            --optimized optimized/p2p-native-repeat-summary.json \
+            --output p2p-hash-equivalence.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p2p-hash-equivalence
+          path: p2p-hash-equivalence.md
