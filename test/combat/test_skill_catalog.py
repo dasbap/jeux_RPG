@@ -100,6 +100,14 @@ def test_tutorial_unpack_clones_cached_blueprint_state(catalog):
     assert second.hp.current_value == second.hp.value
     assert second.skills[skill_name].current_cooldown == 0
     assert first.class_table is not second.class_table
+    class_skill_name = next(iter(first.class_table["class_skills_dict"]["level 1"]))
+    first_class_skill = first.class_table["class_skills_dict"]["level 1"][
+        class_skill_name
+    ]
+    second_class_skill = second.class_table["class_skills_dict"]["level 1"][
+        class_skill_name
+    ]
+    assert first_class_skill is not second_class_skill
 
 
 def test_zero_range_excludes_other_entities_even_on_same_cell(catalog):
