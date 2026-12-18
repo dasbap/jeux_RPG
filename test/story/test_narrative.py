@@ -19,16 +19,6 @@ from jeuxRPG.multiplayer.service import GameError
 from jeuxRPG.multiplayer.world_topology import compile_world
 
 
-@pytest.fixture(scope="module")
-def story_base():
-    return Project(Path(__file__).resolve().parents[2] / "projects/authored")
-
-
-@pytest.fixture(scope="module")
-def story_world(story_base):
-    return compile_world(story_base.maps)
-
-
 @pytest.fixture
 def story(monkeypatch, story_base, story_world):
     project = copy(story_base)
