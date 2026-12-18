@@ -116,7 +116,7 @@ def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     assert data["generator_process"]["pid"] > 0
     assert data["generator_process"]["process_scope"] == "root_and_observed_descendants"
     assert data["generator_process"]["descendants"]["included_in_process_tree"] is True
-    assert data["generator_process"]["process_tree"]["aggregation"] == "sum_of_simultaneous_live_process_rss_samples"
+    assert data["generator_process"]["process_tree"]["aggregation"] == "sum_of_simultaneous_live_process_uss_samples"
     assert data["generator_process"]["vram_measurement_status"] == "not_requested"
     assert len(data["samples"]) >= 2
     assert (
@@ -512,7 +512,7 @@ def test_process_tree_snapshot_tracks_nested_processes_and_exit(tmp_path):
             snapshot = resources.process_tree_snapshot(parent.pid)
         assert snapshot["status"] == "available"
         assert len(snapshot["pids"]) >= 3
-        assert snapshot["rss_bytes"] > 0
+        assert snapshot["uss_bytes"] > 0
         parent.terminate()
         parent.wait(timeout=3)
         deadline = time.monotonic() + 3
@@ -521,7 +521,7 @@ def test_process_tree_snapshot_tracks_nested_processes_and_exit(tmp_path):
             time.sleep(0.02)
             snapshot = resources.process_tree_snapshot(parent.pid)
         assert snapshot["status"] == "unavailable"
-        assert snapshot["rss_bytes"] is None
+        assert snapshot["uss_bytes"] is None
     finally:
         if parent.poll() is None:
             parent.kill()
@@ -532,7 +532,7 @@ def test_process_tree_snapshot_marks_missing_process_unavailable():
     snapshot = resources.process_tree_snapshot(2147483647)
     assert snapshot["status"] == "unavailable"
     assert snapshot["pids"] == []
-    assert snapshot["rss_bytes"] is None
+    assert snapshot["uss_bytes"] is None
 
 
 def test_process_tree_vram_sums_only_matching_unique_pids(monkeypatch):
