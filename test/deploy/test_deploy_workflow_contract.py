@@ -302,11 +302,8 @@ def test_vercel_git_deployments_cannot_be_enabled():
     raise AssertionError("L'activation des déploiements Git Vercel a été acceptée.")
 
 
-
 def load_release_checks_module():
-    spec = importlib.util.spec_from_file_location(
-        "verify_release_checks", CHECKS_PATH
-    )
+    spec = importlib.util.spec_from_file_location("verify_release_checks", CHECKS_PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -331,11 +328,15 @@ def test_each_required_check_must_complete_successfully():
         assert module.check_state(remaining) == ([name], [])
 
         failed = [dict(check) for check in checks]
-        next(check for check in failed if check["name"] == name)["conclusion"] = "failure"
+        next(check for check in failed if check["name"] == name)["conclusion"] = (
+            "failure"
+        )
         assert module.check_state(failed) == ([], [name])
 
         pending = [dict(check) for check in checks]
-        next(check for check in pending if check["name"] == name)["status"] = "in_progress"
+        next(check for check in pending if check["name"] == name)["status"] = (
+            "in_progress"
+        )
         assert module.check_state(pending) == ([name], [])
 
         wrong_app = [dict(check) for check in checks]
@@ -371,9 +372,9 @@ def test_main_passes_github_sha_to_release_check_loader(monkeypatch):
     monkeypatch.setattr(
         module,
         "fetch_checks",
-        lambda repository, commit_sha, token: received.append(
-            (repository, commit_sha, token)
-        ) or [],
+        lambda repository, commit_sha, token: (
+            received.append((repository, commit_sha, token)) or []
+        ),
     )
     monkeypatch.setattr(module, "wait_for_checks", lambda fetch: fetch())
     assert module.main() == 0
