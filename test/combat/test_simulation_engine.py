@@ -97,9 +97,6 @@ def _mutable_node_ids(value, seen=None):
         seen.add(id(value))
         for nested in value:
             _mutable_node_ids(nested, seen)
-        seen.add(id(value))
-        for nested in value:
-            _mutable_node_ids(nested, seen)
     elif isinstance(value, (tuple, frozenset)):
         for nested in value:
             _mutable_node_ids(nested, seen)
