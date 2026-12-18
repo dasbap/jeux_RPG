@@ -8,6 +8,53 @@ const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/play
 
 const benchmarkScenario = JSON.parse(fs.readFileSync("test/performance/p2p_runtime_scenario.json", "utf8"));
 const [firstClient, secondClient] = benchmarkScenario.clients;
+let tickSamples = [];
+let tickAttempts = 0;
+
+function nearestRank(values, percentile) {
+  if (!values.length || !Number.isFinite(percentile) || percentile <= 0 || percentile > 100) {
+    throw new Error("Échantillons ou percentile invalides.");
+  }
+  const ordered = [...values];
+  if (ordered.some(value => !Number.isFinite(value) || value < 0)) {
+    throw new Error("Les mesures doivent être finies et positives ou nulles.");
+  }
+  ordered.sort((a, b) => a - b);
+  return ordered[Math.ceil(ordered.length * percentile / 100) - 1];
+}
+
+function summarizeSamples(values) {
+  if (!values.length) {
+    return {
+      sample_count: 0,
+      p50: null,
+      p95: null,
+      p99: null,
+      mean: null,
+      median: null,
+      population_stddev: null,
+      population_variance: null,
+      min: null,
+      max: null,
+    };
+  }
+  const mean = values.reduce((total, value) => total + value, 0) / values.length;
+  const variance = values.reduce((total, value) => total + (value - mean) ** 2, 0) / values.length;
+  const ordered = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(ordered.length / 2);
+  return {
+    sample_count: values.length,
+    p50: nearestRank(values, 50),
+    p95: nearestRank(values, 95),
+    p99: nearestRank(values, 99),
+    mean,
+    median: ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2,
+    population_stddev: Math.sqrt(variance),
+    population_variance: variance,
+    min: ordered[0],
+    max: ordered[ordered.length - 1],
+  };
+}
 const browserName = process.env.PLAYWRIGHT_BROWSER || "chromium";
 const browserType = {chromium, firefox, webkit}[browserName];
 if (!browserType) throw new Error("Navigateur Playwright non pris en charge.");
@@ -77,6 +124,7 @@ const workerSource = fs.readFileSync(
         rngState: String(python.runPython("str(host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id)['_simulation_rng']['state'])")),
         spawnerCount: Number(python.runPython("len(__import__('jeuxRPG.multiplayer.map_building', fromlist=['spawners']).spawners(__import__('jeuxRPG.multiplayer.fields', fromlist=['MAPS']).MAPS['clearing']))")),
         mapsFile: String(python.runPython("str(__import__('os').environ.get('RPG_MAPS_FILE', ''))")),
+        pythonVersion: String(python.runPython("import sys; sys.version")),
       };
       port.postMessage({id, result: {status: 200, body: globalThis.__p2pLastTickMetrics}});
       return;
@@ -122,7 +170,7 @@ const server = http.createServer((request, response) => {
 
 async function connect(page, origin, runtimeId) {
   await page.goto(origin);
-  await page.evaluate(({runtimeId, seed}) => {
+  await page.evaluate(({runtimeId, seed, timeoutMs}) => {
     const shared = new SharedWorker(
       `/p2p_host_worker.js?runtime=${runtimeId}`,
     );
@@ -149,10 +197,10 @@ async function connect(page, origin, runtimeId) {
             status: 504,
             body: {
               error: "worker_timeout",
-              message: `L'hôte P2P n'a pas répondu à la requête ${type} après 120 secondes.`,
+              message: `L'hôte P2P n'a pas répondu à la requête ${type} après ${timeoutMs / 1000} secondes.`,
             },
           });
-        }, 120000);
+        }, timeoutMs);
         pending.set(id, {
           resolve: result => {
             clearTimeout(timeout);
@@ -162,7 +210,11 @@ async function connect(page, origin, runtimeId) {
         port.postMessage({id, type, payload});
       });
     };
-  }, {runtimeId, seed: benchmarkScenario.random_seed});
+  }, {
+    runtimeId,
+    seed: benchmarkScenario.random_seed,
+    timeoutMs: benchmarkScenario.measurement_timeout_ms,
+  });
 }
 
 async function send(page, type, payload) {
@@ -172,7 +224,11 @@ async function send(page, type, payload) {
     {messageType: type, messagePayload: payload},
   );
   process.stdout.write(`P2P browser: ${type} terminé en ${Date.now() - started} ms (HTTP ${result.status})${result.status >= 400 ? ` ${JSON.stringify(result.body || result.error)}` : ""}.\\n`);
-  if (result.status === 504) throw new Error(result.body.message);
+  if (result.status === 504) {
+    const error = new Error(result.body.message);
+    error.code = "timeout";
+    throw error;
+  }
   if (result.error) throw new Error(result.error);
   return result;
 }
@@ -249,8 +305,10 @@ async function send(page, type, payload) {
     assert.equal(secondView.body.revision, firstView.body.revision);
     assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
 
-    const tickSamples = [];
+    tickSamples = [];
+    tickAttempts = 0;
     for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
+      tickAttempts += 1;
       const measured = await send(firstPage, "benchmark_tick", {});
       assert.equal(measured.status, 200);
       tickSamples.push(measured.body);
@@ -258,8 +316,10 @@ async function send(page, type, payload) {
         await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
       }
     }
-    const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs).sort((a, b) => a - b);
-    const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs).sort((a, b) => a - b);
+    const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs);
+    const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs);
+    const tickWallMetrics = summarizeSamples(tickWallTimes);
+    const tickCpuMetrics = summarizeSamples(tickCpuTimes);
     const tickMemoryCurrentBytes = Math.max(...tickSamples.map(sample => sample.memoryCurrentBytes));
     const tickMemoryPeakBytes = Math.max(...tickSamples.map(sample => sample.memoryPeakBytes));
     const tickWasmHeapBytes = Math.max(...tickSamples.map(sample => sample.wasmHeapBytes));
@@ -267,9 +327,9 @@ async function send(page, type, payload) {
     assert(tickWasmHeapBytes < 512 * 1024 * 1024, "Le tas WebAssembly dépasse 512 Mio.");
     assert(tickMemoryCurrentBytes > 0 && tickMemoryPeakBytes >= tickMemoryCurrentBytes, "La mémoire Python du runtime Pyodide doit être mesurable.");
     assert(tickMemoryPeakBytes < benchmarkScenario.max_python_memory_bytes, "La mémoire Python tracée dépasse 256 Mio.");
-    const tickWallP95Ms = tickWallTimes[Math.min(tickWallTimes.length - 1, Math.round((tickWallTimes.length - 1) * 0.95))];
-    const tickCpuP95Ms = tickCpuTimes[Math.min(tickCpuTimes.length - 1, Math.round((tickCpuTimes.length - 1) * 0.95))];
-    assert(tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms, `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de 100 ms.`);
+    const tickWallP95Ms = tickWallMetrics.p95;
+    const tickCpuP95Ms = tickCpuMetrics.p95;
+
 
     const postTicks = await send(firstPage, "state", {session_id: sessionId});
     assert.equal(postTicks.status, 200);
@@ -357,6 +417,50 @@ async function send(page, type, payload) {
     assert(Number.isFinite(createLatencyMs) && createLatencyMs < 200);
     assert(Number.isFinite(resumeLatencyMs) && resumeLatencyMs < 8000);
     const report = {
+      metadata: {
+        schema_version: 1,
+        generated_at_utc: new Date().toISOString(),
+        environment: {
+          runtime: "browser",
+          browser: browserName,
+          user_agent: await restartedPage.evaluate(() => navigator.userAgent),
+          platform: await restartedPage.evaluate(() => navigator.platform),
+          node_version: process.version,
+          python_version: tickSamples[0].pythonVersion,
+        },
+        scenario: {
+          id: benchmarkScenario.scenario_id,
+          parameters: {
+            random_seed: benchmarkScenario.random_seed,
+            actions: benchmarkScenario.actions,
+            client_count: benchmarkScenario.clients.length,
+            tick_count: benchmarkScenario.tick_count,
+            tick_interval_ms: benchmarkScenario.tick_interval_ms,
+            measurement_timeout_ms: benchmarkScenario.measurement_timeout_ms,
+            max_tick_cpu_ms: benchmarkScenario.max_tick_cpu_ms,
+            max_python_memory_bytes: benchmarkScenario.max_python_memory_bytes,
+          },
+        },
+        sample_count: tickSamples.length,
+        percentile_method: "nearest-rank (one-based rank, ceil(n*p))",
+      },
+      sample_outcomes: {
+        attempts: benchmarkScenario.tick_count,
+        successful: tickSamples.length,
+        failed: benchmarkScenario.tick_count - tickSamples.length,
+        incomplete: 0,
+        timeouts: 0,
+        failure_rate: (benchmarkScenario.tick_count - tickSamples.length) / benchmarkScenario.tick_count,
+      },
+      sample_count: tickSamples.length,
+      tickWallMetricsMs: tickWallMetrics,
+      tickCpuMetricsMs: tickCpuMetrics,
+      performanceBudget: {
+        metric: "tick_cpu_p95_ms",
+        value_ms: tickCpuP95Ms,
+        limit_ms: benchmarkScenario.max_tick_cpu_ms,
+        met: tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms,
+      },
       runtime: "pyodide-sharedworker",
       randomSeed: benchmarkScenario.random_seed,
       entityCount: tickSamples[0].entityCount,
@@ -403,6 +507,10 @@ async function send(page, type, payload) {
       );
     }
     process.stdout.write(JSON.stringify(report) + "\n");
+    assert(
+      tickCpuP95Ms < benchmarkScenario.max_tick_cpu_ms,
+      `Le CPU du tick p95 (${tickCpuP95Ms.toFixed(2)} ms) dépasse le budget de ${benchmarkScenario.max_tick_cpu_ms} ms.`,
+    );
     await context.close();
   } finally {
     await browser.close();
@@ -411,5 +519,69 @@ async function send(page, type, payload) {
   }
 })().catch(error => {
   process.exitCode = 1;
+  const wallSamples = tickSamples.map(sample => sample.tickAndSyncMs);
+  const cpuSamples = tickSamples.map(sample => sample.tickCpuMs);
+  const failed = Math.max(0, tickAttempts - tickSamples.length);
+  const timedOut = error.code === "timeout" || /timeout|n'a pas répondu/i.test(String(error.message));
+  const summary = values => {
+    if (!values.length) {
+      return {
+        sample_count: 0, p50: null, p95: null, p99: null, mean: null,
+        median: null, population_stddev: null, population_variance: null,
+        min: null, max: null,
+      };
+    }
+    return summarizeSamples(values);
+  };
+  const partialReport = {
+    metadata: {
+      schema_version: 1,
+      generated_at_utc: new Date().toISOString(),
+      environment: {runtime: "browser", browser: browserName, node_version: process.version},
+      scenario: {
+        id: benchmarkScenario.scenario_id,
+        parameters: {
+          random_seed: benchmarkScenario.random_seed,
+          actions: benchmarkScenario.actions,
+          client_count: benchmarkScenario.clients.length,
+          tick_count: benchmarkScenario.tick_count,
+          tick_interval_ms: benchmarkScenario.tick_interval_ms,
+          measurement_timeout_ms: benchmarkScenario.measurement_timeout_ms,
+        },
+      },
+      sample_count: tickSamples.length,
+      percentile_method: "nearest-rank (one-based rank, ceil(n*p))",
+    },
+    sample_count: tickSamples.length,
+    sample_outcomes: {
+      attempts: tickAttempts,
+      successful: tickSamples.length,
+      failed,
+      incomplete: timedOut ? 0 : failed,
+      timeouts: timedOut ? failed : 0,
+      failure_rate: tickAttempts ? failed / tickAttempts : 0,
+    },
+    tickWallMetricsMs: summary(wallSamples),
+    tickCpuMetricsMs: summary(cpuSamples),
+    tickWallSamplesMs: wallSamples,
+    tickCpuSamplesMs: cpuSamples,
+    runtime: "pyodide-sharedworker",
+    browser: browserName,
+    scenarioId: benchmarkScenario.scenario_id,
+    actions: benchmarkScenario.actions,
+    randomSeed: benchmarkScenario.random_seed,
+    clientCount: benchmarkScenario.clients.length,
+    tickCount: tickSamples.length,
+    attemptedTickCount: tickAttempts,
+    comparison_valid: false,
+    error: {type: error.name || "Error", message: String(error.message || error), stack: String(error.stack || error)},
+    performanceBudget: {met: false, violations: ["benchmark_incomplete"]},
+  };
+  if (process.env.P2P_BENCHMARK_OUTPUT) {
+    fs.writeFileSync(
+      process.env.P2P_BENCHMARK_OUTPUT,
+      JSON.stringify(partialReport, null, 2) + "\n",
+    );
+  }
   process.stderr.write(String(error.stack || error) + "\n");
 });
