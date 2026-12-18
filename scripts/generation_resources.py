@@ -448,6 +448,49 @@ def generation_slot(
         handle.close()
 
 
+def _validate_run_request(command: Sequence[str], timeout_seconds: float | None) -> None:
+    _validate_run_request(command, timeout_seconds)
+
+
+def _validate_sample_interval(sample_interval_seconds: float) -> None:
+    if not math.isfinite(sample_interval_seconds) or sample_interval_seconds <= 0:
+        raise ValueError(
+            "sample_interval_seconds doit être fini et strictement positif."
+        )
+
+
+def _start_generation_process(
+    command: Sequence[str], lock_file_descriptor: int | None
+) -> subprocess.Popen:
+    batch_file = os.name == "nt" and Path(command[0]).suffix.lower() in {
+        ".cmd",
+        ".bat",
+    }
+    if batch_file:
+        return subprocess.Popen(
+            subprocess.list2cmdline(command),
+            shell=True,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+        )
+    return subprocess.Popen(
+        command,
+        pass_fds=(lock_file_descriptor,)
+        if os.name != "nt" and lock_file_descriptor is not None
+        else (),
+        start_new_session=os.name != "nt",
+    )
+
+
+def _attach_process_job(process: subprocess.Popen):
+    if os.name != "nt":
+        return None
+    try:
+        return _create_windows_job(process.pid)
+    except OSError:
+        _terminate_process_tree(process)
+        raise
+
+
 def run(
     command: Sequence[str],
     *,
@@ -485,33 +528,11 @@ def run(
             ),
             flush=True,
         )
-        if not math.isfinite(sample_interval_seconds) or sample_interval_seconds <= 0:
-            raise ValueError(
-                "sample_interval_seconds doit être fini et strictement positif."
-            )
-        batch_file = os.name == "nt" and Path(command[0]).suffix.lower() in {
-            ".cmd",
-            ".bat",
-        }
-        if batch_file:
-            process = subprocess.Popen(
-                subprocess.list2cmdline(command),
-                shell=True,
-                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
-            )
-        else:
-            process = subprocess.Popen(
-                command,
-                pass_fds=(resources.lock_file_descriptor,)
-                if os.name != "nt" and resources.lock_file_descriptor is not None
-                else (),
-                start_new_session=os.name != "nt",
-            )
-        try:
-            job_handle = _create_windows_job(process.pid) if os.name == "nt" else None
-        except OSError:
-            _terminate_process_tree(process)
-            raise
+        _validate_sample_interval(sample_interval_seconds)
+        process = _start_generation_process(
+            command, resources.lock_file_descriptor
+        )
+        job_handle = _attach_process_job(process)
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
         peak_process_rss = process_rss_bytes(process.pid)
