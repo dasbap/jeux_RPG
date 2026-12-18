@@ -33,7 +33,10 @@ jobs:
         shell: pwsh
         run: |
           $version = python -c "import tkinter; print(tkinter.Tcl().eval('info patchlevel'))"
-          if ($version -notmatch '^8\.6\.\d+      - name: Tests Windows hors contrôleur graphique
+          if ($version -notmatch '^8\.6\.\d+      - name: Test ciblé du Sprite Maker et de l'annulation globale
+        if: always()
+        run: python -m pytest test/assets/test_sprites.py::test_controller_sprite_tab_and_global_undo_redo -q -rs
+      - name: Tests Windows hors contrôleur graphique
         if: always()
         run: python -m pytest test/assets/test_sprites.py test/assets/test_entity_sprite_art.py test/builder/test_map_layout_editor.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q -rs
       - name: Tests du contrôleur hors Tk
@@ -377,7 +380,7 @@ jobs:
           if ($missing.Count -gt 0) {
             throw "Bibliothèques Tcl/Tk incomplètes après restauration : $($missing -join ', ')"
           }
-          $sourceFiles = @((Get-ChildItem -LiteralPath $tclSource -File -Recurse), (Get-ChildItem -LiteralPath $tkSource -File -Recurse))
+          $sourceFiles = @(Get-ChildItem -LiteralPath $tclSource -File -Recurse) + @(Get-ChildItem -LiteralPath $tkSource -File -Recurse)
           $restoredCount = 0
           foreach ($file in $sourceFiles) {
             $sourceRoot = if ($file.FullName.StartsWith($tclSource, [System.StringComparison]::OrdinalIgnoreCase)) { $tclSource } else { $tkSource }
