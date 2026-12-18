@@ -75,9 +75,9 @@ def compare_reports(scenario, native, pyodide):
         or pyodide.get("runtime") != "pyodide-sharedworker"
     ):
         raise ValueError("Identifiant de runtime invalide.")
-    for label, report, camel in (
-        ("Python natif", native, False),
-        ("Pyodide", pyodide, True),
+    for label, report in (
+        ("Python natif", native),
+        ("Pyodide", pyodide),
     ):
         outcomes = report.get("sample_outcomes") or report.get("sampleOutcomes")
         if outcomes is not None:
