@@ -1,8 +1,8 @@
+import types
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import is_dataclass
 from enum import Enum
-import types
 
 import pytest
 from test_controller import project
