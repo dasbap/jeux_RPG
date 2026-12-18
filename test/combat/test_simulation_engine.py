@@ -62,7 +62,7 @@ def _wide_party(player_id, class_name):
     tutorial.spawn(party, 0, lambda: 0.5, [], origin="explore")
     party["field_mode"] = True
     packed = party["characters"][player_id]
-    packed["cooldowns"] = {name: 0.6 for name in packed["cooldowns"]}
+    packed["cooldowns"] = dict.fromkeys(packed["cooldowns"], 0.6)
     actor = tutorial.unpack(packed)
     actor.hp.current_value = max(1, actor.hp.value - 5)
     party["characters"][player_id] = tutorial.pack(actor)
@@ -93,11 +93,10 @@ def _mutable_node_ids(value, seen=None):
         for key, nested in value.items():
             _mutable_node_ids(key, seen)
             _mutable_node_ids(nested, seen)
-    elif isinstance(value, list):
+    elif isinstance(value, (list, set)):
         seen.add(id(value))
         for nested in value:
             _mutable_node_ids(nested, seen)
-    elif isinstance(value, set):
         seen.add(id(value))
         for nested in value:
             _mutable_node_ids(nested, seen)
