@@ -398,8 +398,29 @@ def main():
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
     scenario = json.loads(Path(args.scenario).read_text(encoding="utf-8"))
-    native = json.loads(Path(args.native).read_text(encoding="utf-8"))
-    pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
+    native = {}
+    pyodide = {}
+    input_error = None
+    try:
+        native = json.loads(Path(args.native).read_text(encoding="utf-8"))
+    except Exception as error:
+        input_error = RuntimeError(f"Rapport natif illisible : {type(error).__name__}: {error}")
+    try:
+        pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
+    except Exception as error:
+        if input_error is None:
+            input_error = RuntimeError(f"Rapport Pyodide illisible : {type(error).__name__}: {error}")
+        else:
+            input_error = RuntimeError(
+                f"{input_error}; rapport Pyodide illisible : {type(error).__name__}: {error}"
+            )
+    if input_error is not None:
+        report = incomplete_comparison_report(scenario, native, pyodide, input_error)
+        Path(args.output).write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+        )
+        print(json.dumps(report, sort_keys=True))
+        raise SystemExit(f"Comparaison P2P impossible ; rapport partiel écrit : {input_error}")
     try:
         report = compare_reports(scenario, native, pyodide)
     except Exception as error:
