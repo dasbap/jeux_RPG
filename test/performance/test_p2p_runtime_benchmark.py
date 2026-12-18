@@ -13,6 +13,7 @@ from scripts.performance_metrics import (
     summarize_samples,
 )
 
+
 def _run_tick_with_timeout(host, timeout_ms):
     if not hasattr(signal, "setitimer") or not hasattr(signal, "ITIMER_REAL"):
         raise RuntimeError("Le runner natif exige un watchdog SIGALRM disponible.")
