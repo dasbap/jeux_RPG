@@ -12,6 +12,7 @@ from jeuxRPG.multiplayer.trellis_adapter import (
     TrellisConfig,
     TrellisInterrupted,
     TrellisProtocolError,
+    TrellisTimeout,
     TrellisUnavailable,
 )
 
@@ -119,7 +120,7 @@ def test_generation_uploads_image_and_returns_validated_glb():
     assert result.filename == "model.glb"
     upload = requests[2]
     assert upload.full_url.endswith("/generate_no_preview")
-    assert b'name="image"; filename="source.png"' in upload.data
+    assert b'name="file"; filename="source.png"' in upload.data
     assert b'name="resolution"' in upload.data
     assert requests[-1].full_url.endswith("/download/model")
 
@@ -301,6 +302,42 @@ def test_adapter_uses_a_simulated_local_http_server():
         result = adapter.generate(b"mock-image", "builder-input.png")
 
         assert result.data.startswith(b"glTF")
-        assert b'name="image"; filename="builder-input.png"' in state["upload"]
+        assert b'name="file"; filename="builder-input.png"' in state["upload"]
         assert b"mock-image" in state["upload"]
         adapter.close()
+
+
+
+def test_multipart_matches_trellis2_stableprojectorz_api_contract():
+    adapter = TrellisAdapter(config())
+    body, content_type = adapter._multipart(
+        b"source-image", "source.png", adapter._generation_options(None)
+    )
+
+    assert "boundary=" in content_type
+    assert b'name="file"; filename="source.png"' in body
+    assert b'name="resolution"\r\n\r\n1024' in body
+    assert b'name="mesh_simplify"\r\n\r\n50' in body
+    assert b'name="seed"\r\n\r\n1234' in body
+    assert b'name="tex_rescale_t"\r\n\r\n3.0' in body
+    assert b'name="output_format"\r\n\r\nglb' in body
+
+
+def test_http_499_is_reported_as_interruption():
+    def opener(request, timeout):
+        raise urllib.error.HTTPError(request.full_url, 499, "cancelled", {}, None)
+
+    adapter = TrellisAdapter(config(), opener=opener)
+
+    with pytest.raises(TrellisInterrupted):
+        adapter._request("/generate_no_preview", method="POST", data=b"body")
+
+
+def test_http_timeout_has_a_distinct_timeout_error():
+    adapter = TrellisAdapter(
+        config(),
+        opener=lambda *args, **kwargs: (_ for _ in ()).throw(TimeoutError("late")),
+    )
+
+    with pytest.raises(TrellisTimeout):
+        adapter._request("/status")

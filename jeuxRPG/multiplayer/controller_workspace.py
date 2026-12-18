@@ -26,7 +26,7 @@ GROUPS = (
         ("economy", "materials", "recipes", "equipment_sets", "slots", "rare_costs"),
     ),
     ("Religion", ("deities", "churches", "worship_sites")),
-    ("Configuration et apparence", ("rules", "interface", "sprites", "audio")),
+    ("Configuration et apparence", ("rules", "interface", "sprites", "audio", "trellis")),
 )
 
 DESCRIPTIONS = {
@@ -61,6 +61,7 @@ DESCRIPTIONS = {
     "interface": "Personnaliser les menus et l’affichage du jeu.",
     "sprites": "Créer et associer les apparences et animations des entités.",
     "audio": "Parcourir les fichiers WAV, les écouter, importer des sons et les ajouter aux recettes de bruitages.",
+    "trellis": "Générer un modèle 3D avec un serveur TRELLIS.2 local déjà démarré, puis prévisualiser ou enregistrer le GLB.",
 }
 
 

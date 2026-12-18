@@ -132,10 +132,18 @@ class TrellisAdapter:
                 return response.status, response.headers, response.read()
         except urllib.error.HTTPError as error:
             body = error.read(4096)
+            if error.code == 499:
+                raise TrellisInterrupted("Génération TRELLIS interrompue par le serveur") from error
             raise TrellisProtocolError(
                 f"API TRELLIS HTTP {error.code}: {body.decode('utf-8', 'replace')}"
             ) from error
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
+        except TimeoutError as error:
+            raise TrellisTimeout(f"Délai HTTP TRELLIS dépassé : {error}") from error
+        except urllib.error.URLError as error:
+            if isinstance(error.reason, TimeoutError):
+                raise TrellisTimeout(f"Délai HTTP TRELLIS dépassé : {error}") from error
+            raise TrellisUnavailable(f"API TRELLIS inaccessible : {error}") from error
+        except OSError as error:
             raise TrellisUnavailable(f"API TRELLIS inaccessible : {error}") from error
 
     def _json(self, path):
@@ -175,7 +183,7 @@ class TrellisAdapter:
                 raise TrellisProtocolError("Progression TRELLIS invalide")
             if state == "FAILED":
                 return TrellisStatus(
-                    ProviderState.ERROR, "La dernière génération a échoué", progress
+                    ProviderState.ERROR, payload.get("message") or "La dernière génération a échoué", progress
                 )
             busy = payload.get("busy", state == "PROCESSING")
             if not isinstance(busy, bool):
@@ -212,7 +220,7 @@ class TrellisAdapter:
         chunks.extend(
             (
                 f"--{boundary}\r\n".encode(),
-                f'Content-Disposition: form-data; name="image"; filename="{Path(filename).name}"\r\n'.encode(),
+                f'Content-Disposition: form-data; name="file"; filename="{Path(filename).name}"\r\n'.encode(),
                 f"Content-Type: {mime_type}\r\n\r\n".encode(),
                 image,
                 b"\r\n",
@@ -234,14 +242,14 @@ class TrellisAdapter:
 
     def _generation_options(self, options):
         values = {
-            "seed": -1,
+            "seed": 1234,
             "guidance_scale": 7.5,
             "num_inference_steps": 12,
-            "resolution": "1024_cascade",
-            "mesh_simplify": 500,
+            "resolution": 1024,
+            "mesh_simplify": 50,
             "apply_texture": "true",
             "texture_size": 2048,
-            "tex_rescale_t": 1.0,
+            "tex_rescale_t": 3.0,
             "tex_guidance_strength": 1.0,
             "output_format": "glb",
         }

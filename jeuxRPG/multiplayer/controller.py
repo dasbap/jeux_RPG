@@ -130,6 +130,10 @@ class Controller(
         ).pack(anchor="w", pady=12)
         audio_page = self.create_audio_tab(notebook)
         self.page_ids["audio"] = str(audio_page)
+        from .trellis_builder import TrellisBuilderTab
+
+        self.trellis_builder = TrellisBuilderTab(self, notebook)
+        self.page_ids["trellis"] = self.trellis_builder.page
         self.workspace.finish(self.page_ids)
         self.refresh()
 
@@ -1404,6 +1408,9 @@ class Controller(
             self.messagebox.showerror("Enregistrement", str(exc), parent=self.root)
 
     def close(self):
+        trellis_builder = getattr(self, "trellis_builder", None)
+        if trellis_builder is not None:
+            trellis_builder.close()
         self.stop_audio()
         maker = getattr(self, "sprite_maker", None)
         if maker is not None and maker.window.winfo_exists() and not maker.discard():
