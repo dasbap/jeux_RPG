@@ -111,9 +111,22 @@ const workerSource = fs.readFileSync(
       port.postMessage({id, result: {status: 200, body: {revision}}});
       return;
     }
+    if (message.type === "benchmark_checkpoint") {
+      python.runPython("import sqlite3\\np2p_benchmark_clients = dict(host.clients)\\np2p_benchmark_memory_db = sqlite3.connect('/p2p-data/host-memory.sqlite3')\\nhost.db.backup(p2p_benchmark_memory_db)\\np2p_benchmark_memory_db.close()");
+      await synchronize(python);
+      port.postMessage({id, result: {status: 200, body: {checkpointed: true}}});
+      return;
+    }
+    if (message.type === "benchmark_memory_restart") {
+      python.runPython("host.close()\\nhost = P2PHostRuntime(database_path='/p2p-data/host-memory.sqlite3', living_world=True)\\nhost.clients = p2p_benchmark_clients\\nimport tracemalloc\\ntracemalloc.start()");
+      await synchronize(python);
+      port.postMessage({id, result: {status: 200, body: {restarted: true}}});
+      return;
+    }
     if (message.type === "benchmark_tick") {
       const tickStarted = performance.now();
-      python.runPython("import time, tracemalloc\\nif not tracemalloc.is_tracing(): tracemalloc.start()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\n__p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()");
+      python.globals.set("p2p_benchmark_trace_memory", Boolean(payload.trace_memory));
+      python.runPython("import time, tracemalloc\\nif p2p_benchmark_trace_memory and not tracemalloc.is_tracing(): tracemalloc.start()\\nif not p2p_benchmark_trace_memory and tracemalloc.is_tracing(): tracemalloc.stop()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\nif tracemalloc.is_tracing(): __p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()\\nelse: __p2p_tick_memory_current, __p2p_tick_memory_peak = 0, 0");
       const advanced = Boolean(python.runPython("__p2p_tick_advanced"));
       if (!advanced) {
         port.postMessage({id, result: {status: 409, body: {error: "tick_not_advanced"}}});
@@ -363,14 +376,27 @@ async function send(page, type, payload) {
     }
     extraSessions.push(...additionalPairs);
     assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
+    const checkpointed = await send(firstPage, "benchmark_checkpoint", {});
+    assert.equal(checkpointed.status, 200);
 
     tickSamples = [];
     tickAttempts = 0;
     for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
       tickAttempts += 1;
-      const measured = await send(firstPage, "benchmark_tick", {});
+      const measured = await send(firstPage, "benchmark_tick", {trace_memory: false});
       assert.equal(measured.status, 200);
       tickSamples.push(measured.body);
+      if (index + 1 < benchmarkScenario.tick_count) {
+        await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
+      }
+    }
+    const memoryRestarted = await send(firstPage, "benchmark_memory_restart", {});
+    assert.equal(memoryRestarted.status, 200);
+    const memorySamples = [];
+    for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
+      const measured = await send(firstPage, "benchmark_tick", {trace_memory: true});
+      assert.equal(measured.status, 200);
+      memorySamples.push(measured.body);
       if (index + 1 < benchmarkScenario.tick_count) {
         await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
       }
@@ -380,9 +406,10 @@ async function send(page, type, payload) {
     assert.equal(tickSamples[0].sessionCount, benchmarkClients.length / 2);
     const tickWallMetrics = summarizeSamples(tickWallTimes);
     const tickCpuMetrics = summarizeSamples(tickCpuTimes);
-    const tickMemoryCurrentBytes = Math.max(...tickSamples.map(sample => sample.memoryCurrentBytes));
-    const tickMemoryPeakBytes = Math.max(...tickSamples.map(sample => sample.memoryPeakBytes));
-    const tickWasmHeapBytes = Math.max(...tickSamples.map(sample => sample.wasmHeapBytes));
+    assert.equal(memorySamples.length, benchmarkScenario.tick_count);
+    const tickMemoryCurrentBytes = Math.max(...memorySamples.map(sample => sample.memoryCurrentBytes));
+    const tickMemoryPeakBytes = Math.max(...memorySamples.map(sample => sample.memoryPeakBytes));
+    const tickWasmHeapBytes = Math.max(...memorySamples.map(sample => sample.wasmHeapBytes));
     assert(tickWasmHeapBytes > 0, "La taille du tas WebAssembly Pyodide doit être mesurable.");
     assert(tickWasmHeapBytes < 512 * 1024 * 1024, "Le tas WebAssembly dépasse 512 Mio.");
     assert(tickMemoryCurrentBytes > 0 && tickMemoryPeakBytes >= tickMemoryCurrentBytes, "La mémoire Python du runtime Pyodide doit être mesurable.");
