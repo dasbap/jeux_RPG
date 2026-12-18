@@ -513,7 +513,7 @@ def run(
                     "vram_available_bytes": resources.vram_available_bytes,
                 },
                 "generator_process": {
-                    "rss_bytes": peak_process_rss,
+                    "peak_rss_bytes": peak_process_rss,
                     "vram_bytes": peak_process_vram,
                 },
             }
@@ -566,7 +566,7 @@ def run(
                             "vram_available_bytes": sample_vram,
                         },
                         "generator_process": {
-                            "rss_bytes": sample_rss,
+                            "peak_rss_bytes": sample_rss,
                             "vram_bytes": sample_process_vram,
                         },
                     }
