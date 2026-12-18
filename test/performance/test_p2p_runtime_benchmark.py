@@ -5,6 +5,7 @@ import pathlib
 import time
 import tracemalloc
 from contextlib import suppress
+from contextlib import suppress
 
 import pytest
 
@@ -239,8 +240,6 @@ def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, 
         "actions": SCENARIO["actions"],
         "random_seed": SCENARIO["random_seed"],
         "client_count": len(SCENARIO["clients"]),
-        "tick_count": successful,
-        "attempted_tick_count": attempts,
         "comparison_valid": False,
         "error": {"type": type(error).__name__, "message": str(error)},
         "performance_budget": {
