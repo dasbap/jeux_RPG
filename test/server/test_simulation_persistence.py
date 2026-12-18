@@ -141,9 +141,12 @@ def test_simulation_store_iteration_order_does_not_depend_on_identity_ids(
             member["id"]
             for member in service.simulation_store.list_session_members(first_session)
         ] == [first_id, second_id]
-        assert service.simulation_store.find_session_opponent(
-            first_session, first_id
-        )["player_id"] == second_id
+        assert (
+            service.simulation_store.find_session_opponent(first_session, first_id)[
+                "player_id"
+            ]
+            == second_id
+        )
         assert service.simulation_store.list_running_sessions() == (
             first_session,
             second_session,
