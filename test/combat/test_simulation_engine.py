@@ -3,7 +3,7 @@ from copy import deepcopy
 
 import pytest
 
-from jeuxRPG.multiplayer import tutorial
+from jeuxRPG.multiplayer import fields, map_building, tactics, tutorial
 from jeuxRPG.multiplayer.simulation_contracts import SimulationState, TickContext
 from jeuxRPG.multiplayer.simulation_engine import SimulationEngine
 from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
@@ -52,6 +52,132 @@ def test_extracted_engine_matches_the_legacy_tick_and_random_stream():
     assert transition.state.revision == state.revision
     assert transition.state.tick == 1
     assert transition.state.game_time == 0.6
+
+
+def _wide_party(player_id, class_name):
+    party = tutorial.new_party(
+        [{"id": player_id, "name": player_id, "class_name": class_name}]
+    )
+    tutorial.migrate(party, 0)
+    tutorial.spawn(party, 0, lambda: 0.5, [], origin="explore")
+    packed = party["characters"][player_id]
+    packed["cooldowns"] = {name: 0.6 for name in packed["cooldowns"]}
+    actor = tutorial.unpack(packed)
+    actor.hp.current_value = max(1, actor.hp.value - 5)
+    party["characters"][player_id] = tutorial.pack(actor)
+    unit = party["battle"]["players"][player_id]
+    mob = map_building.create_mob(
+        {"clearing": {"level": 1}},
+        "clearing",
+        {"mob_id": "goblin", "level": 1},
+        0,
+    )
+    mob.update(
+        position=[unit["position"][0] + 1, unit["position"][1]],
+        hostile=True,
+        next_attack=0,
+        next_move=0,
+        state="chase",
+        target=player_id,
+    )
+    party["mobs"] = [mob]
+    party["mob"] = None
+    return party
+
+
+def _mutable_node_ids(value, seen=None):
+    seen = set() if seen is None else seen
+    if isinstance(value, dict):
+        seen.add(id(value))
+        for key, nested in value.items():
+            _mutable_node_ids(key, seen)
+            _mutable_node_ids(nested, seen)
+    elif isinstance(value, list):
+        seen.add(id(value))
+        for nested in value:
+            _mutable_node_ids(nested, seen)
+    elif isinstance(value, set):
+        seen.add(id(value))
+        for nested in value:
+            _mutable_node_ids(nested, seen)
+    elif isinstance(value, (tuple, frozenset)):
+        for nested in value:
+            _mutable_node_ids(nested, seen)
+    return seen
+
+
+def test_engine_matches_reference_across_combat_cooldowns_and_map_change():
+    classes = ("Knight", "Mage", "Archer", "Priest")
+    for index, class_name in enumerate(classes):
+        session_id = f"wide-session-{index}"
+        direct_party = _wide_party(f"wide-player-{index}", class_name)
+        engine_state = SimulationState(
+            session_id,
+            0,
+            0,
+            0.0,
+            {"party": deepcopy(direct_party)},
+        )
+        direct_rng = SimulationRNG.from_state(None, session_id)
+        engine_rng = SimulationRNG.from_state(None, session_id)
+        engine = SimulationEngine()
+
+        for tick in range(1, 101):
+            game_time = tick * 0.6
+            if tick == 50 and index == 0:
+                fields.enter(direct_party, "rosee", [44, 1], game_time)
+                fields.enter(
+                    engine_state.data["party"], "rosee", [44, 1], game_time
+                )
+
+            direct_messages = tutorial.advance(direct_party, game_time, direct_rng)
+            transition = engine.advance(
+                engine_state,
+                TickContext(tick, game_time, 0.6, engine_rng),
+            )
+
+            assert canonical(transition.state.data["party"]) == canonical(direct_party)
+            assert transition.messages == tuple(direct_messages)
+            assert engine_rng.export_state() == direct_rng.export_state()
+            engine_state = transition.state
+
+        assert engine_state.tick == 100
+        assert engine_state.game_time == 60.0
+        assert canonical(engine_state.data["party"]) == canonical(direct_party)
+
+
+def test_two_simulation_sessions_never_share_mutable_nodes_after_ticks():
+    shared_party = _wide_party("shared-player", "Knight")
+    states = [
+        SimulationState(
+            f"shared-session-{index}",
+            0,
+            0,
+            0.0,
+            {"party": shared_party},
+        )
+        for index in range(4)
+    ]
+    engine = SimulationEngine()
+    transitions = [
+        engine.advance(
+            state,
+            TickContext(
+                1,
+                0.6,
+                0.6,
+                SimulationRNG.from_state(None, state.session_id),
+            ),
+        )
+        for state in states
+    ]
+    mutable_nodes = [
+        _mutable_node_ids(transition.state.data) for transition in transitions
+    ]
+
+    for index, current in enumerate(mutable_nodes):
+        for other in mutable_nodes[index + 1 :]:
+            assert current.isdisjoint(other)
 
 
 def test_extracted_engine_rejects_non_monotonic_ticks_and_time():
