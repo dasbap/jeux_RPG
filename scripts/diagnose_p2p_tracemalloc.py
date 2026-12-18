@@ -1,4 +1,5 @@
 import cProfile
+import hashlib
 import importlib
 import importlib.util
 import io
@@ -17,26 +18,22 @@ sys.path.insert(0, str(ROOT / "test" / "performance"))
 benchmark = importlib.import_module("test_p2p_runtime_benchmark")
 
 
-def _disable_tracemalloc():
-    import tracemalloc
+def _initial_game_time():
+    return float(os.environ["P2P_DIAGNOSTIC_GAME_TIME"])
 
-    def start_disabled():
-        return None
 
-    def get_disabled_memory():
-        return (1, 1)
-
-    tracemalloc.start = start_disabled
-    tracemalloc.get_traced_memory = get_disabled_memory
+def _traced_worker(connection, database_path):
+    benchmark._native_tick_worker(
+        connection, database_path, True, _initial_game_time()
+    )
 
 
 def _untraced_worker(connection, database_path):
-    _disable_tracemalloc()
-    benchmark._native_tick_worker(connection, database_path)
-
+    benchmark._native_tick_worker(
+        connection, database_path, False, _initial_game_time()
+    )
 
 def _profiled_worker(connection, database_path):
-    _disable_tracemalloc()
     from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
     profiler = cProfile.Profile()
@@ -47,7 +44,9 @@ def _profiled_worker(connection, database_path):
 
     P2PHostRuntime.tick = profiled_tick
     try:
-        benchmark._native_tick_worker(connection, database_path)
+        benchmark._native_tick_worker(
+            connection, database_path, False, _initial_game_time()
+        )
     finally:
         P2PHostRuntime.tick = original_tick
         profiler.dump_stats(os.environ["P2P_PROFILE_OUTPUT"])
@@ -56,7 +55,10 @@ def _profiled_worker(connection, database_path):
 def _prepare_database(database_path, scenario):
     from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
-    host = P2PHostRuntime(database_path=database_path, living_world=True)
+    clock = benchmark._ManualBenchmarkClock()
+    host = P2PHostRuntime(
+        clock=clock, database_path=database_path, living_world=True
+    )
     clients = scenario["clients"]
     try:
         for client in clients:
@@ -100,6 +102,35 @@ def _prepare_database(database_path, scenario):
             host.service.simulation_store.save_tutorial_data(
                 session_id, party, expected_revision=expected_revision
             )
+    finally:
+        host.close()
+    return clock.now()
+
+
+def _state_digest(database_path, initial_game_time, scenario):
+    from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
+
+    final_game_time = initial_game_time + (
+        benchmark.SCENARIO["tick_count"]
+        * benchmark.SCENARIO["tick_interval_ms"]
+        / 1000
+    )
+    host = P2PHostRuntime(
+        clock=benchmark._ManualBenchmarkClock(final_game_time),
+        database_path=database_path,
+        living_world=True,
+    )
+    try:
+        snapshots = {
+            session_id: host.service.simulation_store.load_tutorial_data(session_id)
+            for session_id in sorted(
+                host.service.simulation_store.list_running_sessions()
+            )
+        }
+        encoded = json.dumps(
+            snapshots, allow_nan=False, separators=(",", ":"), sort_keys=True
+        )
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
     finally:
         host.close()
 
@@ -176,10 +207,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix="p2p-tracemalloc-diagnostic-") as temp:
         temp_dir = pathlib.Path(temp)
         base_database = temp_dir / "base.sqlite3"
-        _prepare_database(base_database, scenario)
+        initial_game_time = _prepare_database(base_database, scenario)
+        os.environ["P2P_DIAGNOSTIC_GAME_TIME"] = str(initial_game_time)
         targets = []
         if requested_trace in {"1", "both"}:
-            targets.append(("tracemalloc_on", benchmark._native_tick_worker))
+            targets.append(("tracemalloc_on", _traced_worker))
         if requested_trace in {"0", "both"}:
             targets.append(("tracemalloc_off", _untraced_worker))
         for name, target in targets:
@@ -191,6 +223,9 @@ def main():
                 tick_count,
                 tick_interval_ms,
                 timeout_ms,
+            )
+            report["passes"][name]["simulation_state_sha256"] = _state_digest(
+                database_path, initial_game_time, scenario
             )
         if profile_enabled:
             database_path = temp_dir / "profile.sqlite3"
@@ -204,7 +239,18 @@ def main():
                 tick_interval_ms,
                 timeout_ms,
             )
+            report["profile_state_sha256"] = _state_digest(
+                database_path, initial_game_time, scenario
+            )
             report["cprofile"] = _profile_report(profile_path)
+        state_hashes = [
+            result["simulation_state_sha256"]
+            for result in report["passes"].values()
+        ]
+        if len(set(state_hashes)) > 1:
+            raise AssertionError("Les passes de diagnostic ont divergé.")
+        if profile_enabled and report["profile_state_sha256"] != state_hashes[0]:
+            raise AssertionError("Le profilage a modifié l'état simulé.")
     output = os.environ.get(
         "P2P_DIAGNOSTIC_OUTPUT", "p2p-native-tracemalloc-diagnostic.json"
     )
