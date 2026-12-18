@@ -19,7 +19,9 @@ Toutes les générations qui veulent partager le verrou doivent être lancées
 via `scripts/generation_resources.py`. Le verrou inter-processus global
 empêche deux jobs coopérants (Blender ou un futur adaptateur TRELLIS.2) de
 détenir simultanément le créneau de génération. Le verrou est libéré en cas de
-retour normal, exception ou interruption du lanceur.
+retour normal, exception ou interruption du lanceur. L'attente peut être
+bornée avec `--lock-timeout-seconds`; si le créneau reste occupé au-delà du
+délai, le lancement échoue explicitement sans démarrer le générateur.
 
 Exemple PowerShell, après avoir mesuré le besoin de la commande concernée :
 
@@ -34,16 +36,19 @@ paramètres à remplacer par des mesures, pas des valeurs par défaut.
 
 Le rapport JSON distingue deux périmètres :
 
-- `generator_process` : PID et pic RSS/working set échantillonné du processus
+- `generator_process` : PID, pic RSS/working set et pic VRAM du processus
   générateur direct. Sous Windows, le pic working set est lu via
-  `GetProcessMemoryInfo`; sous Linux, le RSS est échantillonné dans
-  `/proc/<pid>/status`. Les descendants du générateur ne sont pas agrégés.
+  `GetProcessMemoryInfo`; sous Linux, le RSS courant est échantillonné dans
+  `/proc/<pid>/status`. La VRAM par processus est recherchée dans
+  `nvidia-smi --query-compute-apps=pid,used_memory` et associée au PID exact.
+  Les descendants du générateur ne sont pas agrégés.
 - `system_memory` : RAM disponible minimale et VRAM libre minimale observées,
   avec leurs variations depuis le début. Ces valeurs concernent tout le
   système et ne représentent jamais la consommation du processus.
 
-La mesure du processus peut manquer un pic plus bref que l'intervalle
-d'échantillonnage (sauf si le système fournit déjà un pic historique). La
+La mesure RSS Linux et la VRAM par processus peuvent manquer un pic plus bref
+que l'intervalle d'échantillonnage. Le pic working set Windows est fourni par
+le système et peut inclure des pages qui ne sont pas résidentes au même instant. La
 variation de mémoire système peut inclure d'autres applications, le cache et
 les allocations/libérations concurrentes. Elle ne doit pas être interprétée
 comme une mesure exacte du générateur. Conserver les rapports bruts et répéter
@@ -75,7 +80,9 @@ Cette protection POSIX ne couvre pas un enfant qui ferme explicitement le
 descripteur transmis, ni ses propres descendants qui ne le ré-héritent pas.
 Le verrou Windows est libéré lorsque le parent ferme son handle ; la
 récupération après mort brutale du parent n'est pas garantie par l'héritage
-actuel. Les lancements Windows restent sérialisés tant que le lanceur parent
+actuel. Le relevé `nvidia-smi` peut ne pas exposer les processus graphiques
+sous certains modes de pilote Windows (WDDM) : dans ce cas, le pic VRAM du
+processus reste `null` et la VRAM système demeure une mesure distincte. Les lancements Windows restent sérialisés tant que le lanceur parent
 est vivant.
 
 Ce mécanisme ne peut pas garantir la libération de ressources détenues par un
@@ -107,7 +114,8 @@ Le protocole de mesure à exécuter sur la machine de référence est :
 | Blender pilote | À mesurer | À mesurer | À mesurer | Pack pilote, avec/sans rendu à préciser | Non mesuré |
 | TRELLIS.2 | À mesurer | À mesurer | À mesurer | Fork et options à identifier | Non audité |
 
-Les tests automatisés couvrent le refus sur budget RAM insuffisant,
+Les tests automatisés couvrent le refus sur budget RAM insuffisant, le délai
+d'attente du verrou, le relevé VRAM associé à un PID exact,
 l'indisponibilité du relevé VRAM, le rejet des valeurs invalides, la
 sérialisation de processus indépendants, la récupération du verrou après
 mort brutale du parent sur POSIX, la sortie en erreur et le timeout. Ils ne
