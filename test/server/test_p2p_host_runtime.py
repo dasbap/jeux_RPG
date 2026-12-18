@@ -244,7 +244,7 @@ def test_host_rejects_untrusted_incoming_command_parameters():
         session_count = host.service.simulation_store.count_sessions()
         for request_id, params in (
             ("invalid-command-01", []),
-            ("invalid-command-02", {"token": "forged-token"}),
+            ("invalid-command-02", {"unexpected": "forged-value"}),
         ):
             response = json.loads(
                 host.handle(
