@@ -1,4 +1,5 @@
 import json
+import struct
 import threading
 import urllib.error
 from contextlib import contextmanager
@@ -11,6 +12,7 @@ from jeuxRPG.multiplayer.trellis_adapter import (
     TrellisAdapter,
     TrellisConfig,
     TrellisInterrupted,
+    is_valid_glb,
     TrellisProtocolError,
     TrellisTimeout,
     TrellisUnavailable,
@@ -19,6 +21,14 @@ from jeuxRPG.multiplayer.trellis_adapter import (
 GENERATION_RESPONSE = (
     b'{"status":"COMPLETE","progress":100,'
     b'"message":"Generation complete","model_url":"/download/model"}'
+)
+JSON_CHUNK = b'{"asset":{"version":"2.0"}}'
+JSON_CHUNK += b" " * ((-len(JSON_CHUNK)) % 4)
+VALID_GLB = (
+    b"glTF"
+    + struct.pack("<II", 2, 20 + len(JSON_CHUNK))
+    + struct.pack("<I4s", len(JSON_CHUNK), b"JSON")
+    + JSON_CHUNK
 )
 FAILED_STATUS_RESPONSE = (
     b'{"status":"FAILED","progress":0,'
@@ -109,13 +119,9 @@ def test_generation_uploads_image_and_returns_validated_glb():
         [
             Response(),
             Response(b'{"status":"COMPLETE","progress":100,"busy":false}'),
-            Response(
-                GENERATION_RESPONSE
-            ),
+            Response(GENERATION_RESPONSE),
             Response(b'{"status":"COMPLETE","progress":100,"busy":false}'),
-            Response(
-                b"glTF" + b"\x00" * 8, headers={"Content-Type": "model/gltf-binary"}
-            ),
+            Response(VALID_GLB, headers={"Content-Type": "model/gltf-binary"}),
         ]
     )
 
@@ -261,7 +267,7 @@ def mock_trellis_server():
                     {"status": "COMPLETE", "progress": 100, "busy": False}
                 ).encode()
             elif self.path == "/download/model":
-                body = b"glTF" + b"\\x00" * 8
+                body = VALID_GLB
             else:
                 self.send_error(404)
                 return
@@ -362,9 +368,7 @@ def test_failed_previous_generation_does_not_mark_server_unavailable():
     responses = iter(
         [
             Response(),
-            Response(
-                FAILED_STATUS_RESPONSE
-            ),
+            Response(FAILED_STATUS_RESPONSE),
         ]
     )
     adapter = TrellisAdapter(config(), opener=lambda *args, **kwargs: next(responses))
@@ -419,3 +423,18 @@ def test_failed_status_is_ready_and_preserves_provider_message():
     assert status.state == ProviderState.READY
     assert status.busy is False
     assert status.detail == "previous run failed"
+
+
+
+def test_invalid_glb_headers_and_json_chunks_are_rejected():
+    invalid_version = (
+        b"glTF" + struct.pack("<II", 1, 20) + struct.pack("<I4s", 0, b"JSON")
+    )
+    invalid_json = (
+        b"glTF"
+        + struct.pack("<II", 2, 20)
+        + struct.pack("<I4s", 0, b"JSON")
+    )
+
+    assert not is_valid_glb(invalid_version)
+    assert not is_valid_glb(invalid_json)

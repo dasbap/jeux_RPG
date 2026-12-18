@@ -8,6 +8,7 @@ from contextlib import suppress
 from pathlib import Path
 
 from .trellis_adapter import (
+    is_valid_glb,
     ProviderState,
     TrellisAdapter,
     TrellisConfig,
@@ -20,7 +21,7 @@ def save_glb(destination, data):
     target = Path(destination)
     if target.suffix.lower() != ".glb":
         raise ValueError("Le fichier de destination doit porter l'extension .glb.")
-    if not isinstance(data, bytes) or not data.startswith(b"glTF"):
+    if not is_valid_glb(data):
         raise ValueError("Le résultat n'est pas un fichier GLB valide.")
     descriptor, temporary = tempfile.mkstemp(
         prefix=f".{target.stem}-", suffix=".tmp", dir=target.parent

@@ -1,6 +1,7 @@
 import json
 import mimetypes
 import os
+import struct
 import threading
 import time
 import urllib.error
@@ -10,6 +11,44 @@ import uuid
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+
+
+def is_valid_glb(data):
+    if not isinstance(data, bytes) or len(data) < 20:
+        return False
+    magic, version, total_length = struct.unpack_from("<4sII", data)
+    if magic != b"glTF" or version != 2 or total_length != len(data):
+        return False
+    offset = 12
+    first_chunk = True
+    json_found = False
+    while offset < total_length:
+        if offset + 8 > total_length:
+            return False
+        chunk_length, chunk_type = struct.unpack_from("<I4s", data, offset)
+        offset += 8
+        if chunk_length % 4 or offset + chunk_length > total_length:
+            return False
+        chunk = data[offset : offset + chunk_length]
+        if first_chunk:
+            if chunk_type != b"JSON":
+                return False
+            try:
+                payload = json.loads(chunk.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return False
+            if (
+                not isinstance(payload, dict)
+                or not isinstance(payload.get("asset"), dict)
+                or payload["asset"].get("version") != "2.0"
+            ):
+                return False
+            json_found = True
+        elif chunk_type == b"JSON":
+            return False
+        offset += chunk_length
+        first_chunk = False
+    return json_found and offset == total_length
 
 
 class ProviderState(StrEnum):
@@ -291,7 +330,7 @@ class TrellisAdapter:
         status, headers, result = self._request(
             "/download/model", timeout=self.config.timeout
         )
-        if status != 200 or not result.startswith(b"glTF"):
+        if status != 200 or not is_valid_glb(result):
             raise TrellisProtocolError(
                 "Le résultat TRELLIS n'est pas un fichier GLB valide"
             )

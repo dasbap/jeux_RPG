@@ -1,12 +1,23 @@
+import struct
+
 import pytest
 
 from jeuxRPG.multiplayer.trellis_builder import save_glb
+
+JSON_CHUNK = b'{"asset":{"version":"2.0"}}'
+JSON_CHUNK += b" " * ((-len(JSON_CHUNK)) % 4)
+VALID_GLB = (
+    b"glTF"
+    + struct.pack("<II", 2, 20 + len(JSON_CHUNK))
+    + struct.pack("<I4s", len(JSON_CHUNK), b"JSON")
+    + JSON_CHUNK
+)
 
 
 def test_save_glb_writes_only_the_explicit_destination(tmp_path):
     destination = tmp_path / "chosen-model.glb"
 
-    saved = save_glb(destination, b"glTF" + b"\x00" * 8)
+    saved = save_glb(destination, VALID_GLB)
 
     assert saved == destination
     assert destination.read_bytes() == b"glTF" + b"\x00" * 8
