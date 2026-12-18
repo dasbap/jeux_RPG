@@ -75,6 +75,26 @@ def compare_reports(scenario, native, pyodide):
         or pyodide.get("runtime") != "pyodide-sharedworker"
     ):
         raise ValueError("Identifiant de runtime invalide.")
+    for label, report, camel in (
+        ("Python natif", native, False),
+        ("Pyodide", pyodide, True),
+    ):
+        outcomes = report.get("sample_outcomes") or report.get("sampleOutcomes")
+        if outcomes is not None:
+            if not isinstance(outcomes, dict):
+                raise ValueError(f"Compteurs invalides : {label}")
+            expected_outcomes = {
+                "attempts": scenario["tick_count"],
+                "successful": scenario["tick_count"],
+                "failed": 0,
+                "incomplete": 0,
+                "timeouts": 0,
+            }
+            if any(outcomes.get(key) != value for key, value in expected_outcomes.items()):
+                raise ValueError(f"Le rapport contient des ticks échoués ou incomplets : {label}")
+        declared_count = report.get("sample_count")
+        if declared_count is not None and declared_count != scenario["tick_count"]:
+            raise ValueError(f"sample_count incohérent : {label}")
     native_progress = (
         native.get("initial_revision"),
         native.get("final_revision"),
@@ -331,7 +351,7 @@ def _partial_outcomes(report, sample_count, expected_count):
     attempts = counts.get(
         "attempts", report.get("attempted_tick_count", expected_count)
     )
-    successful = counts.get("successful", sample_count)
+    successful = min(counts.get("successful", sample_count), sample_count)
     failed = counts.get("failed")
     incomplete = counts.get("incomplete")
     timeouts = counts.get("timeouts", 0)
