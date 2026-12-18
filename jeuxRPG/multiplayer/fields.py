@@ -1,4 +1,3 @@
-
 from . import content, day_night, mob_rules, progression, tactics, world
 from .map_assets import configured
 from .map_building import create_mob, migrate_behavior, spawners
