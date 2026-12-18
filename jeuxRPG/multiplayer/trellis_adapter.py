@@ -320,7 +320,7 @@ class TrellisAdapter:
                 self._generation_options(options),
             )
             try:
-                self._request(
+                response_status, _, response_body = self._request(
                     "/generate_no_preview",
                     method="POST",
                     data=body,
@@ -330,6 +330,24 @@ class TrellisAdapter:
             except (TrellisUnavailable, TrellisTimeout):
                 self.interrupt()
                 raise
+            if response_status != 200:
+                raise TrellisProtocolError(
+                    f"Réponse HTTP inattendue après génération : {response_status}"
+                )
+            try:
+                response_payload = json.loads(response_body)
+            except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                raise TrellisProtocolError(
+                    "Réponse JSON de génération TRELLIS invalide"
+                ) from error
+            if (
+                not isinstance(response_payload, dict)
+                or response_payload.get("status") != "COMPLETE"
+                or response_payload.get("model_url") != "/download/model"
+            ):
+                raise TrellisProtocolError(
+                    "Réponse de génération TRELLIS incomplète ou invalide"
+                )
             try:
                 self._wait_for_generation(cancel_event)
             except (TrellisUnavailable, TrellisTimeout, TrellisProtocolError):

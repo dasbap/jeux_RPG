@@ -100,7 +100,9 @@ def test_generation_uploads_image_and_returns_validated_glb():
         [
             Response(),
             Response(b'{"status":"COMPLETE","progress":100,"busy":false}'),
-            Response(),
+            Response(
+                b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+            ),
             Response(b'{"status":"COMPLETE","progress":100,"busy":false}'),
             Response(
                 b"glTF" + b"\x00" * 8, headers={"Content-Type": "model/gltf-binary"}
@@ -113,7 +115,6 @@ def test_generation_uploads_image_and_returns_validated_glb():
         return next(responses)
 
     adapter = TrellisAdapter(config(), opener=opener)
-
     result = adapter.generate(b"image-bytes", "source.png")
 
     assert result.data.startswith(b"glTF")
@@ -123,7 +124,6 @@ def test_generation_uploads_image_and_returns_validated_glb():
     assert b'name="file"; filename="source.png"' in upload.data
     assert b'name="resolution"' in upload.data
     assert requests[-1].full_url.endswith("/download/model")
-
 
 def test_invalid_download_is_rejected():
     responses = iter(
@@ -149,7 +149,9 @@ def test_cancellation_calls_interrupt_and_releases_busy_state():
         [
             Response(),
             Response(b'{"status":"PROCESSING","busy":false}'),
-            Response(),
+            Response(
+                b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+            ),
             Response(b'{"status":"PROCESSING","busy":true}'),
             Response(),
         ]
@@ -169,7 +171,6 @@ def test_cancellation_calls_interrupt_and_releases_busy_state():
 
     assert any(url.endswith("/interrupt") for url in calls)
     assert adapter._busy is False
-
 
 def test_interrupt_before_upload_does_not_send_generation():
     cancel = threading.Event()
@@ -210,7 +211,9 @@ def test_generation_timeout_sends_interrupt():
         [
             Response(),
             Response(b'{"status":"PROCESSING","busy":false}'),
-            Response(),
+            Response(
+                b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+            ),
             Response(b'{"status":"PROCESSING","busy":true}'),
             Response(b'{"status":"PROCESSING","busy":true}'),
             Response(),
@@ -231,13 +234,10 @@ def test_generation_timeout_sends_interrupt():
         sleeper=sleep,
     )
 
-    from jeuxRPG.multiplayer.trellis_adapter import TrellisTimeout
-
     with pytest.raises(TrellisTimeout):
         adapter.generate(b"image")
 
     assert any(url.endswith("/interrupt") for url in calls)
-
 
 @contextmanager
 def mock_trellis_server():
@@ -272,7 +272,12 @@ def mock_trellis_server():
                 return
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(b"{}")
+            if self.path == "/generate_no_preview":
+                self.wfile.write(
+                    b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+                )
+            else:
+                self.wfile.write(b"{}")
 
         def log_message(self, format, *args):
             return
