@@ -710,8 +710,6 @@ class SQLiteSimulationStore:
                 state.revision,
             )
         with self._atomic():
-            if self.strict_validation:
-                self._validate_existing_tutorial_snapshot(state.session_id)
             cursor = self.connection.execute(update_sql, parameters)
             if cursor.rowcount != 1:
                 raise RuntimeError("État de simulation périmé ou session inactive")
