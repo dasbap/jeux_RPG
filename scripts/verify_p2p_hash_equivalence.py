@@ -50,7 +50,9 @@ def main():
             for run in baseline
         }
         optimized_hashes = {
-            run["state_sha256"] if tick == "final" else run["intermediate_state_sha256"][tick]
+            run["state_sha256"]
+            if tick == "final"
+            else run["intermediate_state_sha256"][tick]
             for run in optimized
         }
         if len(baseline_hashes) != 1 or len(optimized_hashes) != 1:
