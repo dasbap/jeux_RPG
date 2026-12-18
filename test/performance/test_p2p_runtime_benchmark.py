@@ -368,6 +368,55 @@ def _simulation_snapshot_digest(host, session_pairs):
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
+@pytest.mark.performance
+def test_simulation_snapshot_digest_normalizes_runtime_identity_ids():
+    def build_digest(session_id, first_player_id, second_player_id):
+        snapshots = {
+            session_id: {
+                "characters": {
+                    first_player_id: {"id": first_player_id, "name": "First"},
+                    second_player_id: {"id": second_player_id, "name": "Second"},
+                },
+                "ready": {first_player_id: True, second_player_id: False},
+                "mobs": [{"target": second_player_id}],
+            }
+        }
+
+        class Store:
+            def load_tutorial_data(self, requested_session_id):
+                return snapshots[requested_session_id]
+
+        class ClientStore:
+            def find(self, client_id):
+                return {
+                    "player_id": (
+                        first_player_id if client_id == "first" else second_player_id
+                    )
+                }
+
+        class Service:
+            simulation_store = Store()
+
+        class Host:
+            client_store = ClientStore()
+            service = Service()
+
+        return _simulation_snapshot_digest(
+            Host(),
+            [
+                {
+                    "session_id": session_id,
+                    "first": {"client_id": "first"},
+                    "second": {"client_id": "second"},
+                }
+            ],
+        )
+
+    assert build_digest("session-a", "player-a", "player-b") == build_digest(
+        "session-b", "player-c", "player-d"
+    )
+
+
 def _run_native_pass(
     database_path,
     trace_memory,
