@@ -28,11 +28,11 @@ def _terminate_process(process):
 
 def _native_tick_worker(connection, database_path):
     host = None
-    tracemalloc.start()
     try:
         from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
         host = P2PHostRuntime(database_path=database_path, living_world=True)
+        tracemalloc.start()
         connection.send(("ready",))
         while True:
             command = connection.recv()
