@@ -396,3 +396,54 @@ def test_runtime_comparison_rejects_reports_with_failed_tick_outcomes(
 
     with pytest.raises(ValueError, match="ticks échoués ou incomplets"):
         compare_reports(scenario, *reports)
+
+
+
+def test_comparison_cli_preserves_pyodide_timeout_counters(
+    tmp_path, scenario, reports
+):
+    root = Path(__file__).resolve().parents[2]
+    native_path = tmp_path / "native.json"
+    pyodide_path = tmp_path / "pyodide.json"
+    scenario_path = tmp_path / "scenario.json"
+    output_path = tmp_path / "comparison-timeout.json"
+    reports[1]["tickWallSamplesMs"].pop()
+    reports[1]["tickCpuSamplesMs"].pop()
+    reports[1]["sample_outcomes"] = {
+        "attempts": 2,
+        "successful": 1,
+        "failed": 1,
+        "incomplete": 0,
+        "timeouts": 1,
+    }
+    native_path.write_text(json.dumps(reports[0]), encoding="utf-8")
+    pyodide_path.write_text(json.dumps(reports[1]), encoding="utf-8")
+    scenario_path.write_text(json.dumps(scenario), encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts" / "compare_p2p_runtimes.py"),
+            "--native",
+            str(native_path),
+            "--pyodide",
+            str(pyodide_path),
+            "--scenario",
+            str(scenario_path),
+            "--output",
+            str(output_path),
+        ],
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result.returncode != 0
+    assert report["sample_outcomes"]["attempts"] == 4
+    assert report["sample_outcomes"]["successful"] == 3
+    assert report["sample_outcomes"]["failed"] == 1
+    assert report["sample_outcomes"]["timeouts"] == 1
+    assert report["sample_outcomes"]["incomplete"] == 0
+    assert report["performance_budget"]["met"] is False
