@@ -130,6 +130,10 @@ class Controller(
         ).pack(anchor="w", pady=12)
         audio_page = self.create_audio_tab(notebook)
         self.page_ids["audio"] = str(audio_page)
+        from .trellis_builder import TrellisBuilderTab
+
+        self.trellis_builder = TrellisBuilderTab(self, notebook)
+        self.page_ids["trellis"] = self.trellis_builder.page
         self.workspace.finish(self.page_ids)
         self.refresh()
 
@@ -1420,6 +1424,9 @@ class Controller(
                 self.save()
                 if self.project.state() != self.project.snapshot:
                     return
+        trellis_builder = getattr(self, "trellis_builder", None)
+        if trellis_builder is not None:
+            trellis_builder.close()
         self.root.destroy()
 
 
