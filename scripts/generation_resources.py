@@ -203,6 +203,12 @@ def _terminate_process_tree(
     process.wait()
 
 
+def _close_windows_job(handle) -> None:
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    kernel32.CloseHandle(handle)
+
+
 def _create_windows_job(pid: int):
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -574,9 +580,7 @@ def run(
                     encoding="utf-8",
                 )
             if job_handle is not None:
-                ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(
-                    job_handle
-                )
+                _close_windows_job(job_handle)
 
 
 def main() -> int:
