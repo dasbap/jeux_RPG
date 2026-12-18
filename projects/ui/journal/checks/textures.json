@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "projects/ui/journal/assets/paper-texture.png",
+      "format": "PNG",
+      "mode": "RGB",
+      "width": 256,
+      "height": 256,
+      "bytes": 53596,
+      "color_count": 126,
+      "has_alpha": false,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "transparent_pixels": 0,
+      "content_bounds": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "problems": []
+    },
+    {
+      "path": "projects/ui/journal/assets/leather-texture.png",
+      "format": "PNG",
+      "mode": "RGB",
+      "width": 240,
+      "height": 22,
+      "bytes": 7219,
+      "color_count": 1699,
+      "has_alpha": false,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "transparent_pixels": 0,
+      "content_bounds": [
+        0,
+        0,
+        240,
+        22
+      ],
+      "problems": []
+    }
+  ]
+}

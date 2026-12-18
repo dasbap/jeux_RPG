@@ -42,9 +42,9 @@ laisse la sélection accessible, avec un message, sans écran bloqué.
 ## Vérification
 
 ```powershell
-python -m pytest -q test/test_browser_solo.py
-node --test scripts/verify_loading_characters.cjs scripts/verify_solo_menu.cjs scripts/verify_solo_resume.cjs scripts/verify_free_controls.cjs scripts/verify_touch_controls.cjs
-node scripts/verify_solo_browser.cjs
+python -m pytest -q test/persistence/test_browser_solo.py
+node --test test/e2e/ui/verify_loading_characters.cjs test/e2e/ui/verify_solo_menu.cjs test/e2e/ui/verify_solo_resume.cjs test/e2e/ui/verify_free_controls.cjs test/e2e/ui/verify_touch_controls.cjs
+node test/e2e/browser/verify_solo_browser.cjs
 ```
 
 Le dernier scénario utilise le moteur WebAssembly réel, des ressources Pyodide

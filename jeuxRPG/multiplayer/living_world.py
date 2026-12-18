@@ -10,7 +10,9 @@ import json
 import math
 from copy import deepcopy
 
+from . import progression
 from .living_world_catalog import fingerprint
+from .living_world_persistence import WorldPersistencePort
 
 
 def roll(seed, identity, upper):
@@ -59,6 +61,7 @@ class WorldSimulation:
             "towns": {},
             "patrols": {},
             "merchant": None,
+            "reporters": {},
             "events": [],
         }
         for key in sorted(self.catalog["towns"]):
@@ -123,6 +126,30 @@ class WorldSimulation:
                 "caravan",
                 0,
             )
+            routes = self.catalog.get("journeys", {})
+            adventurer_towns = [
+                key for key in sorted(state["towns"]) if routes.get(key)
+            ]
+            if adventurer_towns:
+                state["reporters"]["adventurer"] = {
+                    "town": adventurer_towns[0],
+                    "destination": None,
+                }
+                schedule(
+                    state,
+                    origin + self.rules["merchant_stay"],
+                    "adventurer_depart",
+                    "adventurer",
+                    0,
+                )
+            for town_id in sorted(state["towns"]):
+                schedule(
+                    state,
+                    origin + self.rules["merchant_stay"],
+                    "bard_tell",
+                    town_id,
+                    0,
+                )
         return state
 
     def validate(self, state):
@@ -137,21 +164,25 @@ class WorldSimulation:
         ):
             raise ValueError("Calendrier du monde invalide")
 
-    def migrate_catalog(self, state):
-        """Upgrade an explicitly supported geography without resetting the realm."""
+    def migrate_catalog(self, state, *, allow_unlisted=False):
         if state.get("catalog") == self.identity:
             return state
-        if state.get("version") != 1 or state.get("catalog") not in self.catalog.get(
-            "previous_catalogs", []
-        ):
+        listed = state.get("catalog") in self.catalog.get("previous_catalogs", [])
+        if state.get("version") != 1 or not (listed or allow_unlisted):
             self.validate(state)
         updated = deepcopy(state)
         fresh = self.create(state["time"], state["realm"])
-        if set(state["towns"]) != set(fresh["towns"]):
-            raise ValueError(
-                "La migration géographique ne peut pas remplacer les villes."
-            )
+        self._merge_catalog_towns(updated, fresh, allow_additions=allow_unlisted)
         updated["catalog"] = self.identity
+        for town in updated["towns"].values():
+            town["goods"] = {
+                key: town["goods"].get(key, 0) for key in self.catalog["goods"]
+            }
+        if updated.get("merchant"):
+            stock = updated["merchant"]["stock"]
+            updated["merchant"]["stock"] = {
+                key: stock.get(key, 0) for key in self.catalog["goods"]
+            }
         for key in set(updated["patrols"]) - set(fresh["patrols"]):
             del updated["patrols"][key]
         for key in fresh["patrols"].keys() - updated["patrols"].keys():
@@ -168,6 +199,57 @@ class WorldSimulation:
         self.validate(updated)
         return self._repair_patrols(updated)
 
+    def _merge_catalog_towns(self, state, fresh, *, allow_additions):
+        current = state["towns"].keys()
+        available = fresh["towns"].keys()
+        added = available - current
+        if current - available or (added and not allow_additions):
+            raise ValueError(
+                "La migration géographique ne peut pas remplacer les villes."
+            )
+        if not added:
+            return
+        state["towns"].update({key: fresh["towns"][key] for key in sorted(added)})
+        state["queue"].extend(
+            event
+            for event in fresh["queue"]
+            if event[3] in added and event[2] in {"economy", "raid_warning"}
+        )
+        if state.get("merchant") is None:
+            state["merchant"] = fresh["merchant"]
+            state["queue"].extend(
+                event for event in fresh["queue"] if event[2] == "merchant_depart"
+            )
+        heapq.heapify(state["queue"])
+
+    def _ensure_news_relays(self, state):
+        queued = {(event[2], event[3]) for event in state["queue"]}
+        missing_bards = [
+            town for town in state["towns"] if ("bard_tell", town) not in queued
+        ]
+        reporter = state.get("reporters", {}).get("adventurer")
+        has_adventurer_event = any(
+            event[2] in {"adventurer_depart", "adventurer_arrive"}
+            for event in state["queue"]
+        )
+        needs_adventurer = not reporter and not has_adventurer_event
+        if not missing_bards and not needs_adventurer:
+            return state
+        updated = deepcopy(state)
+        at = updated["time"] + self.rules["merchant_stay"]
+        for town in missing_bards:
+            schedule(updated, at, "bard_tell", town, 0)
+        if needs_adventurer:
+            routes = self.catalog.get("journeys", {})
+            towns = [town for town in sorted(updated["towns"]) if routes.get(town)]
+            if towns:
+                updated.setdefault("reporters", {})["adventurer"] = {
+                    "town": towns[0],
+                    "destination": None,
+                }
+                schedule(updated, at, "adventurer_depart", "adventurer", 0)
+        return updated
+
     def advance(self, state, target, budget=None):
         self.validate(state)
         if not math.isfinite(target) or target < 0:
@@ -177,6 +259,7 @@ class WorldSimulation:
             raise ValueError("Budget de rattrapage invalide")
         original = state
         state = self._repair_patrols(state)
+        state = self._ensure_news_relays(state)
         from .guard_patrols import settle_offscreen
 
         for key, group in state["patrols"].items():
@@ -237,7 +320,10 @@ class WorldSimulation:
 
     def _event(self, state, at, identity, kind, entity, cycle):
         if kind == "economy":
-            self._economy(state["towns"][entity])
+            from .locality_economy import policy_for
+
+            self._economy(state["towns"][entity], policy_for(entity))
+            self._restock_fixed_merchants(state, entity)
             schedule(state, at + self.rules["economy_period"], kind, entity, cycle + 1)
         elif kind == "patrol":
             patrol = state["patrols"][entity]
@@ -257,13 +343,77 @@ class WorldSimulation:
         elif kind.startswith("raid_"):
             self._raid(state, at, identity, kind, entity, cycle)
         elif kind.startswith("merchant_"):
-            self._merchant(state, at, identity, kind, cycle)
+            self._merchant(state, at, identity, kind, entity, cycle)
+        elif kind == "adventurer_depart":
+            from . import world_news
+
+            reporter = state.get("reporters", {}).get("adventurer")
+            if reporter:
+                source = reporter["town"]
+                choices = sorted(self.catalog.get("journeys", {}).get(source, {}))
+                if choices:
+                    destination = choices[cycle % len(choices)]
+                    route = self.catalog["journeys"][source][destination]
+                    world_news.relay_depart(
+                        state, "adventurer", source, self.rules["history_limit"]
+                    )
+                    reporter["destination"] = destination
+                    schedule(
+                        state,
+                        at + route["duration"],
+                        "adventurer_arrive",
+                        "adventurer",
+                        cycle,
+                    )
+        elif kind == "adventurer_arrive":
+            from . import world_news
+
+            reporter = state.get("reporters", {}).get("adventurer")
+            if reporter and reporter.get("destination"):
+                destination = reporter["destination"]
+                world_news.relay_arrive(
+                    state,
+                    "adventurer",
+                    destination,
+                    at,
+                    self.rules["history_limit"],
+                )
+                reporter.update(town=destination, destination=None)
+                schedule(
+                    state,
+                    at + self.rules["merchant_stay"],
+                    "adventurer_depart",
+                    "adventurer",
+                    cycle + 1,
+                )
+        elif kind == "bard_tell":
+            from . import world_news
+
+            world_news.bard_tell(state, entity, at, self.rules["history_limit"])
+            schedule(
+                state,
+                at + self.rules["merchant_stay"],
+                "bard_tell",
+                entity,
+                cycle + 1,
+            )
         else:
             raise ValueError("Type d'événement inconnu")
 
-    def _economy(self, town):
-        for key, quantity in (("food", 6), ("wood", 4), ("stone", 2), ("gold", 3)):
-            town[key] = min(500, town[key] + quantity)
+    def _restock_fixed_merchants(self, state, entity):
+        from .merchant_supply import restock_local_merchants
+
+        restock_local_merchants(state, entity, self.catalog["goods"])
+
+    def _economy(self, town, policy=None):
+        from .locality_economy import produce, produce_goods
+
+        if policy is None:
+            policy = {
+                "production": {"food": 6, "wood": 4, "stone": 2, "gold": 3},
+                "goods": town["goods"],
+            }
+        produce(town, policy)
         if not town["raid"]:
             if town["integrity"] < 100 and town["wood"] >= 3 and town["stone"] >= 2:
                 town["wood"] -= 3
@@ -273,10 +423,7 @@ class WorldSimulation:
                 town["food"] -= 2
                 town["gold"] -= 2
                 town["guards"] += 1
-            for key in town["goods"]:
-                if town["food"] and town["goods"][key] < 50:
-                    town["food"] -= 1
-                    town["goods"][key] += 1
+            produce_goods(town, policy["goods"])
 
     def _raid(self, state, at, identity, kind, entity, cycle):
         town = state["towns"][entity]
@@ -322,7 +469,7 @@ class WorldSimulation:
             town["raid"] = None
         record(state, at, identity, kind, entity, message, self.rules["history_limit"])
 
-    def _merchant(self, state, at, identity, kind, cycle):
+    def _merchant(self, state, at, identity, kind, entity, cycle):
         merchant = state["merchant"]
         if kind == "merchant_depart":
             choices = sorted(self.catalog["journeys"].get(merchant["town"], {}))
@@ -333,6 +480,9 @@ class WorldSimulation:
                 return
             target = choices[cycle % len(choices)]
             route = self.catalog["journeys"][merchant["town"]][target]
+            from . import world_news
+
+            world_news.depart(state, self.rules["history_limit"])
             merchant.update(
                 phase="travelling",
                 destination=target,
@@ -349,6 +499,9 @@ class WorldSimulation:
                 state, max(at + 1, town["raid"]["ends_at"] + 1), kind, "caravan", cycle
             )
             return
+        from . import world_news
+
+        world_news.arrive(state, town_id, at, self.rules["history_limit"])
         merchant.update(
             town=town_id, phase="stationed", since=at, visits=merchant["visits"] + 1
         )
@@ -359,7 +512,7 @@ class WorldSimulation:
             merchant["stock"][key] += quantity
             merchant["gold"] -= quantity * price
             town["goods"][key] -= quantity
-            town["gold"] = min(500, town["gold"] + quantity * price)
+            town["gold"] += quantity * price
         schedule(
             state,
             at + self.rules["merchant_stay"],
@@ -383,8 +536,8 @@ class WorldSimulation:
     def view(self, state, now, map_id=None):
         pending = self.catching_up(state, now)
         instant = state["time"] if pending else max(state["time"], now)
-        # Detailed scene updates once a real second, without changing simulation state.
-        quantum = 3 * self.catalog["speed"]
+        # Ten position samples per real second; the persistent calendar is untouched.
+        quantum = 0.1 * progression.RATIO * self.catalog["speed"]
         instant = max(
             state["origin"], state["time"], math.floor(instant / quantum) * quantum
         )
@@ -424,6 +577,9 @@ class WorldSimulation:
             for key, group in sorted(state["patrols"].items())
         ]
         nearby = self._nearby(state, instant, map_id, patrols, merchant)
+        from . import world_news
+
+        town_id = self.catalog["maps"].get(map_id, {}).get("settlement", map_id)
         return {
             "time": instant,
             "catching_up": pending,
@@ -432,6 +588,9 @@ class WorldSimulation:
             "patrols": patrols,
             "nearby": nearby,
             "events": deepcopy(state["events"][-12:]),
+            "local_news": world_news.local_reports(state, town_id, 12)
+            if town_id in state["towns"]
+            else [],
         }
 
     def _merchant_view(self, state, towns):
@@ -449,6 +608,13 @@ class WorldSimulation:
                 "id": key,
                 "name": self.catalog["goods"][key]["name"],
                 "quantity": quantity,
+                "sell_price": self.catalog["goods"][key]["sell"],
+                "sell_capacity": min(
+                    max(0, 30 - quantity),
+                    source["gold"] // self.catalog["goods"][key]["sell"],
+                )
+                if self.catalog["goods"][key]["sell"] > 0
+                else 0,
                 "unit_price": math.ceil(
                     self.catalog["goods"][key]["buy"] * town["price_percent"] / 100
                 ),
@@ -519,33 +685,13 @@ class WorldSimulation:
                 )
             for index in range(2):
                 identity = f"resident:{map_id}:{index}"
-                phase = (
-                    (
-                        now
-                        - state["origin"]
-                        + roll(state["seed"], identity, self.rules["npc_cycle"])
-                    )
-                    % self.rules["npc_cycle"]
-                ) / self.rules["npc_cycle"]
-                distance = max(1, len(path) - 1)
-                if phase < 0.25:
-                    position, activity = (
-                        route_position(path, phase * 4 * distance, loop=False),
-                        "rejoint son travail",
-                    )
-                elif phase < 0.5:
-                    position, activity = path[-1], "travaille"
-                elif phase < 0.75:
-                    position, activity = (
-                        route_position(
-                            list(reversed(path)),
-                            (phase - 0.5) * 4 * distance,
-                            loop=False,
-                        ),
-                        "rentre chez lui",
-                    )
-                else:
-                    position, activity = path[0], "se repose"
+                position, activity = resident_position(
+                    path,
+                    now - state["origin"],
+                    state["seed"],
+                    identity,
+                    self.rules["npc_cycle"],
+                )
                 if siege:
                     position, activity = path[-1], "se met à l'abri"
                 actors.append(
@@ -572,6 +718,37 @@ class WorldSimulation:
         return actors
 
 
+def resident_position(path, elapsed, seed, identity, npc_cycle):
+    """Pace follows street length, with short stops instead of microscopic steps."""
+    speed = 0.8 / progression.RATIO
+    walking = sum(math.dist(a, b) for a, b in zip(path, path[1:], strict=False)) / speed
+    pause = min(npc_cycle / 4, 10 * progression.RATIO)
+    period = 2 * (walking + pause)
+    phase = (elapsed + roll(seed, identity, max(1, math.ceil(period)))) % period
+    if phase < walking:
+        return street_position(path, phase * speed), "rejoint son travail"
+    if phase < walking + pause:
+        return list(path[-1]), "travaille"
+    if phase < 2 * walking + pause:
+        return (
+            street_position(list(reversed(path)), (phase - walking - pause) * speed),
+            "rentre chez lui",
+        )
+    return list(path[0]), "se repose"
+
+
+def street_position(path, distance):
+    for start, end in zip(path, path[1:], strict=False):
+        length = math.dist(start, end)
+        if distance <= length and length:
+            return [
+                round(a + (b - a) * max(0, distance) / length, 3)
+                for a, b in zip(start, end, strict=True)
+            ]
+        distance -= length
+    return list(path[-1])
+
+
 def route_position(path, distance, loop=True):
     if len(path) < 2:
         return list(path[0])
@@ -593,26 +770,33 @@ def route_position(path, distance, loop=True):
 
 
 class LivingWorld:
-    """SQLite transaction participant; meta rows also use existing fenced D1 batches."""
+    """Shared world simulation backed by an injected persistence port."""
 
-    def __init__(self, connection, catalog):
-        self.db = connection
+    def __init__(
+        self,
+        catalog,
+        *,
+        allow_unlisted_catalog=False,
+        store: WorldPersistencePort,
+    ):
+        self.store = store
+        self.allow_unlisted_catalog = allow_unlisted_catalog
         self.simulation = WorldSimulation(catalog)
         self.speed = catalog["speed"]
         self.cache = {}
 
     def load(self, realm, now):
-        key = f"world_life:{realm}"
-        row = self.db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
-        if row is None:
+        raw = self.store.load(realm)
+        if raw is None:
             state = self.simulation.create(now * self.speed, realm)
             self.save(realm, state)
             return state
-        raw = row[0]
         cached = self.cache.get(realm)
         if cached is None or cached[0] != raw:
             state = json.loads(raw)
-            migrated = self.simulation.migrate_catalog(state)
+            migrated = self.simulation.migrate_catalog(
+                state, allow_unlisted=self.allow_unlisted_catalog
+            )
             if migrated is not state:
                 self.save(realm, migrated)
                 raw = json.dumps(
@@ -624,13 +808,8 @@ class LivingWorld:
         return self.cache[realm][1]
 
     def save(self, realm, state):
-        if not self.db.in_transaction:
-            raise RuntimeError("Le monde doit être sauvegardé dans une transaction")
         raw = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False)
-        self.db.execute(
-            "INSERT INTO meta VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            (f"world_life:{realm}", raw),
-        )
+        self.store.save(realm, raw)
 
     def advance(self, realm, now):
         state = self.load(realm, now)

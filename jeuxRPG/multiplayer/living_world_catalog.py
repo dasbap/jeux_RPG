@@ -25,6 +25,19 @@ def fingerprint(catalog):
     ).hexdigest()
 
 
+def trade_goods(prices):
+    goods = {
+        item["id"]: {
+            "name": item["name"],
+            "buy": int(item["buy"]),
+            "sell": int(item["sell"]),
+        }
+        for item in sorted(prices, key=lambda item: item["id"])
+        if item.get("buy", 0) > 0 and 0 <= item.get("sell", 0) <= item["buy"]
+    }
+    return dict(list(goods.items())[:8])
+
+
 def build_catalog(seed="jeux-rpg-living-world-v1", speed=1):
     from . import economy, tactics, world
 
@@ -111,13 +124,7 @@ def build_catalog(seed="jeux-rpg-living-world-v1", speed=1):
             else:
                 queue.extend(graph.get(point, []))
         neighbours[source] = sorted(found)
-    goods = {
-        key: {"name": item["name"], "buy": int(item["buy"]), "sell": int(item["sell"])}
-        for key, item in sorted(economy.prices().items())
-        if item.get("buy", 0) > 0 and 0 <= item.get("sell", 0) <= item["buy"]
-    }
-    # A small stock prevents the shared-world payload from growing with every item.
-    goods = dict(list(goods.items())[:8])
+    goods = trade_goods(economy.prices().values())
     result = {
         "version": 1,
         "seed": seed,

@@ -2,8 +2,13 @@ import math
 import re
 from copy import deepcopy
 
+from .fatigue import DEFAULT_RULES as FATIGUE_RULES
+
 STATS = ("hp", "endurance", "force", "intelligence", "sagesse")
 DEFAULTS = {
+    "deities": {},
+    "churches": {},
+    "worship_sites": {},
     "equipment_sets": {},
     "coach_stations": {},
     "coach_routes": {},
@@ -248,6 +253,7 @@ DEFAULTS = {
         },
     },
     "rules": {
+        "fatigue": deepcopy(FATIGUE_RULES),
         "time": {
             "game_ratio": 3.0,
             "action_seconds": 1.2,
@@ -258,6 +264,32 @@ DEFAULTS = {
             "energy_regen_max": 1.5,
             "energy_regen_fraction": 0.1,
             "energy_regen_divisor": 10.0,
+        },
+        "banks": {
+            "transfer_base_bronze": 2,
+            "transfer_step_bronze": 1,
+            "danger_divisor": 10,
+            "large_purchase_bronze": 200,
+            "permission_seconds": 30,
+        },
+        "bestiary": {
+            "enabled": False,
+            "first_kills": 1,
+            "familiar_kills": 5,
+            "expert_kills": 15,
+            "guild_info_bronze": 40,
+        },
+        "cartography": {"enabled": False},
+        "inventory": {
+            "bag_slots": 40,
+            "bag_weight_grams": 1000,
+            "soft_load_grams": 21772,
+            "stop_load_factor": 1.5,
+            "coin_weight_grams": 5,
+            "upgrade_slots": 10,
+            "upgrade_levels": 4,
+            "upgrade_bronze": 200,
+            "upgrade_cost_factor": 3,
         },
         "movement": {
             "walking_kmh": 6.0,
@@ -385,6 +417,24 @@ DEFAULTS = {
     },
 }
 LIMITS = {
+    "bag_slots": (1, 500),
+    "bag_weight_grams": (0, 100000),
+    "soft_load_grams": (1, 1000000),
+    "stop_load_factor": (1.01, 10),
+    "transfer_base_bronze": (0, 100000),
+    "transfer_step_bronze": (1, 100000),
+    "danger_divisor": (1, 1000),
+    "large_purchase_bronze": (1, 1000000000),
+    "permission_seconds": (1, 3600),
+    "first_kills": (1, 1000000),
+    "familiar_kills": (1, 1000000),
+    "expert_kills": (1, 1000000),
+    "guild_info_bronze": (1, 1000000000),
+    "coin_weight_grams": (1, 1000),
+    "upgrade_slots": (1, 100),
+    "upgrade_levels": (0, 20),
+    "upgrade_bronze": (1, 1000000000),
+    "upgrade_cost_factor": (1, 10),
     "game_ratio": (0.1, 100),
     "action_seconds": (0.05, 60),
     "hp_regen_fraction": (0, 1),
@@ -424,6 +474,27 @@ LIMITS = {
     "segment_max_seconds": (1, 86400),
     "segment_min_fraction": (0, 1),
     "segment_random_fraction": (0, 1),
+    "stamina_base": (1, 100000),
+    "stamina_per_endurance": (0, 1000),
+    "stamina_walk_cost": (0, 1000),
+    "stamina_run_multiplier": (1, 10),
+    "run_speed_multiplier": (1, 3),
+    "run_min_percent": (0, 100),
+    "stamina_travel_cost_per_game_minute": (0, 10000),
+    "stamina_craft_cost": (0, 100000),
+    "stamina_harvest_cost": (0, 100000),
+    "stamina_strike_cost": (0, 100000),
+    "stamina_skill_cost": (0, 100000),
+    "fatigue_duration_max": (1, 10),
+    "health_idle_percent": (0, 100),
+    "health_rest_percent": (0, 100),
+    "stamina_idle_percent": (0, 100),
+    "stamina_rest_percent": (0, 100),
+    "stamina_meditation_percent": (0, 100),
+    "stamina_prayer_percent": (0, 100),
+    "energy_active_percent": (0, 100),
+    "energy_idle_percent": (0, 100),
+    "energy_meditation_percent": (0, 100),
     "energy_regen_min": (0, 100),
     "energy_regen_max": (0, 100),
     "energy_regen_fraction": (0, 1),
@@ -482,19 +553,39 @@ def named_catalog(values, title):
 
 
 def validate_rules(rules):
-    if not isinstance(rules, dict) or set(rules) != set(DEFAULTS["rules"]):
+    optional = {"inventory", "banks", "bestiary", "cartography", "fatigue"}
+    if (
+        not isinstance(rules, dict)
+        or set(rules) - optional != set(DEFAULTS["rules"]) - optional
+    ):
         raise ValueError("Groupes de règles incomplets ou inconnus.")
     for group, defaults in DEFAULTS["rules"].items():
+        if group in optional and group not in rules:
+            continue
         values = rules[group]
         if not isinstance(values, dict) or set(values) != set(defaults):
             raise ValueError(group + " : paramètres incomplets ou inconnus.")
         for key, initial in defaults.items():
+            if type(initial) is bool:
+                if type(values[key]) is not bool:
+                    raise ValueError(key + " : booléen requis.")
+                continue
             if group == "start" and key == "map":
                 if not identifier(values[key]):
                     raise ValueError("Carte de départ invalide.")
                 continue
             if not numeric(values[key], *LIMITS[key], integer=type(initial) is int):
                 raise ValueError(key + " : valeur hors limites ou type invalide.")
+    bestiary = rules.get("bestiary")
+    if (
+        bestiary
+        and not bestiary["first_kills"]
+        < bestiary["familiar_kills"]
+        < bestiary["expert_kills"]
+    ):
+        raise ValueError(
+            "Bestiaire : les seuils de connaissance doivent être croissants."
+        )
     if rules["encounters"]["factor_min"] > rules["encounters"]["factor_max"]:
         raise ValueError("Rencontres : facteur minimum supérieur au maximum.")
     if rules["social"]["team_capacity"] > rules["social"]["realm_capacity"]:
@@ -534,6 +625,7 @@ def validate_recipes(data):
     ):
         raise ValueError("Emplacements d’équipement invalides.")
     for value in data["recipes"].values():
+        validate_item_carrying(value)
         if (
             set(value)
             - {
@@ -544,6 +636,9 @@ def validate_recipes(data):
                 "set_id",
                 "classes",
                 "weapon_type",
+                "weight_grams",
+                "sell_bronze",
+                "discovery_maps",
                 *STATS,
             }
             or value.get("slot") not in slots
@@ -551,6 +646,15 @@ def validate_recipes(data):
             or len(value["adjective"]) > 100
         ):
             raise ValueError("Recette : emplacement, attribut ou adjectif invalide.")
+        if not numeric(value.get("sell_bronze", 0), 0, 1000000000, integer=True):
+            raise ValueError("Recette : prix de revente invalide.")
+        locations = value.get("discovery_maps", [])
+        if (
+            not isinstance(locations, list)
+            or len(locations) > 200
+            or any(not identifier(key) for key in locations)
+        ):
+            raise ValueError("Recette : lieux de découverte invalides.")
         if (
             not isinstance(value.get("set_id", ""), str)
             or value.get("set_id")
@@ -625,9 +729,30 @@ def validate_equipment_sets(data):
                 )
 
 
+def validate_item_carrying(value):
+    for key, low in (("stack_limit", 1), ("weight_grams", 0)):
+        if key in value and not numeric(value[key], low, 1000000, True):
+            raise ValueError(key + " : entier hors limites pour l’objet.")
+    if value.get("category", "loot") not in ("loot", "material", "consumable", "quest"):
+        raise ValueError("Catégorie d’objet invalide.")
+
+
+def validate_materials(materials):
+    named_catalog(materials, "Matériaux")
+    for value in materials.values():
+        if set(value) - {"category", "stack_limit", "weight_grams"} != {
+            "name",
+            "rare_chance",
+        } or not numeric(value["rare_chance"], 0, 1):
+            raise ValueError("Matériau : probabilité ou propriétés invalides.")
+        validate_item_carrying(value)
+
+
 def validate(data):
     if isinstance(data, dict):
         data = deepcopy(data)
+        for section in ("deities", "churches", "worship_sites"):
+            data.setdefault(section, {})
         data.setdefault("equipment_sets", {})
         data.setdefault("coach_stations", {})
         data.setdefault("coach_routes", {})
@@ -637,15 +762,23 @@ def validate(data):
     from .coaches import validate_data as validate_coaches
 
     validate_coaches(data)
+    from .religion import validate as validate_religion
     from .spawn_cycles import validate_profiles
 
+    validate_religion(data)
     validate_profiles(data["respawn_profiles"])
-    named_catalog(data["materials"], "Matériaux")
-    for value in data["materials"].values():
-        if set(value) != {"name", "rare_chance"} or not numeric(
-            value["rare_chance"], 0, 1
+    validate_materials(data["materials"])
+    fatigue_rules = data["rules"].get("fatigue")
+    if isinstance(fatigue_rules, dict):
+        for key in (
+            "stamina_run_multiplier",
+            "run_speed_multiplier",
+            "run_min_percent",
+            "stamina_travel_cost_per_game_minute",
+            "stamina_craft_cost",
+            "stamina_harvest_cost",
         ):
-            raise ValueError("Matériau : probabilité de drop rare invalide.")
+            fatigue_rules.setdefault(key, FATIGUE_RULES[key])
     validate_rules(data["rules"])
     validate_equipment_sets(data)
     validate_recipes(data)

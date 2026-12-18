@@ -1,7 +1,8 @@
 """Authenticated player interactions with a realm's shared simulation."""
 
-import json
 from copy import deepcopy
+
+from . import money
 
 
 class LivingWorldMixin:
@@ -11,7 +12,7 @@ class LivingWorldMixin:
                 self.world_life.advance(realm, now)
 
     def _living_view(self, player, party, now):
-        from . import world
+        from . import fields, world
 
         if self.world_life is None:
             return None
@@ -34,6 +35,40 @@ class LivingWorldMixin:
             view["can_trade"] = (
                 sum((a - b) ** 2 for a, b in zip(position, anchor, strict=True)) <= 4
             )
+        definition = fields.MAPS.get(map_id, {})
+        town_id = definition.get("settlement", map_id)
+        services = (
+            fields.interactions(party, player["id"])
+            if party.get("field_map")
+            else [
+                site
+                for site in definition.get("sites", [])
+                if site["id"] == party["position"]
+            ]
+        )
+        access = {site.get("municipal_service") for site in services}
+        town = next((town for town in view["towns"] if town["id"] == town_id), None)
+        view["administration"] = (
+            {
+                key: deepcopy(town[key])
+                for key in ("id", "name", "status", "integrity", "guards", "raid")
+            }
+            if town and "administration" in access
+            else None
+        )
+        view["warehouse"] = (
+            {key: town[key] for key in ("id", "name", "food", "wood", "stone", "gold")}
+            if town and "warehouse" in access
+            else None
+        )
+        # Simulation internals are not a player's remote municipal records.
+        view["towns"] = []
+        view["events"] = []
+        view["patrols"] = [
+            group for group in view["patrols"] if group.get("map") == map_id
+        ]
+        if not view["can_trade"]:
+            view["merchant"] = {"name": "Caravane", "location": None, "stock": []}
         return view
 
     def _execute_living_world(self, player, action, params, now, compact):
@@ -45,12 +80,9 @@ class LivingWorldMixin:
         session = self._session(player, params["session_id"])
         if params["revision"] > session["revision"]:
             raise GameError("stale_revision", "État du personnage à actualiser.", 409)
-        row = self.db.execute(
-            "SELECT data FROM tutorials WHERE session_id=?", (session["id"],)
-        ).fetchone()
-        if row is None:
+        party = self.simulation_store.load_tutorial_data(session["id"])
+        if party is None:
             raise GameError("not_tutorial", "Commencez votre aventure.", 409)
-        party = json.loads(row[0])
         if party.get("transit") or any(
             mob_rules.is_hostile(mob) for mob in party.get("mobs", [])
         ):
@@ -71,18 +103,21 @@ class LivingWorldMixin:
         if action == "world_help":
             message = self._help_town(state, map_id, party, player["id"], params)
         else:
-            message = self._buy_caravan(state, map_id, party, player["id"], params, now)
+            message = self._trade_caravan(
+                state, map_id, party, player["id"], params, now, action
+            )
         # Gold-only contributions must checkpoint the adventure in the same
         # fenced batch as the shared city's new state.
         party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
         life.save(realm, state)
-        self.db.execute(
-            "UPDATE tutorials SET data=? WHERE session_id=?",
-            (json.dumps(party), session["id"]),
-        )
-        self.db.execute(
-            "UPDATE sessions SET revision=revision+1 WHERE id=?", (session["id"],)
-        )
+        try:
+            self.simulation_store.save_tutorial_data(
+                session["id"], party, expected_revision=session["revision"]
+            )
+        except ValueError as error:
+            raise GameError(
+                "stale_revision", "État du personnage à actualiser.", 409
+            ) from error
         self._event(session["id"], now, message)
         return {
             "session": self._snapshot(
@@ -106,7 +141,7 @@ class LivingWorldMixin:
             )
         town = state["towns"][town_id]
         if party["gold"][player_id] < 10:
-            raise GameError("missing_gold", "Cette aide coûte 10 or.", 409)
+            raise GameError("missing_gold", "Cette aide coûte 10 bronze.", 409)
         if kind == "defend":
             if not town["raid"] or town["raid"]["support"] >= 100:
                 raise GameError(
@@ -136,9 +171,9 @@ class LivingWorldMixin:
             town["wood"] = min(500, town["wood"] + 3)
         party["gold"][player_id] -= 10
         name = self.world_life.simulation.catalog["towns"][town_id]["name"]
-        return f"Votre aide à {name} a été prise en compte (10 or)."
+        return f"Votre aide à {name} a été prise en compte (10 bronze)."
 
-    def _buy_caravan(self, state, map_id, party, player_id, params, now):
+    def _trade_caravan(self, state, map_id, party, player_id, params, now, action):
         from .service import GameError
 
         item, quantity, quoted = (
@@ -178,7 +213,13 @@ class LivingWorldMixin:
             "merchant"
         ]["stock"]
         offer = next((value for value in offers if value["id"] == item), None)
-        if not offer or offer["quantity"] < quantity:
+        if not offer:
+            raise GameError("merchant_stock", "Article non proposé.", 409)
+        if action == "world_sell":
+            return self._sell_caravan(
+                merchant, party, player_id, offer, quantity, quoted
+            )
+        if offer["quantity"] < quantity:
             raise GameError(
                 "merchant_stock", "Le stock de la caravane est insuffisant.", 409
             )
@@ -190,10 +231,36 @@ class LivingWorldMixin:
             )
         total = quoted * quantity
         if party["gold"][player_id] < total:
-            raise GameError("missing_gold", "Or insuffisant.", 409)
+            raise GameError("missing_gold", "Monnaie insuffisante.", 409)
+        from . import carrying
+
+        carrying.add(party, player_id, {item: quantity}, GameError)
         party["gold"][player_id] -= total
-        inventory = party["inventory"][player_id]
-        inventory[item] = inventory.get(item, 0) + quantity
         merchant["stock"][item] -= quantity
         merchant["gold"] += total
-        return f"Caravane : achat de {quantity} {offer['name']} pour {total} or."
+        return (
+            f"Caravane : achat de {quantity} {offer['name']} pour {money.label(total)}."
+        )
+
+    def _sell_caravan(self, merchant, party, player, offer, quantity, quoted):
+        from .service import GameError
+
+        price = offer["sell_price"]
+        if price <= 0 or quoted != price:
+            raise GameError("world_price_changed", "Prix de rachat invalide.", 409)
+        item = offer["id"]
+        inventory = party["inventory"][player]
+        if inventory.get(item, 0) < quantity:
+            raise GameError("missing_materials", "Matériaux insuffisants.", 409)
+        total = price * quantity
+        if merchant["gold"] < total:
+            raise GameError("merchant_funds", "La caravane manque de monnaie.", 409)
+        if quantity > offer["sell_capacity"]:
+            raise GameError("merchant_stock", "Le stock de la caravane est plein.", 409)
+        inventory[item] -= quantity
+        party["gold"][player] += total
+        merchant["gold"] -= total
+        merchant["stock"][item] += quantity
+        return (
+            f"Caravane : vente de {quantity} {offer['name']} pour {money.label(total)}."
+        )

@@ -1,6 +1,7 @@
 from copy import deepcopy
 
 from . import tactics
+from .decoration_catalog import PREFIX, add_asset, footprint, remove_asset
 from .map_assets import validate
 
 
@@ -8,7 +9,9 @@ def objects_at(data, point):
     result = []
     for field in ("sites", "exits", "spawners", "decorations"):
         for index, item in enumerate(data.get(field, [])):
-            if item["position"] == point:
+            if item["position"] == point or (
+                field == "decorations" and point in footprint(item)
+            ):
                 result.append(
                     (
                         f"{field} · {item.get('name', item.get('kind', item.get('mob_id', index)))}",
@@ -39,9 +42,14 @@ def objects_at(data, point):
 def move_object(maps, map_id, field, index, waypoint, point):
     result = deepcopy(maps)
     data = result[map_id]
+    item = data[field][index]
+    if field == "decorations" and item["kind"].startswith(PREFIX):
+        remove_asset(data, item)
+        item["position"] = point[:]
+        add_asset(data, item)
+        return validate(result)
     if not tactics.walkable(data, point):
         raise ValueError("Destination impraticable.")
-    item = data[field][index]
     if field == "spawns":
         data[field][index] = point[:]
     elif waypoint is not None:

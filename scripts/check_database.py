@@ -22,7 +22,9 @@ def check(environment):
         from jeuxRPG.multiplayer.schema import initialize
         from jeuxRPG.multiplayer.turso import TursoConnection
 
-        connection = TursoConnection(environment["TURSO_DATABASE_URL"], environment["TURSO_AUTH_TOKEN"])
+        connection = TursoConnection(
+            environment["TURSO_DATABASE_URL"], environment["TURSO_AUTH_TOKEN"]
+        )
         try:
             initialize(connection)
             if [row[0] for row in connection.execute("PRAGMA quick_check")] != ["ok"]:

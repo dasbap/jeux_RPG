@@ -127,11 +127,23 @@ def eligible(party, player, definition):
     )
 
 
+def remembered_kills(personal, quest):
+    return sum(
+        count
+        for zone, maps in personal["history"].get(quest["target"], {}).items()
+        for map_id, count in maps.items()
+        if (not quest.get("zone") or quest["zone"] in (zone, map_id))
+        and (not quest.get("map") or quest["map"] == map_id)
+    )
+
+
 def progress(party, player, quest, saved):
     personal = state(party, player)
     if quest["kind"] == "story":
         return sum(key in personal["facts"] for key in quest["objectives"])
     if quest["kind"] in ("craft", "upgrade"):
+        if quest.get("repeatable") and saved.get("completions", 0):
+            return min(quest["count"], saved.get("progress", 0))
         history = personal["equipment_history"].get(quest["target"], {})
         owned = [
             piece
@@ -153,16 +165,9 @@ def progress(party, player, quest, saved):
         )
         return min(quest["count"], max(saved.get("progress", 0), value))
     if quest.get("remember"):
-        history = personal["history"].get(quest["target"], {})
         return min(
             quest["count"],
-            sum(
-                count
-                for zone, maps in history.items()
-                for map_id, count in maps.items()
-                if (not quest.get("zone") or quest["zone"] in (zone, map_id))
-                and (not quest.get("map") or quest["map"] == map_id)
-            ),
+            max(0, remembered_kills(personal, quest) - saved.get("history_start", 0)),
         )
     return min(quest["count"], saved.get("progress", 0))
 
@@ -225,7 +230,7 @@ def accessible(party, player, npc):
             site["id"] for site in fields.interactions(party, player)
         } and not any(
             mob_rules.is_hostile(mob)
-            and tactics.sees(fields.MAPS[party["field_map"]], mob, unit)
+            and tactics.sees(fields.MAPS[party["field_map"]], mob, unit, party)
             for mob in party["mobs"]
         )
     return (
@@ -331,12 +336,17 @@ def view(party, player):
             if site["id"] == npc
         )
         definition = catalogue()["npcs"][npc]
+        from . import faction_relations
+
         conversation = {
             **deepcopy(current),
             "revision": personal["revision"],
             "name": site["name"],
             "text": current.get("text") or greeting(party, player, npc),
             "service": definition.get("service", ""),
+            "faction_relations": faction_relations.local_relations(
+                party, player, site, fields.MAPS
+            ),
             "topics": [
                 {"id": topic["id"], "label": topic["label"]}
                 for topic in topics(party, player, npc)
@@ -361,6 +371,16 @@ def view(party, player):
             if eligible(party, player, choice)
             and (not choice.get("ending") or not personal.get("ending"))
         ]
+        if current.get("pending_topic"):
+            conversation.update(
+                topics=[],
+                quests=[],
+                service="",
+                choices=[
+                    {"id": "listen", "label": "Oui, je vous écoute."},
+                    {"id": "later", "label": "Je reviendrai plus tard."},
+                ],
+            )
     nearby = (
         [site["id"] for site in fields.interactions(party, player)]
         if party.get("field_map") and party.get("battle")
@@ -384,9 +404,132 @@ def view(party, player):
     }
 
 
-def interact(party, player, npc, choice, error):
+def begin_quest(party, player, quest, previous):
+    personal = state(party, player)
+    saved = personal["quests"][quest["id"]] = {
+        "status": "active",
+        "progress": 0,
+        "completions": (previous or {}).get("completions", 0),
+    }
+    if quest.get("repeatable") and saved["completions"]:
+        saved["history_start"] = remembered_kills(personal, quest)
+    saved["progress"] = progress(party, player, quest, saved)
+    return saved
+
+
+def _learn_reply(party, player, source, reply):
+    from . import cartography
+
+    personal = state(party, player)
+    personal["facts"] = sorted(set(personal["facts"]) | set(reply.get("facts", [])))
+    cartography.learn(party, player, reply.get("reveals_maps", []), source)
+
+
+def _topic_reply(party, player, npc, identifier, error, defer=True):
+    topic = next(
+        (topic for topic in topics(party, player, npc) if topic["id"] == identifier),
+        None,
+    )
+    if topic is None:
+        raise error("topic_locked", "Ce sujet n’est plus disponible.", 409)
+    if defer and len(topic["text"]) > 400:
+        return {
+            "text": "J’aurai besoin d’un moment pour tout vous expliquer. Êtes-vous disponible ?",
+            "pending_topic": identifier,
+        }
+    _learn_reply(party, player, f"{npc}:{identifier}", topic)
+    return {"text": topic["text"], "topic": identifier}
+
+
+def _pending_reply(party, player, npc, pending, choice, error):
+    if choice == "answer:later":
+        return {"text": "Nous en reparlerons quand vous aurez un moment."}
+    if choice == "answer:listen":
+        return _topic_reply(party, player, npc, pending, error, defer=False)
+    raise error(
+        "dialogue_pending", "Répondez à votre interlocuteur avant de poursuivre.", 409
+    )
+
+
+def _quest_reply(party, player, npc, choice, personal, response, messages, error):
     from . import content
 
+    action, identifier = choice.split(":", 1)
+    quest = next(
+        (
+            quest
+            for quest in content.DATA["quests"]
+            if quest["id"] == identifier and quest["npc"] == npc
+        ),
+        None,
+    )
+    if quest is None:
+        raise error("unknown_quest", "Ce personnage ne propose pas cette quête.", 404)
+    missing = requirements(party, player, quest)
+    if missing:
+        raise error("quest_locked", " ; ".join(missing), 409)
+    saved = personal["quests"].get(identifier)
+    if action == "accept":
+        if saved and not (saved["status"] == "completed" and quest.get("repeatable")):
+            raise error("quest_accepted", "Cette quête a déjà été acceptée.", 409)
+        saved = begin_quest(party, player, quest, saved)
+        response["text"] = quest.get("dialogue", {}).get("accept", quest["description"])
+        messages.append("Quête acceptée : " + quest["name"])
+    else:
+        if (
+            not saved
+            or saved["status"] != "active"
+            or progress(party, player, quest, saved) < quest["count"]
+        ):
+            raise error(
+                "quest_incomplete",
+                "Cette quête n’est pas prête à être rendue.",
+                409,
+            )
+        from . import npc_wealth
+        from .tutorial import pack, unpack
+
+        npc_wealth.fund_reward(
+            party,
+            npc,
+            quest.get("reward_bronze", 0),
+            error,
+            player=player,
+            quest=quest["id"],
+        )
+        actor = unpack(party["characters"][player])
+        if quest["reward_xp"]:
+            actor.gain_exp(quest["reward_xp"])
+        party["characters"][player] = pack(actor)
+        from . import economy
+
+        economy.reward(party, player, quest)
+        saved.update(
+            status="completed",
+            progress=quest["count"],
+            completions=saved.get("completions", 0) + 1,
+        )
+        title = quest.get("reward_title")
+        if title and title not in personal["titles"]:
+            personal["titles"].append(title)
+        # Kept for old achievements; never used to accept another player's quest.
+        from . import achievements
+
+        achievements.event(party, "quests", identifier)
+        from . import social_memory
+
+        social_memory.service(
+            party, player, npc, identifier, trusted=quest.get("trust", False)
+        )
+        response["text"] = quest.get("dialogue", {}).get(
+            "complete", "Merci pour votre aide."
+        )
+        messages.append(
+            f"Quête terminée : {quest['name']} · {quest['reward_xp']} XP{economy.reward_text(quest)}."
+        )
+
+
+def interact(party, player, npc, choice, error):
     if not isinstance(npc, str) or not isinstance(choice, str) or len(choice) > 160:
         raise error("invalid_dialogue", "Choix de dialogue invalide.")
     personal = state(party, player)
@@ -405,88 +548,14 @@ def interact(party, player, npc, choice, error):
         raise error("dialogue_closed", "Ouvrez d’abord cette conversation.", 409)
     response = {"npc": npc}
     messages = []
-    if choice.startswith(("accept:", "claim:")):
-        action, identifier = choice.split(":", 1)
-        quest = next(
-            (
-                quest
-                for quest in content.DATA["quests"]
-                if quest["id"] == identifier and quest["npc"] == npc
-            ),
-            None,
-        )
-        if quest is None:
-            raise error(
-                "unknown_quest", "Ce personnage ne propose pas cette quête.", 404
-            )
-        missing = requirements(party, player, quest)
-        if missing:
-            raise error("quest_locked", " ; ".join(missing), 409)
-        saved = personal["quests"].get(identifier)
-        if action == "accept":
-            if saved and not (
-                saved["status"] == "completed" and quest.get("repeatable")
-            ):
-                raise error("quest_accepted", "Cette quête a déjà été acceptée.", 409)
-            saved = personal["quests"][identifier] = {
-                "status": "active",
-                "progress": 0,
-                "completions": (saved or {}).get("completions", 0),
-            }
-            saved["progress"] = progress(party, player, quest, saved)
-            response["text"] = quest.get("dialogue", {}).get(
-                "accept", quest["description"]
-            )
-            messages.append("Quête acceptée : " + quest["name"])
-        else:
-            if (
-                not saved
-                or saved["status"] != "active"
-                or progress(party, player, quest, saved) < quest["count"]
-            ):
-                raise error(
-                    "quest_incomplete",
-                    "Cette quête n’est pas prête à être rendue.",
-                    409,
-                )
-            from .tutorial import pack, unpack
-
-            actor = unpack(party["characters"][player])
-            if quest["reward_xp"]:
-                actor.gain_exp(quest["reward_xp"])
-            party["characters"][player] = pack(actor)
-            saved.update(
-                status="completed",
-                progress=quest["count"],
-                completions=saved.get("completions", 0) + 1,
-            )
-            title = quest.get("reward_title")
-            if title and title not in personal["titles"]:
-                personal["titles"].append(title)
-            # Kept for old achievements; never used to accept another player's quest.
-            from . import achievements
-
-            achievements.event(party, "quests", identifier)
-            response["text"] = quest.get("dialogue", {}).get(
-                "complete", "Merci pour votre aide."
-            )
-            messages.append(
-                f"Quête terminée : {quest['name']} · {quest['reward_xp']} XP."
-            )
+    pending = (personal.get("conversation") or {}).get("pending_topic")
+    if pending and choice != "open":
+        response.update(_pending_reply(party, player, npc, pending, choice, error))
+    elif choice.startswith(("accept:", "claim:")):
+        _quest_reply(party, player, npc, choice, personal, response, messages, error)
     elif choice.startswith("topic:"):
         identifier = choice.split(":", 1)[1]
-        topic = next(
-            (
-                topic
-                for topic in topics(party, player, npc)
-                if topic["id"] == identifier
-            ),
-            None,
-        )
-        if topic is None:
-            raise error("topic_locked", "Ce sujet n’est pas disponible.", 409)
-        response.update(text=topic["text"], topic=identifier)
-        personal["facts"] = sorted(set(personal["facts"]) | set(topic.get("facts", [])))
+        response.update(_topic_reply(party, player, npc, identifier, error))
     elif choice.startswith("answer:"):
         identifier = choice.split(":", 1)[1]
         topic = next(
@@ -511,9 +580,7 @@ def interact(party, player, npc, choice, error):
             raise error("ending_chosen", "Vous avez déjà choisi votre conclusion.", 409)
         response.update(text=answer["text"], topic=topic["id"])
         personal["choices"][topic["id"]] = identifier
-        personal["facts"] = sorted(
-            set(personal["facts"]) | set(answer.get("facts", []))
-        )
+        _learn_reply(party, player, f"{npc}:{topic['id']}:{identifier}", answer)
         if answer.get("ending"):
             personal["ending"] = {
                 "id": answer["ending"],
@@ -522,6 +589,15 @@ def interact(party, player, npc, choice, error):
             }
     elif choice != "open":
         raise error("invalid_dialogue", "Choix de dialogue inconnu.")
+    if choice == "open":
+        from . import social_memory
+
+        recognition = social_memory.recognize_person(party, player, npc)
+        if recognition is not None:
+            response["recognition"] = recognition
+            response["text"] = social_memory.greeting(
+                recognition, greeting(party, player, npc)
+            )
     personal["conversation"] = response
     personal["revision"] += 1
     return messages

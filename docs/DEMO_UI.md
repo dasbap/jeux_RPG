@@ -10,13 +10,13 @@ Sous PowerShell :
 
 ```powershell
 $env:NODE_PATH = "$PWD\.ui-test\node_modules"
-python scripts/demo_authored_ui.py
+python test/e2e/ui/demo_authored_ui.py
 ```
 
 Sous Linux :
 
 ```sh
-NODE_PATH="$PWD/.ui-test/node_modules" python scripts/demo_authored_ui.py
+NODE_PATH="$PWD/.ui-test/node_modules" python test/e2e/ui/demo_authored_ui.py
 ```
 
 Le serveur utilise les fichiers actuels du dossier `maps`, dans une base temporaire distincte des parties existantes. Le pilote exécute le vrai JavaScript du jeu dans un DOM jsdom et effectue des clics, doubles clics et soumissions de formulaires. Il ne transmet jamais directement une commande de jeu et ne modifie ni les personnages, ni les récompenses, ni les quêtes côté serveur. Les snapshots client sont consultés pour choisir les actions et vérifier les résultats.

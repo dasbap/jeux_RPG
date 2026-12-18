@@ -345,14 +345,17 @@ class AccountMixin:
         battle = party.get("battle")
         transit = party.get("transit")
         moving = bool(transit and transit.get("paused_at") is None)
+        in_inn = party.get("fatigue", {}).get(player_id, {}).get("mode") == "inn"
         return {
             "zone": zone_of(party.get("position")),
             "map": party.get("field_map") or (battle or {}).get("preset"),
-            "position": (battle or {})
-            .get("players", {})
-            .get(player_id, {})
-            .get("position"),
-            "mode": "travel"
+            "position": None
+            if in_inn
+            else (battle or {}).get("players", {}).get(player_id, {}).get("position"),
+            "in_inn": in_inn,
+            "mode": "inn"
+            if in_inn
+            else "travel"
             if moving
             else "combat"
             if battle and not party.get("field_map")
@@ -430,7 +433,12 @@ class AccountMixin:
             if identifier == player["id"] or presence["realm"] != realm:
                 continue
             other = self._character_location(identifier)
-            if other["zone"] != location["zone"] or other["zone"] is None:
+            if (
+                other.get("in_inn")
+                or location.get("in_inn")
+                or other["zone"] != location["zone"]
+                or other["zone"] is None
+            ):
                 continue
             row = self.db.execute(
                 "SELECT p.id,p.name,p.class_name,c.account_id FROM players p LEFT JOIN account_characters c ON c.player_id=p.id LEFT JOIN account_status a ON a.player_id=p.id WHERE p.id=? AND COALESCE(a.suspended,0)=0",

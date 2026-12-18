@@ -91,6 +91,8 @@ class ControllerNarrativeMixin:
                     container[key] = values["title"]
                 else:
                     hidden = {"topics", "choices"}
+                    if "text" in old:
+                        old = {"reveals_maps": [], **old}
                     values = self.form(
                         "Histoire : " + selected[0],
                         {k: deepcopy(v) for k, v in old.items() if k not in hidden},
@@ -216,6 +218,7 @@ class ControllerNarrativeMixin:
                 "requires": [],
                 "requires_facts": [],
                 "facts": [],
+                "reveals_maps": [],
             }
             if kind == "answer":
                 initial["description"] = ""

@@ -1,0 +1,509 @@
+{
+  "version": 1,
+  "description": "Index de la bibliothèque de bruitages. Les identifiants sont stables ; les chemins et métadonnées peuvent évoluer sans modifier les recettes.",
+  "categories": {
+    "combat": {
+      "label": "Combat",
+      "tags": [
+        "impact",
+        "arme",
+        "parade"
+      ]
+    },
+    "creatures": {
+      "label": "Créatures",
+      "tags": [
+        "voix",
+        "cri",
+        "animal",
+        "monstre"
+      ]
+    },
+    "ambience": {
+      "label": "Ambiances",
+      "tags": [
+        "environnement",
+        "boucle",
+        "zone"
+      ]
+    },
+    "interactions": {
+      "label": "Interactions",
+      "tags": [
+        "objet",
+        "monde",
+        "action"
+      ]
+    },
+    "interface": {
+      "label": "Interface",
+      "tags": [
+        "ui",
+        "menu",
+        "journal"
+      ]
+    },
+    "movement": {
+      "label": "Déplacement",
+      "tags": [
+        "pas",
+        "roulade",
+        "mouvement"
+      ]
+    },
+    "magic": {
+      "label": "Magie",
+      "tags": [
+        "sort",
+        "capacité"
+      ]
+    },
+    "rpg": {
+      "label": "Foley RPG",
+      "tags": [
+        "tissu",
+        "lame",
+        "manipulation"
+      ]
+    },
+    "impacts": {
+      "label": "Impacts",
+      "tags": [
+        "bois",
+        "métal",
+        "pierre"
+      ]
+    },
+    "fantasy": {
+      "label": "Fantasy",
+      "tags": [
+        "cor",
+        "signal"
+      ]
+    },
+    "nature": {
+      "label": "Nature",
+      "tags": [
+        "oiseau",
+        "faune"
+      ]
+    }
+  },
+  "assets": {
+    "knifeSlice": {
+      "file": "recordings/kenney/rpg/knifeSlice.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "knifeSlice2": {
+      "file": "recordings/kenney/rpg/knifeSlice2.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "drawKnife1": {
+      "file": "recordings/kenney/rpg/drawKnife1.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "creak1": {
+      "file": "recordings/kenney/rpg/creak1.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "cloth1": {
+      "file": "recordings/kenney/rpg/cloth1.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "cloth2": {
+      "file": "recordings/kenney/rpg/cloth2.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "cloth3": {
+      "file": "recordings/kenney/rpg/cloth3.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "chop": {
+      "file": "recordings/kenney/rpg/chop.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "footstep00": {
+      "file": "recordings/kenney/rpg/footstep00.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "metalClick": {
+      "file": "recordings/kenney/rpg/metalClick.wav",
+      "category": "foley",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio"
+    },
+    "impactMining_000": {
+      "file": "recordings/kenney/impacts/impactMining_000.wav",
+      "category": "impacts",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/impact-sounds"
+    },
+    "impactWood_light_000": {
+      "file": "recordings/kenney/impacts/impactWood_light_000.wav",
+      "category": "impacts",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/impact-sounds"
+    },
+    "impactWood_heavy_000": {
+      "file": "recordings/kenney/impacts/impactWood_heavy_000.wav",
+      "category": "impacts",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/impact-sounds"
+    },
+    "impactMetal_light_000": {
+      "file": "recordings/kenney/impacts/impactMetal_light_000.wav",
+      "category": "impacts",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/impact-sounds"
+    },
+    "impactBell_heavy_000": {
+      "file": "recordings/kenney/impacts/impactBell_heavy_000.wav",
+      "category": "impacts",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/impact-sounds"
+    },
+    "impactPunch_medium_000": {
+      "file": "recordings/kenney/impacts/impactPunch_medium_000.wav",
+      "category": "impacts",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/impact-sounds"
+    },
+    "footstep_grass_000": {
+      "file": "recordings/kenney/impacts/footstep_grass_000.wav",
+      "category": "impacts",
+      "tags": [],
+      "author": "Kenney Vleugels",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/impact-sounds"
+    },
+    "wolf": {
+      "file": "recordings/opengameart/creatures/wolf.wav",
+      "category": "creatures",
+      "tags": [],
+      "author": "CaveboyTup",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/wolf-monster-sound"
+    },
+    "horn": {
+      "file": "recordings/opengameart/fantasy/horn.wav",
+      "category": "fantasy",
+      "tags": [],
+      "author": "Eldritch Grim",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/war-horns"
+    },
+    "boar": {
+      "file": "recordings/opengameart/creatures/boar.wav",
+      "category": "creatures",
+      "tags": [],
+      "author": "fvcalderan",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/boar-0"
+    },
+    "rat_pain": {
+      "file": "recordings/opengameart/creatures/rat_pain.wav",
+      "category": "creatures",
+      "tags": [],
+      "author": "Iwan 'qubodup' Gabovitch",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/squeaky-rat"
+    },
+    "rat_attack": {
+      "file": "recordings/opengameart/creatures/rat_attack.wav",
+      "category": "creatures",
+      "tags": [],
+      "author": "Iwan 'qubodup' Gabovitch",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/squeaky-rat"
+    },
+    "bird": {
+      "file": "recordings/opengameart/nature/bird.wav",
+      "category": "nature",
+      "tags": [],
+      "author": "isaiah658",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/ambient-bird-sounds"
+    },
+    "kaino_arrow_hit_1": {
+      "file": "recordings/kaino/combat/Arrow-Hit-1.wav",
+      "category": "combat",
+      "tags": [
+        "combat",
+        "impact"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_arrow_skill_1": {
+      "file": "recordings/kaino/combat/Arrow-Skill-1.wav",
+      "category": "combat",
+      "tags": [
+        "combat",
+        "impact"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_bat_1": {
+      "file": "recordings/kaino/creatures/Bat-1.wav",
+      "category": "creatures",
+      "tags": [
+        "creature",
+        "voice"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_bat_2": {
+      "file": "recordings/kaino/creatures/Bat-2.wav",
+      "category": "creatures",
+      "tags": [
+        "creature",
+        "voice"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_cave_1": {
+      "file": "recordings/kaino/ambience/Cave-1.wav",
+      "category": "ambience",
+      "tags": [
+        "environment",
+        "loop"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_dragon": {
+      "file": "recordings/kaino/creatures/Dragon.wav",
+      "category": "creatures",
+      "tags": [
+        "creature",
+        "voice"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_drop": {
+      "file": "recordings/kaino/interactions/Drop.wav",
+      "category": "interactions",
+      "tags": [
+        "interaction",
+        "ui"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_equip_item": {
+      "file": "recordings/kaino/interactions/Equip-Item.wav",
+      "category": "interactions",
+      "tags": [
+        "interaction",
+        "ui"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_forest_day": {
+      "file": "recordings/kaino/ambience/Forest-Day.wav",
+      "category": "ambience",
+      "tags": [
+        "environment",
+        "loop"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_forge_clang": {
+      "file": "recordings/kaino/interactions/Forge-Clang.wav",
+      "category": "interactions",
+      "tags": [
+        "interaction",
+        "ui"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_gobelin_laugh": {
+      "file": "recordings/kaino/creatures/Gobelin-laugh.wav",
+      "category": "creatures",
+      "tags": [
+        "creature",
+        "voice"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_journal_page_1": {
+      "file": "recordings/kaino/interface/Journal-Page-1.wav",
+      "category": "interface",
+      "tags": [
+        "ui",
+        "interface"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_journal_page_2": {
+      "file": "recordings/kaino/interface/Journal-Page-2.wav",
+      "category": "interface",
+      "tags": [
+        "ui",
+        "interface"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_parry": {
+      "file": "recordings/kaino/combat/Parry.wav",
+      "category": "combat",
+      "tags": [
+        "combat",
+        "impact"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_roll": {
+      "file": "recordings/kaino/movement/Roll.wav",
+      "category": "movement",
+      "tags": [
+        "movement",
+        "player"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_sword_hit_1": {
+      "file": "recordings/kaino/combat/Sword-Hit-1.wav",
+      "category": "combat",
+      "tags": [
+        "combat",
+        "impact"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_taverne": {
+      "file": "recordings/kaino/ambience/Taverne.wav",
+      "category": "ambience",
+      "tags": [
+        "environment",
+        "loop"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_village_morning": {
+      "file": "recordings/kaino/ambience/Village-Morning.wav",
+      "category": "ambience",
+      "tags": [
+        "environment",
+        "loop"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_invisibility_cap": {
+      "file": "recordings/kaino/magic/invisibility-cap.wav",
+      "category": "magic",
+      "tags": [
+        "magic",
+        "ability"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_punch": {
+      "file": "recordings/kaino/combat/punch.wav",
+      "category": "combat",
+      "tags": [
+        "combat",
+        "impact"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    },
+    "kaino_wolf_howl": {
+      "file": "recordings/kaino/creatures/wolf-howl.wav",
+      "category": "creatures",
+      "tags": [
+        "creature",
+        "voice"
+      ],
+      "author": "Kaino SFX",
+      "license": "CC0-1.0",
+      "source": "https://kaino.dev/library/sfx"
+    }
+  }
+}

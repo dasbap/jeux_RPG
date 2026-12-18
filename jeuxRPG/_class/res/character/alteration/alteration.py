@@ -114,6 +114,6 @@ class Resistance(Alteration):
         value,
         time,
         target,
-        alterationType: AlterationType.RESISTENCE,
+        alterationType: AlterationType = AlterationType.RESISTENCE,
     ):
-        super().__init__(name, caster, value, time, target, alterationType)
+        super().__init__(name, caster, value, time, target, None, alterationType)

@@ -530,7 +530,8 @@
       "abilities": [],
       "phases": [],
       "race": "Gobelin",
-      "hostile": true
+      "hostile": true,
+      "torch_bearer": true
     },
     "garde_gobelin": {
       "name": "Garde gobelin",
@@ -593,7 +594,8 @@
       "abilities": [],
       "phases": [],
       "race": "Gobelin",
-      "hostile": true
+      "hostile": true,
+      "torch_bearer": true
     },
     "araignee_des_bois": {
       "name": "Araignée des bois",
@@ -1049,7 +1051,8 @@
       "race": "Gobelin",
       "hostile": true,
       "attack_range": 6.0,
-      "attack_name": "Tir de fl?che"
+      "attack_name": "Tir de fl?che",
+      "torch_bearer": true
     },
     "squelette_errant": {
       "name": "Squelette errant",

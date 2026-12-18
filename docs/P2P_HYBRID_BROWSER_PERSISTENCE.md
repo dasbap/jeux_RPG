@@ -1,0 +1,114 @@
+# Étude — persistance navigateur du runtime P2P
+
+État : prototype IDBFS et reprise durable implémentés ; CI complète verte sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`.  
+Date : 7 décembre 2026  
+Runtime : Pyodide 314.0.7 dans un SharedWorker ; SQLite Python fichier-backed sous `/p2p-data/host.sqlite3`.
+
+## Constat
+
+Le système de fichiers Pyodide est en mémoire par défaut. Les fichiers y sont perdus au rechargement ou à la fermeture du runtime. La documentation Pyodide décrit le montage Emscripten `IDBFS` pour persister un répertoire dans IndexedDB et impose une synchronisation explicite via `FS.syncfs()`. Cette synchronisation est asynchrone.
+
+Source : [Pyodide 314 — File system](https://pyodide.org/en/stable/usage/file-system.html)
+
+## Candidat prioritaire : SQLite Python sur IDBFS
+
+Le prototype conserve le moteur SQLite Python existant et ouvre la base dans un fichier sous un répertoire monté via IDBFS. `P2PHostRuntime` accepte un `database_path` configurable ; le mode mémoire reste le défaut pour les tests unitaires.
+
+Séquence désormais implémentée dans le SharedWorker :
+1. Charger Pyodide.
+2. Créer le répertoire de données et monter `pyodide.FS.filesystems.IDBFS`.
+3. Exécuter `FS.syncfs(true)` avant d'ouvrir la base, pour restaurer les données IndexedDB.
+4. Ouvrir SQLite sur un chemin persistant et appliquer les migrations.
+5. Sérialiser les commandes comme aujourd'hui.
+6. Après chaque commande mutante, attendre `FS.syncfs(false)` avant de confirmer sa durabilité au client.
+7. Si la synchronisation échoue, passer le runtime en état dégradé et refuser les nouvelles mutations tant que l'état n'est pas réconcilié.
+
+Limites et vérifications encore nécessaires :
+- compatibilité et cohérence SQLite avec IDBFS et le journal `DELETE` (WAL est volontairement évité) ;
+- synchronisation des fichiers de base et éventuels fichiers de journal ;
+- crash/fermeture brutale pendant une écriture ;
+- quotas, refus IndexedDB, mode privé et effacement des données du site ;
+- coût de la synchronisation par commande et par lot ;
+- restauration/migrations depuis une base de version précédente ;
+- comportement des navigateurs ciblés (Chromium, Firefox et Safari).
+
+La documentation Pyodide précise que `syncfs()` est nécessaire pour pousser les changements vers IndexedDB. Une écriture SQLite en mémoire seule ne constitue donc pas une preuve de durabilité.
+
+La reprise durable utilise la table `p2p_clients` dans la même base SQLite : identifiant client, identifiant joueur, empreinte SHA-256 du jeton, expiration et révocation. Le jeton brut n'est jamais stocké. Après validation, la reprise remplace le hash d'authentification interne du joueur et fait tourner le jeton de reprise ; le nouveau jeton n'est renvoyé qu'après la synchronisation IDBFS. La durée de validité est de 30 jours.
+
+## Alternatives examinées
+
+### OPFS via l'API File System Access
+
+OPFS est disponible dans les workers et conçu pour des accès performants. Il est soumis aux quotas du navigateur et les données sont supprimées lorsque l'utilisateur efface les données du site.
+
+Source : [MDN — Origin Private File System](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system)
+
+La fonction expérimentale `pyodide.mountNativeFS()` expose un répertoire choisi par l'utilisateur et documente actuellement une disponibilité limitée aux navigateurs Chromium. Ce n'est pas un bon socle multiplateforme par défaut pour ce projet.
+
+Source : [Pyodide 314 — File system](https://pyodide.org/en/stable/usage/file-system.html)
+
+### SQLite WASM et VFS OPFS
+
+SQLite WASM fournit plusieurs VFS OPFS. Le VFS doit s'exécuter dans un worker ; le choix dépend notamment des besoins de concurrence et des en-têtes COOP/COEP. Cette solution utiliserait cependant un runtime SQLite WASM distinct de `sqlite3` Python, ce qui augmenterait le coût d'intégration et le risque de divergence.
+
+Source : [SQLite WASM — Persistent Storage Options](https://sqlite.org/wasm/doc/trunk/persistence.md)
+
+## Décision provisoire
+
+Prototyper IDBFS avec SQLite Python, car cela préserve le moteur et l'adaptateur existants. Ne pas adopter définitivement cette option avant les tests de fermeture brutale, de cohérence transactionnelle, de quotas et de compatibilité navigateur.
+
+Si IDBFS ne satisfait pas les exigences de durabilité ou de performance, comparer un backend SQLite WASM OPFS isolé derrière le même port de persistance, sans déplacer les règles métier dans JavaScript.
+
+## Critères de validation
+
+- [x] Le test `verify_p2p_host_worker.cjs` exécute des commandes via le SharedWorker, crée un nouveau contexte worker/Pyodide puis relit la révision de session depuis la base restaurée. Le test navigateur `verify_p2p_host_worker_browser.cjs` couvre désormais deux pages clientes réelles partageant un worker, puis la reprise des deux clients dans un nouveau worker.
+- [x] Le test reprend également le client après le redémarrage, renouvelle le jeton et refuse sa réutilisation.
+- [x] Le test couvre un échec de `syncfs(false)` et vérifie que le worker refuse ensuite les requêtes.
+- [x] La CI complète valide les scénarios automatisés sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`.
+- [x] Une interruption simulée pendant une transaction IndexedDB est refusée ; la restauration ne contient pas la mutation non durable et une reprise idempotente ajoute une seule session.
+- [x] Une base SQLite fichier-backed issue de la migration historique 0001 est migrée jusqu'à la version 4, en conservant joueurs, reçus et données attendues.
+- [x] Les erreurs de quota sont identifiées et bloquent les mutations non durables ; l'épuisement réel du quota navigateur reste à tester.
+- [x] Les tests Playwright couvrent Chromium et Firefox, y compris deux clients simultanés et leur reprise après redémarrage. Safari reste non vérifié.
+- [x] La synchronisation est exécutée dans le SharedWorker, hors du thread UI ; les latences de création et de reprise ainsi que l'estimation quota/usage sont journalisées par le test navigateur.
+
+## Traitement des erreurs de quota — 8 décembre 2026
+
+Le SharedWorker identifie désormais `QuotaExceededError` lors de la synchronisation IDBFS et retourne le code `storage_quota_exceeded`, distinct d'une indisponibilité générique. Il ne confirme pas la mutation et bloque les requêtes suivantes dans le runtime dégradé. Le test Node/Pyodide injecte cette erreur et vérifie que le code précis est conservé sur les requêtes suivantes.
+
+Cette simulation valide le traitement de l'erreur, pas le comportement du navigateur lorsqu'un quota réel est atteint. Une validation réelle reste nécessaire pour les quotas, le mode privé et l'éviction.
+
+## Sources complémentaires
+
+- [Pyodide — Accessing Files Quick Reference](https://pyodide.org/en/stable/usage/accessing-files.html)
+- [MDN — Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
+
+
+## Portée de la preuve actuelle
+
+Le test Node utilise Pyodide réel et `fake-indexeddb` pour simuler la persistance IndexedDB entre deux contextes Pyodide indépendants. Il prouve le cycle de restauration et la reprise authentifiée au niveau du worker, mais ne remplace pas un test navigateur réel. Les scénarios de quota, mode privé, effacement des données du site, interruption pendant `syncfs` et compatibilité Firefox/Safari restent ouverts. Tant que ces contrôles ne sont pas exécutés, IDBFS demeure un choix de prototype et non une garantie de stockage durable universelle.
+
+
+## Mise à jour — 8 décembre 2026
+
+Le scénario navigateur réel couvre deux pages et deux joueurs sur le même SharedWorker. Il vérifie l'état partagé, les événements, la fermeture des ports, le redémarrage du worker et la reprise durable des deux clients avec rotation de leurs jetons. Il est exécuté par Playwright sous Chromium et Firefox. Les latences de création et de reprise ainsi que les estimations de stockage IndexedDB sont émises dans les logs du job UI.
+
+Le test ne simule pas encore l'épuisement réel du quota du navigateur, une fermeture brutale au milieu d'une écriture SQLite, ni les migrations depuis plusieurs versions historiques. Safari n'est pas encore validé. Ces points restent des limites explicites du prototype.
+
+## Mise à jour — 8 décembre 2026, couverture WebKit
+
+Le parcours Playwright de persistance du SharedWorker est maintenant configuré pour Chromium, Firefox et WebKit. Pour chaque moteur, il utilise deux pages clientes, crée et rejoint une session, vérifie les événements et la révision partagés, ferme les ports, redémarre le worker et reprend les deux identités avec rotation des jetons. Il relève aussi `navigator.storage.estimate()` et, lorsque disponible, `navigator.storage.persisted()`.
+
+WebKit constitue une vérification du moteur de rendu WebKit en CI Linux. Ce n'est pas une certification Safari sur macOS ou iOS. Le test ne force pas l'épuisement réel du quota : l'erreur `QuotaExceededError` reste injectée dans le test Node/Pyodide.
+
+
+## Sortie d'implémentation — 9 décembre 2026
+
+L'adaptateur IDBFS, le cycle d'ouverture/restauration, la synchronisation après mutation, la reprise durable, la rotation des jetons, les erreurs de stockage et le passage en mode dégradé sont implémentés. Le parcours de deux clients et de reprise après redémarrage est exécuté par les tests navigateur Chromium, Firefox et WebKit de la CI.
+
+Il ne reste que les validations complémentaires : campagne complète sur le HEAD final, vérification des scénarios de quota et d'interruption, migrations sur des bases historiques et validation Safari natif si cet environnement est disponible. L'épuisement réel du quota et la coupure physique arbitraire ne doivent pas être annoncés comme prouvés par les simulations d'erreur.
+
+
+## Validation CI — 10 décembre 2026
+
+La CI complète est verte sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`. Le test Node/Pyodide interrompt une transaction IndexedDB pendant `syncfs`, vérifie le refus de la mutation, restaure le stockage dans un nouveau runtime et confirme que la reprise idempotente ne crée qu'une seule session. Un test SQLite fichier-backed part d'une base historique en version 1 et vérifie la migration jusqu'à la version 4 avec conservation des données. Ces scénarios ne démontrent ni une saturation réelle du quota ni Safari natif.

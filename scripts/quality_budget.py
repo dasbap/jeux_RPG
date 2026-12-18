@@ -25,7 +25,9 @@ def duplicate_windows(baseline=None):
     )
     for path in paths:
         source = (
-            subprocess.check_output(["git", "show", f"{baseline}:{path}"], text=True, encoding="utf-8")
+            subprocess.check_output(
+                ["git", "show", f"{baseline}:{path}"], text=True, encoding="utf-8"
+            )
             if baseline
             else path.read_text(encoding="utf-8")
         )
@@ -74,8 +76,17 @@ def main():
         check=False,
     )
     if process.returncode not in (0, 1):
-        raise RuntimeError(process.stderr)
-    current_lint = json.loads(process.stdout)
+        raise RuntimeError(
+            f"Ruff a échoué avec le code {process.returncode}: "
+            f"{process.stderr.strip() or process.stdout.strip() or 'aucune sortie'}"
+        )
+    try:
+        current_lint = json.loads(process.stdout)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(
+            "Ruff n'a pas produit de JSON valide: "
+            f"{process.stderr.strip() or process.stdout.strip() or 'sortie vide'}"
+        ) from error
     if current_lint:
         issues.append(
             f"Lint: {len(current_lint)} diagnostics ; aucun diagnostic autorisé."
@@ -100,7 +111,9 @@ def main():
             "before": duplicate_windows(args.baseline) if args.baseline else None,
             "after": duplicate_windows(),
         }
-        Path(args.inventory).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        Path(args.inventory).write_text(
+            json.dumps(report, indent=2) + "\n", encoding="utf-8"
+        )
     if issues:
         raise SystemExit("\n".join(issues))
     print("Budgets respectes.")

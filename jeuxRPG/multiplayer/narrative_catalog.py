@@ -2,6 +2,8 @@
 
 import re
 
+CATALOGUE_VERSION = 1
+
 
 def validate(data, maps=None):
     story = data.get("narrative")
@@ -48,6 +50,16 @@ def validate(data, maps=None):
                 or any(not isinstance(key, str) or key not in known for key in keys)
             ):
                 raise ValueError(f"Histoire : références {field} invalides.")
+        revealed = value.get("reveals_maps", [])
+        if (
+            not isinstance(revealed, list)
+            or len(revealed) > 300
+            or any(
+                not identifier(key) or maps is not None and key not in maps
+                for key in revealed
+            )
+        ):
+            raise ValueError("Histoire : cartes renseignées invalides ou introuvables.")
 
     for key, fact in story["facts"].items():
         if (
@@ -186,6 +198,16 @@ def _validate_npcs(story, sites, maps, text, identifier, references):
 
 def _validate_quests(data, facts, text, identifier):
     for quest in data["quests"]:
+        if (
+            not isinstance(quest.get("journal_note", ""), str)
+            or len(quest.get("journal_note", "")) > 4000
+        ):
+            raise ValueError(quest["name"] + " : notes du personnage invalides.")
+        if (
+            type(quest.get("reward_renown", 1)) is not int
+            or not 0 <= quest.get("reward_renown", 1) <= 100000
+        ):
+            raise ValueError("Renommée de quête invalide.")
         if quest["kind"] == "story":
             objectives = quest.get("objectives")
             if (
@@ -199,9 +221,14 @@ def _validate_quests(data, facts, text, identifier):
                 or quest["target"] not in objectives
             ):
                 raise ValueError(quest["name"] + " : objectifs narratifs invalides.")
-        for field in ("remember", "repeatable"):
+        for field in ("remember", "repeatable", "trust"):
             if type(quest.get(field, False)) is not bool:
                 raise ValueError(quest["name"] + " : option narrative invalide.")
+        if quest["kind"] == "story" and quest.get("repeatable"):
+            raise ValueError(
+                quest["name"]
+                + " : les indices permanents ne peuvent pas servir d’objectif répétable."
+            )
         if "recommended_level" in quest and (
             type(quest["recommended_level"]) is not int
             or not 1 <= quest["recommended_level"] <= 100

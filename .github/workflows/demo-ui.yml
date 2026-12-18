@@ -17,7 +17,7 @@ jobs:
           node-version: '22'
       - run: python -m pip install .
       - run: npm install --prefix .ui-test jsdom@26.1.0
-      - run: python scripts/demo_authored_ui.py | tee demo-ui.log
+      - run: python test/e2e/ui/demo_authored_ui.py | tee demo-ui.log
         env:
           NODE_PATH: ${{ github.workspace }}/.ui-test/node_modules
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -29,13 +29,20 @@ def inspect(environment, operation):
     else:
         from jeuxRPG.multiplayer.turso import TursoConnection
 
-        connection = TursoConnection(environment["TURSO_DATABASE_URL"], environment["TURSO_AUTH_TOKEN"])
+        connection = TursoConnection(
+            environment["TURSO_DATABASE_URL"], environment["TURSO_AUTH_TOKEN"]
+        )
         try:
             if operation == "connexion":
                 if connection.execute("SELECT 1").fetchone()[0] != 1:
                     raise RuntimeError("Connexion invalide")
             elif operation == "schema":
-                report["tables"] = [row[0] for row in connection.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+                report["tables"] = [
+                    row[0]
+                    for row in connection.execute(
+                        "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+                    )
+                ]
             elif [row[0] for row in connection.execute("PRAGMA quick_check")] != ["ok"]:
                 raise RuntimeError("Intégrité invalide")
             elif connection.execute("PRAGMA foreign_key_check").fetchone() is not None:

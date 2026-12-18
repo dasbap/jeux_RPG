@@ -1,0 +1,247 @@
+{
+  "menus": {
+    "inventory": {
+      "visible": true,
+      "text": "DANS VOTRE SAC\n\nInventaire\n\nVotre matériel et vos ressources, réunis au même endroit.\n\nMonnaie : 5 argent\n\nAfficher\nTout le sac\nÉquipement\nMatériaux\nRechercher\n\nAucun objet ne correspond à votre recherche.\n\nCommerce · Éloi · marchand des artisans\n\nDisponible : 5 argent\n\nRechercher une ressource\nQuantité du lot\nMes ressources uniquement\n\n1 argent = 20 bronze · 1 or = 100 argent. Les totaux du lot sont indiqués avant échange.\n\nargile golem d argile\n\nUnité : achat 12 bronze · revente 4 bronze · possédés : 0\n\nLot ×1 : achat 12 bronze · revente 4 bronze\n\nAcheter ×1\nVendre ×1\nbec corbeau des bois\n\nUnité : achat 9 bronze · revente 3 bronze · possédés : 0\n\nLot ×1 : achat 9 bronze · revente 3 bronze\n\nAcheter ×1\nVendre ×1\nCarapace de luciole\n\nUnité : achat 12 bronze · revente 4 bronze · possédés : 0\n\nLot ×1 : achat 12 bronze · revente 4 bronze\n\nAcheter ×1\nVendre ×1\ncarapace reine scorpion\n\nUnité : achat 1 argent · 1 bronze · revente 7 bronze · possédés : 0\n\nLot ×1 : achat 1 argent · 1 bronze · revente 7 bronze\n\nAcheter ×1\nVendre ×1\ncarapace scarabee des pres\n\nUnité : achat 6 bronze · revente 2 bronze · possédés : 0\n\nLot ×1 : achat 6 bronze · revente 2 bronze\n\nAcheter ×1\nVendre ×1\ncarapace scorpion des roches\n\nUnité : achat 12 bronze · revente 4 bronze · possédés : 0\n\nLot ×1 : achat 12 bronze · revente 4 bronze\n\nAcheter ×1\nVendre ×1\ncendre elementaire de braise\n\nUnité : achat 1 argent · 16 bronze · revente 12 bronze · possédés : 0\n\nLot ×1 : achat 1 argent · 16 bronze · revente 12 bronze\n\nAcheter ×1\nVendre ×1\nCœur minéral\n\nUnité : achat 1 argent · 8 bronze · revente 10 bronze · possédé",
+      "buttons": [
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1",
+        "Acheter ×1",
+        "Vendre ×1"
+      ]
+    },
+    "equipment": {
+      "visible": true,
+      "text": "L’ARSENAL\n\nVotre équipement\n\nPréparez votre prochaine aventure, pièce par pièce.\n\n0 / 7 équipés\nEmplacement\nTous les emplacements\nArme\nTête\nTorse\nMains\nJambes\nPieds\nCeinture\nRechercher\n\nLes pièces retirées restent dans votre réserve. Sélectionnez une pièce pour comparer ses bonus.\n\nSur votre personnage\nARME\nEmplacement libre\nTÊTE\nEmplacement libre\nTORSE\nEmplacement libre\nMAINS\nEmplacement libre\nJAMBES\nEmplacement libre\nPIEDS\nEmplacement libre\nCEINTURE\nEmplacement libre\nBONUS DES PIÈCES PORTÉES\n\nÉquipez vos premières pièces à la forge.\n\nPièces & réserve\n0 en réserve\nVotre aventure commence ici\n\nFabriquez votre premier équipement à la forge. Il apparaîtra ici.",
+      "buttons": [
+        "ArmeEmplacement libre",
+        "TêteEmplacement libre",
+        "TorseEmplacement libre",
+        "MainsEmplacement libre",
+        "JambesEmplacement libre",
+        "PiedsEmplacement libre",
+        "CeintureEmplacement libre"
+      ]
+    },
+    "stats": {
+      "visible": true,
+      "text": "LE CARNET DU HÉROS\n\nPersonnage\n\nCaractéristiques, progression et compétences acquises.\n\nAuditMenus\nNiv. 1 · Chevalier\n25/25 PV\n14/14 Aura\nFORCE\n5\nENDURANCE\n9\nINTELLIGENCE\n2\nSAGESSE\n6\n\nExpérience : 0/500 · niveau 1\n\nInvocations : aucune\n\nStatuts : aucun\n\nCompétences acquises : Sword Slash (10 Aura)\n\nProchaines compétences : Shield Bash au niveau 5, Charge au niveau 10, Holy Strike au niveau 20",
+      "buttons": []
+    },
+    "quest": {
+      "visible": true,
+      "text": "LE CARNET D’AVENTURE\n\nJournal de quêtes\n\nChaque objectif vous rapproche de votre histoire.\n\n0 / 0 terminées\nToutes\nEn cours\nÀ rendre\nTerminées\nCatégorie\nToutes\nChasse\nCréature d’élite\nArtisanat\nPerfectionnement\nContrat\nAventure\nContrat\nDécouverte\nEnquête\nExploration\nService\nRencontre\nDialogue\nType de quête\nTous\nPrincipales\nSecondaires\nRépétables\nDécouverte\nRechercher\n\nAucune quête acceptée. Les habitants proposent des contrats facultatifs.\n\nIndices et histoire",
+      "buttons": [
+        "Toutes",
+        "En cours",
+        "À rendre",
+        "Terminées"
+      ]
+    },
+    "map": {
+      "visible": true,
+      "text": "LES TERRES CONNUES\n\nAtlas du monde\n\nChoisissez une destination et préparez votre trajet.\n\n+\n−\nRecentrer\nGlisser pour déplacer · molette pour zoomer\n\nATLAS ET NAVIGATION\n\nMonde\nDétail de la zone\nZone à consulter\nArchipel des Marées · non visitée\nBois des Premiers Pas · non visitée\nChemin de Brume · forêts de l’Aulne · non visitée\nChemin de Brume · ravin et estuaire · non visitée\nForêt des Éveillés\nForêts et vergers de Rosée · non visitée\nGrotte des Oubliés · non visitée\nHautes Crêtes de Rosée · non visitée\nHauts Bois de l’Aulne · non visitée\nÎles du Large · non visitée\nLisière de Rosée · non visitée\nLisière Profonde · non visitée\nMarais des Embruns · non visitée\nMonts de Rosée · non visitée\nPort et littoral de Brume · non visitée\nProfondeurs du Ravin des Cascades · non visitée\nRivages du Sud · non visitée\n⌖ Rosée\nVallée des Vergers · non visitée\nRevenir à ma zone\n\nVous êtes dans Rosée. Zone consultée : Rosée.\n\nP · PNJ\n♞ · Relais\n☾ · Auberge\n▤ · Carte\n⚒ · Atelier\n⚔ · Rencontre\n◆ · Indice / repère\n↗ · Autre zone\n↪ · Renvoi\nPoints de la zone (17/17)\nRechercher un lieu\nFiltrer la liste\nTous les points\nPersonnages\nRelais de diligence\nAuberges\nCartes\nAteliers\nRencontres\nIndices et repères\n▤ · Rosée · place et portes\n▤ · Rosée · quartier des artisans\n▤ · Rosée · quartier des maisons\n▤ · Rosée · cour de la caserne\n▤ · Rosée · maison des gardes\n▤ · Rosée · armurerie des chevaliers\n▤ · Rosée · remparts et porte du Nord\nP · Mira · responsable des patrouilles\nP · Garrik · maître forgeron\nP · Sève · soigneuse du verger\n♞ · Relais de Rosée\n☾ · Auberge des Premières Lueurs\nP · Éloi · march",
+      "buttons": [
+        "+",
+        "−",
+        "Recentrer",
+        "Monde",
+        "Détail de la zone",
+        "Revenir à ma zone",
+        "▤ · Rosée · place et portes",
+        "▤ · Rosée · quartier des artisans",
+        "▤ · Rosée · quartier des maisons",
+        "▤ · Rosée · cour de la caserne",
+        "▤ · Rosée · maison des gardes",
+        "▤ · Rosée · armurerie des chevaliers",
+        "▤ · Rosée · remparts et porte du Nord",
+        "P · Mira · responsable des patrouilles",
+        "P · Garrik · maître forgeron",
+        "P · Sève · soigneuse du verger",
+        "♞ · Relais de Rosée",
+        "☾ · Auberge des Premières Lueurs",
+        "P · Éloi · marchand des artisans",
+        "P · Avel · capitaine de la garde",
+        "P · Loris · intendant des gardes",
+        "P · Maëlle · armurière",
+        "P · Félan · guetteur du Nord",
+        "Renforcer la garde · 10 bronze",
+        "Reconstruire · 10 bronze",
+        "Ravitailler · 10 bronze",
+        "Renforcer la garde · 10 bronze",
+        "Reconstruire · 10 bronze",
+        "Ravitailler · 10 bronze",
+        "argile golem d argile · 12 bronze · stock 5"
+      ]
+    },
+    "bestiary": {
+      "visible": true,
+      "text": "LES ARCHIVES DU VOYAGEUR\n\nBestiaire\n\nObservez. Comprenez. Prenez l’avantage.\n\n1 / 1 créatures\nRechercher\nHabitat\nToutes les cartes découvertes\nForêt des Éveillés · sentier oublié\nSprite 2D\nModèle 3D\n\nCRÉATURE SÉLECTIONNÉE\n\nGobelin des bois\nRang D\n\nUn adversaire simple rencontré dans la clairière et la lisière.\n\nPV DE RÉFÉRENCE\n24\nPREMIER COMBAT\n18 PV\nFORCE\n6\nENDURANCE\n2\nINTELLIGENCE\n2\nSAGESSE\n1\nFaiblesses\n\nAucune connue\n\nRésistances\n\nAucune connue\n\nAttaques & capacités\n\nEntaille · portée 1.5 cases · ligne de vue requise\n\nButin de victoire\npeau goblin · 1 · 100.0 % · 1 tirage(s) · revente 4 bronze l’unité\ncroc goblin · 1 · 65.0 % · 1 tirage(s) · revente 6 bronze l’unité\nPeau · 1 · 100.0 % · 1 tirage(s) · revente 4 bronze l’unité\nCroc · 1 · 100.0 % · 1 tirage(s) · revente 5 bronze l’unité\nDépeçage · matériaux rares\n\nrelique goblin · 1–1 par réussite · 3.0 % · 1 tirage(s) · revente 2 argent · 8 bronze l’unité\n\nHabitats découverts\n\nForêt des Éveillés · sentier oublié\n\nExpérience & utilisation\n\n50 XP de référence au niveau 1. Le gain dépend du niveau de la créature et du joueur. Entraînement : aucun butin ni XP.\n\nDeux peaux et trois crocs permettent de fabriquer une veste à Rosée. L'entraînement ne donne aucun butin.\n\nValeurs de référence du catalogue : les caractéristiques en combat évoluent avec le niveau.\n\nLes créatures\nGobelin des bois\nRang D",
+      "buttons": [
+        "Sprite 2D",
+        "Modèle 3D",
+        "Gobelin des boisRang D"
+      ]
+    },
+    "achievements": {
+      "visible": true,
+      "text": "LES TRACES DE VOTRE PASSAGE\n\nSuccès & titres\n\nLes éliminations du groupe comptent une fois. Les objectifs généraux cumulent toutes les créatures ; les objectifs nommant une espèce ne comptent que cette espèce.\n\nNiveau maximum 1 · 0 créature(s) vaincue(s) · meilleur temps —\n\nAccomplissement\tProgression\tTitre\nDécouvrir Forêt des Éveillés\tDécouvert\tÉclaireur de Forêt des Éveillés\nDécouvrir Rosée\tDécouvert\tÉclaireur de Rosée\nDécouvrir Lisière de Rosée\tÀ découvrir\tÉclaireur de Lisière de Rosée\nDécouvrir Port et littoral de Brume\tÀ découvrir\tÉclaireur de Port et littoral de Brume\nDécouvrir Grotte des Oubliés\tÀ découvrir\tÉclaireur de Grotte des Oubliés\nDécouvrir Forêts et vergers de Rosée\tÀ découvrir\tÉclaireur de Forêts et vergers de Rosée\nDécouvrir Monts de Rosée\tÀ découvrir\tÉclaireur de Monts de Rosée\nDécouvrir Chemin de Brume · forêts de l’Aulne\tÀ découvrir\tÉclaireur de Chemin de Brume · forêts de l’Aulne\nDécouvrir Chemin de Brume · ravin et estuaire\tÀ découvrir\tÉclaireur de Chemin de Brume · ravin et estuaire\nDécouvrir Profondeurs du Ravin des Cascades\tÀ découvrir\tÉclaireur de Profondeurs du Ravin des Cascades\nDécouvrir Archipel des Marées\tÀ découvrir\tÉclaireur de Archipel des Marées\nDécouvrir Bois des Premiers Pas\tÀ découvrir\tÉclaireur de Bois des Premiers Pas\nDécouvrir Vallée des Vergers\tÀ découvrir\tÉclaireur de Vallée des Vergers\nDécouvrir Lisière Profonde\tÀ découvrir\tÉclaireur de Lisière Profonde\nDécouvrir Hautes Crêtes de Rosée\tÀ découvrir\tÉclaireur de Hautes Crêtes de Rosée\nDécouvrir Hauts Bois de l’Aulne\tÀ découvrir\tÉclaireur de Hauts Bois de l’Aulne\nDécouvrir Marais de",
+      "buttons": []
+    },
+    "social": {
+      "visible": true,
+      "text": "LES LIENS DE L’AVENTURE\n\nCompagnons & guildes\n\nRetrouvez vos amis et formez votre équipe.\n\nServeur 1 · 1/40 joueurs · équipe 1/4 · guilde aucune · PvP désactivé\n\nNom de compte du joueur\nAjouter en ami\nInviter dans l’équipe\nNom de la guilde\nCréer une guilde\n\nAjoutez un joueur par son nom de compte ou invitez-le dans votre équipe.",
+      "buttons": [
+        "Ajouter en ami",
+        "Inviter dans l’équipe",
+        "Inviter dans la guilde",
+        "Créer une guilde"
+      ]
+    },
+    "options": {
+      "visible": true,
+      "text": "VOTRE AVENTURE, VOS CHOIX\n\nOptions\n\nGérez vos personnages et votre connexion.\n\nContinuer hors ligne\n\nPersonnage : AuditMenus\n\nTéléchargez votre personnage, puis ouvrez Solo et Importer. Votre progression solo reste locale et ne peut pas être envoyée en ligne.\n\nTélécharger pour jouer en solo\nMes personnages\nSe déconnecter\nSon et musique\nActiver l’audio\nVolume général\nMusique\nEffets sonores\nInterface\n\nL’audio démarre après votre première interaction.\n\nReprendre le guide de ma classe\nRaccourcis clavier\n\nCliquez sur une touche pour la remplacer. Échap annule. Déplacements : ZQSD, WASD ou flèches ; Échap ouvre ou ferme les menus. Maj + ciblage parcourt les ennemis ou les corps en sens inverse.\n\nAttaquer\nEspace\nCible ennemie suivante\nTab\nCibler un corps dépeçable\nX\nDépecer le corps ciblé / proche\nG\nParler / examiner à proximité\nF\nInventaire\nI\nÉquipement\nE\nJournal de quêtes\nJ\nCarte\nM\nBestiaire\nB\nPersonnage\nC\nOptions\nO\nSocial\nP\nSuccès\nU\nOuvrir la discussion\nT\nRecentrer la caméra\nR\nCompétence offensive favorite\n1\nRenforcement favori\n2\nAffaiblissement favori\n3\nAide des touches\nH\n\nRétablir les touches par défaut",
+      "buttons": [
+        "Télécharger pour jouer en solo",
+        "Mes personnages",
+        "Se déconnecter",
+        "Reprendre le guide de ma classe",
+        "Espace",
+        "Tab",
+        "X",
+        "G",
+        "F",
+        "I",
+        "E",
+        "J",
+        "M",
+        "B",
+        "C",
+        "O",
+        "P",
+        "U",
+        "T",
+        "R",
+        "1",
+        "2",
+        "3",
+        "H",
+        "Rétablir les touches par défaut"
+      ]
+    }
+  },
+  "facts": {
+    "mode": "online",
+    "inventoryCategories": [
+      "Tout le sac",
+      "Équipement",
+      "Matériaux"
+    ],
+    "playerFields": [
+      "id",
+      "name",
+      "class_name",
+      "level",
+      "exp",
+      "next_level_exp",
+      "hp",
+      "max_hp",
+      "stats",
+      "effects",
+      "stunned",
+      "invocation_limit",
+      "can_attack",
+      "casting",
+      "energies",
+      "inventory",
+      "gold",
+      "coins",
+      "market",
+      "market_max_quantity",
+      "equipment",
+      "gear",
+      "stored_gear",
+      "equipment_locked_reason",
+      "equipment_sets",
+      "forge",
+      "attack_range",
+      "cooldown_real_seconds",
+      "skills",
+      "upcoming_skills",
+      "invocations"
+    ],
+    "upcomingSkills": [
+      {
+        "level": 5,
+        "name": "Shield Bash"
+      },
+      {
+        "level": 10,
+        "name": "Charge"
+      },
+      {
+        "level": 20,
+        "name": "Holy Strike"
+      }
+    ],
+    "worldStocks": "Brume · port des Marées · PaisibleÉtat 100/100 · 12 gardes · Vivres 60 · Bois 40 · Pierre 30Renforcer la garde · 10 bronzeReconstruire · 10 bronzeRavitailler · 10 bronzeRosée · place et portes · PaisibleÉtat 100/100 · 12 gardes · Vivres 60 · Bois 40 · Pierre 30Renforcer la garde · 10 bronzeReconstruire · 10 bronzeRavitailler · 10 bronze",
+    "backButton": "Retour au combat",
+    "optionsButtons": [
+      "Télécharger pour jouer en solo",
+      "Mes personnages",
+      "Se déconnecter",
+      "Reprendre le guide de ma classe",
+      "Espace",
+      "Tab",
+      "X",
+      "G",
+      "F",
+      "I",
+      "E",
+      "J",
+      "M",
+      "B",
+      "C",
+      "O",
+      "P",
+      "U",
+      "T",
+      "R",
+      "1",
+      "2",
+      "3",
+      "H",
+      "Rétablir les touches par défaut"
+    ],
+    "mobileHorizontalOverflow": false
+  },
+  "errors": [],
+  "realHTTP": true,
+  "build": false
+}

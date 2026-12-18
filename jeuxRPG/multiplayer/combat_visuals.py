@@ -58,7 +58,7 @@ def emit(
 
 
 def public(party, player, now):
-    from . import tactics
+    from . import day_night, tactics
 
     battle = party["battle"]
     unit = battle["players"].get(player) if player else None
@@ -76,7 +76,8 @@ def public(party, player, now):
         and (
             unit is None
             or all(
-                tactics.distance(unit["position"], event[key]) <= tactics.PLAYER_VISION
+                tactics.distance(unit["position"], event[key])
+                <= day_night.radius(party, tactics.PLAYER_VISION, preset)
                 and tactics.sight(preset, unit["position"], event[key])
                 for key in ("source", "destination")
             )

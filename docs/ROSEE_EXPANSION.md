@@ -55,9 +55,9 @@ existant repositionne aussi les personnages et conserve leur progression.
 ## Vérifications locales
 
 ```powershell
-.\.venv-reprise\Scripts\python.exe -m pytest test/test_rosee_expansion.py test/test_guard_patrols.py -q
-.\.venv-reprise\Scripts\python.exe scripts/verify_living_world_browser.py --guards --rosee
-node scripts/verify_sprites.cjs
+.\.venv-reprise\Scripts\python.exe -m pytest test/world/test_rosee_expansion.py test/combat/test_guard_patrols.py -q
+.\.venv-reprise\Scripts\python.exe test/e2e/browser/verify_living_world_browser.py --guards --rosee
+node test/e2e/ui/verify_sprites.cjs
 ```
 
 Le scénario navigateur utilise une base temporaire, sans accès réseau externe.

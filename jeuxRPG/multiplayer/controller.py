@@ -5,10 +5,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from .content import CONDITIONS, QUEST_CATEGORIES, QUEST_TYPES, quest_type
+from .controller_audio import ControllerAudioMixin
 from .controller_editors import ControllerEditorsMixin
 from .controller_fields import RANKS, display_field, form_choices
 from .controller_fields import parse_field as parse_field
-from .controller_gameplay import FIXED as GAMEPLAY_FIXED
 from .controller_gameplay import SECTIONS as GAMEPLAY_SECTIONS
 from .controller_gameplay import ControllerGameplayMixin
 from .controller_interface import ControllerInterfaceMixin
@@ -21,6 +21,7 @@ from .mob_rules import validate_mobs as validate_mobs
 
 class Controller(
     ControllerInterfaceMixin,
+    ControllerAudioMixin,
     ControllerNarrativeMixin,
     ControllerGameplayMixin,
     ControllerEditorsMixin,
@@ -39,28 +40,14 @@ class Controller(
         self.history = []
         self.future = []
         self.filters = {}
-        root.title("RPG — Contrôleur du projet")
-        root.geometry("1120x780")
-        root.protocol("WM_DELETE_WINDOW", self.close)
-        bar = ttk.Frame(root, padding=8)
-        bar.pack(fill="x")
-        for name, action in [
-            ("Builder", self.builder),
-            ("Projet complet (JSON)", self.edit_project_document),
-            ("Valider", self.validate),
-            ("Enregistrer le projet", self.save),
-            ("Annuler modification", self.undo),
-            ("Rétablir", self.redo),
-        ]:
-            ttk.Button(bar, text=name, command=action).pack(side="left", padx=4)
+        from .controller_workspace import Workspace
+
+        self.workspace = Workspace(self)
+        notebook = self.workspace.notebook
+        self.page_ids = {}
         self.status = tk.StringVar(
-            value=f"{project.directory} · Modifiez puis enregistrez. Redémarrez le serveur pour appliquer."
+            value="Projet ouvert. Les modifications restent en mémoire avant enregistrement."
         )
-        ttk.Label(root, textvariable=self.status, wraplength=1080).pack(
-            fill="x", padx=8
-        )
-        notebook = ttk.Notebook(root)
-        notebook.pack(fill="both", expand=True, padx=8, pady=8)
         self.tables = {}
         for section, title in [
             ("maps", "Cartes / zones"),
@@ -78,9 +65,13 @@ class Controller(
         ] + GAMEPLAY_SECTIONS:
             page = ttk.Frame(notebook, padding=8)
             notebook.add(page, text=title)
+            self.page_ids[section] = str(page)
+            self.catalog_header(page, section, title)
             search = ttk.Frame(page)
             search.pack(fill="x", pady=(0, 8))
-            ttk.Label(search, text="Rechercher").pack(side="left")
+            ttk.Label(search, text="Filtrer par nom, identifiant ou détail").pack(
+                side="left"
+            )
             self.filters[section] = tk.StringVar()
             ttk.Entry(search, textvariable=self.filters[section]).pack(
                 side="left", fill="x", expand=True, padx=8
@@ -96,12 +87,12 @@ class Controller(
                 show="tree headings",
                 selectmode="browse",
             )
-            table.heading("#0", text="Identifiant")
+            table.heading("#0", text="Identifiant technique")
             table.heading("name", text="Nom")
             table.heading("details", text="Détails")
-            table.column("#0", width=190)
-            table.column("name", width=240)
-            table.column("details", width=540)
+            table.column("#0", width=155, minwidth=100, stretch=False)
+            table.column("name", width=210, minwidth=120)
+            table.column("details", width=400, minwidth=160)
             table.pack(side="left", fill="both", expand=True)
             scrollbar = ttk.Scrollbar(
                 table_frame, orient="vertical", command=table.yview
@@ -110,59 +101,18 @@ class Controller(
             table.configure(yscrollcommand=scrollbar.set)
             table.bind("<Double-1>", lambda e, s=section: self.edit(s))
             self.tables[section] = table
-            actions = ttk.Frame(page)
-            actions.pack(fill="x", pady=8)
-            for label, action in [("Modifier", lambda s=section: self.edit(s))] + (
-                []
-                if section in {"world", *GAMEPLAY_FIXED}
-                else [
-                    ("Ajouter", lambda s=section: self.edit(s, True)),
-                    ("Supprimer", lambda s=section: self.delete(s)),
-                ]
-            ):
-                ttk.Button(actions, text=label, command=action).pack(
-                    side="left", padx=4
-                )
-            ttk.Button(
-                actions,
-                text="Aperçu / références",
-                command=lambda s=section: self.inspect(s),
-            ).pack(side="left", padx=4)
-            if (
-                section not in ("world", "maps", "npcs", "economy", "narrative")
-                and section not in GAMEPLAY_FIXED
-            ):
-                ttk.Button(
-                    actions,
-                    text="Dupliquer",
-                    command=lambda s=section: self.duplicate(s),
-                ).pack(side="left", padx=4)
-            if section not in ("world", "economy", "narrative") and section not in dict(
-                GAMEPLAY_SECTIONS
-            ):
-                ttk.Button(
-                    actions,
-                    text="Renommer identifiant",
-                    command=lambda s=section: self.rename(s),
-                ).pack(side="left", padx=4)
-            if section == "mobs":
-                ttk.Button(
-                    actions, text="Créer une sous-espèce", command=self.subspecies
-                ).pack(side="left", padx=4)
-            if section == "maps":
-                ttk.Button(
-                    actions,
-                    text="Éditer la carte dans le builder",
-                    command=self.builder,
-                ).pack(side="left")
+            self.catalog_actions(page, section, table)
             if section == "world":
                 ttk.Label(
                     page,
                     text="Trajets, rues, raccords et placements : bouton Builder → Assemblage / Trajets et rues.\nLe temps, les déplacements et la régénération se règlent dans Règles du jeu.",
                 ).pack(anchor="w")
         self.create_interface_tab(notebook)
+        self.page_ids["interface"] = notebook.tabs()[-1]
         sprite_page = ttk.Frame(notebook, padding=16)
         notebook.add(sprite_page, text="Sprites / Sprite Maker")
+        self.page_ids["sprites"] = str(sprite_page)
+        self.catalog_header(sprite_page, "sprites", "Sprites et animations")
         ttk.Label(
             sprite_page,
             text="Créez vos personnages en pixel art, animez-les et associez-les aux entités du projet.",
@@ -178,21 +128,16 @@ class Controller(
             text="Appliquer modifie le projet en mémoire. Enregistrer le projet conserve les sprites, leurs animations et leurs associations. Annuler / Rétablir s'applique aussi aux sprites.",
             wraplength=900,
         ).pack(anchor="w", pady=12)
-        navigation = ttk.Frame(root, padding=8)
-        navigation.pack(fill="x", before=notebook)
-        ttk.Label(navigation, text="Catalogue").pack(side="left")
-        titles = [notebook.tab(tab, "text") for tab in notebook.tabs()]
-        chooser = ttk.Combobox(navigation, values=titles, state="readonly", width=48)
-        chooser.pack(side="left", padx=8)
-        chooser.current(0)
-        chooser.bind(
-            "<<ComboboxSelected>>", lambda event: notebook.select(chooser.current())
-        )
-        notebook.bind(
-            "<<NotebookTabChanged>>",
-            lambda event: chooser.current(notebook.index(notebook.select())),
-        )
+        audio_page = self.create_audio_tab(notebook)
+        self.page_ids["audio"] = str(audio_page)
+        self.workspace.finish(self.page_ids)
         self.refresh()
+
+    def catalog_header(self, page, section, title):
+        self.workspace.catalog_header(page, section, title)
+
+    def catalog_actions(self, page, section, table):
+        self.workspace.catalog_actions(page, section, table)
 
     def remember(self, state=None):
         self.future = []
@@ -388,6 +333,8 @@ class Controller(
                 if table.exists(key):
                     table.selection_set(key)
 
+        if hasattr(self, "workspace"):
+            self.workspace.refresh_status()
         if only is None and hasattr(self, "interface_fields"):
             self.refresh_interface()
         if only is None and hasattr(self, "sprite_summary"):
@@ -419,7 +366,12 @@ class Controller(
             "zone": "Zone requise (vide = toutes)",
             "count": "Nombre requis",
             "reward_xp": "Récompense XP par joueur",
+            "reward_bronze": "Récompense monétaire (bronze)",
             "description": "Description",
+            "journal_note": "Notes du personnage dans son journal",
+            "reveals_maps": "Cartes renseignées par cette réponse (liste d’identifiants)",
+            "reward_renown": "Renommée pour ce service reconnu",
+            "difficulty": "Difficulté du succès (easy, standard, hard, exceptional)",
             "condition": "Condition",
             "threshold": "Seuil",
             "title": "Titre obtenu",
@@ -454,16 +406,19 @@ class Controller(
             "xp_exponent": "Exposant de progression XP",
             "merchant_stay_hours": "Séjour du marchand (heures en jeu)",
             "player_vision": "Vision joueur (cases)",
+            "day_cycle_real_seconds": "Cycle jour/nuit (secondes réelles ; 0 = désactivé)",
+            "night_vision_factor": "Vision nocturne (fraction de la vision de jour)",
             "guild_max_members": "Capacité maximale d’une guilde",
-            "starting_gold": "Or initial",
+            "starting_gold": "Monnaie initiale (bronze)",
             "trade_max_quantity": "Quantité max par échange",
-            "trade_max_gold": "Or max par échange",
+            "trade_max_gold": "Monnaie max par échange (bronze)",
             "xp_class": "Classe de récompense XP",
             "xp_multiplier": "Multiplicateur XP",
             "damage_growth": "Dégâts ajoutés par niveau",
             "parent": "Espèce parente",
             "race": "Race (vide = héritée ou classe de base)",
             "hostile": "Hostile par défaut (sinon neutre, se défend si attaqué)",
+            "torch_bearer": "Porte une torche la nuit et entretient les braseros",
             "attack_range": "Portée de l'attaque de base (cases)",
             "attack_name": "Nom de l'attaque de base",
             "item": "Matériau",
@@ -487,8 +442,8 @@ class Controller(
             "energy_capacity": "Capacité des énergies ajoutées",
             "skill_id": "Compétence existante",
             "cost": "Coût d’énergie",
-            "buy": "Prix d’achat au marchand",
-            "sell": "Prix de vente au marchand",
+            "buy": "Prix d’achat unitaire (bronze)",
+            "sell": "Prix de revente unitaire (bronze)",
             "merchant": "Marchand",
             "min_level": "Niveau minimum",
             "repeatable": "Répétable",
@@ -508,7 +463,8 @@ class Controller(
         canvas.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
         canvas.pack(side="left", fill="both", expand=True)
-        window = self.ttk.Frame(canvas)
+        window = self.ttk.Frame(canvas, padding=12)
+        window.columnconfigure(1, weight=1)
         content_window = canvas.create_window((0, 0), window=window, anchor="nw")
         window.bind(
             "<Configure>",
@@ -535,13 +491,15 @@ class Controller(
                     else self.label(key)
                 ),
             )
-            labels[key].grid(row=row, column=0, padx=8, pady=5, sticky="w")
+            labels[key].configure(wraplength=250, justify="left")
+            labels[key].grid(row=row, column=0, padx=8, pady=8, sticky="nw")
             multiline = (
                 isinstance(value, (dict, list))
                 or isinstance(value, str)
                 and (
                     len(value) > 100
-                    or key in ("text", "description", "dialogue", "greeting")
+                    or key
+                    in ("text", "description", "dialogue", "greeting", "journal_note")
                 )
             )
             widget = (
@@ -566,7 +524,7 @@ class Controller(
                 widget.set(display_field(key, value))
             else:
                 widget.insert(0, str(value))
-            widget.grid(row=row, column=1, padx=8, pady=5)
+            widget.grid(row=row, column=1, padx=8, pady=8, sticky="ew")
             fields[key] = widget
 
         def condition_changed(event=None):
@@ -871,6 +829,7 @@ class Controller(
             "name": old["name"],
             "race": old.get("race", ""),
             "hostile": old.get("hostile", True),
+            "torch_bearer": old.get("torch_bearer", False),
             "class_name": old["class_name"],
             "rank": old["rank"],
             "damage": old["damage"],
@@ -980,6 +939,7 @@ class Controller(
             "count": 10,
             "min_level": 5,
             "reward_xp": 500,
+            "reward_bronze": 0,
             "repeatable": True,
         }
         old = (
@@ -988,7 +948,10 @@ class Controller(
             else next(item for item in p.content["endgame"] if item["id"] == key)
         )
         RECIPES = p.content["gameplay"]["recipes"]
-        old = {field: value for field, value in old.items() if field != "previous_ids"}
+        old = {
+            "reward_bronze": 0,
+            **{field: value for field, value in old.items() if field != "previous_ids"},
+        }
         choices = {
             "kind": ["kill", "craft"],
             "target": list(p.mobs),
@@ -1027,7 +990,9 @@ class Controller(
             if new
             else next(item for item in p.content["economy"] if item["id"] == key)
         )
-        values = self.form("Prix économique", old)
+        values = self.form(
+            "Prix économiques · 20 bronze = 1 argent ; 100 argent = 1 or", old
+        )
         if not values:
             return
         if values["sell"] > values["buy"]:
@@ -1059,6 +1024,9 @@ class Controller(
                 "map": "",
                 "count": 1,
                 "reward_xp": 50,
+                "reward_bronze": 0,
+                "journal_note": "",
+                "reward_renown": 1,
                 "description": "Objectif de quête",
             }
             if section == "quests"
@@ -1090,7 +1058,14 @@ class Controller(
             "condition": CONDITIONS,
         }
         if section == "achievements":
-            old = {"target": "", "zone": "", "map": "", **old}
+            old = {
+                "target": "",
+                "zone": "",
+                "map": "",
+                "reward_xp": 0,
+                "difficulty": "standard",
+                **old,
+            }
         else:
             old = {
                 "id": old["id"],
@@ -1104,6 +1079,7 @@ class Controller(
                 "objectives": [],
                 "remember": False,
                 "dialogue": {},
+                "reward_bronze": 0,
                 **old,
             }
         choices["zone"] = (
@@ -1419,6 +1395,8 @@ class Controller(
     def save(self):
         try:
             self.project.save()
+            if hasattr(self, "workspace"):
+                self.workspace.refresh_status()
             self.status.set(
                 "Projet enregistré. Redémarrez le serveur pour appliquer. Sessions nouvelles recommandées après modification des objectifs."
             )
@@ -1426,6 +1404,7 @@ class Controller(
             self.messagebox.showerror("Enregistrement", str(exc), parent=self.root)
 
     def close(self):
+        self.stop_audio()
         maker = getattr(self, "sprite_maker", None)
         if maker is not None and maker.window.winfo_exists() and not maker.discard():
             return

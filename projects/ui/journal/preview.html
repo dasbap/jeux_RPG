@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Journal — aperçu des assets</title>
+  <link rel="stylesheet" href="preview.css">
+  <script defer src="preview-icons.js"></script>
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <header class="preview-heading">
+    <button id="back" type="button" disabled>← Retour</button>
+    <p>Aperçu du journal · contenu de démonstration</p>
+    <button id="close" type="button">Fermer ×</button>
+  </header>
+  <main id="preview" aria-label="Prévisualisation des composants du journal">
+    <div class="journal-shell">
+      <nav class="context" aria-label="Filtres et sous-pages du menu actif">
+        <div id="filters" class="filter-list" role="tablist"></div>
+        <label class="search"><span class="sr-only">Rechercher dans le menu actif</span><input id="search" type="search" placeholder="Chercher…"></label>
+        <div class="pagination"><button id="previous" type="button" aria-label="Page précédente">‹</button><span id="page-number">1 / 1</span><button id="next" type="button" aria-label="Page suivante">›</button></div>
+      </nav>
+      <nav id="left-bookmarks" class="bookmarks left-bookmarks" aria-label="Rubriques précédentes"></nav>
+      <div class="book">
+        <img class="book-art" src="assets/journal-open.png" alt="" draggable="false">
+        <div class="spread">
+          <section id="left-page" class="paper" aria-label="Page gauche"></section>
+          <section id="right-page" class="paper" aria-label="Page droite" aria-live="polite"></section>
+        </div>
+      </div>
+      <nav id="right-bookmarks" class="bookmarks right-bookmarks" aria-label="Rubrique active et suivantes"></nav>
+    </div>
+  </main>
+  <p id="closed" hidden>Journal fermé. <button id="reopen" type="button">Rouvrir le journal</button></p>
+  <footer>Les PNG et SVG décoratifs sont séparés des textes, filtres et commandes.</footer>
+</body>
+</html>

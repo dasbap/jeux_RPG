@@ -74,7 +74,7 @@ seule, la tenue des quotas gratuits de Vercel ni 40 joueurs simultanés.
 ## Vérification locale
 
 ```powershell
-.\.venv-reprise\Scripts\python.exe -m pytest test/test_client_work_boundary.py test/test_tactics.py test/test_tutorial.py -q
+.\.venv-reprise\Scripts\python.exe -m pytest test/deploy/test_client_work_boundary.py test/combat/test_tactics.py test/story/test_tutorial.py -q
 ```
 
 Les tests de cette frontière interdisent la recherche serveur d'un chemin

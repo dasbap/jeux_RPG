@@ -5,6 +5,40 @@ import zlib
 RETENTION_SECONDS = 900
 
 
+def compact_receipt(result):
+    """Keep the original acknowledgement and metadata, without a world snapshot."""
+    session = result.get("session") if isinstance(result, dict) else None
+    if not isinstance(session, dict) or "id" not in session:
+        return result
+    return {
+        **result,
+        "session": {
+            **{
+                key: session[key]
+                for key in ("id", "state", "revision", "owner", "me")
+                if key in session
+            },
+            "acknowledged": True,
+        },
+    }
+
+
+def compact_solo_receipts(connection):
+    """Preserve live IDs/fingerprints/expiry while shrinking older solo caches."""
+    rows = connection.execute("SELECT player_id,request_id,response FROM receipts")
+    for player, request, response in rows:
+        previous = decode_receipt(response)
+        result = compact_receipt(previous)
+        if result == previous:
+            continue
+        encoded = encode_receipt(result)
+        if len(encoded) < len(response):
+            connection.execute(
+                "UPDATE receipts SET response=? WHERE player_id=? AND request_id=?",
+                (encoded, player, request),
+            )
+
+
 def encode_receipt(result):
     raw = json.dumps(result, separators=(",", ":")).encode()
     if len(raw) <= 4096:

@@ -1,0 +1,103 @@
+{
+  "location": "rosee_prairies",
+  "player_fields": [
+    "attack_range",
+    "can_attack",
+    "casting",
+    "class_name",
+    "coins",
+    "cooldown_real_seconds",
+    "effects",
+    "energies",
+    "equipment",
+    "equipment_locked_reason",
+    "equipment_sets",
+    "exp",
+    "forge",
+    "gear",
+    "gold",
+    "hp",
+    "id",
+    "inventory",
+    "invocation_limit",
+    "invocations",
+    "level",
+    "market",
+    "market_max_quantity",
+    "max_hp",
+    "name",
+    "next_level_exp",
+    "skills",
+    "stats",
+    "stored_gear",
+    "stunned",
+    "upcoming_skills"
+  ],
+  "inventory": {},
+  "initial_energies": [
+    "Aura"
+  ],
+  "bestiary_at_zero_kills": {
+    "mob": "goblin",
+    "kills": 0,
+    "entry_fields": [
+      "abilities",
+      "attack_name",
+      "attack_range",
+      "description",
+      "hp",
+      "id",
+      "locations",
+      "loot",
+      "materials_usage",
+      "name",
+      "rank",
+      "rare_loot",
+      "resistances",
+      "spawn_maps",
+      "stats",
+      "weaknesses",
+      "xp"
+    ],
+    "stats_visible": true,
+    "weaknesses_visible": true
+  },
+  "world_life": {
+    "available": true,
+    "towns": [
+      {
+        "id": "brume",
+        "name": "Brume · port des Marées",
+        "food": 60,
+        "gold": 80,
+        "guards": 12,
+        "stone": 30,
+        "wood": 40
+      },
+      {
+        "id": "rosee",
+        "name": "Rosée · place et portes",
+        "food": 60,
+        "gold": 80,
+        "guards": 12,
+        "stone": 30,
+        "wood": 40
+      }
+    ]
+  },
+  "forge_recipe_count": 14,
+  "achievement_reward_probe": {
+    "kills": 100,
+    "xp_before": 0,
+    "xp_after": 0,
+    "unlocked": 7,
+    "view_type": "dict"
+  },
+  "gear_sale": {
+    "recipe": "casque",
+    "crafted_or_owned": true,
+    "accepted": false,
+    "error": "unknown_item",
+    "message": "Ce matériau n’est pas coté."
+  }
+}

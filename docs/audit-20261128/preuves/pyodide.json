@@ -1,0 +1,35 @@
+{
+  "economy": {
+    "passed": true,
+    "materials": 177,
+    "quest_reward_bronze": 45,
+    "balance_bronze": 1994,
+    "checks": [
+      "personal quest payment",
+      "duplicate request",
+      "sell across gold boundary",
+      "buy across gold boundary",
+      "stale price refusal",
+      "solo save/resume"
+    ],
+    "runtime": "Pyodide",
+    "build": false
+  },
+  "inns": {
+    "passed": true,
+    "runtime": "Pyodide",
+    "checks": [
+      "silver payment",
+      "duplicate request does not charge twice",
+      "defeat returns to inn",
+      "solo save/resume"
+    ],
+    "build": false
+  },
+  "online_to_solo_browser": {
+    "passed": true,
+    "log": ".data/audit-complet-20261128/online-solo-browser.log",
+    "native_electron_covered": false
+  },
+  "build": false
+}

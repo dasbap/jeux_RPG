@@ -1,0 +1,25 @@
+{
+  "current_catalogue": [],
+  "after_refine_arrange": [
+    {
+      "zone": "zone_rosee",
+      "first": {
+        "id": "seve",
+        "name": "Sève · soigneuse du verger",
+        "type": "pnj",
+        "x": 840,
+        "y": 700
+      },
+      "second": {
+        "id": "marchand_rosee",
+        "name": "Éloi · marchand des artisans",
+        "type": "pnj",
+        "x": 900,
+        "y": 700
+      },
+      "dx": 60,
+      "dy": 0
+    }
+  ],
+  "source_files_written": false
+}
