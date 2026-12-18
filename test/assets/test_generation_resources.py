@@ -163,7 +163,6 @@ def test_child_keeps_lock_after_parent_is_killed(tmp_path):
     assert float(contender.stdout.strip()) >= 0.4
 
 
-
 def test_run_releases_lock_after_child_returns_error(tmp_path):
     lock = tmp_path / "generation.lock"
     result = resources.run(
