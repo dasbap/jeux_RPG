@@ -143,7 +143,7 @@ def process_rss_bytes(pid: int) -> int | None:
     try:
         if status.is_file():
             for line in status.read_text(encoding="ascii").splitlines():
-                if line.startswith("VmRSS:"):
+                if line.startswith("VmHWM:"):
                     return int(line.split()[1]) * 1024
     except (OSError, ValueError):
         return None
@@ -456,7 +456,7 @@ def run(
                         "measurement_method": (
                             "GetProcessMemoryInfo PeakWorkingSetSize"
                             if os.name == "nt" and peak_process_rss is not None
-                            else "/proc VmRSS sampled"
+                            else "/proc VmHWM kernel peak"
                             if Path("/proc").is_dir() and peak_process_rss is not None
                             else "unavailable on this platform"
                         ),
