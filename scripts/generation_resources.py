@@ -618,7 +618,9 @@ def run(
         if measure_vram:
             try:
                 peak_process_vram = process_vram_bytes(process.pid, gpu_index)
-                peak_tree_vram = process_tree_vram_bytes(initial_tree["pids"], gpu_index)
+                peak_tree_vram = process_tree_vram_bytes(
+                    initial_tree["pids"], gpu_index
+                )
             except ResourceCheckError as error:
                 telemetry_errors.append(str(error))
         started = time.monotonic()
@@ -688,7 +690,9 @@ def run(
                         telemetry_errors.append(str(error))
                 if measure_vram:
                     try:
-                        sample_process_vram = process_vram_bytes(process.pid, gpu_index)
+                        sample_process_vram = process_vram_bytes(
+                            process.pid, gpu_index
+                        )
                         sample_tree_vram = process_tree_vram_bytes(
                             tree_sample["pids"], gpu_index
                         )
@@ -722,7 +726,9 @@ def run(
                             "uss_bytes": tree_sample["uss_bytes"],
                             "vram_bytes": sample_tree_vram,
                             "measurement_status": tree_sample["status"],
-                            "unavailable_process_count": tree_sample["unavailable_process_count"],
+                            "unavailable_process_count": tree_sample[
+                                "unavailable_process_count"
+                            ],
                         },
                     }
                 )
