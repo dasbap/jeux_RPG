@@ -601,14 +601,12 @@ def test_native_tick_exception_is_not_hidden():
 
 @pytest.mark.performance
 def test_native_tick_parent_interruption_stops_child(monkeypatch):
-    from multiprocessing.connection import Connection
-
     process, connection = _start_isolated_process(_blocking_tick_worker, (10,))
 
     def interrupt_poll(self, timeout=None):
         raise KeyboardInterrupt()
 
-    monkeypatch.setattr(Connection, "poll", interrupt_poll)
+    monkeypatch.setattr(type(connection), "poll", interrupt_poll)
     try:
         with pytest.raises(KeyboardInterrupt):
             _run_tick_with_timeout(process, connection, 1000)
