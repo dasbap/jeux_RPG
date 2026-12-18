@@ -35,9 +35,7 @@ def test_vercel_publication_documentation_matches_manual_trigger():
             break
         if line.strip() and not line.lstrip().startswith("#"):
             trigger_lines.append(line)
-    trigger_indent = min(
-        len(line) - len(line.lstrip()) for line in trigger_lines
-    )
+    trigger_indent = min(len(line) - len(line.lstrip()) for line in trigger_lines)
     triggers = [
         match.group(1)
         for line in trigger_lines
