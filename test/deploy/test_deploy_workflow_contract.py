@@ -69,6 +69,15 @@ def validate_required_checks(checks_source):
         r"wait_for_checks\(lambda: fetch_checks\(repository, sha, token\)\)",
         checks_source,
     ), "Le SHA exact doit être transmis au contrôle des check-runs."
+    assert 'check.get("app", {}).get("id") != 15368' in checks_source, (
+        "Les contrôles doivent provenir de l'application CI attendue."
+    )
+    assert 'check.get("status") != "completed"' in checks_source, (
+        "Un contrôle incomplet ne doit pas autoriser la publication."
+    )
+    assert 'check.get("conclusion") != "success"' in checks_source, (
+        "Un contrôle en échec ne doit pas autoriser la publication."
+    )
 
 
 def validate_step_order(workflow):
