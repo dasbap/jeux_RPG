@@ -437,8 +437,15 @@ class AssemblyWindow:
         )
         if not items:
             return
-        tags = self.canvas.gettags(items[-1])
-        key = next((tag[4:] for tag in tags if tag.startswith("map:")), None)
+        key = next(
+            (
+                tag[4:]
+                for item in reversed(items)
+                for tag in self.canvas.gettags(item)
+                if tag.startswith("map:")
+            ),
+            None,
+        )
         if key:
             if getattr(self, "link_source", None):
                 if key != self.link_source:

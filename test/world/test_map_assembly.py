@@ -191,6 +191,33 @@ def test_drag_snap_saves_one_undo_snapshot_and_keeps_local_data():
     assert window.last_dx == window.last_dy == 0
 
 
+def test_press_selects_map_under_overlapping_connection_line():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    items = [17, 23]
+    tags = {17: ("map:assembly_a",), 23: ()}
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.editor = SimpleNamespace(maps=data)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: x,
+        canvasy=lambda y: y,
+        find_overlapping=lambda *coords: items,
+        gettags=lambda item: tags[item],
+    )
+    window.link_source = None
+    window.selected = "assembly_b"
+    window.dragging = None
+    window.info = SimpleNamespace(set=lambda value: None)
+
+    window.press(SimpleNamespace(x=12, y=12))
+
+    assert window.selected == "assembly_a"
+    assert window.dragging == (12, 12, [10, 10], False)
+
+
 def test_merge_preserves_implicit_spawner_level():
     data = maps()
     data["assembly_b"].update(level=8, spawns=[[3, 3]])
