@@ -1136,6 +1136,84 @@ def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch
     assert result[-1] == {}
 
 
+def test_native_cpu_pass_never_uses_tracemalloc(monkeypatch):
+    import sys
+    from jeuxRPG.multiplayer import fields, map_building, p2p_host
+
+    sent = []
+
+    class Connection:
+        commands = iter((("tick",), ("stop",)))
+
+        def recv(self):
+            return next(self.commands)
+
+        def send(self, message):
+            sent.append(message)
+
+    class Store:
+        def list_running_sessions(self):
+            return ("session-1",)
+
+        def load_tutorial_data(self, session_id):
+            return {
+                "position": "clearing",
+                "step": "first_fight",
+                "characters": {},
+                "_simulation_rng": {"state": 1},
+            }
+
+    class Service:
+        simulation_store = Store()
+
+        def simulation_entity_counts(self):
+            return {}
+
+        def simulation_session_count(self):
+            return 1
+
+    class FakeHost:
+        def __init__(self, **kwargs):
+            self.service = Service()
+
+        def tick(self):
+            return True
+
+        def close(self):
+            return None
+
+    def forbidden_tracemalloc(*args, **kwargs):
+        raise AssertionError("La passe CPU ne doit jamais utiliser tracemalloc.")
+
+    monkeypatch.setattr(p2p_host, "P2PHostRuntime", FakeHost)
+    monkeypatch.setattr(map_building, "spawners", lambda _map: ())
+    monkeypatch.setattr(fields, "MAPS", {"clearing": {}})
+    monkeypatch.setattr(
+        sys.modules[__name__],
+        "_simulation_snapshot_digest",
+        lambda _host, _sessions: "normalized-hash",
+    )
+    monkeypatch.setattr(tracemalloc, "start", forbidden_tracemalloc)
+    monkeypatch.setattr(tracemalloc, "get_traced_memory", forbidden_tracemalloc)
+    monkeypatch.setattr(tracemalloc, "stop", forbidden_tracemalloc)
+    monkeypatch.setattr(tracemalloc, "is_tracing", lambda: False)
+
+    _native_tick_worker(
+        Connection(),
+        "unused.sqlite3",
+        trace_memory=False,
+        initial_game_time=0.0,
+        measure_timing=True,
+    )
+
+    assert sent[0] == ("ready",)
+    result = sent[1]
+    assert result[0] == "result"
+    assert result[2] is not None
+    assert result[3] is not None
+    assert result[-1]["state_sha256"] == "normalized-hash"
+
+
 def test_native_tick_watchdog_terminates_blocking_child():
     process, connection = _start_isolated_process(_blocking_tick_worker, (10,))
     try:
