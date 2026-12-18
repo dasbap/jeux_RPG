@@ -322,3 +322,36 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         assert 0 < memory_current <= memory_peak < SCENARIO["max_python_memory_bytes"]
     finally:
         host.close()
+
+
+
+@pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="SIGALRM indisponible")
+def test_native_tick_watchdog_interrupts_a_blocking_tick():
+    class BlockingHost:
+        def tick(self):
+            time.sleep(0.2)
+
+    with pytest.raises(TimeoutError, match="host.tick"):
+        _run_tick_with_timeout(BlockingHost(), 20)
+
+
+def test_native_tick_failure_writes_partial_json_with_counters(tmp_path):
+    output = tmp_path / "native-partial.json"
+    error = TimeoutError("tick timeout")
+
+    _write_native_failure_report(output, 0, [], [], error)
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["sample_outcomes"] == {
+        "attempts": 1,
+        "successful": 0,
+        "failed": 1,
+        "incomplete": 0,
+        "timeouts": 1,
+        "failure_rate": 1.0,
+    }
+    assert report["sample_count"] == 0
+    assert report["tick_wall_metrics_ms"]["p95"] is None
+    assert report["tick_cpu_metrics_ms"]["sample_count"] == 0
+    assert report["performance_budget"]["met"] is False
+    assert report["error"]["message"] == "tick timeout"
