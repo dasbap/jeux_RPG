@@ -355,7 +355,10 @@ def test_repeated_invocation_snapshots_do_not_leak_global_registry(game):
         assert len(Invocation.all_invocation) == before, (
             index,
             [
-                (type(invocation).__name__, invocation.master.name)
+                (
+                    type(invocation).__name__,
+                    getattr(invocation.master, "name", repr(invocation.master)),
+                )
                 for invocation in Invocation.all_invocation
             ],
         )
