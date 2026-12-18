@@ -248,6 +248,7 @@ def test_host_rejects_untrusted_incoming_command_parameters():
             ("invalid-command-03", {"token": "forged-token"}),
             ("invalid-command-04", {"request_id": "forged-request"}),
             ("invalid-command-05", {"action": "create"}),
+            ("invalid-command-06", {"_compact": True}),
         ):
             response = json.loads(
                 host.handle(
