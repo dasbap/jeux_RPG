@@ -6,7 +6,7 @@ ACCESS_STATES = {"open", "blocked", "locked", "destroyed", "event"}
 
 
 def passage_id(source, passage):
-    identifier = passage.get("id") or passage.get("link_id")
+    identifier = passage.get("id")
     if identifier:
         return identifier
     position = passage.get("position", [])
@@ -130,5 +130,5 @@ def route_contract(route):
         "destination": route["to"],
         "entry": None,
         "access": deepcopy(route.get("access", {"state": "open"})),
-        "direction": "bidirectional" if route.get("bidirectional", False) else "one_way",
+        "direction": "bidirectional" if route.get("bidirectional", True) else "one_way",
     }
