@@ -21,6 +21,9 @@ class SlottedNode:
     def __init__(self, values):
         self.values = values
 
+    def __eq__(self, other):
+        return isinstance(other, SlottedNode) and self.values == other.values
+
 
 def _mutable_ids(value, seen=None):
     seen = set() if seen is None else seen
