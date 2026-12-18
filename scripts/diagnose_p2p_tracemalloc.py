@@ -4,11 +4,11 @@ import io
 import json
 import os
 import pathlib
+import pstats
 import shutil
 import sys
 import tempfile
 import time
-import pstats
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "test" / "performance"))
