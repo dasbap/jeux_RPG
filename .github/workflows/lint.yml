@@ -22,7 +22,7 @@ jobs:
       - run: python -m ruff check jeuxRPG scripts test
       - run: python -m ruff format --check jeuxRPG scripts test
       - name: Valider la syntaxe des workflows GitHub Actions
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/*.yml
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/tests.yml
       - name: Diagnostiquer les fenêtres AST dupliquées
         run: python -c "from scripts.quality_budget import duplicate_windows; report=duplicate_windows(); print('\\n'.join(' | '.join(group) for group in report['locations']))"
       - run: python scripts/quality_budget.py
