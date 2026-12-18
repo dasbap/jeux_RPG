@@ -1,5 +1,4 @@
 import json
-from copy import deepcopy
 from functools import lru_cache
 
 from jeuxRPG._class.character import Character
@@ -71,7 +70,7 @@ def pack(character):
                 )
     return {
         **(
-            {"religion": deepcopy(character._religion)}
+            {"religion": clone_simulation_tree(character._religion)}
             if getattr(character, "_religion", None)
             else {}
         ),
@@ -121,7 +120,7 @@ def blueprint(class_name, level):
 def unpack(data, master=None):
     if master is None:
         model = blueprint(data["class_name"], data["level"])
-        character = deepcopy(model, {id(model.class_table): model.class_table})
+        character = _clone_blueprint(model)
         character.user_id = data["id"]
         character.name = data["name"]
     else:
@@ -133,7 +132,7 @@ def unpack(data, master=None):
     character.user_id = data["id"]
     character.level = data["level"]
     character.exp = data["exp"]
-    character._religion = deepcopy(data.get("religion", {}))
+    character._religion = clone_simulation_tree(data.get("religion", {}))
     for key, value in data["stats"].items():
         stat = getattr(character, key)
         stat.value = value["max"]
@@ -256,7 +255,7 @@ def status_view(party, key, effects, now):
     next_tick = party.get("effect_at", {}).get(key, now + interval)
     return [
         {
-            **deepcopy(effect),
+            **clone_simulation_tree(effect),
             "remaining_seconds": max(
                 0,
                 (next_tick - now + max(0, effect["duration"] - 1) * interval)
@@ -432,7 +431,7 @@ def _players_view(party, result, now, viewer):
                             party, i.user_id, pack(i)["effects"], now
                         ),
                         "energies": pack(i)["energies"],
-                        "control_cost": deepcopy(
+                        "control_cost": clone_simulation_tree(
                             tactics.CONTROL_RULES.get(
                                 i.char_class, {"energy": None, "per_second": 0}
                             )
@@ -613,7 +612,7 @@ def view(party, me, now, traveller=None):
 
     cartography.project_exits(party, me, result["battle"])
     result["mobs"] = [
-        deepcopy(m) for m in party["mobs"] if tactics.visible(party, me, m)
+        clone_simulation_tree(m) for m in party["mobs"] if tactics.visible(party, me, m)
     ]
     for enemy in result["mobs"]:
         enemy["effects"] = status_view(
@@ -1587,7 +1586,7 @@ def advance(party, now, random):
         and not party.get("battle")
         and not party.get("transit")
     ):
-        transit = deepcopy(meeting["transit"])
+        transit = clone_simulation_tree(meeting["transit"])
         delay = now - transit["paused_at"]
         transit["paused_at"] = now
         transit["started_at"] += delay
