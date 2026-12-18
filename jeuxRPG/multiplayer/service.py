@@ -314,7 +314,6 @@ class GameService(AccountMixin, LivingWorldMixin):
                     if state is None:
                         continue
                     party = state.data["party"]
-                    before = deepcopy(party)
                     from . import guard_patrols
 
                     guard_context = guard_patrols.attach(
@@ -325,6 +324,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                         now,
                         world_advanced=True,
                     )
+                    before = deepcopy(party) if guard_context is not None else party
                     rng, persistent_rng, initial_rng_state = self._session_random(
                         party, row["session_id"]
                     )
