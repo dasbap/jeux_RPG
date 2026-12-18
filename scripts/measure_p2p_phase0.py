@@ -7,6 +7,19 @@ import time
 import tracemalloc
 from pathlib import Path
 
+if __package__:
+    from .performance_metrics import (
+        environment_metadata,
+        outcome_counts,
+        summarize_samples,
+    )
+else:
+    from performance_metrics import (
+        environment_metadata,
+        outcome_counts,
+        summarize_samples,
+    )
+
 from jeuxRPG.multiplayer import content, tutorial
 from jeuxRPG.multiplayer.realtime_store import RuntimeStore
 from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
@@ -24,12 +37,6 @@ class BenchmarkClock:
 
     def restore(self, game_time):
         self.value = game_time
-
-
-def percentile(values, fraction):
-    ordered = sorted(values)
-    index = min(len(ordered) - 1, max(0, round((len(ordered) - 1) * fraction)))
-    return ordered[index]
 
 
 def simulation_entity_count(party):
@@ -107,11 +114,22 @@ def measure_runtime_restore(sessions, ticks):
             assert restored["game_time"] == game_time
         finally:
             store.close()
+    wall_metrics = summarize_samples(wall_times)
+    cpu_metrics = summarize_samples(cpu_times)
     return {
-        "snapshot_restore_wall_ms_p50": round(statistics.median(wall_times), 4),
-        "snapshot_restore_wall_ms_p95": round(percentile(wall_times, 0.95), 4),
-        "snapshot_restore_cpu_ms_p50": round(statistics.median(cpu_times), 4),
-        "snapshot_restore_cpu_ms_p95": round(percentile(cpu_times, 0.95), 4),
+        "snapshot_restore_outcomes": outcome_counts(
+            len(wall_times), len(wall_times), 0
+        ),
+        "snapshot_restore_wall_metrics_ms": wall_metrics,
+        "snapshot_restore_cpu_metrics_ms": cpu_metrics,
+        **{
+            f"snapshot_restore_wall_ms_{key}": value
+            for key, value in wall_metrics.items()
+        },
+        **{
+            f"snapshot_restore_cpu_ms_{key}": value
+            for key, value in cpu_metrics.items()
+        },
         "snapshot_restore_scope": (
             "RuntimeStore.restore_simulation_snapshot with an in-memory SQLite "
             "transaction; excludes remote persistence and network latency"
@@ -267,28 +285,38 @@ def measure(players, ticks):
     tracemalloc.stop()
 
     snapshot_sizes = [len(snapshot.encode("utf-8")) for snapshot in snapshots]
+    wall_metrics = summarize_samples([duration * 1000 for duration in durations])
+    cpu_metrics = summarize_samples([duration * 1000 for duration in cpu_times])
+    tick_outcomes = outcome_counts(ticks, len(durations), ticks - len(durations))
     return {
         "players_total": players,
+        "tick_outcomes": tick_outcomes,
+        "server_tick_wall_metrics_ms": wall_metrics,
+        "server_tick_cpu_metrics_ms": cpu_metrics,
+        **{f"server_tick_wall_ms_{key}": value for key, value in wall_metrics.items()},
+        **{f"server_tick_cpu_ms_{key}": value for key, value in cpu_metrics.items()},
         "sessions": len(parties),
         "max_players_per_session": max_party_size,
         "simulation_entities_total": entities_total,
         "simulation_entities_per_session": entities_per_session,
         "ticks": ticks,
-        "server_tick_wall_ms_p50": round(statistics.median(durations) * 1000, 4),
-        "server_tick_wall_ms_p95": round(percentile(durations, 0.95) * 1000, 4),
-        "server_tick_cpu_ms_p50": round(statistics.median(cpu_times) * 1000, 4),
-        "server_tick_cpu_ms_p95": round(percentile(cpu_times, 0.95) * 1000, 4),
         "server_tick_cpu_ms_per_session_p50": round(
-            statistics.median(cpu_times) * 1000 / len(parties), 4
+            cpu_metrics["p50"] / len(parties), 4
         ),
         "server_tick_cpu_ms_per_session_p95": round(
-            percentile(cpu_times, 0.95) * 1000 / len(parties), 4
+            cpu_metrics["p95"] / len(parties), 4
+        ),
+        "server_tick_cpu_ms_per_session_p99": round(
+            cpu_metrics["p99"] / len(parties), 4
         ),
         "server_tick_cpu_ms_per_entity_p50": round(
-            statistics.median(cpu_times) * 1000 / entities_total, 6
+            cpu_metrics["p50"] / entities_total, 6
         ),
         "server_tick_cpu_ms_per_entity_p95": round(
-            percentile(cpu_times, 0.95) * 1000 / entities_total, 6
+            cpu_metrics["p95"] / entities_total, 6
+        ),
+        "server_tick_cpu_ms_per_entity_p99": round(
+            cpu_metrics["p99"] / entities_total, 6
         ),
         "state_json_bytes_total": sum(len(state.encode("utf-8")) for state in states),
         "snapshot_json_bytes_total": sum(snapshot_sizes),
@@ -321,6 +349,11 @@ def main():
             "Les joueurs doivent être compris entre 1 et 40 et les ticks positifs"
         )
     report = {
+        "metadata": environment_metadata(
+            "p2p-phase-0",
+            {"players": args.players, "ticks": args.ticks},
+            len(args.players) * args.ticks,
+        ),
         "benchmark": "p2p-phase-0",
         "rng": {"algorithm": SimulationRNG.ALGORITHM, "version": SimulationRNG.VERSION},
         "snapshot": {

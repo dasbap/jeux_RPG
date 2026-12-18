@@ -99,19 +99,20 @@ def test_hidden_websocket_renews_presence_without_sending_state(monkeypatch):
         ).fetchone()[0]
         store.service.runtime_presence[player["player_id"]]["seen"] = time.time() - 61
         clock.value = 20
-        time.sleep(0.5)
+        deadline = time.monotonic() + 3
+        updated = before
+        while updated == before and time.monotonic() < deadline:
+            time.sleep(0.02)
+            updated = store.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?", (room,)
+            ).fetchone()[0]
         socket.send_json({"type": "ping"})
         assert socket.receive_json()["type"] == "pong"
         assert (
             time.time() - store.service.runtime_presence[player["player_id"]]["seen"]
             < 10
         )
-        assert (
-            store.db.execute(
-                "SELECT data FROM tutorials WHERE session_id=?", (room,)
-            ).fetchone()[0]
-            != before
-        )
+        assert updated != before
 
 
 def test_dirty_capture_preserves_other_sessions_and_avoids_idle_reads():

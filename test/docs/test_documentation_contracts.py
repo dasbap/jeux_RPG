@@ -1,4 +1,5 @@
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -24,7 +25,30 @@ def test_vercel_publication_documentation_matches_manual_trigger():
         encoding="utf-8"
     )
     documentation = (ROOT / "docs/VERCEL.md").read_text(encoding="utf-8")
-    assert workflow.splitlines()[1:3] == ["on:", "  workflow_dispatch"]
+    lines = workflow.splitlines()
+    trigger_index = next(
+        index for index, line in enumerate(lines) if line.strip() == "on:"
+    )
+    trigger_lines = []
+    for line in lines[trigger_index + 1 :]:
+        if line and not line[0].isspace():
+            break
+        if line.strip() and not line.lstrip().startswith("#"):
+            trigger_lines.append(line)
+    trigger_indent = min(
+        len(line) - len(line.lstrip()) for line in trigger_lines
+    )
+    triggers = [
+        match.group(1)
+        for line in trigger_lines
+        if (
+            match := re.fullmatch(
+                rf" {{{trigger_indent}}}([A-Za-z_][A-Za-z0-9_-]*):[ \\t]*(?:#.*)?",
+                line,
+            )
+        )
+    ]
+    assert triggers == ["workflow_dispatch"]
     assert "uniquement par un lancement manuel" in documentation
     assert "à chaque push" not in documentation.lower()
 

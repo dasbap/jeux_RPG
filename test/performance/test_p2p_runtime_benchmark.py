@@ -1,10 +1,262 @@
 import json
+import multiprocessing
 import os
 import pathlib
 import time
 import tracemalloc
+from contextlib import suppress
 
 import pytest
+
+from scripts.performance_metrics import (
+    environment_metadata,
+    outcome_counts,
+    summarize_samples,
+)
+
+
+def _terminate_process(process):
+    if process.is_alive():
+        process.terminate()
+        process.join(timeout=1)
+    if process.is_alive() and hasattr(process, "kill"):
+        process.kill()
+        process.join(timeout=1)
+    if process.is_alive():
+        raise RuntimeError("Le processus benchmark enfant n'a pas pu être arrêté.")
+
+
+def _native_tick_worker(connection, database_path):
+    host = None
+    try:
+        from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
+
+        host = P2PHostRuntime(database_path=database_path, living_world=True)
+        tracemalloc.start()
+        connection.send(("ready",))
+        while True:
+            command = connection.recv()
+            if command[0] == "stop":
+                break
+            if command[0] != "tick":
+                connection.send(("error", "ValueError", "Commande enfant invalide."))
+                break
+            cpu_clock = getattr(time, "thread_time", time.process_time)
+            wall_started = time.perf_counter()
+            cpu_started = cpu_clock()
+            try:
+                advanced = host.tick()
+                if advanced is not True:
+                    raise RuntimeError("host.tick() n'a pas avancé la simulation.")
+            except BaseException as error:
+                connection.send(("error", type(error).__name__, str(error)))
+                break
+            wall_ms = (time.perf_counter() - wall_started) * 1000
+            cpu_ms = (cpu_clock() - cpu_started) * 1000
+            memory_current, memory_peak = tracemalloc.get_traced_memory()
+            entity_counts = host.service.simulation_entity_counts()
+            session_count = host.service.simulation_session_count()
+            session_ids = host.service.simulation_store.list_running_sessions()
+            party = host.service.simulation_store.load_tutorial_data(session_ids[0])
+            diagnostics = {
+                "position": party.get("position"),
+                "step": party.get("step"),
+                "levels": sorted(
+                    character.get("level")
+                    for character in party.get("characters", {}).values()
+                ),
+                "rng_state": party.get("_simulation_rng", {}).get("state"),
+                "spawner_count": len(
+                    __import__(
+                        "jeuxRPG.multiplayer.map_building",
+                        fromlist=["spawners"],
+                    ).spawners(
+                        __import__(
+                            "jeuxRPG.multiplayer.fields",
+                            fromlist=["MAPS"],
+                        ).MAPS["clearing"]
+                    )
+                ),
+                "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
+            }
+            connection.send(
+                (
+                    "result",
+                    advanced,
+                    wall_ms,
+                    cpu_ms,
+                    memory_current,
+                    memory_peak,
+                    entity_counts,
+                    session_count,
+                    diagnostics,
+                )
+            )
+    finally:
+        try:
+            if host is not None:
+                host.close()
+        finally:
+            if tracemalloc.is_tracing():
+                tracemalloc.stop()
+            connection.close()
+
+
+def _start_isolated_process(target, args):
+    context = multiprocessing.get_context("spawn")
+    parent_connection, child_connection = context.Pipe(duplex=True)
+    process = context.Process(
+        target=target,
+        args=(child_connection, *args),
+        name="p2p-native-benchmark",
+    )
+    process.start()
+    child_connection.close()
+    try:
+        if not parent_connection.poll(10):
+            raise TimeoutError("Le processus benchmark enfant n'a pas démarré.")
+        try:
+            message = parent_connection.recv()
+        except EOFError as error:
+            process.join(timeout=0.2)
+            raise ChildProcessError(
+                f"Le processus benchmark s'est arrêté au démarrage "
+                f"(code {process.exitcode})."
+            ) from error
+        if message[0] == "error":
+            raise RuntimeError(f"{message[1]}: {message[2]}")
+        if message[0] != "ready":
+            raise ChildProcessError(f"Protocole benchmark invalide : {message!r}")
+        return process, parent_connection
+    except BaseException:
+        _terminate_process(process)
+        parent_connection.close()
+        process.close()
+        raise
+
+
+def _run_tick_with_timeout(process, connection, timeout_ms):
+    try:
+        connection.send(("tick",))
+    except (BrokenPipeError, EOFError, OSError) as error:
+        process.join(timeout=0.2)
+        raise ChildProcessError(
+            f"Le processus benchmark n'accepte plus de commandes "
+            f"(code {process.exitcode})."
+        ) from error
+    if not connection.poll(timeout_ms / 1000):
+        raise TimeoutError(f"host.tick() a dépassé le délai de {timeout_ms} ms.")
+    try:
+        message = connection.recv()
+    except EOFError as error:
+        process.join(timeout=0.2)
+        raise ChildProcessError(
+            f"Le processus benchmark s'est arrêté sans résultat "
+            f"(code {process.exitcode})."
+        ) from error
+    if message[0] == "error":
+        raise RuntimeError(f"{message[1]}: {message[2]}")
+    if message[0] != "result":
+        raise ChildProcessError(f"Résultat benchmark invalide : {message!r}")
+    (
+        _,
+        advanced,
+        wall_ms,
+        cpu_ms,
+        memory_current,
+        memory_peak,
+        entity_counts,
+        session_count,
+        diagnostics,
+    ) = message
+    if advanced is not True:
+        raise RuntimeError("host.tick() n'a pas avancé la simulation.")
+    if not process.is_alive() and process.exitcode != 0:
+        raise ChildProcessError(
+            f"Le processus benchmark s'est terminé avec le code {process.exitcode}."
+        )
+    return (
+        wall_ms,
+        cpu_ms,
+        memory_current,
+        memory_peak,
+        entity_counts,
+        session_count,
+        diagnostics,
+    )
+
+
+def _stop_isolated_process(process, connection, check_exit=True):
+    try:
+        if process.is_alive():
+            with suppress(BrokenPipeError, EOFError, OSError):
+                connection.send(("stop",))
+            process.join(timeout=2)
+        if process.is_alive():
+            _terminate_process(process)
+        elif check_exit and process.exitcode not in (0, None):
+            raise ChildProcessError(
+                f"Le processus benchmark s'est terminé avec le code {process.exitcode}."
+            )
+    finally:
+        connection.close()
+        if process.is_alive():
+            _terminate_process(process)
+        process.close()
+
+
+def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, error):
+    attempts = tick_index + 1
+    successful = len(wall_samples)
+    timed_out = isinstance(error, TimeoutError) and attempts > successful
+    report = {
+        "metadata": environment_metadata(
+            SCENARIO["scenario_id"],
+            {
+                "random_seed": SCENARIO["random_seed"],
+                "actions": SCENARIO["actions"],
+                "client_count": len(SCENARIO["clients"]),
+                "tick_count": SCENARIO["tick_count"],
+                "tick_interval_ms": SCENARIO["tick_interval_ms"],
+                "measurement_timeout_ms": SCENARIO["measurement_timeout_ms"],
+            },
+            len(wall_samples),
+        ),
+        "sample_count": len(wall_samples),
+        "sample_outcomes": outcome_counts(
+            attempts,
+            successful,
+            attempts - successful,
+            incomplete=0 if timed_out else attempts - successful,
+            timeouts=1 if timed_out and attempts > successful else 0,
+        ),
+        "tick_wall_metrics_ms": summarize_samples(wall_samples),
+        "tick_cpu_metrics_ms": summarize_samples(cpu_samples),
+        "tick_wall_samples_ms": wall_samples,
+        "tick_cpu_samples_ms": cpu_samples,
+        "runtime": "native-python",
+        "scenario_id": SCENARIO["scenario_id"],
+        "actions": SCENARIO["actions"],
+        "random_seed": SCENARIO["random_seed"],
+        "client_count": len(SCENARIO["clients"]),
+        "comparison_valid": False,
+        "error": {"type": type(error).__name__, "message": str(error)},
+        "performance_budget": {
+            "met": False,
+            "violations": ["benchmark_incomplete"],
+        },
+    }
+    report_path = pathlib.Path(output)
+    temporary_path = report_path.with_name(f"{report_path.name}.{os.getpid()}.tmp")
+    try:
+        temporary_path.write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary_path, report_path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+
 
 SCENARIO = json.loads(
     (pathlib.Path(__file__).with_name("p2p_runtime_scenario.json")).read_text(
@@ -81,50 +333,90 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         second_view = host.state(second["client_id"], session_id)
         assert first_view["revision"] == second_view["revision"]
         assert first_view["revision"] == started["session"]["revision"] + 1
+        client_registry = {
+            client_id: dict(client) for client_id, client in host.clients.items()
+        }
         wall_samples = []
         cpu_samples = []
         entity_counts = []
         session_counts = []
         simulation_diagnostics = []
-        cpu_clock = getattr(time, "thread_time", time.process_time)
-        tracemalloc.start()
+        memory_current_samples = []
+        memory_peak_samples = []
+        host.close()
+        host = None
+        try:
+            process, connection = _start_isolated_process(
+                _native_tick_worker, (str(database_path),)
+            )
+        except BaseException as error:
+            output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+            if output:
+                _write_native_failure_report(
+                    output, -1, wall_samples, cpu_samples, error
+                )
+            raise
+        failure_report_written = False
         try:
             for _ in range(SCENARIO["tick_count"]):
-                time.sleep(SCENARIO["tick_interval_ms"] / 1000)
-                wall_started = time.perf_counter()
-                cpu_started = cpu_clock()
-                assert host.tick() is True
-                cpu_samples.append((cpu_clock() - cpu_started) * 1000)
-                wall_samples.append((time.perf_counter() - wall_started) * 1000)
-                entity_counts.append(host.service.simulation_entity_counts())
-                session_counts.append(host.service.simulation_session_count())
-                party = host.service.simulation_store.load_tutorial_data(session_id)
-                simulation_diagnostics.append(
-                    {
-                        "position": party.get("position"),
-                        "step": party.get("step"),
-                        "levels": sorted(
-                            character.get("level")
-                            for character in party.get("characters", {}).values()
-                        ),
-                        "rng_state": party.get("_simulation_rng", {}).get("state"),
-                        "spawner_count": len(
-                            __import__(
-                                "jeuxRPG.multiplayer.map_building",
-                                fromlist=["spawners"],
-                            ).spawners(
-                                __import__(
-                                    "jeuxRPG.multiplayer.fields",
-                                    fromlist=["MAPS"],
-                                ).MAPS["clearing"]
-                            )
-                        ),
-                        "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
-                    }
-                )
-            memory_current, memory_peak = tracemalloc.get_traced_memory()
+                tick_started = False
+                try:
+                    time.sleep(SCENARIO["tick_interval_ms"] / 1000)
+                    tick_started = True
+                    (
+                        wall_ms,
+                        cpu_ms,
+                        memory_current,
+                        memory_peak,
+                        tick_entity_counts,
+                        tick_session_count,
+                        tick_diagnostics,
+                    ) = _run_tick_with_timeout(
+                        process, connection, SCENARIO["measurement_timeout_ms"]
+                    )
+                except BaseException as error:
+                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+                    if output:
+                        failed_tick_index = (
+                            len(wall_samples) if tick_started else len(wall_samples) - 1
+                        )
+                        _write_native_failure_report(
+                            output,
+                            failed_tick_index,
+                            wall_samples,
+                            cpu_samples,
+                            error,
+                        )
+                    failure_report_written = True
+                    raise
+                cpu_samples.append(cpu_ms)
+                wall_samples.append(wall_ms)
+                memory_current_samples.append(memory_current)
+                memory_peak_samples.append(memory_peak)
+                entity_counts.append(tick_entity_counts)
+                session_counts.append(tick_session_count)
+                simulation_diagnostics.append(tick_diagnostics)
         finally:
-            tracemalloc.stop()
+            try:
+                _stop_isolated_process(
+                    process, connection, check_exit=not failure_report_written
+                )
+            except BaseException as error:
+                if not failure_report_written:
+                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+                    if output:
+                        _write_native_failure_report(
+                            output,
+                            len(wall_samples) - 1,
+                            wall_samples,
+                            cpu_samples,
+                            error,
+                        )
+                raise
+        host = P2PHostRuntime(database_path=database_path, living_world=True)
+        host.clients.update(client_registry)
+        memory_current = memory_current_samples[-1]
+        memory_peak = max(memory_peak_samples)
         entity_count = sum(entity_counts[0].values())
         session_count = session_counts[0]
         assert entity_count > 0
@@ -156,12 +448,15 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         assert restored_first["revision"] == resumed_first["state"]["revision"]
         wall_samples.sort()
         cpu_samples.sort()
-        p95_index = min(
-            len(wall_samples) - 1,
-            round((len(wall_samples) - 1) * 0.95),
+        wall_metrics = summarize_samples(wall_samples)
+        cpu_metrics = summarize_samples(cpu_samples)
+        sample_outcomes = outcome_counts(
+            SCENARIO["tick_count"],
+            len(wall_samples),
+            SCENARIO["tick_count"] - len(wall_samples),
         )
-        wall_p95_ms = wall_samples[p95_index]
-        cpu_p95_ms = cpu_samples[p95_index]
+        wall_p95_ms = wall_metrics["p95"]
+        cpu_p95_ms = cpu_metrics["p95"]
         record_property("native_register_latency_ms", round(register_latency_ms, 2))
         record_property("native_create_latency_ms", round(create_latency_ms, 2))
         record_property("native_resume_latency_ms", round(resume_latency_ms, 2))
@@ -170,6 +465,30 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         record_property("native_python_memory_current_bytes", memory_current)
         record_property("native_python_memory_peak_bytes", memory_peak)
         report = {
+            "metadata": environment_metadata(
+                SCENARIO["scenario_id"],
+                {
+                    "random_seed": SCENARIO["random_seed"],
+                    "actions": SCENARIO["actions"],
+                    "client_count": len(SCENARIO["clients"]),
+                    "tick_count": SCENARIO["tick_count"],
+                    "tick_interval_ms": SCENARIO["tick_interval_ms"],
+                    "measurement_timeout_ms": SCENARIO["measurement_timeout_ms"],
+                    "max_tick_cpu_ms": SCENARIO["max_tick_cpu_ms"],
+                    "max_python_memory_bytes": SCENARIO["max_python_memory_bytes"],
+                },
+                len(wall_samples),
+            ),
+            "sample_outcomes": sample_outcomes,
+            "sample_count": len(wall_samples),
+            "tick_wall_metrics_ms": wall_metrics,
+            "tick_cpu_metrics_ms": cpu_metrics,
+            "performance_budget": {
+                "metric": "tick_cpu_p95_ms",
+                "value_ms": cpu_p95_ms,
+                "limit_ms": SCENARIO["max_tick_cpu_ms"],
+                "met": cpu_p95_ms < SCENARIO["max_tick_cpu_ms"],
+            },
             "runtime": "native-python",
             "random_seed": SCENARIO["random_seed"],
             "entity_count": entity_count,
@@ -207,4 +526,160 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         )
         assert 0 < memory_current <= memory_peak < SCENARIO["max_python_memory_bytes"]
     finally:
-        host.close()
+        if host is not None:
+            host.close()
+
+
+def _blocking_tick_worker(connection, duration):
+    connection.send(("ready",))
+    while True:
+        command = connection.recv()
+        if command[0] == "stop":
+            break
+        time.sleep(duration)
+        connection.send(("result", True, duration * 1000, 0.0, 0, 0, {}, 1, {}))
+    connection.close()
+
+
+def _normal_tick_worker(connection, duration):
+    connection.send(("ready",))
+    connection.recv()
+    time.sleep(duration)
+    connection.send(("result", True, duration * 1000, 0.0, 0, 0, {}, 1, {}))
+    connection.close()
+
+
+def _crashing_tick_worker(connection):
+    connection.send(("ready",))
+    connection.recv()
+    os._exit(17)
+
+
+def _error_tick_worker(connection):
+    connection.send(("ready",))
+    connection.recv()
+    connection.send(("error", "ValueError", "tick failed"))
+    connection.close()
+
+
+@pytest.mark.performance
+def test_native_tick_watchdog_terminates_blocking_child():
+    process, connection = _start_isolated_process(_blocking_tick_worker, (10,))
+    try:
+        with pytest.raises(TimeoutError, match="host.tick"):
+            _run_tick_with_timeout(process, connection, 50)
+    finally:
+        _stop_isolated_process(process, connection)
+    assert multiprocessing.active_children() == []
+
+
+@pytest.mark.performance
+def test_native_tick_child_normal_exit_is_reported():
+    process, connection = _start_isolated_process(_normal_tick_worker, (0.01,))
+    try:
+        wall_ms, cpu_ms, memory_current, memory_peak, _, _, _ = _run_tick_with_timeout(
+            process, connection, 1000
+        )
+        assert wall_ms == pytest.approx(10, abs=5)
+        assert cpu_ms == 0
+        assert memory_current == 0
+        assert memory_peak == 0
+    finally:
+        _stop_isolated_process(process, connection)
+    assert multiprocessing.active_children() == []
+
+
+@pytest.mark.performance
+def test_native_tick_exception_is_not_hidden():
+    process, connection = _start_isolated_process(_error_tick_worker, ())
+    try:
+        with pytest.raises(RuntimeError, match="ValueError: tick failed"):
+            _run_tick_with_timeout(process, connection, 1000)
+    finally:
+        _stop_isolated_process(process, connection)
+
+
+@pytest.mark.performance
+def test_native_tick_parent_interruption_stops_child(monkeypatch):
+    process, connection = _start_isolated_process(_blocking_tick_worker, (10,))
+
+    def interrupt_poll(self, timeout=None):
+        raise KeyboardInterrupt()
+
+    monkeypatch.setattr(type(connection), "poll", interrupt_poll)
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            _run_tick_with_timeout(process, connection, 1000)
+    finally:
+        _stop_isolated_process(process, connection)
+    assert multiprocessing.active_children() == []
+
+
+@pytest.mark.performance
+def test_native_tick_forced_child_exit_is_reaped():
+    process, connection = _start_isolated_process(_crashing_tick_worker, ())
+    try:
+        with pytest.raises(ChildProcessError):
+            _run_tick_with_timeout(process, connection, 1000)
+    finally:
+        _stop_isolated_process(process, connection, check_exit=False)
+    assert multiprocessing.active_children() == []
+
+
+def test_native_tick_parent_interruption_report_keeps_failure(tmp_path):
+    output = tmp_path / "native-interrupted.json"
+    _write_native_failure_report(output, 2, [1.0, 2.0], [0.5, 1.0], KeyboardInterrupt())
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["sample_outcomes"]["attempts"] == 3
+    assert report["sample_outcomes"]["successful"] == 2
+    assert report["sample_outcomes"]["failed"] == 1
+    assert report["sample_outcomes"]["incomplete"] == 1
+    assert report["sample_outcomes"]["timeouts"] == 0
+    assert report["sample_count"] == 2
+    assert report["tick_wall_samples_ms"] == [1.0, 2.0]
+    assert report["tick_cpu_samples_ms"] == [0.5, 1.0]
+    assert report["error"]["type"] == "KeyboardInterrupt"
+
+
+@pytest.mark.performance
+def test_native_tick_failure_writes_partial_json_with_counters(tmp_path):
+    output = tmp_path / "native-partial.json"
+    error = TimeoutError("tick timeout")
+
+    _write_native_failure_report(output, 0, [], [], error)
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["sample_outcomes"] == {
+        "attempts": 1,
+        "successful": 0,
+        "failed": 1,
+        "incomplete": 0,
+        "timeouts": 1,
+        "failure_rate": 1.0,
+    }
+    assert report["sample_count"] == 0
+    assert report["tick_wall_metrics_ms"]["p95"] is None
+    assert report["tick_cpu_metrics_ms"]["sample_count"] == 0
+    assert report["performance_budget"]["met"] is False
+    assert report["error"]["message"] == "tick timeout"
+
+
+@pytest.mark.performance
+def test_native_tick_startup_timeout_report_has_no_fake_attempt(tmp_path):
+    output = tmp_path / "native-startup-timeout.json"
+
+    _write_native_failure_report(
+        output, -1, [], [], TimeoutError("child startup timeout")
+    )
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["sample_outcomes"] == {
+        "attempts": 0,
+        "successful": 0,
+        "failed": 0,
+        "incomplete": 0,
+        "timeouts": 0,
+        "failure_rate": 0.0,
+    }
+    assert report["error"]["type"] == "TimeoutError"
