@@ -61,16 +61,18 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
     from jeuxRPG._class import character as character_module
     from jeuxRPG._class.skills import skill as skill_module
     from jeuxRPG.multiplayer import (
-    fields,
-    free_movement,
-    map_building,
-    mob_abilities,
-    mob_rules,
-    simulation_engine,
-    simulation_persistence,
-    tactics,
-    tutorial,
-)
+        fields,
+        free_movement,
+        map_building,
+        merchant_supply,
+        mob_abilities,
+        mob_rules,
+        simulation_engine,
+        simulation_persistence,
+        tactics,
+        tutorial,
+        world_news,
+    )
 
     host = P2PHostRuntime()
     try:
@@ -140,6 +142,10 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
         monkeypatch.setattr(
             mob_abilities, "deepcopy", forbidden_deepcopy, raising=False
         )
+        monkeypatch.setattr(
+            merchant_supply, "deepcopy", forbidden_deepcopy, raising=False
+        )
+        monkeypatch.setattr(world_news, "deepcopy", forbidden_deepcopy, raising=False)
         monkeypatch.setattr(
             character_module, "deepcopy", forbidden_deepcopy, raising=False
         )
