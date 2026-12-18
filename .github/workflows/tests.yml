@@ -54,6 +54,9 @@ jobs:
       - name: Tests Windows hors contrôleur graphique
         if: always()
         run: python -m pytest test/assets/test_sprites.py test/assets/test_entity_sprite_art.py test/builder/test_map_layout_editor.py test/builder/test_builder_world_topology.py test/story/test_narrative.py test/builder/test_interface_builder.py test/combat/test_spawner_filters.py test/builder/test_builder_spawn_updates.py test/story/test_quest_types.py test/deploy/test_distribution_windows.py -q -rs
+      - name: Tests multiprocessus du watchdog natif sous Windows
+        if: always()
+        run: python -m pytest test/performance/test_p2p_runtime_benchmark.py -q -rs -k "native_tick"
       - name: Tests du contrôleur hors Tk
         if: always()
         run: python -m pytest test/server/test_controller_gameplay.py -q -rs -k "not graphical_controller_exposes_every_gameplay_catalog and not controller_large_form_scrolls_and_keeps_apply_visible"
