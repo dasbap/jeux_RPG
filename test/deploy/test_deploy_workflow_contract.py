@@ -1,4 +1,6 @@
 import ast
+import importlib.util
+import io
 import json
 from pathlib import Path
 
@@ -298,3 +300,81 @@ def test_vercel_git_deployments_cannot_be_enabled():
     except AssertionError:
         return
     raise AssertionError("L'activation des déploiements Git Vercel a été acceptée.")
+
+
+
+def load_release_checks_module():
+    spec = importlib.util.spec_from_file_location(
+        "verify_release_checks", CHECKS_PATH
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_each_required_check_must_complete_successfully():
+    module = load_release_checks_module()
+    checks = [
+        {
+            "id": index,
+            "name": name,
+            "app": {"id": 15368},
+            "status": "completed",
+            "conclusion": "success",
+        }
+        for index, name in enumerate(sorted(REQUIRED_CHECKS), start=1)
+    ]
+    assert module.check_state(checks) == ([], [])
+
+    for name in REQUIRED_CHECKS:
+        remaining = [check for check in checks if check["name"] != name]
+        assert module.check_state(remaining) == ([name], [])
+
+        failed = [dict(check) for check in checks]
+        next(check for check in failed if check["name"] == name)["conclusion"] = "failure"
+        assert module.check_state(failed) == ([], [name])
+
+        pending = [dict(check) for check in checks]
+        next(check for check in pending if check["name"] == name)["status"] = "in_progress"
+        assert module.check_state(pending) == ([name], [])
+
+        wrong_app = [dict(check) for check in checks]
+        next(check for check in wrong_app if check["name"] == name)["app"] = {"id": 1}
+        assert module.check_state(wrong_app) == ([name], [])
+
+
+def test_release_check_request_uses_the_exact_sha(monkeypatch):
+    module = load_release_checks_module()
+    sha = "a" * 40
+    requested = []
+
+    def fake_urlopen(request, timeout):
+        requested.append(request.full_url)
+        return io.BytesIO(b'{"check_runs": []}')
+
+    monkeypatch.setattr(module, "urlopen", fake_urlopen)
+    assert module.fetch_checks("owner/repo", sha, "token") == []
+    assert requested == [
+        f"https://api.github.com/repos/owner/repo/commits/{sha}/check-runs"
+        "?filter=latest&per_page=100&page=1"
+    ]
+
+
+def test_main_passes_github_sha_to_release_check_loader(monkeypatch):
+    module = load_release_checks_module()
+    sha = "b" * 40
+    received = []
+
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setenv("GITHUB_SHA", sha)
+    monkeypatch.setenv("GH_TOKEN", "token")
+    monkeypatch.setattr(
+        module,
+        "fetch_checks",
+        lambda repository, commit_sha, token: received.append(
+            (repository, commit_sha, token)
+        ) or [],
+    )
+    monkeypatch.setattr(module, "wait_for_checks", lambda fetch: fetch())
+    assert module.main() == 0
+    assert received == [("owner/repo", sha, "token")]
