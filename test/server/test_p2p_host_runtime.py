@@ -237,6 +237,33 @@ def test_resume_token_expiry_is_bounded():
     assert RESUME_TOKEN_TTL_SECONDS == 30 * 24 * 60 * 60
 
 
+def test_host_rejects_untrusted_incoming_command_parameters():
+    host = P2PHostRuntime()
+    try:
+        host.register("invalid-command-client", "Client invalide", "Knight", "6" * 64)
+        session_count = host.service.simulation_store.count_sessions()
+        for request_id, params in (
+            ("invalid-command-01", []),
+            ("invalid-command-02", {"token": "forged-token"}),
+        ):
+            response = json.loads(
+                host.handle(
+                    {
+                        "type": "command",
+                        "client_id": "invalid-command-client",
+                        "request_id": request_id,
+                        "action": "tutorial",
+                        "params": params,
+                    }
+                )
+            )
+            assert response["status"] == 400
+            assert response["body"]["error"] == "invalid_command"
+        assert host.service.simulation_store.count_sessions() == session_count
+    finally:
+        host.close()
+
+
 def test_resume_rejects_malformed_or_unchanged_rotation_token():
     host = P2PHostRuntime()
     try:
