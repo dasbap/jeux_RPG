@@ -269,7 +269,6 @@ def test_manual_connection_does_not_create_reverse_without_request():
     )
 
 
-
 def test_repeated_zoom_redraws_grid_after_each_viewport_reposition():
     operations = []
     canvas = SimpleNamespace(
@@ -310,7 +309,6 @@ def test_grid_viewport_tracks_pan_in_world_coordinates():
     after = window._visible_grid_bounds()
     assert before == (200, -100, 250, -50)
     assert after == (300, 0, 350, 50)
-
 
 
 def test_repeated_zoom_keeps_the_same_world_point_under_the_pointer():
