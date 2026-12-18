@@ -465,9 +465,13 @@ def run(
                 else (),
                 start_new_session=os.name != "nt",
             )
-        job_handle = (
-            _create_windows_job(process.pid) if os.name == "nt" else None
-        )
+        try:
+            job_handle = (
+                _create_windows_job(process.pid) if os.name == "nt" else None
+            )
+        except OSError:
+            _terminate_process_tree(process)
+            raise
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
         peak_process_rss = process_rss_bytes(process.pid)
