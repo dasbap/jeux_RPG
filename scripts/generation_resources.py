@@ -215,7 +215,12 @@ def process_tree_snapshot(pid: int) -> dict:
     try:
         root = psutil.Process(pid)
     except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
-        return {"status": "unavailable", "pids": [], "uss_bytes": None, "unavailable_process_count": 1}
+        return {
+            "status": "unavailable",
+            "pids": [],
+            "uss_bytes": None,
+            "unavailable_process_count": 1,
+        }
     unavailable = 0
     try:
         processes = [root, *root.children(recursive=True)]
@@ -258,21 +263,40 @@ def process_tree_vram_bytes(pids: Sequence[int], gpu_index: int = 0) -> int | No
         return None
     executable = shutil.which("nvidia-smi")
     if executable is None:
-        raise ResourceCheckError("nvidia-smi est absent pendant la mesure VRAM du groupe.")
+        raise ResourceCheckError(
+            "nvidia-smi est absent pendant la mesure VRAM du groupe."
+        )
     try:
-        result = subprocess.run([executable, f"--id={gpu_index}", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=False, timeout=5)
+        result = subprocess.run(
+            [
+                executable,
+                f"--id={gpu_index}",
+                "--query-compute-apps=pid,used_memory",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=5,
+        )
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise ResourceCheckError(f"Échec d'exécution de nvidia-smi : {error}") from error
+        raise ResourceCheckError(
+            f"Échec d'exécution de nvidia-smi : {error}"
+        ) from error
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip()
-        raise ResourceCheckError(f"nvidia-smi a échoué ({result.returncode}) : {detail}")
+        raise ResourceCheckError(
+            f"nvidia-smi a échoué ({result.returncode}) : {detail}"
+        )
     matching = {}
     try:
         for row in csv.reader(result.stdout.splitlines(), strict=True):
             if not row or all(not field.strip() for field in row):
                 continue
             if len(row) != 2 or not row[0].strip().isdecimal():
-                raise ResourceCheckError("Sortie nvidia-smi invalide pour la VRAM du groupe.")
+                raise ResourceCheckError(
+                    "Sortie nvidia-smi invalide pour la VRAM du groupe."
+                )
             process_id = int(row[0].strip())
             memory = row[1].strip()
             if process_id not in pids:
@@ -640,7 +664,9 @@ def run(
                     "uss_bytes": initial_tree["uss_bytes"],
                     "vram_bytes": peak_tree_vram,
                     "measurement_status": initial_tree["status"],
-                    "unavailable_process_count": initial_tree["unavailable_process_count"],
+                    "unavailable_process_count": initial_tree[
+                        "unavailable_process_count"
+                    ],
                 },
             }
         ]
@@ -777,7 +803,9 @@ def run(
                             "peak_sampled_uss_bytes": peak_tree_uss,
                             "peak_sampled_vram_bytes": peak_tree_vram,
                             "measurement_status": tree_status,
-                            "aggregation": "sum_of_simultaneous_live_process_uss_samples",
+                            "aggregation": (
+                                "sum_of_simultaneous_live_process_uss_samples"
+                            ),
                             "process_discovery": "psutil_recursive_children",
                         },
                         "descendants": {
