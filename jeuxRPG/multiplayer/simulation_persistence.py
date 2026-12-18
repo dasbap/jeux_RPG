@@ -427,7 +427,7 @@ class SQLiteSimulationStore:
     def list_session_players(self, session_id):
         rows = self.connection.execute(
             "SELECT p.* FROM players p JOIN members m ON m.player_id=p.id "
-            "WHERE m.session_id=?",
+            "WHERE m.session_id=? ORDER BY m.rowid",
             (session_id,),
         ).fetchall()
         return tuple(dict(row) for row in rows)
@@ -499,7 +499,8 @@ class SQLiteSimulationStore:
     def list_running_sessions(self, session_id=None, active_players=None):
         query = (
             "SELECT t.session_id FROM tutorials t "
-            "JOIN sessions s ON s.id=t.session_id WHERE s.state='running'"
+            "JOIN sessions s ON s.id=t.session_id WHERE s.state='running' "
+            "ORDER BY s.rowid"
         )
         parameters = []
         if session_id is not None:
