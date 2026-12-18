@@ -83,6 +83,72 @@ def test_game_service_persists_simulation_state_and_events_through_adapter(tmp_p
         service.close()
 
 
+def test_simulation_store_iteration_order_does_not_depend_on_identity_ids(
+    tmp_path, monkeypatch
+):
+    identifiers = iter(("f" * 32, "a" * 32))
+    monkeypatch.setattr(
+        "jeuxRPG.multiplayer.service.secrets.token_hex",
+        lambda nbytes=16: next(identifiers),
+    )
+    service = GameService(
+        tmp_path / "simulation-order.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        first = service.register("First order", "Knight")
+        second = service.register("Second order", "Knight")
+        first_id = first["player"]["id"]
+        second_id = second["player"]["id"]
+        first_session = "e" * 32
+        second_session = "1" * 32
+
+        with service._transaction():
+            service.simulation_store.create_session(
+                first_session,
+                "local",
+                first_id,
+                "0" * 64,
+                100,
+                0,
+            )
+            service.simulation_store.add_session_member(
+                first_session, first_id, 100
+            )
+            service.simulation_store.add_session_member(
+                first_session, second_id, 100
+            )
+            service.simulation_store.create_session(
+                second_session,
+                "local",
+                second_id,
+                "1" * 64,
+                100,
+                1,
+            )
+            service.db.execute(
+                "INSERT INTO tutorials(session_id, data) VALUES (?, '{}')",
+                (first_session,),
+            )
+            service.db.execute(
+                "INSERT INTO tutorials(session_id, data) VALUES (?, '{}')",
+                (second_session,),
+            )
+
+        assert first_id > second_id
+        assert [
+            player["id"]
+            for player in service.simulation_store.list_session_players(first_session)
+        ] == [first_id, second_id]
+        assert service.simulation_store.list_running_sessions() == (
+            first_session,
+            second_session,
+        )
+    finally:
+        service.close()
+
+
 def test_sqlite_simulation_store_rejects_a_stale_revision(tmp_path):
     clock = FakeClock()
     service = GameService(
