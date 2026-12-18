@@ -48,7 +48,7 @@ Attention : le tag de release `latest` pointe sur un commit antérieur qui ne co
 
 - **En attente** : aucune génération en cours ou fournisseur non démarré.
 - **Traitement** : requête active ; progression affichée uniquement si le fournisseur renvoie un pourcentage exploitable.
-- **Résultat** : octets GLB reçus et signature binaire validée.
+- **Résultat** : octets GLB reçus ; en-tête GLB 2.0, longueur, premier chunk JSON et `asset.version` vérifiés.
 - **Erreur** : fournisseur absent, réponse invalide, erreur HTTP, perte de connexion ou timeout.
 - **Annulation** : interruption demandée au serveur ; le fork répond avec HTTP 499 lorsque l'annulation est prise en compte.
 
