@@ -4,7 +4,7 @@ The world owns the squad; an adventure borrows it for a simulation step. Players
 cannot duplicate the soldiers by opening another session or refreshing a view.
 """
 
-from copy import deepcopy
+from .simulation_copy import clone_simulation_tree
 
 SIZE = 3
 MAX_HP = 45
@@ -516,7 +516,7 @@ def attach(
     source_group = source_state["patrols"][group_key]
     state = dict(source_state)
     state["patrols"] = dict(source_state["patrols"])
-    group = deepcopy(source_group)
+    group = clone_simulation_tree(source_group)
     state["patrols"][group_key] = group
     before = source_group
     squad = (
