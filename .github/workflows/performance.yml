@@ -36,13 +36,63 @@ jobs:
       - run: .ui-test/node_modules/.bin/playwright install --with-deps chromium
       - name: Tests multiprocessus du watchdog natif sous POSIX
         run: python -m pytest test/performance/test_p2p_runtime_benchmark.py -q -rs -k "native_tick"
-      - name: Benchmark Python natif
+      - name: Répéter cinq fois la suite de performance native
         id: native
         continue-on-error: true
         env:
           P2P_BENCHMARK_CLIENT_COUNT: 8
-          P2P_BENCHMARK_OUTPUT: p2p-native-benchmark.json
-        run: python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy
+        run: |
+          status=0
+          for iteration in 1 2 3 4 5; do
+            P2P_BENCHMARK_OUTPUT="p2p-native-benchmark-${iteration}.json" python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy
+            result=$?
+            cp performance.xml "performance-${iteration}.xml" || status=1
+            if [ "$result" -ne 0 ]; then status=1; fi
+          done
+          cp p2p-native-benchmark-5.json p2p-native-benchmark.json || status=1
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          reports = []
+          samples = []
+          for iteration in range(1, 6):
+              path = Path(f"p2p-native-benchmark-{iteration}.json")
+              report = json.loads(path.read_text(encoding="utf-8"))
+              metrics = report["tick_cpu_metrics_ms"]
+              samples.extend(report["tick_cpu_samples_ms"])
+              reports.append({
+                  "iteration": iteration,
+                  "p50_ms": metrics["p50"],
+                  "p95_ms": metrics["p95"],
+                  "memory_peak_bytes": report["python_memory_peak_bytes"],
+                  "register_latency_ms": report["register_latency_ms"],
+                  "create_latency_ms": report["create_latency_ms"],
+                  "resume_latency_ms": report["resume_latency_ms"],
+              })
+
+          ordered = sorted(samples)
+          def percentile(values, p):
+              return values[max(0, math.ceil(len(values) * p / 100) - 1)]
+
+          summary = {
+              "runs": reports,
+              "aggregate": {
+                  "sample_count": len(ordered),
+                  "tick_cpu_p50_ms": percentile(ordered, 50),
+                  "tick_cpu_p95_ms": percentile(ordered, 95),
+                  "memory_peak_bytes_max": max(
+                      item["memory_peak_bytes"] for item in reports
+                  ),
+              },
+          }
+          Path("p2p-native-repeat-summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\\n",
+              encoding="utf-8",
+          )
+          PY
+          exit "$status"
       - name: Benchmark Pyodide dans le SharedWorker
         id: pyodide
         continue-on-error: true
@@ -100,7 +150,10 @@ jobs:
           name: performance
           path: |
             performance.xml
+            performance-*.xml
             p2p-native-benchmark.json
+            p2p-native-benchmark-*.json
+            p2p-native-repeat-summary.json
             p2p-native-tracemalloc-diagnostic.json
             p2p-pyodide-benchmark.json
             p2p-runtime-comparison.json
