@@ -128,7 +128,7 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
             snapshot_counts.clear()
             validation_count["value"] = 0
             assert host.tick() is True
-            assert load_counts == {session_id: 1 for session_id in sessions}
+            assert load_counts == dict.fromkeys(sessions, 1)
             assert snapshot_counts == {session_id: 1 for session_id in sessions}
             assert validation_count["value"] == len(sessions)
     finally:
