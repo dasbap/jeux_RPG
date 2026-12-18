@@ -99,6 +99,7 @@ def available_vram_bytes(gpu_index: int = 0) -> int:
     mib = int(lines[0])
     return mib * 1024**2
 
+
 def process_rss_bytes(pid: int) -> int | None:
     if os.name == "nt":
 
@@ -195,6 +196,7 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
     if len(matching_memory_mib) != 1:
         return None
     return matching_memory_mib[0] * 1024**2
+
 
 def _terminate_process_tree(
     process: subprocess.Popen, grace_seconds: float = 2
@@ -611,7 +613,8 @@ def run(
                         "vram_measurement_method": (
                             "sampled nvidia-smi compute-apps PID match"
                             if peak_process_vram is not None
-                            else "unavailable or process not exposed by NVIDIA compute-apps"
+                            else "unavailable or process not exposed by "
+                            "NVIDIA compute-apps"
                         ),
                     },
                     "system_memory": {
