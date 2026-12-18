@@ -1,5 +1,5 @@
 {
-  "scenario_id": "p2p-two-clients-field-simulation-12-manual-ticks-v3",
+  "scenario_id": "p2p-two-clients-field-simulation-100-manual-ticks-v4",
   "clients": [
     {
       "client_id": "benchmark-first",
@@ -16,7 +16,7 @@
       "next_resume_token": "2222222222222222222222222222222222222222222222222222222222222222"
     }
   ],
-  "tick_count": 12,
+  "tick_count": 100,
   "tick_interval_ms": 200,
   "measurement_timeout_ms": 10000,
   "max_tick_cpu_ms": 100,

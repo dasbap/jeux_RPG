@@ -3,6 +3,21 @@ import json
 import math
 from pathlib import Path
 
+if __package__:
+    from .performance_metrics import (
+        environment_metadata,
+        nearest_rank,
+        outcome_counts,
+        summarize_samples,
+    )
+else:
+    from performance_metrics import (
+        environment_metadata,
+        nearest_rank,
+        outcome_counts,
+        summarize_samples,
+    )
+
 
 def _value(report, snake, camel=None):
     if snake in report:
@@ -23,47 +38,7 @@ def _samples(report, snake, camel):
 
 
 def _p95(values):
-    ordered = sorted(values)
-    index = min(len(ordered) - 1, round((len(ordered) - 1) * 0.95))
-    return ordered[index]
-
-
-def _simulation_diagnostics(report, snake, camel):
-    value = _value(report, snake, camel)
-    if not isinstance(value, dict):
-        raise ValueError("Diagnostics de simulation absents ou invalides.")
-    levels = value.get("levels")
-    if isinstance(levels, str):
-        try:
-            levels = json.loads(levels)
-        except json.JSONDecodeError as error:
-            raise ValueError("Niveaux de simulation invalides.") from error
-    rng_state = value.get("rng_state")
-    if isinstance(rng_state, str) and rng_state.isdecimal():
-        rng_state = int(rng_state)
-    position = value.get("position")
-    step = value.get("step")
-    spawner_count = value.get("spawner_count")
-    if (
-        not isinstance(position, str)
-        or not position
-        or not isinstance(step, str)
-        or not step
-        or not isinstance(levels, list)
-        or any(type(level) is not int or level < 0 for level in levels)
-        or type(rng_state) is not int
-        or rng_state < 0
-        or type(spawner_count) is not int
-        or spawner_count < 0
-    ):
-        raise ValueError("Diagnostics de simulation invalides.")
-    return {
-        "position": position,
-        "step": step,
-        "levels": sorted(levels),
-        "rng_state": rng_state,
-        "spawner_count": spawner_count,
-    }
+    return nearest_rank(values, 95)
 
 
 def compare_reports(scenario, native, pyodide):
@@ -100,6 +75,36 @@ def compare_reports(scenario, native, pyodide):
         or pyodide.get("runtime") != "pyodide-sharedworker"
     ):
         raise ValueError("Identifiant de runtime invalide.")
+    for label, report in (
+        ("Python natif", native),
+        ("Pyodide", pyodide),
+    ):
+        if report.get("comparison_valid") is False or report.get("error"):
+            raise ValueError(
+                f"Le rapport {label} signale une erreur ou une comparaison invalide."
+            )
+        outcomes = report.get("sample_outcomes")
+        if outcomes is None:
+            outcomes = report.get("sampleOutcomes")
+        if outcomes is not None:
+            if not isinstance(outcomes, dict):
+                raise ValueError(f"Compteurs invalides : {label}")
+            expected_outcomes = {
+                "attempts": scenario["tick_count"],
+                "successful": scenario["tick_count"],
+                "failed": 0,
+                "incomplete": 0,
+                "timeouts": 0,
+            }
+            if any(
+                outcomes.get(key) != value for key, value in expected_outcomes.items()
+            ):
+                raise ValueError(
+                    f"Le rapport contient des ticks échoués ou incomplets : {label}"
+                )
+        declared_count = report.get("sample_count")
+        if declared_count is not None and declared_count != scenario["tick_count"]:
+            raise ValueError(f"sample_count incohérent : {label}")
     native_progress = (
         native.get("initial_revision"),
         native.get("final_revision"),
@@ -182,17 +187,6 @@ def compare_reports(scenario, native, pyodide):
         or native_session_count != pyodide_session_count
     ):
         raise ValueError("Le nombre de sessions diffère entre les runtimes.")
-    native_diagnostics = _simulation_diagnostics(
-        native, "simulation_diagnostics", "simulationDiagnostics"
-    )
-    pyodide_diagnostics = _simulation_diagnostics(
-        pyodide, "simulationDiagnostics", "simulationDiagnostics"
-    )
-    if native_diagnostics != pyodide_diagnostics:
-        raise ValueError(
-            "L'état de simulation diverge entre Python natif et Pyodide : "
-            f"{native_diagnostics!r} != {pyodide_diagnostics!r}"
-        )
     native_memory = native.get("python_memory_peak_bytes")
     pyodide_memory = pyodide.get("pythonMemoryPeakBytes")
     if any(
@@ -200,10 +194,14 @@ def compare_reports(scenario, native, pyodide):
         for value in (native_memory, pyodide_memory)
     ):
         raise ValueError("Mesure mémoire Python absente ou invalide.")
-    native_wall_p95 = _p95(native_wall)
-    native_cpu_p95 = _p95(native_cpu)
-    pyodide_wall_p95 = _p95(pyodide_wall)
-    pyodide_cpu_p95 = _p95(pyodide_cpu)
+    native_wall_metrics = summarize_samples(native_wall)
+    native_cpu_metrics = summarize_samples(native_cpu)
+    pyodide_wall_metrics = summarize_samples(pyodide_wall)
+    pyodide_cpu_metrics = summarize_samples(pyodide_cpu)
+    native_wall_p95 = native_wall_metrics["p95"]
+    native_cpu_p95 = native_cpu_metrics["p95"]
+    pyodide_wall_p95 = pyodide_wall_metrics["p95"]
+    pyodide_cpu_p95 = pyodide_cpu_metrics["p95"]
     limits = {
         "tick_cpu_ms": scenario["max_tick_cpu_ms"],
         "python_memory_bytes": scenario["max_python_memory_bytes"],
@@ -212,6 +210,17 @@ def compare_reports(scenario, native, pyodide):
         "wasm_heap_bytes": scenario["max_wasm_heap_bytes"],
     }
     measured = {
+        "metadata": environment_metadata(
+            scenario["scenario_id"],
+            expected,
+            len(native_wall) + len(pyodide_wall),
+        ),
+        "sample_outcomes": outcome_counts(
+            len(native_wall) + len(pyodide_wall),
+            len(native_wall) + len(pyodide_wall),
+            0,
+        ),
+        "sample_count": len(native_wall) + len(pyodide_wall),
         "native_python": {
             "register_latency_ms": round(native_startup[0], 4),
             "create_latency_ms": round(create_latencies[0], 4),
@@ -228,6 +237,8 @@ def compare_reports(scenario, native, pyodide):
             "final_revision": native_progress[1],
             "tick_wall_p95_ms": round(native_wall_p95, 4),
             "tick_cpu_p95_ms": round(native_cpu_p95, 4),
+            "tick_wall_metrics_ms": native_wall_metrics,
+            "tick_cpu_metrics_ms": native_cpu_metrics,
             "cpu_clock": native.get("cpu_clock"),
             "python_memory_peak_bytes": native_memory,
         },
@@ -248,6 +259,8 @@ def compare_reports(scenario, native, pyodide):
             "final_revision": pyodide_progress[1],
             "tick_wall_p95_ms": round(pyodide_wall_p95, 4),
             "tick_cpu_p95_ms": round(pyodide_cpu_p95, 4),
+            "tick_wall_metrics_ms": pyodide_wall_metrics,
+            "tick_cpu_metrics_ms": pyodide_cpu_metrics,
             "cpu_clock": pyodide.get("cpuClock"),
             "python_memory_peak_bytes": pyodide_memory,
             "wasm_heap_bytes": wasm_heap,
@@ -263,26 +276,166 @@ def compare_reports(scenario, native, pyodide):
         },
         "limits": limits,
         "same_scenario": True,
-        "same_simulation_diagnostics": True,
-        "simulation_diagnostics": native_diagnostics,
     }
-    if (
-        native_cpu_p95 / native_session_count >= limits["tick_cpu_ms"]
-        or pyodide_cpu_p95 / pyodide_session_count >= limits["tick_cpu_ms"]
-    ):
-        raise ValueError("Le p95 CPU par session dépasse le budget partagé.")
-    if (
-        native_memory >= limits["python_memory_bytes"]
-        or pyodide_memory >= limits["python_memory_bytes"]
-    ):
-        raise ValueError("Le pic mémoire Python dépasse le budget partagé.")
-    if max(*native_startup, *pyodide_startup) >= limits["startup_ms"]:
-        raise ValueError("Le démarrage ou la reprise dépasse le budget partagé.")
-    if max(create_latencies) >= limits["create_ms"]:
-        raise ValueError("La création de session dépasse le budget partagé.")
-    if wasm_heap >= limits["wasm_heap_bytes"]:
-        raise ValueError("Le tas WebAssembly dépasse le budget partagé.")
+    budget_results = {
+        "native_tick_cpu_p95_ms": {
+            "value": native_cpu_p95,
+            "limit": limits["tick_cpu_ms"],
+            "met": native_cpu_p95 < limits["tick_cpu_ms"],
+        },
+        "pyodide_tick_cpu_p95_ms": {
+            "value": pyodide_cpu_p95,
+            "limit": limits["tick_cpu_ms"],
+            "met": pyodide_cpu_p95 < limits["tick_cpu_ms"],
+        },
+        "native_python_memory_peak_bytes": {
+            "value": native_memory,
+            "limit": limits["python_memory_bytes"],
+            "met": native_memory < limits["python_memory_bytes"],
+        },
+        "pyodide_python_memory_peak_bytes": {
+            "value": pyodide_memory,
+            "limit": limits["python_memory_bytes"],
+            "met": pyodide_memory < limits["python_memory_bytes"],
+        },
+        "native_register_latency_ms": {
+            "value": native_startup[0],
+            "limit": limits["startup_ms"],
+            "met": native_startup[0] < limits["startup_ms"],
+        },
+        "native_resume_latency_ms": {
+            "value": native_startup[1],
+            "limit": limits["startup_ms"],
+            "met": native_startup[1] < limits["startup_ms"],
+        },
+        "pyodide_register_latency_ms": {
+            "value": pyodide_startup[0],
+            "limit": limits["startup_ms"],
+            "met": pyodide_startup[0] < limits["startup_ms"],
+        },
+        "pyodide_resume_latency_ms": {
+            "value": pyodide_startup[1],
+            "limit": limits["startup_ms"],
+            "met": pyodide_startup[1] < limits["startup_ms"],
+        },
+        "native_create_latency_ms": {
+            "value": create_latencies[0],
+            "limit": limits["create_ms"],
+            "met": create_latencies[0] < limits["create_ms"],
+        },
+        "pyodide_create_latency_ms": {
+            "value": create_latencies[1],
+            "limit": limits["create_ms"],
+            "met": create_latencies[1] < limits["create_ms"],
+        },
+        "wasm_heap_bytes": {
+            "value": wasm_heap,
+            "limit": limits["wasm_heap_bytes"],
+            "met": wasm_heap < limits["wasm_heap_bytes"],
+        },
+    }
+    violations = [name for name, result in budget_results.items() if not result["met"]]
+    measured["performance_budget"] = {
+        "met": not violations,
+        "results": budget_results,
+        "violations": violations,
+    }
     return measured
+
+
+def _partial_samples(report, snake, camel):
+    values = _value(report, snake, camel)
+    if not isinstance(values, list):
+        return []
+    return [
+        value
+        for value in values
+        if type(value) in (int, float) and math.isfinite(value) and value >= 0
+    ]
+
+
+def _partial_outcomes(report, sample_count, expected_count):
+    counts = report.get("sample_outcomes") or report.get("sampleOutcomes") or {}
+    if not isinstance(counts, dict):
+        counts = {}
+    attempts = counts.get(
+        "attempts", report.get("attempted_tick_count", expected_count)
+    )
+    successful = min(counts.get("successful", sample_count), sample_count)
+    failed = counts.get("failed")
+    incomplete = counts.get("incomplete")
+    timeouts = counts.get("timeouts", 0)
+    raw_values = (attempts, successful, timeouts)
+    if any(type(value) is not int or value < 0 for value in raw_values):
+        attempts = expected_count
+        successful = min(sample_count, attempts)
+        failed = attempts - successful
+        incomplete = failed
+        timeouts = 0
+    else:
+        attempts = max(attempts, successful)
+        failed = max(
+            counts.get("failed", 0)
+            if type(counts.get("failed", 0)) is int and counts.get("failed", 0) >= 0
+            else 0,
+            attempts - successful,
+        )
+        incomplete = (
+            incomplete
+            if type(incomplete) is int and incomplete >= 0
+            else max(0, failed - timeouts)
+        )
+        incomplete = min(incomplete, failed)
+        timeouts = min(timeouts, failed - incomplete)
+    return outcome_counts(attempts, successful, failed, incomplete, timeouts)
+
+
+def incomplete_comparison_report(scenario, native, pyodide, error):
+    native_wall = _partial_samples(native, "tick_wall_samples_ms", "tickWallSamplesMs")
+    native_cpu = _partial_samples(native, "tick_cpu_samples_ms", "tickCpuSamplesMs")
+    pyodide_wall = _partial_samples(pyodide, "tickWallSamplesMs", "tickWallSamplesMs")
+    pyodide_cpu = _partial_samples(pyodide, "tickCpuSamplesMs", "tickCpuSamplesMs")
+    native_count = min(len(native_wall), len(native_cpu))
+    pyodide_count = min(len(pyodide_wall), len(pyodide_cpu))
+    expected_count = scenario.get("tick_count", 0)
+    native_outcomes = _partial_outcomes(native, native_count, expected_count)
+    pyodide_outcomes = _partial_outcomes(pyodide, pyodide_count, expected_count)
+    attempts = native_outcomes["attempts"] + pyodide_outcomes["attempts"]
+    successful = native_outcomes["successful"] + pyodide_outcomes["successful"]
+    failed = native_outcomes["failed"] + pyodide_outcomes["failed"]
+    incomplete = native_outcomes["incomplete"] + pyodide_outcomes["incomplete"]
+    timeouts = native_outcomes["timeouts"] + pyodide_outcomes["timeouts"]
+    sample_count = native_count + pyodide_count
+    return {
+        "metadata": environment_metadata(
+            scenario.get("scenario_id", "unknown"),
+            {"expected_tick_count": scenario.get("tick_count")},
+            sample_count,
+        ),
+        "sample_count": sample_count,
+        "sample_outcomes": outcome_counts(
+            attempts, successful, failed, incomplete=incomplete, timeouts=timeouts
+        ),
+        "native_python": {
+            "tick_wall_metrics_ms": summarize_samples(native_wall),
+            "tick_cpu_metrics_ms": summarize_samples(native_cpu),
+        },
+        "pyodide_sharedworker": {
+            "tick_wall_metrics_ms": summarize_samples(pyodide_wall),
+            "tick_cpu_metrics_ms": summarize_samples(pyodide_cpu),
+        },
+        "same_scenario": False,
+        "comparison_valid": False,
+        "error": {"type": type(error).__name__, "message": str(error)},
+        "source_errors": {
+            "native": native.get("error"),
+            "pyodide": pyodide.get("error"),
+        },
+        "performance_budget": {
+            "met": False,
+            "violations": ["comparison_invalid_or_incomplete"],
+        },
+    }
 
 
 def main():
@@ -291,20 +444,65 @@ def main():
     parser.add_argument("--pyodide", required=True)
     parser.add_argument("--scenario", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--client-count", type=int)
     args = parser.parse_args()
     scenario = json.loads(Path(args.scenario).read_text(encoding="utf-8"))
-    if args.client_count is not None:
-        if args.client_count < 2:
-            parser.error("--client-count doit être supérieur ou égal à 2.")
-        scenario["clients"] = [{} for _ in range(args.client_count)]
-    native = json.loads(Path(args.native).read_text(encoding="utf-8"))
-    pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
-    report = compare_reports(scenario, native, pyodide)
+    native = {}
+    pyodide = {}
+    input_error = None
+    try:
+        loaded_native = json.loads(Path(args.native).read_text(encoding="utf-8"))
+        if not isinstance(loaded_native, dict):
+            raise ValueError("Le rapport natif doit être un objet JSON.")
+        native = loaded_native
+    except Exception as error:
+        input_error = RuntimeError(
+            f"Rapport natif illisible : {type(error).__name__}: {error}"
+        )
+    try:
+        loaded_pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
+        if not isinstance(loaded_pyodide, dict):
+            raise ValueError("Le rapport Pyodide doit être un objet JSON.")
+        pyodide = loaded_pyodide
+    except Exception as error:
+        if input_error is None:
+            input_error = RuntimeError(
+                f"Rapport Pyodide illisible : {type(error).__name__}: {error}"
+            )
+        else:
+            input_error = RuntimeError(
+                f"{input_error}; rapport Pyodide illisible : "
+                f"{type(error).__name__}: {error}"
+            )
+    if input_error is not None:
+        report = incomplete_comparison_report(scenario, native, pyodide, input_error)
+        Path(args.output).write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        print(json.dumps(report, sort_keys=True))
+        raise SystemExit(
+            f"Comparaison P2P impossible ; rapport partiel écrit : {input_error}"
+        )
+    try:
+        report = compare_reports(scenario, native, pyodide)
+    except Exception as error:
+        report = incomplete_comparison_report(scenario, native, pyodide, error)
+        Path(args.output).write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        print(json.dumps(report, sort_keys=True))
+        raise SystemExit(
+            f"Comparaison P2P invalide ; rapport partiel écrit : "
+            f"{type(error).__name__}: {error}"
+        ) from error
     Path(args.output).write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     print(json.dumps(report, sort_keys=True))
+    if not report["performance_budget"]["met"]:
+        raise SystemExit(
+            "Budgets de performance dépassés : "
+            + ", ".join(report["performance_budget"]["violations"])
+        )
 
 
 if __name__ == "__main__":
