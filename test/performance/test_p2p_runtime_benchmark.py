@@ -97,26 +97,26 @@ def _native_tick_worker(
                 session_ids = host.service.simulation_store.list_running_sessions()
                 party = host.service.simulation_store.load_tutorial_data(session_ids[0])
                 diagnostics = {
-                "position": party.get("position"),
-                "step": party.get("step"),
-                "levels": sorted(
-                    character.get("level")
-                    for character in party.get("characters", {}).values()
-                ),
-                "rng_state": party.get("_simulation_rng", {}).get("state"),
-                "spawner_count": len(
-                    __import__(
-                        "jeuxRPG.multiplayer.map_building",
-                        fromlist=["spawners"],
-                    ).spawners(
+                    "position": party.get("position"),
+                    "step": party.get("step"),
+                    "levels": sorted(
+                        character.get("level")
+                        for character in party.get("characters", {}).values()
+                    ),
+                    "rng_state": party.get("_simulation_rng", {}).get("state"),
+                    "spawner_count": len(
                         __import__(
-                            "jeuxRPG.multiplayer.fields",
-                            fromlist=["MAPS"],
-                        ).MAPS["clearing"]
-                    )
-                ),
-                "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
-            }
+                            "jeuxRPG.multiplayer.map_building",
+                            fromlist=["spawners"],
+                        ).spawners(
+                            __import__(
+                                "jeuxRPG.multiplayer.fields",
+                                fromlist=["MAPS"],
+                            ).MAPS["clearing"]
+                        )
+                    ),
+                    "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
+                }
             connection.send(
                 (
                     "result",
