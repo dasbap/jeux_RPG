@@ -110,7 +110,7 @@ def test_generation_uploads_image_and_returns_validated_glb():
             Response(),
             Response(b'{"status":"COMPLETE","progress":100,"busy":false}'),
             Response(
-                b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+                GENERATION_RESPONSE
             ),
             Response(b'{"status":"COMPLETE","progress":100,"busy":false}'),
             Response(
@@ -140,7 +140,7 @@ def test_invalid_download_is_rejected():
             Response(),
             Response(b'{"status":"COMPLETE"}'),
             Response(
-                b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+                GENERATION_RESPONSE
             ),
             Response(b'{"status":"COMPLETE"}'),
             Response(b"not-a-glb"),
@@ -159,7 +159,7 @@ def test_cancellation_calls_interrupt_and_releases_busy_state():
             Response(),
             Response(b'{"status":"PROCESSING","busy":false}'),
             Response(
-                b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+                GENERATION_RESPONSE
             ),
             Response(b'{"status":"PROCESSING","busy":true}'),
             Response(),
@@ -221,7 +221,7 @@ def test_generation_timeout_sends_interrupt():
             Response(),
             Response(b'{"status":"PROCESSING","busy":false}'),
             Response(
-                b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+                GENERATION_RESPONSE
             ),
             Response(b'{"status":"PROCESSING","busy":true}'),
             Response(b'{"status":"PROCESSING","busy":true}'),
@@ -283,7 +283,7 @@ def mock_trellis_server():
             self.end_headers()
             if self.path == "/generate_no_preview":
                 self.wfile.write(
-                    b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+                    GENERATION_RESPONSE
                 )
             else:
                 self.wfile.write(b"{}")
@@ -363,7 +363,7 @@ def test_failed_previous_generation_does_not_mark_server_unavailable():
         [
             Response(),
             Response(
-                b'{"status":"FAILED","progress":0,"message":"previous run failed","busy":false}'
+                FAILED_STATUS_RESPONSE
             ),
         ]
     )
@@ -408,7 +408,7 @@ def test_failed_status_is_ready_and_preserves_provider_message():
         [
             Response(),
             Response(
-                b'{"status":"FAILED","progress":0,"message":"previous run failed","busy":false}'
+                FAILED_STATUS_RESPONSE
             ),
         ]
     )
