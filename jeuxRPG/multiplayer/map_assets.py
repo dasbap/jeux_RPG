@@ -172,7 +172,10 @@ def _validate_map_exits(key, definition, maps):
         )
     ):
         raise ValueError(f"{key} : anciennes créatures invalides.")
+    from .passage_contract import validate_exit
+
     for exit in definition["exits"]:
+        validate_exit(maps, key, exit)
         if type(exit.get("world_exit", False)) is not bool:
             raise ValueError(f"{key} : retour à la carte globale invalide.")
         minutes = exit.get("travel_minutes", 0)
