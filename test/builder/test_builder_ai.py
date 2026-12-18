@@ -578,8 +578,11 @@ def test_new_send_cancels_previous_request_and_invalidates_its_id(monkeypatch):
     assistant.status = Status()
     assistant.messages = []
     assistant.active_cancel_event = None
+    assistant.active_connection = None
+    assistant.connection_lock = builder_ai.threading.Lock()
     assistant.request_id = 0
     assistant.pending = Queue()
+    assistant.append = lambda role, content: None
 
     assistant.send()
     first_event = assistant.active_cancel_event
