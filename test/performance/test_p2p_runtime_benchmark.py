@@ -1,6 +1,7 @@
 import json
 import os
 import pathlib
+import signal
 import time
 import tracemalloc
 
@@ -11,6 +12,74 @@ from scripts.performance_metrics import (
     outcome_counts,
     summarize_samples,
 )
+
+def _run_tick_with_timeout(host, timeout_ms):
+    if not hasattr(signal, "setitimer") or not hasattr(signal, "ITIMER_REAL"):
+        raise RuntimeError("Le runner natif exige un watchdog SIGALRM disponible.")
+
+    previous_handler = signal.getsignal(signal.SIGALRM)
+
+    def timeout_handler(signum, frame):
+        raise TimeoutError(f"host.tick() a dépassé {timeout_ms} ms.")
+
+    previous_timer = signal.setitimer(signal.ITIMER_REAL, 0)
+    signal.signal(signal.SIGALRM, timeout_handler)
+    signal.setitimer(signal.ITIMER_REAL, timeout_ms / 1000)
+    try:
+        return host.tick()
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous_handler)
+        if previous_timer[0] > 0:
+            signal.setitimer(signal.ITIMER_REAL, *previous_timer)
+
+
+def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, error):
+    attempts = tick_index + 1
+    successful = len(wall_samples)
+    timed_out = isinstance(error, TimeoutError)
+    report = {
+        "metadata": environment_metadata(
+            SCENARIO["scenario_id"],
+            {
+                "random_seed": SCENARIO["random_seed"],
+                "actions": SCENARIO["actions"],
+                "client_count": len(SCENARIO["clients"]),
+                "tick_count": SCENARIO["tick_count"],
+                "tick_interval_ms": SCENARIO["tick_interval_ms"],
+                "measurement_timeout_ms": SCENARIO["measurement_timeout_ms"],
+            },
+            len(wall_samples),
+        ),
+        "sample_count": len(wall_samples),
+        "sample_outcomes": outcome_counts(
+            attempts,
+            successful,
+            attempts - successful,
+            incomplete=0 if timed_out else attempts - successful,
+            timeouts=1 if timed_out else 0,
+        ),
+        "tick_wall_metrics_ms": summarize_samples(wall_samples),
+        "tick_cpu_metrics_ms": summarize_samples(cpu_samples),
+        "runtime": "native-python",
+        "scenario_id": SCENARIO["scenario_id"],
+        "actions": SCENARIO["actions"],
+        "random_seed": SCENARIO["random_seed"],
+        "client_count": len(SCENARIO["clients"]),
+        "tick_count": successful,
+        "attempted_tick_count": attempts,
+        "comparison_valid": False,
+        "error": {"type": type(error).__name__, "message": str(error)},
+        "performance_budget": {
+            "met": False,
+            "violations": ["benchmark_incomplete"],
+        },
+    }
+    pathlib.Path(output).write_text(
+        json.dumps(report, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
 
 SCENARIO = json.loads(
     (pathlib.Path(__file__).with_name("p2p_runtime_scenario.json")).read_text(
@@ -99,7 +168,19 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 time.sleep(SCENARIO["tick_interval_ms"] / 1000)
                 wall_started = time.perf_counter()
                 cpu_started = cpu_clock()
-                assert host.tick() is True
+                try:
+                    advanced = _run_tick_with_timeout(
+                        host, SCENARIO["measurement_timeout_ms"]
+                    )
+                    if advanced is not True:
+                        raise RuntimeError("host.tick() n'a pas avancé la simulation.")
+                except Exception as error:
+                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+                    if output:
+                        _write_native_failure_report(
+                            output, len(wall_samples), wall_samples, cpu_samples, error
+                        )
+                    raise
                 cpu_samples.append((cpu_clock() - cpu_started) * 1000)
                 wall_samples.append((time.perf_counter() - wall_started) * 1000)
                 entity_counts.append(host.service.simulation_entity_counts())
@@ -194,6 +275,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 len(wall_samples),
             ),
             "sample_outcomes": sample_outcomes,
+            "sample_count": len(wall_samples),
             "tick_wall_metrics_ms": wall_metrics,
             "tick_cpu_metrics_ms": cpu_metrics,
             "performance_budget": {
