@@ -400,9 +400,7 @@ def test_runtime_comparison_rejects_reports_with_failed_tick_outcomes(
 
 
 @pytest.mark.performance
-def test_comparison_cli_preserves_pyodide_timeout_counters(
-    tmp_path, scenario, reports
-):
+def test_comparison_cli_preserves_pyodide_timeout_counters(tmp_path, scenario, reports):
     root = Path(__file__).resolve().parents[2]
     native_path = tmp_path / "native.json"
     pyodide_path = tmp_path / "pyodide.json"
