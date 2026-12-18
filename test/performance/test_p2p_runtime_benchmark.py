@@ -1095,6 +1095,9 @@ def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch
         def send(self, message):
             sent.append(message)
 
+        def close(self):
+            return None
+
     class ForbiddenService:
         def __getattr__(self, name):
             raise AssertionError(
@@ -1171,6 +1174,9 @@ def test_native_cpu_pass_never_uses_tracemalloc(monkeypatch):
 
         def send(self, message):
             sent.append(message)
+
+        def close(self):
+            return None
 
     class Store:
         def list_running_sessions(self):
