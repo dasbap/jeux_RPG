@@ -1079,6 +1079,63 @@ def _error_tick_worker(connection):
 
 
 @pytest.mark.performance
+def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch):
+    from jeuxRPG.multiplayer import p2p_host
+
+    sent = []
+
+    class Connection:
+        commands = iter((("tick",), ("stop",)))
+
+        def recv(self):
+            return next(self.commands)
+
+        def send(self, message):
+            sent.append(message)
+
+    class ForbiddenService:
+        def __getattr__(self, name):
+            raise AssertionError(f"Lecture d'état interdite pendant la passe mémoire: {name}")
+
+    class FakeHost:
+        def __init__(self, **kwargs):
+            self.service = ForbiddenService()
+
+        def tick(self):
+            return True
+
+        def close(self):
+            return None
+
+    def forbidden_timer(*args, **kwargs):
+        raise AssertionError("Aucun chronométrage n'est autorisé pendant la passe mémoire.")
+
+    monkeypatch.setattr(p2p_host, "P2PHostRuntime", FakeHost)
+    monkeypatch.setattr(time, "perf_counter", forbidden_timer)
+    monkeypatch.setattr(time, "process_time", forbidden_timer)
+    monkeypatch.setattr(time, "thread_time", forbidden_timer)
+    monkeypatch.setattr(tracemalloc, "start", lambda: None)
+    monkeypatch.setattr(tracemalloc, "is_tracing", lambda: True)
+    monkeypatch.setattr(tracemalloc, "get_traced_memory", lambda: (17, 29))
+    monkeypatch.setattr(tracemalloc, "stop", lambda: None)
+
+    _native_tick_worker(
+        Connection(),
+        "unused.sqlite3",
+        trace_memory=True,
+        initial_game_time=0.0,
+        measure_timing=False,
+    )
+
+    assert sent[0] == ("ready",)
+    result = sent[1]
+    assert result[0] == "result"
+    assert result[2] is None
+    assert result[3] is None
+    assert result[4:6] == (17, 29)
+    assert result[-1] == {}
+
+
 def test_native_tick_watchdog_terminates_blocking_child():
     process, connection = _start_isolated_process(_blocking_tick_worker, (10,))
     try:
