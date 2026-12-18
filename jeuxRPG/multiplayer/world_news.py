@@ -1,4 +1,4 @@
-from copy import deepcopy
+from .simulation_copy import clone_simulation_tree
 
 EVENT_FORMAT_VERSION = 1
 
@@ -32,7 +32,7 @@ def local_reports(state, town, limit):
         for report in state.get("news", {}).get(town, [])
         if report.get("audience") == "public"
     ]
-    return deepcopy(_recent([*imported, *direct], limit))
+    return clone_simulation_tree(_recent([*imported, *direct], limit))
 
 
 def publish(state, town, report):
@@ -64,7 +64,7 @@ def publish(state, town, report):
     }
     news = state.setdefault("news", {})
     news[town] = _recent([*news.get(town, []), item], 100)
-    return deepcopy(item)
+    return clone_simulation_tree(item)
 
 
 def relay_depart(state, carrier, source, limit):
@@ -93,7 +93,7 @@ def relay_arrive(state, carrier, destination, at, limit):
     ]
     news = state.setdefault("news", {})
     news[destination] = _recent([*news.get(destination, []), *delivered], limit)
-    return deepcopy(delivered)
+    return clone_simulation_tree(delivered)
 
 
 def bard_tell(state, town, at, limit):
