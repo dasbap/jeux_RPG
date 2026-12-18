@@ -116,9 +116,7 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
             simulation_engine, "deepcopy", forbidden_deepcopy, raising=False
         )
         monkeypatch.setattr(store_type, "load_state", count_load_state)
-        monkeypatch.setattr(
-            store_type, "_load_tutorial_snapshot", count_load_snapshot
-        )
+        monkeypatch.setattr(store_type, "_load_tutorial_snapshot", count_load_snapshot)
         monkeypatch.setattr(
             simulation_persistence, "_validate_tutorial_data", count_validation
         )
