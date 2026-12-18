@@ -1097,7 +1097,9 @@ def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch
 
     class ForbiddenService:
         def __getattr__(self, name):
-            raise AssertionError(f"Lecture d'état interdite pendant la passe mémoire: {name}")
+            raise AssertionError(
+                f"Lecture d'état interdite pendant la passe mémoire: {name}"
+            )
 
     class FakeHost:
         def __init__(self, **kwargs):
