@@ -235,14 +235,10 @@ def main():
                     f"Les cinq répétitions {name} n'ont pas le même état final."
                 )
             cpu_samples = [
-                sample
-                for result in runs
-                for sample in result["tick_cpu_samples_ms"]
+                sample for result in runs for sample in result["tick_cpu_samples_ms"]
             ]
             wall_samples = [
-                sample
-                for result in runs
-                for sample in result["tick_wall_samples_ms"]
+                sample for result in runs for sample in result["tick_wall_samples_ms"]
             ]
             report["passes"][name] = {
                 "runs": runs,
