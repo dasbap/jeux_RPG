@@ -109,6 +109,9 @@ def test_simulation_tree_clone_matches_deepcopy_and_isolates_all_mutable_nodes()
         "tuple": ({"mutable": [5]}, ("immutable", 6)),
         "set": {1, 2, 3},
         "frozen_set": frozenset({4, 5, 6}),
+        "cooldowns": {"fireball": 1.5, "heal": 0.0},
+        "inventory": {"potion": 2, "materials": {"wood": 3}},
+        "effects": [{"group": "buff", "values": [{"stat": "hp", "value": 2}]}],
         "scalar": "unchanged",
     }
     expected = deepcopy(original)
