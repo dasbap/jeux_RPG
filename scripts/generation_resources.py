@@ -154,10 +154,10 @@ def process_rss_bytes(pid: int) -> int | None:
 
 def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
     if pid <= 0 or gpu_index < 0:
-        return None
+        raise ValueError("PID et index GPU doivent être valides.")
     executable = shutil.which("nvidia-smi")
     if executable is None:
-        return None
+        raise ResourceCheckError("nvidia-smi est absent pendant la mesure VRAM du processus.")
     try:
         result = subprocess.run(
             [
@@ -171,10 +171,11 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
             check=False,
             timeout=5,
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ResourceCheckError(f"Échec d'exécution de nvidia-smi : {error}") from error
     if result.returncode:
-        return None
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise ResourceCheckError(f"nvidia-smi a échoué ({result.returncode}) : {detail}")
     matching_memory_mib = []
     try:
         rows = csv.reader(result.stdout.splitlines(), strict=True)
@@ -182,17 +183,17 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
             if not row or all(not field.strip() for field in row):
                 continue
             if len(row) != 2 or not row[0].strip().isdecimal():
-                return None
+                raise ResourceCheckError("Sortie nvidia-smi invalide pour la VRAM par processus.")
             if int(row[0].strip()) != pid:
                 continue
             memory = row[1].strip()
             if memory.upper() in {"N/A", "NA", "[N/A]", "NOT SUPPORTED"}:
                 return None
             if not memory.isdecimal():
-                return None
+                raise ResourceCheckError("Valeur VRAM invalide dans la sortie nvidia-smi.")
             matching_memory_mib.append(int(memory))
-    except csv.Error:
-        return None
+    except csv.Error as error:
+        raise ResourceCheckError(f"Sortie CSV nvidia-smi invalide : {error}") from error
     if len(matching_memory_mib) != 1:
         return None
     return matching_memory_mib[0] * 1024**2
@@ -502,10 +503,13 @@ def run(
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
         peak_process_rss = process_rss_bytes(process.pid)
-        peak_process_vram = (
-            process_vram_bytes(process.pid, gpu_index) if measure_vram else None
-        )
         telemetry_errors = []
+        peak_process_vram = None
+        if measure_vram:
+            try:
+                peak_process_vram = process_vram_bytes(process.pid, gpu_index)
+            except ResourceCheckError as error:
+                telemetry_errors.append(str(error))
         started = time.monotonic()
         samples = [
             {
@@ -553,7 +557,10 @@ def run(
                     except ResourceCheckError as error:
                         telemetry_errors.append(str(error))
                 if measure_vram:
-                    sample_process_vram = process_vram_bytes(process.pid, gpu_index)
+                    try:
+                        sample_process_vram = process_vram_bytes(process.pid, gpu_index)
+                    except ResourceCheckError as error:
+                        telemetry_errors.append(str(error))
                     if sample_process_vram is not None:
                         peak_process_vram = (
                             sample_process_vram
