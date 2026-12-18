@@ -57,6 +57,38 @@ def endpoint_url(base_url):
     return value + "/chat/completions"
 
 
+def parse_provider_response(data):
+    if not isinstance(data, dict):
+        raise ValueError("Réponse fournisseur invalide.")
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise ValueError("Réponse fournisseur invalide.")
+    message = choices[0].get("message")
+    if not isinstance(message, dict):
+        raise ValueError("Réponse fournisseur invalide.")
+    calls = message.get("tool_calls") or []
+    if not isinstance(calls, list):
+        raise ValueError("Appels d’outils invalides.")
+    for call in calls:
+        if not isinstance(call, dict) or not isinstance(call.get("id"), str) or not call["id"]:
+            raise ValueError("Appel d’outil invalide.")
+        if call.get("type") != "function":
+            raise ValueError("Type d’appel d’outil invalide.")
+        function = call.get("function")
+        if not isinstance(function, dict) or not isinstance(function.get("name"), str):
+            raise ValueError("Fonction fournisseur invalide.")
+        arguments = function.get("arguments")
+        if not isinstance(arguments, str):
+            raise ValueError("Arguments fournisseur invalides.")
+        parsed_arguments = json.loads(arguments)
+        if not isinstance(parsed_arguments, dict):
+            raise ValueError("Arguments fournisseur invalides.")
+    content = message.get("content")
+    if content is not None and not isinstance(content, str):
+        raise ValueError("Contenu fournisseur invalide.")
+    return message, calls, content
+
+
 def make_payload(messages, model, tools=None):
     payload = {
         "model": model or DEFAULT_MODEL,
@@ -141,8 +173,10 @@ class BuilderAIAssistant:
 
     def send(self):
         prompt = self.entry.get("1.0", "end-1c").strip()
-        if not prompt or self.send_button.instate(["disabled"]):
+        if not prompt:
             return
+        if self.active_cancel_event is not None:
+            self._invalidate_request()
         self.entry.delete("1.0", "end")
         self.append("user", prompt)
         self.messages.append({"role": "user", "content": prompt})
@@ -218,10 +252,9 @@ class BuilderAIAssistant:
                             self.active_connection = None
                 if cancel_event.is_set():
                     raise OSError("Requête annulée.")
-                message = data["choices"][0]["message"]
-                calls = message.get("tool_calls") or []
+                message, calls, content = parse_provider_response(data)
                 if not calls:
-                    answer = message.get("content")
+                    answer = content
                     break
                 working_messages.append(message)
                 for call in calls:
@@ -255,6 +288,8 @@ class BuilderAIAssistant:
             KeyError,
             IndexError,
             TypeError,
+            AttributeError,
+            UnicodeDecodeError,
             json.JSONDecodeError,
         ):
             message = (
