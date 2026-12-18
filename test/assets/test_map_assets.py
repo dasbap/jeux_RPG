@@ -568,3 +568,19 @@ def test_builder_saves_passage_type_and_event_condition():
     assert gate["type"] == "stairs"
     assert gate["access"] == {"state": "event", "event_id": "bridge_open"}
     map_assets.validate(editor.maps)
+
+
+def test_special_travel_route_uses_the_shared_passage_shape():
+    from jeuxRPG.multiplayer import passage_contract
+
+    route = maps()["clearing"]["travel_routes"][0]
+    contract = passage_contract.route_contract(route)
+    assert contract == {
+        "id": route["id"],
+        "type": "special",
+        "position": None,
+        "destination": route["to"],
+        "entry": None,
+        "access": {"state": "open"},
+        "direction": "bidirectional" if route.get("bidirectional", False) else "one_way",
+    }
