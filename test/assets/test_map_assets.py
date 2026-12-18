@@ -565,9 +565,7 @@ def test_builder_saves_passage_type_and_event_condition():
         },
     )
     gate = next(
-        item
-        for item in editor.maps["clearing"]["exits"]
-        if item["position"] == [2, 10]
+        item for item in editor.maps["clearing"]["exits"] if item["position"] == [2, 10]
     )
     assert gate["type"] == "stairs"
     assert gate["access"] == {"state": "event", "event_id": "bridge_open"}
@@ -601,11 +599,7 @@ def test_boundary_type_and_bidirectionality_require_declared_topology():
         passage_contract.validate_exit(data, "clearing", passage)
 
     one_way = deepcopy(
-        next(
-            item
-            for item in data["cave_2"]["exits"]
-            if item["destination"] == "lisiere"
-        )
+        next(item for item in data["cave_2"]["exits"] if item["destination"] == "lisiere")
     )
     one_way["direction"] = "bidirectional"
     with pytest.raises(ValueError, match="retour"):
