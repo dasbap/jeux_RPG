@@ -26,7 +26,7 @@ délai, le lancement échoue explicitement sans démarrer le générateur.
 Exemple PowerShell, après avoir mesuré le besoin de la commande concernée :
 
 ```powershell
-.venv-reprise\Scripts\python.exe scripts/generation_resources.py --measure-vram --report .data/generation/blender-pilot.json -- .\scripts\blender.cmd --background --python-exit-code 1 --python scripts/blender_rpg_pack.py -- --only chevalier_original --render --output dist/blender-pilot
+.venv-reprise\Scripts\python.exe scripts/generation_resources.py --measure-vram --gpu-index 0 --report .data/generation/blender-pilot.json -- .toolchains\blender-5.3.0-windows-x64\blender.exe --background --python-exit-code 1 --python scripts/blender_rpg_pack.py -- --only chevalier_original --render --output dist/blender-pilot
 ```
 
 Ajouter `--required-vram-gib <VRAM_REQUISE_MESUREE>` seulement si la tâche
