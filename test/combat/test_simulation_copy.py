@@ -113,16 +113,20 @@ def test_simulation_tree_clone_matches_deepcopy_and_isolates_all_mutable_nodes()
     cloned["mapping"]["nested"][0]["value"] = 99
     cloned["list"][1]["values"].append(7)
     cloned["tuple"][0]["mutable"].append(8)
+    cloned["set"].add(7)
     assert original["mapping"]["nested"][0]["value"] == 1
     assert original["list"][1]["values"] == [3, 4]
     assert original["tuple"][0]["mutable"] == [5]
+    assert original["set"] == {1, 2, 3}
 
     original["mapping"]["nested"][1]["value"] = 88
     original["list"][0].append(9)
     original["tuple"][0]["mutable"].append(10)
+    original["set"].add(8)
     assert cloned["mapping"]["nested"][1]["value"] == 2
     assert cloned["list"][0] == [1, 2]
     assert cloned["tuple"][0]["mutable"] == [5, 8]
+    assert cloned["set"] == {1, 2, 3, 7}
 
 
 def test_simulation_tree_clone_matches_deepcopy_for_seeded_valid_trees():
