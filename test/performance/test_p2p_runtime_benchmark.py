@@ -1116,14 +1116,28 @@ def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch
             "Aucun chronométrage n'est autorisé pendant la passe mémoire."
         )
 
+    tracing = {"active": False, "starts": 0, "stops": 0}
+
+    def start_tracing():
+        tracing["active"] = True
+        tracing["starts"] += 1
+
+    def stop_tracing():
+        tracing["active"] = False
+        tracing["stops"] += 1
+
+    def get_traced_memory():
+        assert tracing["active"]
+        return 17, 29
+
     monkeypatch.setattr(p2p_host, "P2PHostRuntime", FakeHost)
     monkeypatch.setattr(time, "perf_counter", forbidden_timer)
     monkeypatch.setattr(time, "process_time", forbidden_timer)
     monkeypatch.setattr(time, "thread_time", forbidden_timer)
-    monkeypatch.setattr(tracemalloc, "start", lambda: None)
-    monkeypatch.setattr(tracemalloc, "is_tracing", lambda: True)
-    monkeypatch.setattr(tracemalloc, "get_traced_memory", lambda: (17, 29))
-    monkeypatch.setattr(tracemalloc, "stop", lambda: None)
+    monkeypatch.setattr(tracemalloc, "start", start_tracing)
+    monkeypatch.setattr(tracemalloc, "is_tracing", lambda: tracing["active"])
+    monkeypatch.setattr(tracemalloc, "get_traced_memory", get_traced_memory)
+    monkeypatch.setattr(tracemalloc, "stop", stop_tracing)
 
     _native_tick_worker(
         Connection(),
@@ -1140,6 +1154,7 @@ def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch
     assert result[3] is None
     assert result[4:6] == (17, 29)
     assert result[-1] == {}
+    assert tracing == {"active": False, "starts": 1, "stops": 1}
 
 
 @pytest.mark.performance
