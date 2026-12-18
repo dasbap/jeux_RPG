@@ -253,3 +253,40 @@ def test_timeout_terminates_grandchild_process(tmp_path):
     assert not marker.exists()
     with resources.generation_slot(lock_path=tmp_path / "generation.lock"):
         pass
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Ce test vérifie les groupes de processus POSIX.")
+def test_keyboard_interrupt_terminates_grandchild_process(monkeypatch, tmp_path):
+    marker = tmp_path / "interrupt-grandchild-survived"
+    started = tmp_path / "interrupt-grandchild-started"
+    original_sleep = time.sleep
+    grandchild_code = (
+        "import time; from pathlib import Path; "
+        f"Path({str(started)!r}).write_text('started'); "
+        "time.sleep(0.8); "
+        f"Path({str(marker)!r}).write_text('alive')"
+    )
+    child_code = (
+        "import subprocess, sys, time; "
+        f"subprocess.Popen([sys.executable, '-c', {grandchild_code!r}]); "
+        "time.sleep(10)"
+    )
+
+    def interrupt_after_child_starts(_seconds):
+        deadline = time.monotonic() + 3
+        while not started.exists() and time.monotonic() < deadline:
+            original_sleep(0.01)
+        assert started.exists()
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(resources.time, "sleep", interrupt_after_child_starts)
+    with pytest.raises(KeyboardInterrupt):
+        resources.run(
+            [sys.executable, "-c", child_code],
+            lock_path=tmp_path / "generation.lock",
+            sample_interval_seconds=0.01,
+        )
+    original_sleep(0.9)
+    assert not marker.exists()
+    with resources.generation_slot(lock_path=tmp_path / "generation.lock"):
+        pass
