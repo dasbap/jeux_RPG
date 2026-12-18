@@ -27,119 +27,133 @@ def _terminate_process(process):
 
 def _native_tick_worker(connection, database_path):
     host = None
-    outcome = None
+    tracemalloc.start()
     try:
         from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
-        tracemalloc.start()
         host = P2PHostRuntime(database_path=database_path, living_world=True)
         connection.send(("ready",))
-        cpu_clock = getattr(time, "thread_time", time.process_time)
-        wall_started = time.perf_counter()
-        cpu_started = cpu_clock()
-        advanced = host.tick()
-        memory_current, memory_peak = tracemalloc.get_traced_memory()
-        outcome = (
-            "result",
-            advanced,
-            (time.perf_counter() - wall_started) * 1000,
-            (cpu_clock() - cpu_started) * 1000,
-            memory_current,
-            memory_peak,
-        )
-    except BaseException as error:
-        outcome = ("error", type(error).__name__, str(error))
+        while True:
+            command = connection.recv()
+            if command[0] == "stop":
+                break
+            if command[0] != "tick":
+                connection.send(("error", "ValueError", "Commande enfant invalide."))
+                break
+            cpu_clock = getattr(time, "thread_time", time.process_time)
+            wall_started = time.perf_counter()
+            cpu_started = cpu_clock()
+            try:
+                advanced = host.tick()
+                if advanced is not True:
+                    raise RuntimeError("host.tick() n'a pas avancé la simulation.")
+            except BaseException as error:
+                connection.send(("error", type(error).__name__, str(error)))
+                break
+            memory_current, memory_peak = tracemalloc.get_traced_memory()
+            connection.send(
+                (
+                    "result",
+                    advanced,
+                    (time.perf_counter() - wall_started) * 1000,
+                    (cpu_clock() - cpu_started) * 1000,
+                    memory_current,
+                    memory_peak,
+                )
+            )
     finally:
         if host is not None:
-            try:
-                host.close()
-            except BaseException as error:
-                if outcome is None:
-                    outcome = ("error", type(error).__name__, str(error))
-                else:
-                    outcome = (
-                        "error",
-                        type(error).__name__,
-                        f"{outcome!r}; fermeture du runtime: {error}",
-                    )
+            host.close()
         if tracemalloc.is_tracing():
             tracemalloc.stop()
-    try:
-        connection.send(outcome)
-    except (BrokenPipeError, EOFError, OSError):
-        pass
-    finally:
         connection.close()
 
 
-def _run_isolated_process(target, args, timeout_ms, operation="host.tick()"):
+def _start_isolated_process(target, args):
     context = multiprocessing.get_context("spawn")
     parent_connection, child_connection = context.Pipe(duplex=False)
     process = context.Process(
         target=target,
         args=(child_connection, *args),
-        name="p2p-native-benchmark-tick",
+        name="p2p-native-benchmark",
     )
     process.start()
     child_connection.close()
     try:
-        startup_deadline = time.monotonic() + 10
-        if not parent_connection.poll(max(0, startup_deadline - time.monotonic())):
+        if not parent_connection.poll(10):
             raise TimeoutError("Le processus benchmark enfant n'a pas démarré.")
         try:
             message = parent_connection.recv()
         except EOFError as error:
             process.join(timeout=0.2)
             raise ChildProcessError(
-                f"Le processus benchmark s'est arrêté sans rapport "
+                f"Le processus benchmark s'est arrêté au démarrage "
                 f"(code {process.exitcode})."
             ) from error
+        if message[0] == "error":
+            raise RuntimeError(f"{message[1]}: {message[2]}")
         if message[0] != "ready":
             raise ChildProcessError(f"Protocole benchmark invalide : {message!r}")
-        deadline = time.monotonic() + timeout_ms / 1000
-        if not parent_connection.poll(max(0, deadline - time.monotonic())):
-            raise TimeoutError(f"{operation} a dépassé le délai de {timeout_ms} ms.")
-        try:
-            message = parent_connection.recv()
-        except EOFError as error:
-            process.join(timeout=0.2)
-            raise ChildProcessError(
-                f"Le processus benchmark s'est arrêté sans résultat "
-                f"(code {process.exitcode})."
-            ) from error
-        process.join(timeout=max(0, deadline - time.monotonic()))
+        return process, parent_connection
+    except BaseException:
+        _terminate_process(process)
+        parent_connection.close()
+        process.close()
+        raise
+
+
+def _run_tick_with_timeout(process, connection, timeout_ms):
+    try:
+        connection.send(("tick",))
+    except (BrokenPipeError, EOFError, OSError) as error:
+        process.join(timeout=0.2)
+        raise ChildProcessError(
+            f"Le processus benchmark n'accepte plus de commandes "
+            f"(code {process.exitcode})."
+        ) from error
+    if not connection.poll(timeout_ms / 1000):
+        raise TimeoutError(f"host.tick() a dépassé le délai de {timeout_ms} ms.")
+    try:
+        message = connection.recv()
+    except EOFError as error:
+        process.join(timeout=0.2)
+        raise ChildProcessError(
+            f"Le processus benchmark s'est arrêté sans résultat "
+            f"(code {process.exitcode})."
+        ) from error
+    if message[0] == "error":
+        raise RuntimeError(f"{message[1]}: {message[2]}")
+    if message[0] != "result":
+        raise ChildProcessError(f"Résultat benchmark invalide : {message!r}")
+    _, advanced, wall_ms, cpu_ms, memory_current, memory_peak = message
+    if advanced is not True:
+        raise RuntimeError("host.tick() n'a pas avancé la simulation.")
+    if not process.is_alive() and process.exitcode != 0:
+        raise ChildProcessError(
+            f"Le processus benchmark s'est terminé avec le code {process.exitcode}."
+        )
+    return wall_ms, cpu_ms, memory_current, memory_peak
+
+
+def _stop_isolated_process(process, connection):
+    try:
         if process.is_alive():
-            raise TimeoutError(
-                f"Le processus benchmark n'a pas terminé sous {timeout_ms} ms."
-            )
-        if process.exitcode != 0:
+            try:
+                connection.send(("stop",))
+            except (BrokenPipeError, EOFError, OSError):
+                pass
+            process.join(timeout=2)
+        if process.is_alive():
+            _terminate_process(process)
+        elif process.exitcode not in (0, None):
             raise ChildProcessError(
                 f"Le processus benchmark s'est terminé avec le code {process.exitcode}."
             )
-        if message[0] == "error":
-            raise RuntimeError(f"{message[1]}: {message[2]}")
-        if message[0] != "result":
-            raise ChildProcessError(f"Résultat benchmark invalide : {message!r}")
-        return message[1:]
-    except BaseException:
-        _terminate_process(process)
-        raise
     finally:
-        parent_connection.close()
+        connection.close()
         if process.is_alive():
             _terminate_process(process)
         process.close()
-
-
-def _run_tick_with_timeout(database_path, timeout_ms):
-    advanced, wall_ms, cpu_ms, memory_current, memory_peak = _run_isolated_process(
-        _native_tick_worker,
-        (str(database_path),),
-        timeout_ms,
-    )
-    if advanced is not True:
-        raise RuntimeError("host.tick() n'a pas avancé la simulation.")
-    return wall_ms, cpu_ms, memory_current, memory_peak
 
 
 def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, error):
@@ -280,27 +294,42 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         simulation_diagnostics = []
         memory_current_samples = []
         memory_peak_samples = []
-        for _ in range(SCENARIO["tick_count"]):
-            time.sleep(SCENARIO["tick_interval_ms"] / 1000)
-            host.close()
-            host = None
-            try:
-                wall_ms, cpu_ms, memory_current, memory_peak = _run_tick_with_timeout(
-                    database_path, SCENARIO["measurement_timeout_ms"]
-                )
-            except BaseException as error:
-                output = os.environ.get("P2P_BENCHMARK_OUTPUT")
-                if output:
-                    _write_native_failure_report(
-                        output, len(wall_samples), wall_samples, cpu_samples, error
+        host.close()
+        host = None
+        try:
+            process, connection = _start_isolated_process(
+                _native_tick_worker, (str(database_path),)
+            )
+        except BaseException as error:
+            output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+            if output:
+                _write_native_failure_report(output, -1, wall_samples, cpu_samples, error)
+            raise
+        try:
+            for tick_index in range(SCENARIO["tick_count"]):
+                time.sleep(SCENARIO["tick_interval_ms"] / 1000)
+                try:
+                    wall_ms, cpu_ms, memory_current, memory_peak = _run_tick_with_timeout(
+                        process, connection, SCENARIO["measurement_timeout_ms"]
                     )
-                raise
-            host = P2PHostRuntime(database_path=database_path, living_world=True)
-            host.clients.update(client_registry)
-            cpu_samples.append(cpu_ms)
-            wall_samples.append(wall_ms)
-            memory_current_samples.append(memory_current)
-            memory_peak_samples.append(memory_peak)
+                except BaseException as error:
+                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+                    if output:
+                        _write_native_failure_report(
+                            output, len(wall_samples), wall_samples, cpu_samples, error
+                        )
+                    raise
+                cpu_samples.append(cpu_ms)
+                wall_samples.append(wall_ms)
+                memory_current_samples.append(memory_current)
+                memory_peak_samples.append(memory_peak)
+                entity_counts.append(process and {"measured_in_child": True})
+                session_counts.append(1)
+        finally:
+            _stop_isolated_process(process, connection)
+        host = P2PHostRuntime(database_path=database_path, living_world=True)
+        host.clients.update(client_registry)
+        for _ in range(SCENARIO["tick_count"]):
             entity_counts.append(host.service.simulation_entity_counts())
             session_counts.append(host.service.simulation_session_count())
             party = host.service.simulation_store.load_tutorial_data(session_id)
