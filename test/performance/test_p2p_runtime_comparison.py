@@ -339,3 +339,44 @@ def test_comparison_cli_writes_null_statistics_when_no_samples_exist(
     assert report["native_python"]["tick_wall_metrics_ms"]["p95"] is None
     assert report["pyodide_sharedworker"]["tick_cpu_metrics_ms"]["sample_count"] == 0
     assert report["performance_budget"]["met"] is False
+
+
+
+def test_comparison_cli_writes_diagnostic_when_a_source_report_is_missing(
+    tmp_path, scenario, reports
+):
+    root = Path(__file__).resolve().parents[2]
+    missing_native_path = tmp_path / "missing-native.json"
+    pyodide_path = tmp_path / "pyodide.json"
+    scenario_path = tmp_path / "scenario.json"
+    output_path = tmp_path / "comparison-missing.json"
+    pyodide_path.write_text(json.dumps(reports[1]), encoding="utf-8")
+    scenario_path.write_text(json.dumps(scenario), encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts" / "compare_p2p_runtimes.py"),
+            "--native",
+            str(missing_native_path),
+            "--pyodide",
+            str(pyodide_path),
+            "--scenario",
+            str(scenario_path),
+            "--output",
+            str(output_path),
+        ],
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result.returncode != 0
+    assert report["comparison_valid"] is False
+    assert report["sample_outcomes"]["attempts"] == 4
+    assert report["sample_outcomes"]["successful"] == 2
+    assert report["sample_outcomes"]["failed"] == 2
+    assert report["sample_outcomes"]["incomplete"] == 2
+    assert "Rapport natif illisible" in report["error"]["message"]
