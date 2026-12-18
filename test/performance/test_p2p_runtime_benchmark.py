@@ -31,17 +31,21 @@ def _native_tick_worker(connection, database_path):
     try:
         from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
+        tracemalloc.start()
         host = P2PHostRuntime(database_path=database_path, living_world=True)
         connection.send(("ready",))
         cpu_clock = getattr(time, "thread_time", time.process_time)
         wall_started = time.perf_counter()
         cpu_started = cpu_clock()
         advanced = host.tick()
+        memory_current, memory_peak = tracemalloc.get_traced_memory()
         outcome = (
             "result",
             advanced,
             (time.perf_counter() - wall_started) * 1000,
             (cpu_clock() - cpu_started) * 1000,
+            memory_current,
+            memory_peak,
         )
     except BaseException as error:
         outcome = ("error", type(error).__name__, str(error))
@@ -50,7 +54,16 @@ def _native_tick_worker(connection, database_path):
             try:
                 host.close()
             except BaseException as error:
-                outcome = ("error", type(error).__name__, str(error))
+                if outcome is None:
+                    outcome = ("error", type(error).__name__, str(error))
+                else:
+                    outcome = (
+                        "error",
+                        type(error).__name__,
+                        f"{outcome!r}; fermeture du runtime: {error}",
+                    )
+        if tracemalloc.is_tracing():
+            tracemalloc.stop()
     try:
         connection.send(outcome)
     except (BrokenPipeError, EOFError, OSError):
@@ -107,10 +120,10 @@ def _run_tick_with_timeout(database_path, timeout_ms):
             raise RuntimeError(f"{message[1]}: {message[2]}")
         if message[0] != "result":
             raise ChildProcessError(f"Résultat benchmark invalide : {message!r}")
-        _, advanced, wall_ms, cpu_ms = message
+        _, advanced, wall_ms, cpu_ms, memory_current, memory_peak = message
         if advanced is not True:
             raise RuntimeError("host.tick() n'a pas avancé la simulation.")
-        return wall_ms, cpu_ms
+        return wall_ms, cpu_ms, memory_current, memory_peak
     except BaseException:
         _terminate_process(process)
         raise
@@ -248,56 +261,57 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         entity_counts = []
         session_counts = []
         simulation_diagnostics = []
-        cpu_clock = getattr(time, "thread_time", time.process_time)
-        tracemalloc.start()
-        try:
-            for _ in range(SCENARIO["tick_count"]):
-                time.sleep(SCENARIO["tick_interval_ms"] / 1000)
-                host.close()
-                host = None
-                try:
-                    wall_ms, cpu_ms = _run_tick_with_timeout(
-                        database_path, SCENARIO["measurement_timeout_ms"]
-                    )
-                except BaseException as error:
-                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
-                    if output:
-                        _write_native_failure_report(
-                            output, len(wall_samples), wall_samples, cpu_samples, error
-                        )
-                    raise
-                host = P2PHostRuntime(database_path=database_path, living_world=True)
-                cpu_samples.append(cpu_ms)
-                wall_samples.append(wall_ms)
-                entity_counts.append(host.service.simulation_entity_counts())
-                session_counts.append(host.service.simulation_session_count())
-                party = host.service.simulation_store.load_tutorial_data(session_id)
-                simulation_diagnostics.append(
-                    {
-                        "position": party.get("position"),
-                        "step": party.get("step"),
-                        "levels": sorted(
-                            character.get("level")
-                            for character in party.get("characters", {}).values()
-                        ),
-                        "rng_state": party.get("_simulation_rng", {}).get("state"),
-                        "spawner_count": len(
-                            __import__(
-                                "jeuxRPG.multiplayer.map_building",
-                                fromlist=["spawners"],
-                            ).spawners(
-                                __import__(
-                                    "jeuxRPG.multiplayer.fields",
-                                    fromlist=["MAPS"],
-                                ).MAPS["clearing"]
-                            )
-                        ),
-                        "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
-                    }
+        memory_current_samples = []
+        memory_peak_samples = []
+        for _ in range(SCENARIO["tick_count"]):
+            time.sleep(SCENARIO["tick_interval_ms"] / 1000)
+            host.close()
+            host = None
+            try:
+                wall_ms, cpu_ms, memory_current, memory_peak = _run_tick_with_timeout(
+                    database_path, SCENARIO["measurement_timeout_ms"]
                 )
-            memory_current, memory_peak = tracemalloc.get_traced_memory()
-        finally:
-            tracemalloc.stop()
+            except BaseException as error:
+                output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+                if output:
+                    _write_native_failure_report(
+                        output, len(wall_samples), wall_samples, cpu_samples, error
+                    )
+                raise
+            host = P2PHostRuntime(database_path=database_path, living_world=True)
+            cpu_samples.append(cpu_ms)
+            wall_samples.append(wall_ms)
+            memory_current_samples.append(memory_current)
+            memory_peak_samples.append(memory_peak)
+            entity_counts.append(host.service.simulation_entity_counts())
+            session_counts.append(host.service.simulation_session_count())
+            party = host.service.simulation_store.load_tutorial_data(session_id)
+            simulation_diagnostics.append(
+                {
+                    "position": party.get("position"),
+                    "step": party.get("step"),
+                    "levels": sorted(
+                        character.get("level")
+                        for character in party.get("characters", {}).values()
+                    ),
+                    "rng_state": party.get("_simulation_rng", {}).get("state"),
+                    "spawner_count": len(
+                        __import__(
+                            "jeuxRPG.multiplayer.map_building",
+                            fromlist=["spawners"],
+                        ).spawners(
+                            __import__(
+                                "jeuxRPG.multiplayer.fields",
+                                fromlist=["MAPS"],
+                            ).MAPS["clearing"]
+                        )
+                    ),
+                    "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
+                }
+            )
+        memory_current, memory_peak = tracemalloc.get_traced_memory()
+        memory_current = max(memory_current_samples)
+        memory_peak = max(memory_peak_samples)
         entity_count = sum(entity_counts[0].values())
         session_count = session_counts[0]
         assert entity_count > 0
