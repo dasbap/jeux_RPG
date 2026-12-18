@@ -72,12 +72,12 @@ def _native_tick_worker(connection, database_path):
         connection.close()
 
 
-def _run_tick_with_timeout(database_path, timeout_ms):
+def _run_isolated_process(target, args, timeout_ms, operation="host.tick()"):
     context = multiprocessing.get_context("spawn")
     parent_connection, child_connection = context.Pipe(duplex=False)
     process = context.Process(
-        target=_native_tick_worker,
-        args=(child_connection, str(database_path)),
+        target=target,
+        args=(child_connection, *args),
         name="p2p-native-benchmark-tick",
     )
     process.start()
@@ -98,7 +98,9 @@ def _run_tick_with_timeout(database_path, timeout_ms):
             raise ChildProcessError(f"Protocole benchmark invalide : {message!r}")
         deadline = time.monotonic() + timeout_ms / 1000
         if not parent_connection.poll(max(0, deadline - time.monotonic())):
-            raise TimeoutError(f"host.tick() a dépassé le délai de {timeout_ms} ms.")
+            raise TimeoutError(
+                f"{operation} a dépassé le délai de {timeout_ms} ms."
+            )
         try:
             message = parent_connection.recv()
         except EOFError as error:
@@ -120,10 +122,7 @@ def _run_tick_with_timeout(database_path, timeout_ms):
             raise RuntimeError(f"{message[1]}: {message[2]}")
         if message[0] != "result":
             raise ChildProcessError(f"Résultat benchmark invalide : {message!r}")
-        _, advanced, wall_ms, cpu_ms, memory_current, memory_peak = message
-        if advanced is not True:
-            raise RuntimeError("host.tick() n'a pas avancé la simulation.")
-        return wall_ms, cpu_ms, memory_current, memory_peak
+        return message[1:]
     except BaseException:
         _terminate_process(process)
         raise
@@ -132,6 +131,17 @@ def _run_tick_with_timeout(database_path, timeout_ms):
         if process.is_alive():
             _terminate_process(process)
         process.close()
+
+
+def _run_tick_with_timeout(database_path, timeout_ms):
+    advanced, wall_ms, cpu_ms, memory_current, memory_peak = _run_isolated_process(
+        _native_tick_worker,
+        (str(database_path),),
+        timeout_ms,
+    )
+    if advanced is not True:
+        raise RuntimeError("host.tick() n'a pas avancé la simulation.")
+    return wall_ms, cpu_ms, memory_current, memory_peak
 
 
 def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, error):
@@ -448,60 +458,16 @@ def _error_tick_worker(connection):
     connection.close()
 
 
-def _run_isolated_test_worker(target, args, timeout_ms):
-    context = multiprocessing.get_context("spawn")
-    parent_connection, child_connection = context.Pipe(duplex=False)
-    process = context.Process(target=target, args=(child_connection, *args))
-    process.start()
-    child_connection.close()
-    try:
-        startup_deadline = time.monotonic() + 10
-        if not parent_connection.poll(max(0, startup_deadline - time.monotonic())):
-            raise TimeoutError("Processus enfant bloqué au démarrage.")
-        if parent_connection.recv()[0] != "ready":
-            raise ChildProcessError("Démarrage enfant invalide.")
-        deadline = time.monotonic() + timeout_ms / 1000
-        if not parent_connection.poll(max(0, deadline - time.monotonic())):
-            raise TimeoutError("host.tick() timeout")
-        try:
-            message = parent_connection.recv()
-        except EOFError as error:
-            process.join(timeout=0.2)
-            raise ChildProcessError(
-                f"Processus enfant terminé sans résultat (code {process.exitcode})."
-            ) from error
-        process.join(timeout=max(0, deadline - time.monotonic()))
-        if process.is_alive():
-            raise TimeoutError("host.tick() timeout")
-        if process.exitcode != 0:
-            raise ChildProcessError(
-                f"Processus enfant arrêté avec le code {process.exitcode}."
-            )
-        if message[0] == "error":
-            raise RuntimeError(f"{message[1]}: {message[2]}")
-        if message[0] != "result":
-            raise RuntimeError(f"Résultat enfant invalide : {message!r}")
-        return message[2], message[3]
-    except BaseException:
-        _terminate_process(process)
-        raise
-    finally:
-        parent_connection.close()
-        if process.is_alive():
-            _terminate_process(process)
-        process.close()
-
-
 @pytest.mark.performance
 def test_native_tick_watchdog_terminates_blocking_child():
     with pytest.raises(TimeoutError, match="host.tick"):
-        _run_isolated_test_worker(_blocking_tick_worker, (2,), 50)
+        _run_isolated_process(_blocking_tick_worker, (2,), 50)
     assert multiprocessing.active_children() == []
 
 
 @pytest.mark.performance
 def test_native_tick_child_normal_exit_is_reported():
-    wall_ms, cpu_ms = _run_isolated_test_worker(_blocking_tick_worker, (0.01,), 1000)
+    wall_ms, cpu_ms = _run_isolated_process(_blocking_tick_worker, (0.01,), 1000)
     assert wall_ms == pytest.approx(10, abs=5)
     assert cpu_ms == 0
     assert multiprocessing.active_children() == []
@@ -510,7 +476,7 @@ def test_native_tick_child_normal_exit_is_reported():
 @pytest.mark.performance
 def test_native_tick_exception_is_not_hidden():
     with pytest.raises(RuntimeError, match="ValueError: tick failed"):
-        _run_isolated_test_worker(_error_tick_worker, (), 1000)
+        _run_isolated_process(_error_tick_worker, (), 1000)
 
 
 @pytest.mark.performance
@@ -522,14 +488,14 @@ def test_native_tick_parent_interruption_stops_child(monkeypatch):
 
     monkeypatch.setattr(Connection, "poll", interrupt_poll)
     with pytest.raises(KeyboardInterrupt):
-        _run_isolated_test_worker(_blocking_tick_worker, (2,), 1000)
+        _run_isolated_process(_blocking_tick_worker, (2,), 1000)
     assert multiprocessing.active_children() == []
 
 
 @pytest.mark.performance
 def test_native_tick_forced_child_exit_is_reaped():
     with pytest.raises(ChildProcessError, match="sans résultat"):
-        _run_isolated_test_worker(_crashing_tick_worker, (), 1000)
+        _run_isolated_process(_crashing_tick_worker, (), 1000)
     assert multiprocessing.active_children() == []
 
 
