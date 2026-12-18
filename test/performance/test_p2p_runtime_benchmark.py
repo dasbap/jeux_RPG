@@ -330,6 +330,98 @@ def _simulation_snapshot_digest(host, session_pairs):
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
+def _run_native_pass(
+    database_path,
+    trace_memory,
+    initial_game_time,
+    failure_wall_samples=None,
+    failure_cpu_samples=None,
+):
+    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+    wall_samples = []
+    cpu_samples = []
+    memory_current = 0
+    memory_peak = 0
+    entity_counts = []
+    session_counts = []
+    simulation_diagnostics = []
+    report_wall_samples = (
+        failure_wall_samples if failure_wall_samples is not None else wall_samples
+    )
+    report_cpu_samples = (
+        failure_cpu_samples if failure_cpu_samples is not None else cpu_samples
+    )
+    try:
+        process, connection = _start_isolated_process(
+            _native_tick_worker,
+            (str(database_path), trace_memory, initial_game_time),
+        )
+    except BaseException as error:
+        if output:
+            _write_native_failure_report(
+                output, len(report_wall_samples), report_wall_samples, report_cpu_samples, error
+            )
+        raise
+    failure_report_written = False
+    try:
+        for _ in range(SCENARIO["tick_count"]):
+            try:
+                time.sleep(SCENARIO["tick_interval_ms"] / 1000)
+                (
+                    wall_ms,
+                    cpu_ms,
+                    current_memory,
+                    peak_memory,
+                    tick_entity_counts,
+                    tick_session_count,
+                    tick_diagnostics,
+                ) = _run_tick_with_timeout(
+                    process, connection, SCENARIO["measurement_timeout_ms"]
+                )
+            except BaseException as error:
+                if output:
+                    _write_native_failure_report(
+                        output,
+                        len(report_wall_samples),
+                        report_wall_samples,
+                        report_cpu_samples,
+                        error,
+                    )
+                failure_report_written = True
+                raise
+            wall_samples.append(wall_ms)
+            cpu_samples.append(cpu_ms)
+            memory_current = current_memory
+            memory_peak = max(memory_peak, peak_memory)
+            entity_counts.append(tick_entity_counts)
+            session_counts.append(tick_session_count)
+            simulation_diagnostics.append(tick_diagnostics)
+    finally:
+        try:
+            _stop_isolated_process(
+                process, connection, check_exit=not failure_report_written
+            )
+        except BaseException as error:
+            if output and not failure_report_written:
+                _write_native_failure_report(
+                    output,
+                    len(report_wall_samples) - 1,
+                    report_wall_samples,
+                    report_cpu_samples,
+                    error,
+                )
+            raise
+    return {
+        "wall_samples": wall_samples,
+        "cpu_samples": cpu_samples,
+        "memory_current": memory_current,
+        "memory_peak": memory_peak,
+        "entity_counts": entity_counts,
+        "session_counts": session_counts,
+        "simulation_diagnostics": simulation_diagnostics,
+    }
+
+
 @pytest.mark.performance
 def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     scenario = _scenario_for_requested_client_count()
@@ -415,147 +507,29 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             client_id: dict(client) for client_id, client in host.clients.items()
         }
         initial_game_time = benchmark_clock.now()
-        wall_samples = []
-        cpu_samples = []
-        entity_counts = []
-        session_counts = []
-        simulation_diagnostics = []
         host.close()
         host = None
         timing_database_path = tmp_path / "p2p-host-timing.sqlite3"
         memory_database_path = tmp_path / "p2p-host-memory.sqlite3"
         shutil.copy2(database_path, timing_database_path)
         shutil.copy2(database_path, memory_database_path)
-        try:
-            process, connection = _start_isolated_process(
-                _native_tick_worker, (str(timing_database_path), False, initial_game_time)
-            )
-        except BaseException as error:
-            output = os.environ.get("P2P_BENCHMARK_OUTPUT")
-            if output:
-                _write_native_failure_report(
-                    output, -1, wall_samples, cpu_samples, error
-                )
-            raise
-        failure_report_written = False
-        try:
-            for _ in range(SCENARIO["tick_count"]):
-                tick_started = False
-                try:
-                    time.sleep(SCENARIO["tick_interval_ms"] / 1000)
-                    tick_started = True
-                    (
-                        wall_ms,
-                        cpu_ms,
-                        _,
-                        _,
-                        tick_entity_counts,
-                        tick_session_count,
-                        tick_diagnostics,
-                    ) = _run_tick_with_timeout(
-                        process, connection, SCENARIO["measurement_timeout_ms"]
-                    )
-                except BaseException as error:
-                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
-                    if output:
-                        failed_tick_index = (
-                            len(wall_samples) if tick_started else len(wall_samples) - 1
-                        )
-                        _write_native_failure_report(
-                            output,
-                            failed_tick_index,
-                            wall_samples,
-                            cpu_samples,
-                            error,
-                        )
-                    failure_report_written = True
-                    raise
-                cpu_samples.append(cpu_ms)
-                wall_samples.append(wall_ms)
-                entity_counts.append(tick_entity_counts)
-                session_counts.append(tick_session_count)
-                simulation_diagnostics.append(tick_diagnostics)
-        finally:
-            try:
-                _stop_isolated_process(
-                    process, connection, check_exit=not failure_report_written
-                )
-            except BaseException as error:
-                if not failure_report_written:
-                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
-                    if output:
-                        _write_native_failure_report(
-                            output,
-                            len(wall_samples) - 1,
-                            wall_samples,
-                            cpu_samples,
-                            error,
-                        )
-                raise
-        memory_current = 0
-        memory_peak = 0
-        try:
-            memory_process, memory_connection = _start_isolated_process(
-                _native_tick_worker, (str(memory_database_path), True, initial_game_time)
-            )
-        except BaseException as error:
-            output = os.environ.get("P2P_BENCHMARK_OUTPUT")
-            if output:
-                _write_native_failure_report(
-                    output, SCENARIO["tick_count"], wall_samples, cpu_samples, error
-                )
-            raise
-        memory_failure_report_written = False
-        try:
-            for _ in range(SCENARIO["tick_count"]):
-                try:
-                    time.sleep(SCENARIO["tick_interval_ms"] / 1000)
-                    (
-                        _,
-                        _,
-                        current_memory,
-                        peak_memory,
-                        _,
-                        _,
-                        _,
-                    ) = _run_tick_with_timeout(
-                        memory_process,
-                        memory_connection,
-                        SCENARIO["measurement_timeout_ms"],
-                    )
-                except BaseException as error:
-                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
-                    if output:
-                        _write_native_failure_report(
-                            output,
-                            SCENARIO["tick_count"],
-                            wall_samples,
-                            cpu_samples,
-                            error,
-                        )
-                    memory_failure_report_written = True
-                    raise
-                memory_current = current_memory
-                memory_peak = max(memory_peak, peak_memory)
-        finally:
-            try:
-                _stop_isolated_process(
-                    memory_process,
-                    memory_connection,
-                    check_exit=not memory_failure_report_written,
-                )
-            except BaseException as error:
-                if not memory_failure_report_written:
-                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
-                    if output:
-                        _write_native_failure_report(
-                            output,
-                            SCENARIO["tick_count"],
-                            wall_samples,
-                            cpu_samples,
-                            error,
-                        )
-                raise
+        timing_pass = _run_native_pass(
+            timing_database_path, False, initial_game_time
+        )
+        wall_samples = timing_pass["wall_samples"]
+        cpu_samples = timing_pass["cpu_samples"]
+        entity_counts = timing_pass["entity_counts"]
+        session_counts = timing_pass["session_counts"]
+        simulation_diagnostics = timing_pass["simulation_diagnostics"]
+        memory_pass = _run_native_pass(
+            memory_database_path,
+            True,
+            initial_game_time,
+            wall_samples,
+            cpu_samples,
+        )
+        memory_current = memory_pass["memory_current"]
+        memory_peak = memory_pass["memory_peak"]
         final_game_time = initial_game_time + (
             SCENARIO["tick_count"] * SCENARIO["tick_interval_ms"] / 1000
         )
