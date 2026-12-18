@@ -33,10 +33,14 @@ def test_world_tick_uses_tree_cloning_without_deepcopy(monkeypatch, catalog):
     original_deepcopy = copy.deepcopy
     original_copy = copy.copy
     for loaded_module in tuple(sys.modules.values()):
-        if getattr(loaded_module, "deepcopy", None) is original_deepcopy:
-            monkeypatch.setattr(loaded_module, "deepcopy", forbidden_deepcopy)
-        if getattr(loaded_module, "copy", None) is original_copy:
-            monkeypatch.setattr(loaded_module, "copy", forbidden_copy)
+        namespace = getattr(loaded_module, "__dict__", None)
+        if namespace is None:
+            continue
+        for name, value in tuple(namespace.items()):
+            if value is original_deepcopy:
+                monkeypatch.setattr(loaded_module, name, forbidden_deepcopy)
+            elif value is original_copy:
+                monkeypatch.setattr(loaded_module, name, forbidden_copy)
 
     updated, count = simulation.advance(state, 20)
 
