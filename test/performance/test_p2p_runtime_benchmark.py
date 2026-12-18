@@ -98,9 +98,7 @@ def _run_isolated_process(target, args, timeout_ms, operation="host.tick()"):
             raise ChildProcessError(f"Protocole benchmark invalide : {message!r}")
         deadline = time.monotonic() + timeout_ms / 1000
         if not parent_connection.poll(max(0, deadline - time.monotonic())):
-            raise TimeoutError(
-                f"{operation} a dépassé le délai de {timeout_ms} ms."
-            )
+            raise TimeoutError(f"{operation} a dépassé le délai de {timeout_ms} ms.")
         try:
             message = parent_connection.recv()
         except EOFError as error:
