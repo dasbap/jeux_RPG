@@ -139,7 +139,9 @@ def create_mob(maps, identifier, config, index, first=False):
         "loot": clone_simulation_tree(definition.get("loot", {})),
         "drops": drop_rules(definition, tutorial.forge.RARE_DROPS),
         "abilities": [
-            clone_simulation_tree(ability) for ability in abilities if ability["level"] <= level
+            clone_simulation_tree(ability)
+            for ability in abilities
+            if ability["level"] <= level
         ],
         "phases": clone_simulation_tree(definition.get("phases", [])),
         "phase_index": 0,
