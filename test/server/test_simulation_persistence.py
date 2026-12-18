@@ -1166,8 +1166,9 @@ def test_save_state_validates_new_snapshot_without_revalidating_replaced_disk_da
 
 
 
-
-def test_tick_validates_persisted_snapshot_only_at_load_boundary(tmp_path, monkeypatch):
+def test_tick_validates_persisted_snapshot_only_at_load_boundary(
+    tmp_path, monkeypatch
+):
     clock = FakeClock()
     service = GameService(
         tmp_path / "simulation-tick-validation-boundary.sqlite3",
@@ -1191,9 +1192,12 @@ def test_tick_validates_persisted_snapshot_only_at_load_boundary(tmp_path, monke
         service.tick()
 
         assert validation_calls == 1
-        assert service.db.execute(
-            "SELECT revision FROM sessions WHERE id=?", (session_id,)
-        ).fetchone()["revision"] >= 2
+        assert (
+            service.db.execute(
+                "SELECT revision FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()["revision"]
+            >= 2
+        )
         validation_calls = 0
         restored = service.simulation_store.load_state(session_id)
         assert validation_calls == 1
