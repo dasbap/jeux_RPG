@@ -58,7 +58,7 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
     import copy
     import sys
 
-    from jeuxRPG.multiplayer import simulation_engine, simulation_persistence
+    from jeuxRPG.multiplayer import simulation_persistence
 
     host = P2PHostRuntime()
     try:
