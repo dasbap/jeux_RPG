@@ -417,7 +417,7 @@ def main():
     if input_error is not None:
         report = incomplete_comparison_report(scenario, native, pyodide, input_error)
         Path(args.output).write_text(
-            json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
         print(json.dumps(report, sort_keys=True))
         raise SystemExit(f"Comparaison P2P impossible ; rapport partiel écrit : {input_error}")
