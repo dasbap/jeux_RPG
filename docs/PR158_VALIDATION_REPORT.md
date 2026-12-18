@@ -2,7 +2,7 @@
 
 Date du contrôle : 18 décembre 2026  
 Révision de départ examinée : `868cfbf48d4dd3cbf1cd826d1228b2078a0d3454`  
-HEAD courant de validation : `20bc8f3d68ec5120196dfda61ca9f7e5018601df`
+HEAD courant de validation : `b6429d2551078fcf2050fe9e6da4aa8b8bb4f1b5`
 
 ## Résultats
 
@@ -12,9 +12,9 @@ HEAD courant de validation : `20bc8f3d68ec5120196dfda61ca9f7e5018601df`
 | Entrées Python documentées | Vérification statique | Les modules et scripts déclarés dans `pyproject.toml` existent ; les points d'entrée Builder, éditeur de cartes, CLI et serveur ont été comparés au code. |
 | Scripts Electron documentés | Vérification statique | Les scripts `start`, `test`, `build:win` et `build:linux` existent dans `desktop/package.json`. |
 | Packaging Docker | Vérification statique | Les cibles, étapes Docker et destinations des artefacts ont été comparées à `build-distribution.cmd`, `scripts/build-docker.sh`, `deploy/build/Dockerfile` et `scripts/build_container.py`. |
-| Docstrings | Revue ciblée | Les contrats des méthodes inspectées ont été comparés aux signatures et aux branches d'implémentation. Ce contrôle n'est pas un audit exhaustif de toutes les docstrings. |
+| Docstrings | Revue ciblée | Une incohérence de contrat dans `Inventory.add_materials` a été corrigée : toutes les entrées sont validées avant mutation. La revue n'est pas exhaustive. |
 | Test automatisé | Ajouté | `test/documentation/test_readme_links.py` vérifie les cibles locales des liens dans les README, en ignorant les blocs de code et les URL externes. |
-| Cinq workflows CI | En cours sur le HEAD courant | Les cinq workflows doivent terminer sur `20bc8f3...` ; les résultats d'un SHA antérieur ne sont pas réutilisés. Le premier passage de lint a signalé un formatage Ruff, corrigé dans le commit courant. |
+| Cinq workflows CI | À vérifier sur le HEAD courant | Le passage précédent sur `20bc8f3...` avait lint et installation réussis ; les autres workflows étaient encore en cours. Les résultats d'un SHA antérieur ne valident pas `b6429d2...`. |
 
 ## Vérifications statiques détaillées
 
@@ -24,6 +24,7 @@ HEAD courant de validation : `20bc8f3d68ec5120196dfda61ca9f7e5018601df`
 - Les commandes npm documentées correspondent aux scripts présents dans `desktop/package.json`.
 - Les destinations d'export Windows, Linux et Android décrites dans le README sont cohérentes avec la table `ARTIFACTS` de `scripts/build_container.py`.
 - Les liens locaux des README et guides Markdown modifiés ont été contrôlés contre l'arbre Git du SHA de départ ; aucune cible locale manquante n'a été relevée dans ce contrôle.
+- La docstring de `Inventory.add_materials` indique désormais correctement que la validation complète précède toute mutation.
 
 ## Limites non levées
 
