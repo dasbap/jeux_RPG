@@ -324,7 +324,11 @@ class GameService(AccountMixin, LivingWorldMixin):
                         now,
                         world_advanced=True,
                     )
-                    before = deepcopy(party) if guard_context is not None else party
+                    if guard_context is not None:
+                        before = dict(party)
+                        before["battle"] = dict(party.get("battle", {}))
+                    else:
+                        before = party
                     rng, persistent_rng, initial_rng_state = self._session_random(
                         party, row["session_id"]
                     )
