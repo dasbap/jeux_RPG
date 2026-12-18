@@ -150,6 +150,29 @@ def process_rss_bytes(pid: int) -> int | None:
     return None
 
 
+def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
+    executable = shutil.which("nvidia-smi")
+    if executable is None:
+        return None
+    try:
+        result = subprocess.run(
+            [executable, f"--id={gpu_index}", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, check=False, timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode:
+        return None
+    for line in result.stdout.splitlines():
+        fields = [field.strip() for field in line.split(",")]
+        if len(fields) == 2 and fields[0].isdigit() and int(fields[0]) == pid:
+            try:
+                return int(fields[1]) * 1024**2
+            except ValueError:
+                return None
+    return None
+
+
 def snapshot(gpu_index: int = 0, include_vram: bool = False) -> ResourceSnapshot:
     return ResourceSnapshot(
         ram_available_bytes=available_ram_bytes(),
@@ -167,6 +190,7 @@ def generation_slot(
     gpu_index: int = 0,
     lock_path: str | Path | None = None,
     poll_seconds: float = 0.25,
+    lock_timeout_seconds: float | None = None,
     measure_vram: bool = False,
 ) -> Iterator[ResourceSnapshot]:
     if required_ram_gib is not None and (
@@ -181,6 +205,10 @@ def generation_slot(
         raise ValueError("poll_seconds doit être fini et strictement positif.")
     if gpu_index < 0:
         raise ValueError("gpu_index doit être positif ou nul.")
+    if lock_timeout_seconds is not None and (
+        not math.isfinite(lock_timeout_seconds) or lock_timeout_seconds <= 0
+    ):
+        raise ValueError("lock_timeout_seconds doit être fini et strictement positif.")
 
     path = (
         Path(lock_path)
@@ -190,6 +218,7 @@ def generation_slot(
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = path.open("a+b")
     locked = False
+    lock_started = time.monotonic()
     try:
         while not locked:
             try:
@@ -208,10 +237,14 @@ def generation_slot(
                     fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 locked = True
             except BlockingIOError:
+                if lock_timeout_seconds is not None and time.monotonic() - lock_started >= lock_timeout_seconds:
+                    raise ResourceCheckError("Délai dépassé en attendant le verrou de génération.")
                 time.sleep(poll_seconds)
             except OSError as error:
                 if error.errno not in {errno.EACCES, errno.EAGAIN, errno.EDEADLK}:
                     raise
+                if lock_timeout_seconds is not None and time.monotonic() - lock_started >= lock_timeout_seconds:
+                    raise ResourceCheckError("Délai dépassé en attendant le verrou de génération.") from error
                 time.sleep(poll_seconds)
 
         measured = snapshot(
@@ -265,6 +298,7 @@ def run(
     sample_interval_seconds: float = 0.25,
     measure_vram: bool = False,
     timeout_seconds: float | None = None,
+    lock_timeout_seconds: float | None = None,
 ) -> int:
     if not command:
         raise ValueError("Une commande de génération est requise.")
@@ -278,6 +312,7 @@ def run(
         gpu_index=gpu_index,
         lock_path=lock_path,
         measure_vram=measure_vram,
+        lock_timeout_seconds=lock_timeout_seconds,
     ) as resources:
         print(
             "Ressources avant lancement : "
@@ -314,6 +349,7 @@ def run(
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
         peak_process_rss = process_rss_bytes(process.pid)
+        peak_process_vram = process_vram_bytes(process.pid, gpu_index) if measure_vram else None
         telemetry_errors = []
         started = time.monotonic()
         exit_code = None
@@ -355,6 +391,14 @@ def run(
                         minimum_vram = min(
                             minimum_vram, available_vram_bytes(gpu_index)
                         )
+                    if measure_vram:
+                        current_process_vram = process_vram_bytes(process.pid, gpu_index)
+                        if current_process_vram is not None:
+                            peak_process_vram = (
+                                current_process_vram
+                                if peak_process_vram is None
+                                else max(peak_process_vram, current_process_vram)
+                            )
                 except ResourceCheckError as error:
                     telemetry_errors.append(str(error))
             if exit_code is None:
@@ -374,11 +418,20 @@ def run(
                 except subprocess.TimeoutExpired:
                     process.kill()
             else:
-                process.terminate()
+                try:
+                    os.killpg(process.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
             try:
-                process.wait(timeout=10)
+                process.wait(timeout=3)
             except subprocess.TimeoutExpired:
-                process.kill()
+                if os.name == "nt":
+                    process.kill()
+                else:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
                 process.wait()
             exit_code = 130
             raise
@@ -398,6 +451,12 @@ def run(
                             else "/proc VmRSS sampled"
                             if Path("/proc").is_dir() and peak_process_rss is not None
                             else "unavailable on this platform"
+                        ),
+                        "peak_vram_bytes": peak_process_vram,
+                        "vram_measurement_method": (
+                            "sampled nvidia-smi compute-apps PID match"
+                            if peak_process_vram is not None else
+                            "unavailable or process not exposed by NVIDIA compute-apps"
                         ),
                     },
                     "system_memory": {
@@ -437,6 +496,7 @@ def main() -> int:
     parser.add_argument("--sample-interval-seconds", type=float, default=0.25)
     parser.add_argument("--measure-vram", action="store_true")
     parser.add_argument("--timeout-seconds", type=float)
+    parser.add_argument("--lock-timeout-seconds", type=float)
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
@@ -451,6 +511,7 @@ def main() -> int:
             sample_interval_seconds=args.sample_interval_seconds,
             measure_vram=args.measure_vram,
             timeout_seconds=args.timeout_seconds,
+            lock_timeout_seconds=args.lock_timeout_seconds,
         )
     except (ResourceCheckError, ValueError, OSError) as error:
         print(f"GENERATION_REFUSED: {error}", file=sys.stderr)
