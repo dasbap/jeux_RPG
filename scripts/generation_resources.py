@@ -15,12 +15,12 @@ import subprocess
 import sys
 import tempfile
 import time
-
-import psutil
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
+
+import psutil
 
 GIB = 1024**3
 
