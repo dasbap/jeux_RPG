@@ -44,8 +44,11 @@ jobs:
         run: |
           status=0
           for iteration in 1 2 3 4 5; do
-            P2P_BENCHMARK_OUTPUT="p2p-native-benchmark-${iteration}.json" python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy
-            result=$?
+            if P2P_BENCHMARK_OUTPUT="p2p-native-benchmark-${iteration}.json" python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy; then
+              result=0
+            else
+              result=$?
+            fi
             cp performance.xml "performance-${iteration}.xml" || status=1
             if [ "$result" -ne 0 ]; then status=1; fi
           done
