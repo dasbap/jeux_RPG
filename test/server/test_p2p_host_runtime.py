@@ -2191,8 +2191,8 @@ def _assert_p2p_mutation_failure_rolls_back_and_retries(
 def test_p2p_movement_failure_rolls_back_state_and_keeps_other_session_independent():
     host = P2PHostRuntime()
     try:
-        first = host.register("atomic-move", "Déplacement atomique", "Knight", "c" * 64)
-        second = host.register("atomic-healthy", "Session saine", "Mage", "d" * 64)
+        host.register("atomic-move", "Déplacement atomique", "Knight", "c" * 64)
+        host.register("atomic-healthy", "Session saine", "Mage", "d" * 64)
         failed_session = host.command(
             "atomic-move", "atomic-move-tutorial", "tutorial", {}
         )["session"]
