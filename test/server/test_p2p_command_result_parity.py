@@ -17,7 +17,7 @@ class FixedClock:
 
 
 def _declared_commands():
-    method = ast.parse(textwrap.dedent(inspect.getsource(GameService.command))).body[0]
+    method = ast.parse(textwrap.dedent(inspect.getsource(GameService._command))).body[0]
     assignments = {
         target.id: node.value
         for node in ast.walk(method)
