@@ -16,6 +16,7 @@ from . import (
     progression,
 )
 from .map_assets import read_catalog
+from .simulation_copy import clone_simulation_tree
 
 PRESETS = read_catalog("encounters")
 PLAYER_VISION = content.WORLD["player_vision"]
@@ -483,7 +484,7 @@ def advance_companions(party, characters, preset, now):
             continue
         key = site["id"]
         if key not in companions:
-            companions[key] = {**deepcopy(site), "owner": owner, "next_move": now}
+            companions[key] = {**clone_simulation_tree(site), "owner": owner, "next_move": now}
         unit = companions[key]
         unit.setdefault("hp", site.get("hp", 20))
         unit.setdefault("max_hp", unit["hp"])
@@ -1788,7 +1789,7 @@ def _advance_mob(party, mob, characters, units, preset, now, random, messages):
             messages.append(f"{mob['name']} appelle ses alliés.")
             for ally in unalerted_allies(party, mob):
                 ally["alerted"] = True
-                ally["last_known"] = deepcopy(mob["last_known"])
+                ally["last_known"] = clone_simulation_tree(mob["last_known"])
                 ally["state"] = "search"
                 ally["search_until"] = now + SEARCH_TIME
         return
