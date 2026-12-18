@@ -2202,10 +2202,7 @@ def test_p2p_movement_failure_rolls_back_state_and_keeps_other_session_independe
         failed_id = failed_session["id"]
         healthy_id = healthy_session["id"]
 
-        for player_id, session_id in (
-            (first["player"]["id"], failed_id),
-            (second["player"]["id"], healthy_id),
-        ):
+        for session_id in (failed_id, healthy_id):
             party = json.loads(
                 host.db.execute(
                     "SELECT data FROM tutorials WHERE session_id=?",
