@@ -1,7 +1,7 @@
 import math
-from .simulation_copy import clone_simulation_tree
 
 from . import progression
+from .simulation_copy import clone_simulation_tree
 
 
 def native_skill(ability):
