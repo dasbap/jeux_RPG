@@ -195,10 +195,10 @@ async function connect(page, origin, runtimeId) {
             status: 504,
             body: {
               error: "worker_timeout",
-              message: `L'hôte P2P n'a pas répondu à la requête ${type} après 120 secondes.`,
+              message: `L'hôte P2P n'a pas répondu à la requête ${type} après ${benchmarkScenario.measurement_timeout_ms / 1000} secondes.`,
             },
           });
-        }, 120000);
+        }, benchmarkScenario.measurement_timeout_ms);
         pending.set(id, {
           resolve: result => {
             clearTimeout(timeout);
