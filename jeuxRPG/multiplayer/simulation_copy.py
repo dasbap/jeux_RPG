@@ -20,6 +20,7 @@ def _is_atomic(value):
         )
     )
 
+
 def _clone_mapping(value, memo):
     cloned = {}
     memo[id(value)] = cloned
