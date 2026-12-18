@@ -378,14 +378,14 @@ class SQLiteSimulationStore:
         self, session_id, scope, owner, invite_hash, deadline, created_at
     ):
         self.connection.execute(
-            "INSERT INTO sessions (id, scope, owner, invite_hash, state, revision, deadline, winner, created, insertion_order) " 
+            "INSERT INTO sessions (id, scope, owner, invite_hash, state, revision, deadline, winner, created, insertion_order) "
             "VALUES (?, ?, ?, ?, 'lobby', 1, ?, NULL, ?, COALESCE((SELECT MAX(insertion_order) + 1 FROM sessions), 1))",
             (session_id, scope, owner, invite_hash, deadline, created_at),
         )
 
     def add_session_member(self, session_id, player_id, hp):
         self.connection.execute(
-            "INSERT INTO members (session_id, player_id, hp, ready_at, insertion_order) " 
+            "INSERT INTO members (session_id, player_id, hp, ready_at, insertion_order) "
             "VALUES (?, ?, ?, 0, COALESCE((SELECT MAX(insertion_order) + 1 FROM members WHERE session_id=?), 1))",
             (session_id, player_id, hp, session_id),
         )
