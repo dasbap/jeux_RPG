@@ -368,7 +368,12 @@ def _run_native_pass(
     try:
         process, connection = _start_isolated_process(
             _native_tick_worker,
-            (str(database_path), trace_memory, initial_game_time, not trace_memory),
+            (
+                str(database_path),
+                trace_memory,
+                initial_game_time,
+                not trace_memory,
+            ),
         )
     except BaseException as error:
         if output:
