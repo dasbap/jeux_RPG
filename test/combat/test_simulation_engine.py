@@ -1,8 +1,9 @@
 import json
 from copy import deepcopy
+import types
+import types
 from dataclasses import fields, is_dataclass
 from enum import Enum
-import types
 
 import pytest
 
