@@ -123,6 +123,11 @@ const workerSource = fs.readFileSync(
       port.postMessage({id, result: {status: 200, body: {restarted: true}}});
       return;
     }
+    if (message.type === "benchmark_stop_memory") {
+      python.runPython("import tracemalloc\\nif tracemalloc.is_tracing(): tracemalloc.stop()");
+      port.postMessage({id, result: {status: 200, body: {stopped: true}}});
+      return;
+    }
     if (message.type === "benchmark_tick") {
       const tickStarted = performance.now();
       python.globals.set("p2p_benchmark_trace_memory", Boolean(payload.trace_memory));
@@ -401,6 +406,8 @@ async function send(page, type, payload) {
         await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
       }
     }
+    const memoryStopped = await send(firstPage, "benchmark_stop_memory", {});
+    assert.equal(memoryStopped.status, 200);
     const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs);
     const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs);
     assert.equal(tickSamples[0].sessionCount, benchmarkClients.length / 2);
