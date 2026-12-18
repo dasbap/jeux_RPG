@@ -338,7 +338,9 @@ def test_process_vram_measurement_raises_on_execution_errors(monkeypatch, error)
         raise error
 
     monkeypatch.setattr(resources.subprocess, "run", fail)
-    with pytest.raises(resources.ResourceCheckError, match="Échec d'exécution de nvidia-smi"):
+    with pytest.raises(
+        resources.ResourceCheckError, match="Échec d'exécution de nvidia-smi"
+    ):
         resources.process_vram_bytes(456, 0)
 
 
@@ -350,7 +352,10 @@ def test_process_vram_measurement_raises_when_nvidia_smi_is_missing(
         resources.process_vram_bytes(456, 0)
 
 
-@pytest.mark.parametrize("stdout", ["456\\n", "456, 1, unexpected\\n", "456, not-a-number\\n"])
+@pytest.mark.parametrize(
+    "stdout",
+    ["456\n", "456, 1, unexpected\n", "456, not-a-number\n"],
+)
 def test_process_vram_measurement_raises_on_invalid_output(monkeypatch, stdout):
     class Result:
         returncode = 0
