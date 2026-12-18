@@ -152,6 +152,9 @@ def blueprint(class_name, level):
     return _BLUEPRINTS[key]
 
 
+blueprint.cache_clear = _BLUEPRINTS.clear
+
+
 def unpack(data, master=None):
     if master is None:
         model = blueprint(data["class_name"], data["level"])
