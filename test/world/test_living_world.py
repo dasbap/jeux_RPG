@@ -4,6 +4,7 @@ from copy import deepcopy
 
 import pytest
 
+from jeuxRPG.multiplayer import living_world as living_world_module
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
 from jeuxRPG.multiplayer.living_world_catalog import DEFAULT_RULES, build_catalog
 from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
@@ -16,6 +17,23 @@ def no_network(monkeypatch):
 
     monkeypatch.setattr(socket, "create_connection", blocked)
     monkeypatch.setattr(socket.socket, "connect", blocked)
+
+
+def test_world_tick_uses_tree_cloning_without_deepcopy(monkeypatch, catalog):
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+
+    def forbidden_deepcopy(*args, **kwargs):
+        raise AssertionError("Le tick du monde vivant ne doit pas appeler deepcopy.")
+
+    monkeypatch.setattr(
+        living_world_module, "deepcopy", forbidden_deepcopy, raising=False
+    )
+    updated, count = simulation.advance(state, 20)
+
+    assert count > 0
+    assert state["processed"] == 0
+    assert updated["processed"] == count
 
 
 def test_month_offline_has_bounded_calendar_and_resumable_work():
