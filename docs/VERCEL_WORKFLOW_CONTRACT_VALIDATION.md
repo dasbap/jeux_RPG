@@ -1,22 +1,32 @@
 # Validation statique du workflow de publication Vercel
 
-Le test `test/deploy/test_deploy_workflow_contract.py` vérifie le contrat du workflow sans exécuter GitHub Actions ni appeler Vercel.
+Le test `test/deploy/test_deploy_workflow_contract.py` charge le workflow avec un parseur YAML et contrôle sa structure réelle. Les configurations de test sont modifiées en mémoire ; aucune mutation n'est écrite dans le dépôt.
 
 ## Contrôles couverts
 
-- Déclencheur `push` limité à `prod` et conservation de `workflow_dispatch`.
-- Présence exacte des neuf contrôles CI requis.
-- Récupération des check-runs à partir du SHA exact transmis par `GITHUB_SHA`.
-- Dépendance du job de publication envers le job de qualité.
-- Ordre des contrôles, sauvegarde chiffrée, stockage, configuration, build, préparation de version, vérification en ligne et promotion.
-- Conservation de `git.deploymentEnabled: false`.
+- Déclencheurs autorisés : `push` avec `branches: [prod]` et `workflow_dispatch` sans filtre.
+- Présence exacte des neuf contrôles CI requis : tests Python 3.11/3.12/3.13, builder, ui, lint, package, benchmark et d1-worker.
+- Transmission de `GITHUB_SHA` à la récupération des check-runs pour ce commit précis.
+- Dépendance du job `deploy` envers `quality` et limitation des deux jobs à `prod`.
+- Présence unique et ordre des treize étapes sensibles, jusqu'à la vérification en ligne puis la promotion.
+- Conservation stricte de `git.deploymentEnabled: false`.
 
-## Cas négatifs
+## Cas négatifs exécutés en mémoire
 
-Les tests substituent des configurations incorrectes en mémoire : branche de déclenchement erronée, déclencheur manuel supprimé, contrôle CI manquant, promotion déplacée avant la vérification en ligne et activation des déploiements Git Vercel. Chaque mutation doit être rejetée par le validateur.
+- Branche push remplacée par `master`.
+- Déclencheur push élargi à plusieurs branches.
+- Déclencheur push sans restriction de branche.
+- Suppression de `workflow_dispatch`.
+- Suppression d'un contrôle CI obligatoire.
+- Promotion déplacée avant la vérification en ligne.
+- Suppression d'une étape de publication.
+- Duplication d'une étape de publication.
+- Activation de `git.deploymentEnabled`.
+
+Chaque configuration invalide doit être rejetée par le validateur.
 
 ## Limites et sécurité
 
-Ces tests lisent les fichiers du dépôt et valident leur contenu. Ils ne lancent ni commande `vercel`, ni workflow de publication, ni déploiement, ni promotion. Ils ne testent pas les secrets, les paramètres externes Vercel ou le comportement réel d'un push sur `prod`.
+Ces tests analysent les fichiers du dépôt et le code du vérificateur de contrôles. Ils ne lancent ni commande `vercel`, ni workflow de publication, ni déploiement, ni promotion. Ils ne testent pas les secrets, les paramètres externes Vercel ou le comportement réel d'un push sur `prod`.
 
-Une CI verte sur le HEAD reste nécessaire pour valider l'exécution des tests. La publication réelle demeure hors du périmètre de cette validation.
+Une CI verte sur le HEAD final reste nécessaire. La publication réelle demeure hors du périmètre de cette validation.
