@@ -483,7 +483,11 @@ def advance_companions(party, characters, preset, now):
             continue
         key = site["id"]
         if key not in companions:
-            companions[key] = {**clone_simulation_tree(site), "owner": owner, "next_move": now}
+            companions[key] = {
+                **clone_simulation_tree(site),
+                "owner": owner,
+                "next_move": now,
+            }
         unit = companions[key]
         unit.setdefault("hp", site.get("hp", 20))
         unit.setdefault("max_hp", unit["hp"])
