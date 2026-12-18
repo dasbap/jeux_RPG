@@ -134,6 +134,12 @@ def _clone_blueprint(model):
     for name in ("hp", "force", "endurance", "intelligence", "sagesse"):
         setattr(character, name, copy.copy(getattr(model, name)))
     character.class_table = clone_simulation_tree(model.class_table)
+    character.class_table["class_skills_dict"] = {
+        level: {
+            name: _clone_skill(skill) for name, skill in skills.items()
+        }
+        for level, skills in model.class_table["class_skills_dict"].items()
+    }
     character.combat_profile = clone_simulation_tree(model.combat_profile)
     character.energie = [copy.copy(energy) for energy in model.energie]
     character.skills = {
