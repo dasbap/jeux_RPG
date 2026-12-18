@@ -498,7 +498,7 @@ def test_parent_termination_kills_job_children_and_releases_lock(tmp_path):
 
 
 def test_process_tree_snapshot_tracks_nested_processes_and_exit(tmp_path):
-    grandchild_code = "import time; time.sleep(20)"
+    grandchild_code = "import time; time.sleep(1)"
     child_code = (
         "import subprocess, sys, time; "
         f"subprocess.Popen([sys.executable, '-c', {grandchild_code!r}]); "
