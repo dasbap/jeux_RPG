@@ -840,7 +840,7 @@ class GameService(AccountMixin, LivingWorldMixin):
     def command(self, token, request_id, action, /, **params):
         return self._command(token, request_id, action, False, params)
 
-    def command_compact(self, token, request_id, action, *, compact=True, **params):
+    def command_compact(self, token, request_id, action, params, *, compact=True):
         return self._command(token, request_id, action, compact, params)
 
     def _command(self, token, request_id, action, compact, params):
