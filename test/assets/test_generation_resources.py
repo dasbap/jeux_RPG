@@ -6,7 +6,6 @@ import os
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import pytest
 
@@ -195,25 +194,29 @@ def test_lock_wait_timeout_does_not_enter_generation_slot(tmp_path):
     holder.start()
     assert events.get(timeout=3)[0] == "start"
     started = time.monotonic()
-    with pytest.raises(resources.ResourceCheckError, match="Délai dépassé"):
-        with resources.generation_slot(
+    with (
+        pytest.raises(resources.ResourceCheckError, match="Délai dépassé"),
+        resources.generation_slot(
             lock_path=lock,
             poll_seconds=0.01,
             lock_timeout_seconds=0.05,
-        ):
-            pytest.fail("Le créneau doit rester détenu par le processus concurrent")
+        ),
+    ):
+        pytest.fail("Le créneau doit rester détenu par le processus concurrent")
     assert time.monotonic() - started < 0.3
     holder.join(timeout=3)
     assert holder.exitcode == 0
 
 
 def test_lock_timeout_rejects_non_positive_values(tmp_path):
-    with pytest.raises(ValueError, match="strictement positif"):
-        with resources.generation_slot(
+    with (
+        pytest.raises(ValueError, match="strictement positif"),
+        resources.generation_slot(
             lock_path=tmp_path / "generation.lock",
             lock_timeout_seconds=0,
-        ):
-            pass
+        ),
+    ):
+        pass
 
 
 def test_process_vram_measurement_matches_exact_pid(monkeypatch):
