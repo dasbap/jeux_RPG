@@ -114,10 +114,9 @@ def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     assert data["system_memory"]["ram_available_delta_bytes"] == resources.GIB
     assert data["system_memory"]["vram_available_before_bytes"] is None
     assert data["generator_process"]["pid"] > 0
-    assert data["generator_process"]["process_scope"] == "direct_child_only"
-    assert (
-        data["generator_process"]["descendants"]["measurement_status"] == "not_measured"
-    )
+    assert data["generator_process"]["process_scope"] == "root_and_observed_descendants"
+    assert data["generator_process"]["descendants"]["included_in_process_tree"] is True
+    assert data["generator_process"]["process_tree"]["aggregation"] == "sum_of_simultaneous_live_process_rss_samples"
     assert data["generator_process"]["vram_measurement_status"] == "not_requested"
     assert len(data["samples"]) >= 2
     assert (
