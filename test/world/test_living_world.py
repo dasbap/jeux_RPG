@@ -1,5 +1,7 @@
+import copy
 import json
 import socket
+import sys
 from copy import deepcopy
 
 import pytest
@@ -26,9 +28,17 @@ def test_world_tick_uses_tree_cloning_without_deepcopy(monkeypatch, catalog):
     def forbidden_deepcopy(*args, **kwargs):
         raise AssertionError("Le tick du monde vivant ne doit pas appeler deepcopy.")
 
-    monkeypatch.setattr(
-        living_world_module, "deepcopy", forbidden_deepcopy, raising=False
-    )
+    def forbidden_copy(*args, **kwargs):
+        raise AssertionError("Le tick du monde vivant ne doit pas appeler copy.copy.")
+
+    original_deepcopy = copy.deepcopy
+    original_copy = copy.copy
+    for loaded_module in tuple(sys.modules.values()):
+        if getattr(loaded_module, "deepcopy", None) is original_deepcopy:
+            monkeypatch.setattr(loaded_module, "deepcopy", forbidden_deepcopy)
+        if getattr(loaded_module, "copy", None) is original_copy:
+            monkeypatch.setattr(loaded_module, "copy", forbidden_copy)
+
     updated, count = simulation.advance(state, 20)
 
     assert count > 0
