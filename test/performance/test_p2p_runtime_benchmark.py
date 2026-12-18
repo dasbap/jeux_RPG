@@ -324,7 +324,6 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         host.close()
 
 
-
 @pytest.mark.performance
 @pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="SIGALRM indisponible")
 def test_native_tick_watchdog_interrupts_a_blocking_tick():
