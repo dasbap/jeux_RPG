@@ -78,6 +78,10 @@ const workerSource = fs.readFileSync(
   "utf8",
 ).replace(/\r\n/g, "\n")
   .replace(
+    "host = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True)",
+    "class _P2PBenchmarkClock:\\n    def __init__(self, value=1700000000.0): self.value = value\\n    def now(self): return self.value\\n    def advance(self, seconds): self.value += seconds\\np2p_benchmark_clock = _P2PBenchmarkClock()\\nhost = P2PHostRuntime(clock=p2p_benchmark_clock, database_path='/p2p-data/host.sqlite3', living_world=True)",
+  )
+  .replace(
     "  startTicker(python);\n  return python;",
     "  return python;",
   )
@@ -112,13 +116,13 @@ const workerSource = fs.readFileSync(
       return;
     }
     if (message.type === "benchmark_checkpoint") {
-      python.runPython("import sqlite3\\np2p_benchmark_clients = dict(host.clients)\\np2p_benchmark_memory_db = sqlite3.connect('/p2p-data/host-memory.sqlite3')\\nhost.db.backup(p2p_benchmark_memory_db)\\np2p_benchmark_memory_db.close()");
+      python.runPython("import sqlite3\\np2p_benchmark_clients = dict(host.clients)\\np2p_benchmark_initial_clock = p2p_benchmark_clock.value\\np2p_benchmark_memory_db = sqlite3.connect('/p2p-data/host-memory.sqlite3')\\nhost.db.backup(p2p_benchmark_memory_db)\\np2p_benchmark_memory_db.close()");
       await synchronize(python);
       port.postMessage({id, result: {status: 200, body: {checkpointed: true}}});
       return;
     }
     if (message.type === "benchmark_memory_restart") {
-      python.runPython("host.close()\\nhost = P2PHostRuntime(database_path='/p2p-data/host-memory.sqlite3', living_world=True)\\nhost.clients = p2p_benchmark_clients\\nimport tracemalloc\\ntracemalloc.start()");
+      python.runPython("host.close()\\np2p_benchmark_clock = _P2PBenchmarkClock(p2p_benchmark_initial_clock)\\nhost = P2PHostRuntime(clock=p2p_benchmark_clock, database_path='/p2p-data/host-memory.sqlite3', living_world=True)\\nhost.clients = p2p_benchmark_clients\\nimport tracemalloc\\ntracemalloc.start()");
       await synchronize(python);
       port.postMessage({id, result: {status: 200, body: {restarted: true}}});
       return;
@@ -128,10 +132,16 @@ const workerSource = fs.readFileSync(
       port.postMessage({id, result: {status: 200, body: {stopped: true}}});
       return;
     }
+    if (message.type === "benchmark_state_digest") {
+      const digest = String(python.runPython("import hashlib, json\\np2p_benchmark_snapshots = {session_id: host.service.simulation_store.load_tutorial_data(session_id) for session_id in sorted(host.service.simulation_store.list_running_sessions())}\\nhashlib.sha256(json.dumps(p2p_benchmark_snapshots, allow_nan=False, separators=(',', ':'), sort_keys=True).encode('utf-8')).hexdigest()"));
+      port.postMessage({id, result: {status: 200, body: {sha256: digest}}});
+      return;
+    }
     if (message.type === "benchmark_tick") {
       const tickStarted = performance.now();
       python.globals.set("p2p_benchmark_trace_memory", Boolean(payload.trace_memory));
-      python.runPython("import time, tracemalloc\\nif p2p_benchmark_trace_memory and not tracemalloc.is_tracing(): tracemalloc.start()\\nif not p2p_benchmark_trace_memory and tracemalloc.is_tracing(): tracemalloc.stop()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\nif tracemalloc.is_tracing(): __p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()\\nelse: __p2p_tick_memory_current, __p2p_tick_memory_peak = 0, 0");
+      python.globals.set("p2p_benchmark_tick_interval_seconds", Number(payload.tick_interval_ms) / 1000);
+      python.runPython("import time, tracemalloc\\nif p2p_benchmark_trace_memory and not tracemalloc.is_tracing(): tracemalloc.start()\\nif not p2p_benchmark_trace_memory and tracemalloc.is_tracing(): tracemalloc.stop()\\np2p_benchmark_clock.advance(p2p_benchmark_tick_interval_seconds)\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\nif tracemalloc.is_tracing(): __p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()\\nelse: __p2p_tick_memory_current, __p2p_tick_memory_peak = 0, 0");
       const advanced = Boolean(python.runPython("__p2p_tick_advanced"));
       if (!advanced) {
         port.postMessage({id, result: {status: 409, body: {error: "tick_not_advanced"}}});
@@ -388,24 +398,29 @@ async function send(page, type, payload) {
     tickAttempts = 0;
     for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
       tickAttempts += 1;
-      const measured = await send(firstPage, "benchmark_tick", {trace_memory: false});
+      const measured = await send(firstPage, "benchmark_tick", {trace_memory: false, tick_interval_ms: benchmarkScenario.tick_interval_ms});
       assert.equal(measured.status, 200);
       tickSamples.push(measured.body);
       if (index + 1 < benchmarkScenario.tick_count) {
         await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
       }
     }
+    const timingDigestResult = await send(firstPage, "benchmark_state_digest", {});
+    assert.equal(timingDigestResult.status, 200);
     const memoryRestarted = await send(firstPage, "benchmark_memory_restart", {});
     assert.equal(memoryRestarted.status, 200);
     const memorySamples = [];
     for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
-      const measured = await send(firstPage, "benchmark_tick", {trace_memory: true});
+      const measured = await send(firstPage, "benchmark_tick", {trace_memory: true, tick_interval_ms: benchmarkScenario.tick_interval_ms});
       assert.equal(measured.status, 200);
       memorySamples.push(measured.body);
       if (index + 1 < benchmarkScenario.tick_count) {
         await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
       }
     }
+    const memoryDigestResult = await send(firstPage, "benchmark_state_digest", {});
+    assert.equal(memoryDigestResult.status, 200);
+    assert.equal(memoryDigestResult.body.sha256, timingDigestResult.body.sha256, "Les passes Pyodide avec et sans tracemalloc doivent produire le même état.");
     const memoryStopped = await send(firstPage, "benchmark_stop_memory", {});
     assert.equal(memoryStopped.status, 200);
     const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs);
