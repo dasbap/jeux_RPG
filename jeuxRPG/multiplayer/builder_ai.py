@@ -96,6 +96,18 @@ def endpoint_url(base_url):
     return value + "/chat/completions"
 
 
+def _validate_json_depth(value, max_depth=8):
+    pending = [(value, 0)]
+    while pending:
+        current, depth = pending.pop()
+        if depth > max_depth:
+            raise ValueError("Arguments fournisseur trop imbriqués.")
+        if isinstance(current, dict):
+            pending.extend((item, depth + 1) for item in current.values())
+        elif isinstance(current, list):
+            pending.extend((item, depth + 1) for item in current)
+
+
 def parse_provider_response(data):
     if not isinstance(data, dict):
         raise ValueError("Réponse fournisseur invalide.")
@@ -149,6 +161,7 @@ def parse_provider_response(data):
             raise ValueError("Arguments fournisseur invalides.") from exc
         if not isinstance(parsed_arguments, dict):
             raise ValueError("Arguments fournisseur invalides.")
+        _validate_json_depth(parsed_arguments)
     content = message.get("content")
     if content is not None and not isinstance(content, str):
         raise ValueError("Contenu fournisseur invalide.")
