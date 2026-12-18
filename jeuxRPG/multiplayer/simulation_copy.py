@@ -1,11 +1,22 @@
 from dataclasses import fields, is_dataclass
 from enum import Enum
+import types
 
 
 def _clone(value, memo):
     if value is None or type(value) in (str, bytes, int, float, bool, complex):
         return value
-    if isinstance(value, (Enum, type)) or callable(value):
+    if isinstance(
+        value,
+        (
+            Enum,
+            type,
+            types.FunctionType,
+            types.BuiltinFunctionType,
+            types.MethodType,
+            types.BuiltinMethodType,
+        ),
+    ):
         return value
     identity = id(value)
     if identity in memo:
