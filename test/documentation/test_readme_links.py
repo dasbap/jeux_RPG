@@ -21,7 +21,7 @@ def _without_code_blocks(markdown):
                 fence = None
             result.append("")
         elif fence is None:
-            result.append(re.sub(r"`+[^`]*`+", "", line))
+            result.append(re.sub(r"`+[^\`]*`+", "", line))
         else:
             result.append("")
     return "\n".join(result)
@@ -49,7 +49,9 @@ def test_readme_relative_links_resolve_inside_repository():
             try:
                 destination.relative_to(ROOT)
             except ValueError:
-                failures.append(f"{source.relative_to(ROOT)}: lien hors dépôt: {target}")
+                failures.append(
+                    f"{source.relative_to(ROOT)}: lien hors dépôt: {target}"
+                )
                 continue
             if not destination.exists():
                 line = markdown.count("\n", 0, match.start()) + 1
