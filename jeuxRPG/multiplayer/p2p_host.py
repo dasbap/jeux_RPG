@@ -66,14 +66,7 @@ class P2PHostRuntime:
             ):
                 self.clients.pop(client_id, None)
                 raise GameError("unauthorized", "Client local révoqué ou expiré.", 401)
-            player = self.service.player_store.find_player_by_id(client["player_id"])
-            token = cached["token"]
-            if player is None or not hmac.compare_digest(
-                player["token_hash"], digest(token)
-            ):
-                self.clients.pop(client_id, None)
-                raise GameError("unauthorized", "Autorisation locale expirée.", 401)
-            return token
+            return cached["token"]
 
     @staticmethod
     def _sanitize_projection(value):
@@ -187,12 +180,24 @@ class P2PHostRuntime:
                 "Les permissions et opérations bancaires exigent le runtime serveur.",
                 403,
             )
-        result = self.service.command(token, request_id, action, **params)
+        try:
+            result = self.service.command(token, request_id, action, **params)
+        except GameError as error:
+            if error.code == "unauthorized":
+                with self.service._lock:
+                    self.clients.pop(client_id, None)
+            raise
         return self._sanitize_projection(result)
 
     def state(self, client_id, session_id=None):
         token = self._token(client_id)
-        result = self.service.state(token, session_id=session_id)
+        try:
+            result = self.service.state(token, session_id=session_id)
+        except GameError as error:
+            if error.code == "unauthorized":
+                with self.service._lock:
+                    self.clients.pop(client_id, None)
+            raise
         return self._sanitize_projection(result)
 
     def tick(self):
