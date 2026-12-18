@@ -179,3 +179,26 @@ inverse que lorsque l'option correspondante est explicitement sélectionnée.
 - La synchronisation de ces états entre plusieurs joueurs, les transitions
   simultanées et la résolution des conflits P2P restent hors de ce contrat
   local et nécessitent un chantier multijoueur dédié.
+
+## Cohérence des catalogues de cartes et d'espèces
+
+La validation d'un catalogue de cartes chargé depuis un répertoire utilise le
+catalogue mobs.json présent dans ce même répertoire. Elle ne doit pas comparer
+les spawners de cartes exportées avec le catalogue d'espèces global déjà chargé
+par un autre contexte (par exemple les fixtures de tests). Si le répertoire ne
+contient pas de catalogue d'espèces, les appels de validation en mémoire
+conservent le catalogue configuré par défaut.
+
+Cette sélection de catalogue ne relâche aucune règle : chaque spawner doit
+toujours référencer une position déclarée dans spawns, une position unique et
+une espèce existante dans le catalogue associé. Les tests chargent explicitement
+jeuxRPG/maps alors que l'environnement de test pointe vers
+test/fixtures/reference_world, puis vérifient qu'une espèce inconnue est
+toujours rejetée.
+
+La couverture des types physical, door, stairs, tunnel, boundary et
+special vérifie leur validation et la persistance du type et des conditions
+d'accès lors d'un cycle sauvegarde/rechargement. Les états blocked, locked,
+destroyed et event sont refusés avant mutation lorsqu'ils ne sont pas
+autorisés. La bidirectionnalité reste fondée sur une sortie inverse explicitement
+déclarée.
