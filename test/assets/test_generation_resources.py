@@ -88,8 +88,10 @@ def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     assert result == 0
     assert data["exit_code"] == 0
     assert data["elapsed_seconds"] >= 0.1
-    assert data["estimated_ram_consumption_bytes"] == resources.GIB
-    assert data["vram_available_before_bytes"] is None
+    assert data["system_memory"]["ram_available_delta_bytes"] == resources.GIB
+    assert data["system_memory"]["vram_available_before_bytes"] is None
+    assert data["generator_process"]["pid"] > 0
+    assert "estimated_ram_consumption_bytes" not in data
 
 
 
