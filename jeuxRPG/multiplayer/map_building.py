@@ -1,10 +1,10 @@
 import os
-from .simulation_copy import clone_simulation_tree
 from functools import lru_cache
 from pathlib import Path
 
 from .map_assets import read_catalog
 from .mob_rules import drop_rules, resolve, validate_mobs
+from .simulation_copy import clone_simulation_tree
 
 source = os.environ.get("RPG_MAPS_FILE")
 catalog_directory = (
