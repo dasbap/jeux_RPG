@@ -184,7 +184,7 @@ def _run_tick_with_timeout(process, connection, timeout_ms):
     )
 
 
-def _stop_isolated_process(process, connection):
+def _stop_isolated_process(process, connection, check_exit=True):
     try:
         if process.is_alive():
             with suppress(BrokenPipeError, EOFError, OSError):
@@ -192,7 +192,7 @@ def _stop_isolated_process(process, connection):
             process.join(timeout=2)
         if process.is_alive():
             _terminate_process(process)
-        elif process.exitcode not in (0, None):
+        elif check_exit and process.exitcode not in (0, None):
             raise ChildProcessError(
                 f"Le processus benchmark s'est terminé avec le code {process.exitcode}."
             )
@@ -356,6 +356,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             if output:
                 _write_native_failure_report(output, -1, wall_samples, cpu_samples, error)
             raise
+        failure_report_written = False
         try:
             for _ in range(SCENARIO["tick_count"]):
                 tick_started = False
@@ -386,6 +387,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                             cpu_samples,
                             error,
                         )
+                    failure_report_written = True
                     raise
                 cpu_samples.append(cpu_ms)
                 wall_samples.append(wall_ms)
@@ -395,7 +397,22 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 session_counts.append(tick_session_count)
                 simulation_diagnostics.append(tick_diagnostics)
         finally:
-            _stop_isolated_process(process, connection)
+            try:
+                _stop_isolated_process(
+                    process, connection, check_exit=not failure_report_written
+                )
+            except BaseException as error:
+                if not failure_report_written:
+                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+                    if output:
+                        _write_native_failure_report(
+                            output,
+                            len(wall_samples) - 1,
+                            wall_samples,
+                            cpu_samples,
+                            error,
+                        )
+                raise
         host = P2PHostRuntime(database_path=database_path, living_world=True)
         host.clients.update(client_registry)
         memory_current = max(memory_current_samples)
