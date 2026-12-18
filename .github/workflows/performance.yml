@@ -88,7 +88,7 @@ jobs:
               },
           }
           Path("p2p-native-repeat-summary.json").write_text(
-              json.dumps(summary, indent=2, sort_keys=True) + "\\n",
+              json.dumps(summary, indent=2, sort_keys=True) + "\n",
               encoding="utf-8",
           )
           PY
