@@ -32,8 +32,17 @@ def test_generated_sprite_full_builder_roundtrip(tmp_path, monkeypatch):
         "colors": {"class:Knight": "#336699"},
     }
     sheet = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
-    sheet.putpixel((2, 3), (255, 0, 0, 255))
-    sheet.putpixel((18, 3), (0, 255, 0, 255))
+    for position, color in enumerate(
+        (
+            (255, 0, 0, 255),
+            (0, 255, 0, 255),
+            (0, 0, 255, 255),
+            (255, 255, 0, 255),
+            (255, 0, 255, 255),
+        )
+    ):
+        sheet.putpixel((position + 2, 3), color)
+        sheet.putpixel((position + 18, 3), color)
     buffer = io.BytesIO()
     sheet.save(buffer, format="PNG")
     generated_png = buffer.getvalue()
