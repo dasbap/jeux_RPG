@@ -176,9 +176,7 @@ def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, 
         },
     }
     report_path = pathlib.Path(output)
-    temporary_path = report_path.with_name(
-        f"{report_path.name}.{os.getpid()}.tmp"
-    )
+    temporary_path = report_path.with_name(f"{report_path.name}.{os.getpid()}.tmp")
     try:
         temporary_path.write_text(
             json.dumps(report, indent=2, sort_keys=True) + "\n",
