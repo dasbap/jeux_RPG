@@ -119,10 +119,16 @@ def _mutable_object_ids(value, found=None, visited=None):
     visited = set() if visited is None else visited
     if (
         value is None
-        or isinstance(value, (str, bytes, int, float, bool, type, Enum))
         or isinstance(
             value,
             (
+                str,
+                bytes,
+                int,
+                float,
+                bool,
+                type,
+                Enum,
                 types.FunctionType,
                 types.BuiltinFunctionType,
                 types.MethodType,
