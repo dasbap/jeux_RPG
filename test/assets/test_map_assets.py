@@ -1,5 +1,6 @@
 import json
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
@@ -591,7 +592,8 @@ def test_special_travel_route_uses_the_shared_passage_shape():
 def test_boundary_type_and_bidirectionality_require_declared_topology():
     from jeuxRPG.multiplayer import passage_contract
 
-    data = maps()
+    source_catalog = Path(__file__).resolve().parents[2] / "jeuxRPG" / "maps"
+    data = map_assets.load(source_catalog)
     passage = deepcopy(data["clearing"]["exits"][0])
     passage["position"] = [2, 2]
     passage["type"] = "boundary"
@@ -602,6 +604,9 @@ def test_boundary_type_and_bidirectionality_require_declared_topology():
         next(
             item for item in data["cave_2"]["exits"] if item["destination"] == "lisiere"
         )
+    )
+    assert not any(
+        item["destination"] == "cave_2" for item in data["lisiere"]["exits"]
     )
     one_way["direction"] = "bidirectional"
     with pytest.raises(ValueError, match="retour"):
