@@ -40,19 +40,13 @@ utilise réellement le GPU et si `nvidia-smi` est disponible. L'index GPU peut
 être sélectionné avec `--gpu-index`. Les valeurs entre chevrons sont des
 paramètres à remplacer par des mesures, pas des valeurs par défaut.
 
-Le rapport JSON distingue deux périmètres :
+Le rapport JSON distingue trois périmètres :
 
-- `generator_process` : PID, pic RSS/working set et pic VRAM du processus
-  générateur direct. Sous Windows, le pic working set est lu via
-  `GetProcessMemoryInfo`; sous Linux, le RSS courant est échantillonné dans
-  `/proc/<pid>/status` (`VmHWM`, pic RSS maintenu par le noyau). La VRAM par processus est recherchée dans
-  `nvidia-smi --query-compute-apps=pid,used_memory` et associée au PID exact.
-  Les descendants du générateur ne sont pas agrégés ; le JSON l'indique explicitement avec `process_scope: direct_child_only` et `descendants.measurement_status: not_measured`. Si une commande `.cmd` ou
-`.bat` est lancée, le PID suivi peut être celui du shell intermédiaire et non
-celui de Blender ; les mesures par processus ne représentent alors pas Blender.
-- `system_memory` : RAM disponible minimale et VRAM libre minimale observées,
-  avec leurs variations depuis le début. Ces valeurs concernent tout le
-  système et ne représentent jamais la consommation du processus.
+- `generator_process` : PID racine, pic RSS/working set et VRAM attribuée à ce PID. Sous Windows, le pic working set est lu via `GetProcessMemoryInfo`; sous Linux, le pic RSS noyau est lu dans `/proc/<pid>/status` (`VmHWM`).
+- `process_tree` : agrégation des processus vivants observés sous le PID racine avec `psutil` (`children(recursive=True)`). À chaque échantillon, les RSS courants des PID distincts sont additionnés ; le pic publié est le maximum de ces sommes simultanées, et non la somme de pics historiques individuels. La liste des PID est dédupliquée. Les processus qui terminent entre l'énumération et la lecture mémoire, ou auxquels l'accès est refusé, sont comptés comme indisponibles pour cet échantillon. Les descendants déjà ré-adoptés après la disparition de leur parent peuvent ne plus être identifiables par l'arbre psutil : le statut et les PID observés ne garantissent donc pas une couverture exhaustive. Les mesures VRAM du groupe additionnent les lignes `nvidia-smi` dont le PID appartient à l'arbre observé, sans compter deux fois un PID.
+- `system_memory` : RAM disponible minimale et VRAM libre minimale observées, avec leurs variations depuis le début. Ces valeurs concernent tout le système et ne représentent jamais la consommation du processus.
+
+Si une commande Windows `.cmd` ou `.bat` est lancée, le PID racine est le shell intermédiaire : `root_process_role` le signale comme `command_wrapper`. Les mesures du PID racine ne doivent pas être présentées comme celles de Blender. L'agrégat `process_tree` inclut les descendants observés, notamment Blender lorsqu'il reste dans l'arbre de processus.
 
 Les mesures VRAM par processus et par arbre sont rapportées en octets après conversion des Mio fournis par `nvidia-smi` (`valeur × 1024²`). La requête est limitée au GPU sélectionné avec `--id=<gpu-index>`. Une ligne absente, `N/A`, invalide ou plusieurs lignes pour le même PID rendent la mesure indisponible plutôt que de choisir une valeur arbitraire. La VRAM par processus est échantillonnée et peut manquer un pic plus bref
 que l'intervalle d'échantillonnage. Le pic RSS Linux `VmHWM` est maintenu par
