@@ -188,8 +188,8 @@ class Inventory(BaseModel):
 
         Raises:
             ValueError: Si un matériau est inconnu ou si une quantité est négative
-                ou n'est pas un entier strict. Les entrées précédant l'erreur ont
-                déjà été appliquées à l'inventaire.
+                ou n'est pas un entier strict. Toutes les entrées sont validées
+                avant toute mutation de l'inventaire.
         """
         for identifier, amount in materials.items():
             self._catalog.material(identifier)
