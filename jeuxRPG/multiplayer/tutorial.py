@@ -1,5 +1,6 @@
 import copy
 import json
+from collections import OrderedDict
 
 from jeuxRPG._class.character import Character
 from jeuxRPG._class.res.character.alteration import alteration
@@ -28,7 +29,7 @@ from .simulation_copy import clone_simulation_tree
 
 TRAVEL_RULES = content.DATA["gameplay"]["rules"]["travel"]
 TRAVEL_ENCOUNTER_CHANCE = TRAVEL_RULES["encounter_chance"]
-_BLUEPRINTS = {}
+_BLUEPRINTS = OrderedDict()
 STEPS = {
     key: (value["name"], value["description"])
     for key, value in content.DATA["gameplay"]["story"].items()
@@ -41,6 +42,13 @@ def resume_transit_clock(transit, now):
     transit["ready_at"] += delay
 
 
+def _store_blueprint(key, character):
+    _BLUEPRINTS[key] = character
+    _BLUEPRINTS.move_to_end(key)
+    if len(_BLUEPRINTS) > 128:
+        _BLUEPRINTS.popitem(last=False)
+
+
 def create_character(player):
     from . import fatigue
 
@@ -49,7 +57,9 @@ def create_character(player):
     )
     key = (player["class_name"], actor.level)
     if key not in _BLUEPRINTS:
-        _BLUEPRINTS[key] = _clone_blueprint(actor)
+        _store_blueprint(key, _clone_blueprint(actor))
+    else:
+        _BLUEPRINTS.move_to_end(key)
     if fatigue.settings():
         for energy in actor.energie:
             if type(energy).__name__ == "Foie":
@@ -148,7 +158,9 @@ def blueprint(class_name, level):
             character.gain_exp(
                 sum(progression.required(value) for value in range(1, level))
             )
-        _BLUEPRINTS[key] = character
+        _store_blueprint(key, character)
+    else:
+        _BLUEPRINTS.move_to_end(key)
     return _BLUEPRINTS[key]
 
 
