@@ -47,6 +47,7 @@ TABLES = (
     "receipts",
     "receipt_expiry",
     "admin_audit",
+    "p2p_signals",
 )
 KEYS = {
     "accounts": ("id",),
@@ -69,6 +70,7 @@ KEYS = {
     "receipts": ("player_id", "request_id"),
     "receipt_expiry": ("player_id", "request_id"),
     "admin_audit": ("id",),
+    "p2p_signals": ("id",),
 }
 
 
@@ -305,7 +307,13 @@ class RuntimeStore:
         self.db.execute("DELETE FROM journal_changes")
         for table in changed_journals:
             self.durable[table] = list(self.journal_rows[table].values())
-        for table in ("players", "account_status", "admin_audit", *social_tables):
+        for table in (
+            "players",
+            "account_status",
+            "admin_audit",
+            "p2p_signals",
+            *social_tables,
+        ):
             old = {
                 tuple(row[key] for key in KEYS[table]): row
                 for row in self.durable[table]

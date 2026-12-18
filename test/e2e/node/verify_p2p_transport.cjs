@@ -228,6 +228,14 @@ async function testInitiatorTransport() {
   reliable.receive(JSON.stringify(envelope({sequence: 2, epoch: 0})));
   reliable.receive(JSON.stringify(envelope({sequence: 3, revision: 2})));
   reliable.receive(JSON.stringify({...envelope({sequence: 4}), extra: true}));
+  reliable.receive(JSON.stringify(envelope({sequence: 5, protocol: 2})));
+  reliable.receive(JSON.stringify(envelope({sequence: 6, session_id: "other-session"})));
+  reliable.receive(JSON.stringify(envelope({sequence: 0})));
+  reliable.receive(JSON.stringify(envelope({sequence: 8, id: ""})));
+  reliable.receive(JSON.stringify(envelope({sequence: 9, kind: "x".repeat(65)})));
+  const missingPayload = envelope({sequence: 10});
+  delete missingPayload.payload;
+  reliable.receive(JSON.stringify(missingPayload));
   reliable.receive("not-json");
   reliable.receive("x".repeat(16385));
   assert.equal(harness.received.length, 1);
@@ -258,6 +266,56 @@ async function testInitiatorTransport() {
   assert.equal(reliable.readyState, "closed");
   assert.equal(transport.connected, false);
   assert(harness.clearedTimers.length > 0);
+}
+
+async function testSequenceStateSurvivesReconnect() {
+  FakePeerConnection.instances.length = 0;
+  const harness = createHarness();
+  const transport = await harness.create({
+    initiator: true,
+    sequenceState: {
+      send: {reliable: 7, transient: 4},
+      receive: {reliable: 3, transient: 2},
+    },
+  });
+  const pc = FakePeerConnection.instances.at(-1);
+  const [reliable, transient] = pc.channels;
+  reliable.open();
+  transient.open();
+  transport.setClock({epoch: 1, tick: 2, revision: 3});
+  assert.equal(transport.sendReliable({command: "resume"}), 8);
+  assert.equal(transport.sendTransient({x: 1}), 5);
+  reliable.receive(JSON.stringify(envelope({sequence: 3})));
+  reliable.receive(JSON.stringify(envelope({sequence: 4})));
+  transient.receive(JSON.stringify(envelope({sequence: 3})));
+  const state = JSON.parse(JSON.stringify(transport.getSequenceState()));
+  assert.deepEqual(state, {
+    send: {reliable: 8, transient: 5},
+    receive: {reliable: 4, transient: 3},
+  });
+  await transport.close();
+
+  const resumedHarness = createHarness();
+  const resumed = await resumedHarness.create({
+    initiator: true,
+    sequenceState: state,
+  });
+  const resumedChannels = FakePeerConnection.instances.at(-1).channels;
+  resumedChannels[0].open();
+  resumedChannels[1].open();
+  assert.equal(resumed.sendReliable({command: "after-reconnect"}), 9);
+  assert.equal(resumed.sendTransient({x: 2}), 6);
+  assert.deepEqual(JSON.parse(JSON.stringify(resumed.getSequenceState().send)), {
+    reliable: 9,
+    transient: 6,
+  });
+  await resumed.close();
+
+  const invalidHarness = createHarness();
+  await assert.rejects(
+    () => invalidHarness.create({sequenceState: {send: {reliable: -1}}}),
+    /État de séquence P2P invalide/,
+  );
 }
 
 async function testResponderBuffersIceUntilOffer() {
@@ -316,9 +374,10 @@ async function testInvalidInitializationAndChannel() {
 
 (async () => {
   await testInitiatorTransport();
+  await testSequenceStateSurvivesReconnect();
   await testResponderBuffersIceUntilOffer();
   await testInvalidInitializationAndChannel();
-  process.stdout.write("Transport P2P : 3 scénarios validés.\n");
+  process.stdout.write("Transport P2P : 4 scénarios validés.\n");
 })().catch(error => {
   process.stderr.write((error.stack || String(error)) + "\n");
   process.exitCode = 1;

@@ -16,7 +16,7 @@ from .command_queue import CommandQueue
 from .local_state import LocalRateLimiter as RateLimiter
 from .network_log import create_logger, write
 from .observability import health, metrics, ready
-from .p2p_signaling import P2PSignalingBroker
+from .p2p_signaling import P2PSignalingStore
 from .service import GameError, GameService, digest
 from .state_bundles import encode
 
@@ -71,7 +71,7 @@ class RPGServer(ThreadingHTTPServer):
         self.network_log = create_logger(log_directory)
         service.configure_chat_log(log_directory)
         self.service = service
-        self.p2p_signaling = P2PSignalingBroker()
+        self.p2p_signaling = P2PSignalingStore(service.db)
         self.limiter = RateLimiter(clock=lambda: time.monotonic())
         self._slots = threading.BoundedSemaphore(128)
         super().__init__(address, Handler)
@@ -597,7 +597,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise GameError(
                         "rate_limit", "Trop de lectures de signalisation.", 429
                     )
-                messages = self.server.p2p_signaling.poll(session_id, player["id"])
+                with self.server.service._transaction():
+                    messages = self.server.p2p_signaling.poll(session_id, player["id"])
                 self._respond(200, {"messages": messages})
                 return
             recipient = body["to_player_id"]
@@ -614,9 +615,10 @@ class Handler(BaseHTTPRequestHandler):
             if not self.server.limiter.accept(("p2p-send", digest(token)), 120):
                 raise GameError("rate_limit", "Trop de messages de signalisation.", 429)
             try:
-                self.server.p2p_signaling.publish(
-                    session_id, player["id"], recipient, body["message"]
-                )
+                with self.server.service._transaction():
+                    self.server.p2p_signaling.publish(
+                        session_id, player["id"], recipient, body["message"]
+                    )
             except (TypeError, ValueError, OverflowError) as error:
                 raise GameError("invalid_signal", str(error)) from None
         self._respond(202, {"queued": True})

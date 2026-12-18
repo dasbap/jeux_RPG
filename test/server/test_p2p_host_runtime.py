@@ -138,7 +138,7 @@ def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
 
     host = P2PHostRuntime(database_path=str(database_path))
     try:
-        assert schema.current_version(host.db) == 4
+        assert schema.current_version(host.db) == 5
         player = host.db.execute(
             "SELECT name, class_name, hp, damage FROM players WHERE id=?",
             ("legacy-player",),
@@ -161,6 +161,10 @@ def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_clients'"
         ).fetchone()
         assert p2p_clients_table is not None
+        p2p_signals_table = host.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_signals'"
+        ).fetchone()
+        assert p2p_signals_table is not None
         columns = {row["name"] for row in host.db.execute("PRAGMA table_info(events)")}
         assert {"sequence", "tick", "event_type"} <= columns
     finally:

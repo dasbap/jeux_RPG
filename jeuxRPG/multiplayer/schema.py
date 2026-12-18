@@ -26,6 +26,7 @@ REQUIRED_TABLES = {
     "admin_audit",
     "request_limits",
     "chat_streams",
+    "p2p_signals",
 }
 
 

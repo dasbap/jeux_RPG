@@ -11,11 +11,17 @@ from jeuxRPG.multiplayer.schema import (
 def test_initialize_schema_is_versioned_and_idempotent():
     connection = sqlite3.connect(":memory:")
     try:
-        assert initialize(connection) == 4
-        assert current_version(connection) == 4
+        assert initialize(connection) == 5
+        assert current_version(connection) == 5
         assert validate_schema(connection) is True
-        assert initialize(connection) == 4
-        assert current_version(connection) == 4
+        assert (
+            connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_signals'"
+            ).fetchone()
+            is not None
+        )
+        assert initialize(connection) == 5
+        assert current_version(connection) == 5
     finally:
         connection.close()
 
@@ -27,8 +33,8 @@ def test_initialize_adopts_unversioned_legacy_database():
             "CREATE TABLE players (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, scope TEXT NOT NULL, external_id TEXT, name TEXT NOT NULL, class_name TEXT NOT NULL, hp INTEGER NOT NULL, damage INTEGER NOT NULL, UNIQUE(scope, external_id))"
         )
         connection.commit()
-        assert initialize(connection) == 4
-        assert current_version(connection) == 4
+        assert initialize(connection) == 5
+        assert current_version(connection) == 5
         assert validate_schema(connection) is True
     finally:
         connection.close()
@@ -44,10 +50,10 @@ def test_receipt_migration_preserves_legacy_response_and_is_idempotent():
     )
     connection.execute("INSERT INTO receipts VALUES ('p','r','fingerprint','{}')")
     connection.commit()
-    assert initialize(connection) == 4
+    assert initialize(connection) == 5
     assert connection.execute("SELECT response FROM receipts").fetchone()[0] == "{}"
     expiry = connection.execute("SELECT expires FROM receipt_expiry").fetchone()[0]
-    assert initialize(connection) == 4
+    assert initialize(connection) == 5
     assert (
         connection.execute("SELECT expires FROM receipt_expiry").fetchone()[0] == expiry
     )
@@ -70,7 +76,7 @@ def test_simulation_event_migration_backfills_session_sequences():
         )
         connection.commit()
 
-        assert initialize(connection) == 4
+        assert initialize(connection) == 5
         events = connection.execute(
             "SELECT session_id, sequence, tick, event_type FROM events ORDER BY id"
         ).fetchall()
@@ -79,7 +85,7 @@ def test_simulation_event_migration_backfills_session_sequences():
             ("session-a", 2, 0, "message"),
             ("session-b", 1, 0, "message"),
         ]
-        assert initialize(connection) == 4
+        assert initialize(connection) == 5
     finally:
         connection.close()
 

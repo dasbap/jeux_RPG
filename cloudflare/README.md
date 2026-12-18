@@ -11,6 +11,8 @@ distingue production D1, serveur local SQLite et solo hors ligne.
   cohérentes et sauvegardes atomiques via D1 `batch()`.
 - `0004_fence_guard.sql` : triggers obligatoires contre les générations de
   moteur périmées.
+- `../jeuxRPG/multiplayer/migrations/0005_p2p_signals.sql` : file persistante
+  de signalisation WebRTC, incluse dans les snapshots et transactions runtime.
 - `wrangler.production.json` et `wrangler.preview.json` : bindings et cibles
   distinctes. Ne pas confondre une recette et la base des joueurs.
 - `wrangler.oracle-test.json` : Worker dédié au moteur mono-instance, lié à
@@ -46,8 +48,12 @@ supplémentaire n’est nécessaire. La procédure et les résultats datés sont
 dans [D1_PREPRODUCTION.md](../docs/D1_PREPRODUCTION.md).
 
 `python -m scripts.deploy_d1_preview` utilise la connexion Wrangler locale
-pour préparer une préproduction. L’initialisation applique les trois migrations
-du jeu, la version de schéma 3 et les triggers de génération.
+pour préparer une préproduction. L’initialisation applique les cinq migrations
+du jeu, la version de schéma 5 et les triggers de génération. Le Worker de cette
+branche exige le schéma version 5. Le script de préproduction ne migre pas une
+base D1 existante ni la production : une base existante doit être sauvegardée,
+inspectée et migrée de façon contrôlée avant tout déploiement du Worker mis à jour.
+Aucun déploiement ni changement de schéma distant n'est exécuté par la PR #159.
 
 `python test/checks/verify_d1_preview.py --env-file .data/d1-migration/preview.env`
 crée des données fictives et exige une base ne contenant que des métadonnées.
