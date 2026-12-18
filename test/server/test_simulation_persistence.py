@@ -1423,6 +1423,41 @@ def test_simulation_insertion_order_migration_preserves_legacy_rowid_order(tmp_p
                 ("session-a", "player-a"),
             ),
         )
+        implicit_sessions = tuple(
+            row[0]
+            for row in connection.execute(
+                "SELECT t.session_id FROM tutorials t "
+                "JOIN sessions s ON s.id=t.session_id WHERE s.state='running'"
+            )
+        )
+        rowid_sessions = tuple(
+            row[0]
+            for row in connection.execute(
+                "SELECT t.session_id FROM tutorials t "
+                "JOIN sessions s ON s.id=t.session_id "
+                "WHERE s.state='running' ORDER BY s.rowid"
+            )
+        )
+        assert implicit_sessions == rowid_sessions == ("session-z", "session-a")
+
+        implicit_players = tuple(
+            row[0]
+            for row in connection.execute(
+                "SELECT p.id FROM players p JOIN members m ON m.player_id=p.id "
+                "WHERE m.session_id=?",
+                ("session-z",),
+            )
+        )
+        rowid_players = tuple(
+            row[0]
+            for row in connection.execute(
+                "SELECT p.id FROM players p JOIN members m ON m.player_id=p.id "
+                "WHERE m.session_id=? ORDER BY m.rowid",
+                ("session-z",),
+            )
+        )
+        assert implicit_players == rowid_players == ("player-z", "player-a")
+
         migration = migrations / "0005_simulation_insertion_order.sql"
         connection.executescript(migration.read_text(encoding="utf-8"))
         connection.execute("VACUUM")
