@@ -667,7 +667,6 @@ def test_native_tick_failure_writes_partial_json_with_counters(tmp_path):
     assert report["error"]["message"] == "tick timeout"
 
 
-
 @pytest.mark.performance
 def test_native_tick_startup_timeout_report_has_no_fake_attempt(tmp_path):
     output = tmp_path / "native-startup-timeout.json"
