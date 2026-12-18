@@ -1,5 +1,5 @@
 import json
-from copy import deepcopy
+from copy import copy, deepcopy
 from pathlib import Path
 
 import pytest
@@ -19,9 +19,20 @@ from jeuxRPG.multiplayer.service import GameError
 from jeuxRPG.multiplayer.world_topology import compile_world
 
 
+@pytest.fixture(scope="module")
+def story_base():
+    return Project(Path(__file__).resolve().parents[2] / "projects/authored")
+
+
+@pytest.fixture(scope="module")
+def story_world(story_base):
+    return compile_world(story_base.maps)
+
+
 @pytest.fixture
-def story(monkeypatch):
-    project = Project(Path(__file__).resolve().parents[2] / "projects/authored")
+def story(monkeypatch, story_base, story_world):
+    project = copy(story_base)
+    project.restore(story_base.snapshot)
     monkeypatch.setattr(content, "DATA", deepcopy(project.content))
     monkeypatch.setattr(fields, "MAPS", deepcopy(project.maps))
     monkeypatch.setattr(map_building, "MOBS", project.mobs)
@@ -41,7 +52,7 @@ def story(monkeypatch):
             "ZONE_ENTRIES",
             "EDGES",
         ),
-        compile_world(fields.MAPS),
+        story_world,
         strict=True,
     ):
         monkeypatch.setattr(world, name, value)
