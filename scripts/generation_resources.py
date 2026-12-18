@@ -601,8 +601,10 @@ def run(
                         "peak_vram_bytes": peak_process_vram,
                         "vram_gpu_index": gpu_index if measure_vram else None,
                         "vram_measurement_status": (
-                            "available" if peak_process_vram is not None
-                            else "unavailable" if measure_vram
+                            "available"
+                            if peak_process_vram is not None
+                            else "unavailable"
+                            if measure_vram
                             else "not_requested"
                         ),
                         "process_scope": "direct_child_only",
