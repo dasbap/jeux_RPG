@@ -764,8 +764,7 @@ def test_prepared_views_remain_private_and_invalidate_on_action(game):
         alice,
         uuid.uuid4().hex,
         "explore",
-        session_id=state["id"],
-        revision=state["revision"],
+        {"session_id": state["id"], "revision": state["revision"]},
     )
     assert game.state(alice, prepared=True)["session"]["tutorial"]["battle"] is not None
 
@@ -1043,9 +1042,11 @@ def test_compact_confirmation_skips_rendering_and_keeps_action_validation(
             token,
             uuid.uuid4().hex,
             "travel",
-            session_id=latest["id"],
-            revision=latest["revision"],
-            destination="rosee",
+            {
+                "session_id": latest["id"],
+                "revision": latest["revision"],
+                "destination": "rosee",
+            },
         )
     assert failure.value.code == "in_combat"
 
