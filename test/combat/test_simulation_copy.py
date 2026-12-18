@@ -182,6 +182,9 @@ def test_clone_copies_mutable_objects_and_keeps_frozen_values():
     cloned["dataclass"].values[0]["value"] = 2
     assert original["list"][0]["value"] == 1
 
+    original["slots"].values[0]["value"] = 3
+    assert cloned["list"][0]["value"] == 2
+
 
 def test_simulation_tree_clone_preserves_cycles_through_tuples():
     original_list = []
