@@ -141,6 +141,27 @@ def test_simulation_store_iteration_order_does_not_depend_on_identity_ids(
             first_session,
             second_session,
         )
+        expected_members = (first_id, second_id)
+        expected_sessions = (first_session, second_session)
+        service.db.execute("VACUUM")
+        assert tuple(
+            player["id"]
+            for player in service.simulation_store.list_session_players(first_session)
+        ) == expected_members
+        assert service.simulation_store.list_running_sessions() == expected_sessions
+        assert tuple(
+            row["insertion_order"]
+            for row in service.db.execute(
+                "SELECT insertion_order FROM sessions ORDER BY insertion_order"
+            )
+        ) == (1, 2)
+        assert tuple(
+            row["insertion_order"]
+            for row in service.db.execute(
+                "SELECT insertion_order FROM members WHERE session_id=? ORDER BY insertion_order",
+                (first_session,),
+            )
+        ) == (1, 2)
     finally:
         service.close()
 
@@ -1325,3 +1346,64 @@ def test_simulation_restore_rejects_missing_snapshot_row_without_mutation(tmp_pa
         )
     finally:
         service.close()
+
+
+def test_simulation_insertion_order_migration_preserves_legacy_rowid_order(tmp_path):
+    connection = sqlite3.connect(tmp_path / "legacy-simulation-order.sqlite3")
+    connection.row_factory = sqlite3.Row
+    try:
+        connection.execute(
+            "CREATE TABLE schema_version (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL)"
+        )
+        connection.execute("INSERT INTO schema_version(id, version) VALUES(1, 0)")
+        migrations = simulation_persistence.MIGRATIONS
+        for path in sorted(migrations.glob("[0-9][0-9][0-9][0-9]_*.sql")):
+            version = int(path.name.split("_", 1)[0])
+            if version > 4:
+                continue
+            connection.executescript(path.read_text(encoding="utf-8"))
+            connection.execute(
+                "UPDATE schema_version SET version=? WHERE id=1", (version,)
+            )
+        connection.executemany(
+            "INSERT INTO players(id, token_hash, scope, external_id, name, class_name, hp, damage) "
+            "VALUES (?, ?, 'local', NULL, ?, 'Knight', 100, 10)",
+            (
+                ("player-z", "z" * 64, "First"),
+                ("player-a", "a" * 64, "Second"),
+            ),
+        )
+        connection.executemany(
+            "INSERT INTO sessions(id, scope, owner, invite_hash, state, revision, deadline, winner, created) "
+            "VALUES (?, 'local', ?, ?, 'running', 1, 100, NULL, ?)",
+            (
+                ("session-z", "player-z", "1" * 64, 1),
+                ("session-a", "player-a", "2" * 64, 2),
+            ),
+        )
+        connection.executemany(
+            "INSERT INTO members(session_id, player_id, hp, ready_at) VALUES (?, ?, 100, 0)",
+            (
+                ("session-z", "player-z"),
+                ("session-z", "player-a"),
+                ("session-a", "player-a"),
+            ),
+        )
+        migration = migrations / "0005_simulation_insertion_order.sql"
+        connection.executescript(migration.read_text(encoding="utf-8"))
+        connection.execute("VACUUM")
+        assert tuple(
+            row["id"]
+            for row in connection.execute(
+                "SELECT id FROM sessions ORDER BY insertion_order"
+            )
+        ) == ("session-z", "session-a")
+        assert tuple(
+            row["player_id"]
+            for row in connection.execute(
+                "SELECT player_id FROM members WHERE session_id=? ORDER BY insertion_order",
+                ("session-z",),
+            )
+        ) == ("player-z", "player-a")
+    finally:
+        connection.close()
