@@ -99,7 +99,10 @@ def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     )
     assert data["generator_process"]["vram_measurement_status"] == "not_requested"
     assert len(data["samples"]) >= 2
-    assert data["samples"][0]["system_memory"]["ram_available_bytes"] == 8 * resources.GIB
+    assert (
+        data["samples"][0]["system_memory"]["ram_available_bytes"]
+        == 8 * resources.GIB
+    )
     assert data["samples"][0]["generator_process"]["peak_rss_bytes"] is not None
     assert "vram_bytes" in data["samples"][0]["generator_process"]
     assert "estimated_ram_consumption_bytes" not in data
@@ -253,7 +256,9 @@ def test_available_vram_rejects_missing_or_ambiguous_values(monkeypatch, stdout)
     Result.stdout = stdout
     monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
     monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
-    with pytest.raises(resources.ResourceCheckError, match="Réponse nvidia-smi invalide"):
+    with pytest.raises(
+        resources.ResourceCheckError, match="Réponse nvidia-smi invalide"
+    ):
         resources.available_vram_bytes(0)
 
 
@@ -267,6 +272,7 @@ def test_available_vram_reports_command_failure(monkeypatch):
     monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
     with pytest.raises(resources.ResourceCheckError, match="driver unavailable"):
         resources.available_vram_bytes(0)
+
 
 def test_process_vram_measurement_matches_exact_pid_and_converts_mib(monkeypatch):
     class Result:
