@@ -323,7 +323,6 @@ def test_adapter_uses_a_simulated_local_http_server():
         adapter.close()
 
 
-
 def test_multipart_matches_trellis2_stableprojectorz_api_contract():
     adapter = TrellisAdapter(config())
     body, content_type = adapter._multipart(
@@ -417,7 +416,6 @@ def test_failed_status_is_ready_and_preserves_provider_message():
     assert status.state == ProviderState.READY
     assert status.busy is False
     assert status.detail == "previous run failed"
-
 
 
 def test_invalid_glb_headers_and_json_chunks_are_rejected():
