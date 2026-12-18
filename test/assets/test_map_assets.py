@@ -495,3 +495,76 @@ def test_editor_preserves_npc_profile_and_rejects_an_invalid_affiliation():
     assert not editor._edit_portal_or_site(saved["position"], definition, "PNJ")
     assert errors and "affiliation" in errors[-1]
     assert saved in definition["sites"]
+
+
+def test_passage_contract_reads_legacy_fields_without_rewriting_maps():
+    from jeuxRPG.multiplayer import passage_contract
+
+    data = maps()
+    before = deepcopy(data)
+    legacy = data["clearing"]["exits"][0]
+    contract = passage_contract.contract(data, "clearing", legacy)
+
+    assert contract["id"] == "clearing:0:10"
+    assert contract["type"] == "boundary"
+    assert contract["position"] == legacy["position"]
+    assert contract["destination"] == legacy["destination"]
+    assert contract["entry"] == legacy["entry"]
+    assert contract["access"] == {"state": "open"}
+    assert contract["direction"] in ("one_way", "bidirectional")
+    assert data == before
+    assert "type" not in legacy and "access" not in legacy
+
+
+def test_passage_contract_validates_explicit_type_and_event_access():
+    data = maps()
+    gate = data["clearing"]["exits"][0]
+    gate["type"] = "stairs"
+    gate["access"] = {"state": "event", "event_id": "bridge_open"}
+    validated = map_assets.validate(data)
+    assert validated["clearing"]["exits"][0]["type"] == "stairs"
+    assert validated["clearing"]["exits"][0]["access"] == {
+        "state": "event",
+        "event_id": "bridge_open",
+    }
+
+
+@pytest.mark.parametrize(
+    "access",
+    [
+        {"state": "unknown"},
+        {"state": "event"},
+        {"state": "locked", "event_id": "unexpected"},
+        "locked",
+    ],
+)
+def test_invalid_passage_access_conditions_are_rejected(access):
+    data = maps()
+    data["clearing"]["exits"][0]["access"] = access
+    with pytest.raises(ValueError, match="accès|Accès|événement|État"):
+        map_assets.validate(data)
+
+
+def test_builder_saves_passage_type_and_event_condition():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_editor import MapEditor
+
+    editor = MapEditor.__new__(MapEditor)
+    editor.maps = maps()
+    editor.selected = SimpleNamespace(get=lambda: "clearing")
+    editor.set_gate(
+        [2, 10],
+        {
+            "name": "Escalier verrouillé par événement",
+            "destination": "rosee",
+            "entry": "2,20",
+            "passage_type": "stairs",
+            "access_state": "event",
+            "access_event_id": "bridge_open",
+        },
+    )
+    gate = next(item for item in editor.maps["clearing"]["exits"] if item["position"] == [2, 10])
+    assert gate["type"] == "stairs"
+    assert gate["access"] == {"state": "event", "event_id": "bridge_open"}
+    map_assets.validate(editor.maps)
