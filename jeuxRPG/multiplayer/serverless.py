@@ -105,7 +105,7 @@ class DirectCommands:
 
     def execute(self, token, request_id, action, params, compact=False):
         return self.service.command_compact(
-            token, request_id, action, compact=compact, **params
+            token, request_id, action, params, compact=compact
         )
 
 
