@@ -325,6 +325,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
 
 
 
+@pytest.mark.performance
 @pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="SIGALRM indisponible")
 def test_native_tick_watchdog_interrupts_a_blocking_tick():
     class BlockingHost:
@@ -335,6 +336,7 @@ def test_native_tick_watchdog_interrupts_a_blocking_tick():
         _run_tick_with_timeout(BlockingHost(), 20)
 
 
+@pytest.mark.performance
 def test_native_tick_failure_writes_partial_json_with_counters(tmp_path):
     output = tmp_path / "native-partial.json"
     error = TimeoutError("tick timeout")
