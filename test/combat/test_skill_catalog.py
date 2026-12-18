@@ -67,6 +67,19 @@ def test_human_class_has_level_stats_energies_and_reused_skills(catalog):
     assert "Stab" not in tutorial.blueprint("sentinelle", 1).skills
 
 
+def test_native_mob_skills_have_independent_cooldowns():
+    native_name = next(iter(skill_catalog.builtins()))
+    ability = {"native": native_name}
+    first = mob_abilities.native_skill(ability)
+    second = mob_abilities.native_skill(ability)
+
+    first.current_cooldown = 5
+
+    assert first is not second
+    assert second.current_cooldown == 0
+    assert first.effects is second.effects
+
+
 def test_tutorial_unpack_clones_cached_blueprint_state(catalog):
     party = tutorial.new_party(
         [
