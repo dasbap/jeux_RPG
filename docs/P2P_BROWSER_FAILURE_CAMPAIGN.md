@@ -22,7 +22,20 @@ Les scénarios automatisés injectent des erreurs déterministes. Ils ne doivent
 | Effacement après fermeture | Le harness ferme les ports/pages et redémarre le SharedWorker, puis restaure les sessions | La fermeture des pages/ports n'est pas un effacement des données du site. L'effacement volontaire après fermeture reste non testé. |
 | Perte/corruption/indisponibilité | `verify_p2p_host_worker.cjs` injecte échec de restauration, échec/avortement de synchronisation, accusé interrompu et quota | Mutations non durables refusées ; restauration et reprise idempotente vérifiées après nouvelle instance. La corruption persistée physique du support n'est pas simulée par ce groupe. |
 | Participant défaillant | Tests existants de sessions indépendantes et de commandes inter-sessions dans `test/server/test_p2p_host_runtime.py` | L'isolation des sessions est couverte côté runtime ; une panne matérielle d'un navigateur participant réel n'est pas un test de réplication P2P. |
-| Navigateurs ciblés | Parcours Playwright P2P exécutés dans la suite UI de CI sur Chromium et Firefox ; WebKit est un moteur CI distinct | Cela valide les parcours automatisés, pas le mode privé, l'éviction, l'effacement ou toutes les politiques de quota des installations réelles. Aucun essai Safari/macOS/iOS n'est demandé. |
+| Navigateurs ciblés | Le job CI `ui-suites (p2p)` exécute `verify_p2p_host_worker_browser.cjs` avec Chromium et Firefox réels via Playwright headless. Il mesure `navigator.storage.estimate()` après écriture/restauration IDBFS. | Résultats et mesures détaillés ci-dessous. Cela valide ces moteurs dans le runner CI, pas les installations desktop de l'utilisateur, le mode privé, l'éviction, l'effacement ou une saturation physique. Aucun essai Safari/macOS/iOS n'est demandé. |
+
+## Mesures navigateur obtenues en CI — 18 décembre 2026
+
+Exécution : workflow `Tests du moteur et du POC`, run [50265166454](https://github.com/dasbap/jeux_RPG/actions/runs/50265166454), job `ui-suites (p2p)` (ID `155033738526`). Runner GitHub Actions `ubuntu-24.04`, image `20261129.29.1`, Node 22, Playwright `1.56.1`. Les navigateurs sont lancés en mode headless dans un contexte neuf temporaire. Le test crée deux clients, crée/rejoint une session, lance le tutoriel, exécute 12 ticks, ferme les pages et ports, redémarre le SharedWorker, puis reprend la session depuis IDBFS avant de lire l'estimation de stockage.
+
+| Moteur Playwright | `navigator.storage.usage` | `navigator.storage.quota` | `navigator.storage.persisted()` |
+| --- | ---: | ---: | --- |
+| Chromium | 174 564 octets | 1 075 312 642 octets | `false` |
+| Firefox | 468 656 octets | 10 737 418 240 octets | `false` |
+
+Ces chiffres sont les estimations retournées par les profils CI après le scénario décrit ; ils incluent l'usage de l'origine et ne constituent pas une mesure isolée de la seule base SQLite. `persisted()` a été interrogé, mais `persist()` n'a pas été demandé. Les valeurs sont propres à ces runners/profils et ne doivent pas être extrapolées aux postes utilisateurs.
+
+Le test confirme la restauration après fermeture des pages/ports et redémarrage du SharedWorker, avec révisions cohérentes. Il ne supprime pas les données du site. Il ne crée pas de snapshots de taille croissante et ne provoque ni quota réellement atteint, ni éviction, ni navigation privée. Les mesures de WebKit étaient `null` pour les trois champs de stockage ; WebKit n'est pas utilisé comme preuve Chromium/Firefox et aucune validation Safari/macOS/iOS n'est revendiquée.
 
 ## Procédures terrain restant à exécuter
 
