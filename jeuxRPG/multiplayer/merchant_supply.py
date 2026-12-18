@@ -1,4 +1,4 @@
-from copy import deepcopy
+from .simulation_copy import clone_simulation_tree
 
 
 def local_merchants(town_id):
@@ -40,6 +40,6 @@ def restock_local_merchants(state, town_id, goods):
         configuration = site["merchant_economy"]
         if identity not in ledger:
             continue
-        account = deepcopy(ledger[identity])
+        account = clone_simulation_tree(ledger[identity])
         restock_account(account, town, configuration["stock"], goods)
         ledger[identity] = account
