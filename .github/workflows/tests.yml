@@ -65,7 +65,12 @@ jobs:
               throw "Bibliothèque Tcl/Tk source absente : $source"
             }
           }
-          New-Item -ItemType Directory -Force -Path $tcl, $tk | Out-Null
+          foreach ($target in @($tcl, $tk)) {
+            if (Test-Path -LiteralPath $target -PathType Container) {
+              Remove-Item -LiteralPath $target -Recurse -Force
+            }
+            New-Item -ItemType Directory -Force -Path $target | Out-Null
+          }
           Copy-Item -Path (Join-Path $tclSource "*") -Destination $tcl -Recurse -Force
           Copy-Item -Path (Join-Path $tkSource "*") -Destination $tk -Recurse -Force
           $required = @(
@@ -82,7 +87,14 @@ jobs:
           if ($missing.Count -gt 0) {
             throw "Bibliothèques Tcl/Tk incomplètes après restauration : $($missing -join ', ')"
           }
-          $sourceFiles = @(Get-ChildItem -LiteralPath $tclSource -File -Recurse) + @(Get-ChildItem -LiteralPath $tkSource -File -Recurse)
+          $sourceFiles = @(
+            foreach ($sourceRoot in @($tclSource, $tkSource)) {
+              Get-ChildItem -LiteralPath $sourceRoot -File -Recurse
+            }
+          )
+          if ($sourceFiles.Count -eq 0) {
+            throw "Les dépôts Tcl/Tk ne contiennent aucun fichier de bibliothèque."
+          }
           $restoredCount = 0
           foreach ($file in $sourceFiles) {
             $sourceRoot = if ($file.FullName.StartsWith($tclSource, [System.StringComparison]::OrdinalIgnoreCase)) { $tclSource } else { $tkSource }
@@ -91,6 +103,11 @@ jobs:
             $target = Join-Path $targetRoot $relative
             if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
               throw "Fichier Tcl/Tk non restauré : $relative"
+            }
+            $sourceHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+            $targetHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+            if ($sourceHash -ne $targetHash) {
+              throw "Intégrité Tcl/Tk invalide après restauration : $relative"
             }
             $restoredCount++
           }
