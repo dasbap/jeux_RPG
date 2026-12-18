@@ -366,7 +366,7 @@ class SQLiteSimulationStore:
 
     def find_session_opponent(self, session_id, player_id):
         row = self.connection.execute(
-            "SELECT * FROM members WHERE session_id=? AND player_id<>?",
+            "SELECT * FROM members WHERE session_id=? AND player_id<>? ORDER BY insertion_order LIMIT 1",
             (session_id, player_id),
         ).fetchone()
         return dict(row) if row is not None else None
@@ -378,14 +378,16 @@ class SQLiteSimulationStore:
         self, session_id, scope, owner, invite_hash, deadline, created_at
     ):
         self.connection.execute(
-            "INSERT INTO sessions VALUES (?, ?, ?, ?, 'lobby', 1, ?, NULL, ?)",
+            "INSERT INTO sessions (id, scope, owner, invite_hash, state, revision, deadline, winner, created, insertion_order) " 
+            "VALUES (?, ?, ?, ?, 'lobby', 1, ?, NULL, ?, COALESCE((SELECT MAX(insertion_order) + 1 FROM sessions), 1))",
             (session_id, scope, owner, invite_hash, deadline, created_at),
         )
 
     def add_session_member(self, session_id, player_id, hp):
         self.connection.execute(
-            "INSERT INTO members VALUES (?, ?, ?, 0)",
-            (session_id, player_id, hp),
+            "INSERT INTO members (session_id, player_id, hp, ready_at, insertion_order) " 
+            "VALUES (?, ?, ?, 0, COALESCE((SELECT MAX(insertion_order) + 1 FROM members WHERE session_id=?), 1))",
+            (session_id, player_id, hp, session_id),
         )
 
     def increment_session_revision(self, session_id):
@@ -427,7 +429,7 @@ class SQLiteSimulationStore:
     def list_session_players(self, session_id):
         rows = self.connection.execute(
             "SELECT p.* FROM players p JOIN members m ON m.player_id=p.id "
-            "WHERE m.session_id=? ORDER BY m.rowid",
+            "WHERE m.session_id=? ORDER BY m.insertion_order",
             (session_id,),
         ).fetchall()
         return tuple(dict(row) for row in rows)
@@ -457,7 +459,8 @@ class SQLiteSimulationStore:
     def find_active_session(self, player_id):
         row = self.connection.execute(
             """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
-            WHERE m.player_id=? AND s.state IN ('lobby', 'running')""",
+            WHERE m.player_id=? AND s.state IN ('lobby', 'running')
+            ORDER BY s.insertion_order LIMIT 1""",
             (player_id,),
         ).fetchone()
         return dict(row) if row is not None else None
@@ -474,7 +477,7 @@ class SQLiteSimulationStore:
         row = self.connection.execute(
             """SELECT s.* FROM sessions s JOIN members m ON m.session_id=s.id
             JOIN tutorials t ON t.session_id=s.id WHERE m.player_id=?
-            ORDER BY s.created DESC LIMIT 1""",
+            ORDER BY s.created DESC, s.insertion_order DESC LIMIT 1""",
             (player_id,),
         ).fetchone()
         return dict(row) if row is not None else None
@@ -483,7 +486,7 @@ class SQLiteSimulationStore:
         rows = self.connection.execute(
             """SELECT p.id, p.name, p.class_name, p.hp AS max_hp, p.damage,
             m.hp, m.ready_at FROM members m JOIN players p ON p.id=m.player_id
-            WHERE m.session_id=? ORDER BY p.id""",
+            WHERE m.session_id=? ORDER BY m.insertion_order""",
             (session_id,),
         ).fetchall()
         return tuple(dict(row) for row in rows)
@@ -515,7 +518,7 @@ class SQLiteSimulationStore:
                 + "))"
             )
             parameters.extend(identifiers)
-        query += " ORDER BY s.rowid"
+        query += " ORDER BY s.insertion_order"
         rows = self.connection.execute(query, parameters).fetchall()
         return tuple(row["session_id"] for row in rows)
 
@@ -533,7 +536,7 @@ class SQLiteSimulationStore:
                 WHERE state IN ('lobby', 'running')
                   AND deadline<=?
                   AND id NOT IN (SELECT session_id FROM tutorials)
-                ORDER BY id
+                ORDER BY insertion_order
                 """,
                 (game_time,),
             ).fetchall()
@@ -764,7 +767,7 @@ class SQLiteSimulationStore:
                 "FROM tutorials t JOIN members m ON m.session_id=t.session_id "
                 "JOIN sessions s ON s.id=t.session_id "
                 "LEFT JOIN p2p_tutorial_versions v ON v.session_id=t.session_id "
-                "WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
+                "WHERE m.player_id=? ORDER BY s.created DESC, s.insertion_order DESC LIMIT 1",
                 (player_id,),
             ).fetchone()
         else:
