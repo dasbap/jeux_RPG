@@ -449,3 +449,8 @@ L’aperçu autonome embarque le pack de modèles compilé et réutilise la géo
 Les modèles importés occupent désormais une emprise calculée depuis les sommets du pack, l’échelle et la rotation. Le Builder affiche ses cases, bloque les chevauchements, déplace et efface l’ensemble du modèle. La collision facultative concerne toute l’emprise. Les anciens placements sans emprise restent compatibles (une case) ; les replacer pour calculer leur emprise. Déplacer est l’outil initial ; glisser le fond déplace la vue, glisser un objet le déplace, Échap quitte l’outil de peinture.
 
 Pour modifier l’orientation après placement, sélectionner « Tourner un modèle de 90° » puis cliquer sur une case de son emprise. Le Builder recalcule les collisions et refuse une rotation qui chevauche un obstacle ou dépasse de la carte. Ctrl+Z annule la rotation. Les collisions des modèles importés ne produisent plus de rochers de substitution dans le rendu 3D.
+
+
+## Assistant IA
+
+L’éditeur de cartes propose un panneau **Assistant IA** en mode conseil. Configuration du fournisseur, contexte transmis, limites et vérifications : [documentation de l’assistant IA](BUILDER_AI.md).
