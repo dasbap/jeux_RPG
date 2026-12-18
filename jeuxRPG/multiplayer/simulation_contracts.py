@@ -188,10 +188,16 @@ class PersistencePort(Protocol):
         self, session_id: str, game_time: float | None = None
     ) -> SimulationState | None: ...
 
-    def save_state(self, state: SimulationState) -> SimulationState: ...
+    def save_state(
+        self, state: SimulationState, *, validate: bool = True
+    ) -> SimulationState: ...
 
     def save_transition(
-        self, state: SimulationState, messages: Sequence[str]
+        self,
+        state: SimulationState,
+        messages: Sequence[str],
+        *,
+        validate: bool = True,
     ) -> SimulationState: ...
 
     def append_events(self, session_id: str, events: Sequence[Event]) -> None: ...

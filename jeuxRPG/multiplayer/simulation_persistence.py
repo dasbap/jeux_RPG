@@ -672,12 +672,13 @@ class SQLiteSimulationStore:
             self._load_tutorial_snapshot(session_id, row["data"], format_version)
         return row
 
-    def save_state(self, state):
+    def save_state(self, state, *, validate=True):
         party = state.data.get("party")
         if not isinstance(party, dict):
             raise ValueError("État de groupe de simulation invalide")
         if self.strict_validation:
-            _validate_tutorial_data(party)
+            if validate:
+                _validate_tutorial_data(party)
             encoded = json.dumps(
                 party, allow_nan=False, separators=(",", ":"), sort_keys=True
             )
@@ -733,10 +734,10 @@ class SQLiteSimulationStore:
             data=state.data,
         )
 
-    def save_transition(self, state, messages):
+    def save_transition(self, state, messages, *, validate=True):
         messages = tuple(messages)
         with self._atomic():
-            saved_state = self.save_state(state)
+            saved_state = self.save_state(state, validate=validate)
             previous = self.connection.execute(
                 "SELECT COALESCE(MAX(sequence), 0) FROM events WHERE session_id=?",
                 (state.session_id,),

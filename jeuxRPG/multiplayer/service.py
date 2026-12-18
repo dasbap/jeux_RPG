@@ -359,7 +359,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                 self._tick_errors.pop(row["session_id"], None)
                 if party != before:
                     saved_state = self.simulation_store.save_transition(
-                        transition.state, messages
+                        transition.state, messages, validate=False
                     )
                     self.dirty_sessions.add(row["session_id"])
                     self.checkpoint_sessions.add(row["session_id"])

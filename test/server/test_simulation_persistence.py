@@ -451,9 +451,9 @@ class RecordingSimulationStore:
         self.calls.append("load_state")
         return self.store.load_state(session_id, game_time)
 
-    def save_transition(self, state, messages):
+    def save_transition(self, state, messages, *, validate=True):
         self.calls.append("save_transition")
-        return self.store.save_transition(state, messages)
+        return self.store.save_transition(state, messages, validate=validate)
 
     def append_message_event(self, session_id, game_time, message):
         self.calls.append("append_message_event")
@@ -1164,6 +1164,42 @@ def test_save_state_validates_new_snapshot_without_revalidating_replaced_disk_da
     finally:
         service.close()
 
+
+
+
+def test_tick_validates_persisted_snapshot_only_at_load_boundary(tmp_path, monkeypatch):
+    clock = FakeClock()
+    service = GameService(
+        tmp_path / "simulation-tick-validation-boundary.sqlite3",
+        clock=clock,
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "tick-validation-boundary")
+        validation_calls = 0
+        validate = simulation_persistence._validate_tutorial_data
+
+        def counted_validation(party):
+            nonlocal validation_calls
+            validation_calls += 1
+            return validate(party)
+
+        monkeypatch.setattr(
+            simulation_persistence, "_validate_tutorial_data", counted_validation
+        )
+        clock.value += 1
+        service.tick()
+
+        assert validation_calls == 1
+        assert service.db.execute(
+            "SELECT revision FROM sessions WHERE id=?", (session_id,)
+        ).fetchone()["revision"] >= 2
+        validation_calls = 0
+        restored = service.simulation_store.load_state(session_id)
+        assert validation_calls == 1
+        assert restored is not None
+    finally:
+        service.close()
 
 def test_strict_snapshot_store_refuses_unknown_version_table_schema_without_rewriting():
     connection = sqlite3.connect(":memory:")
