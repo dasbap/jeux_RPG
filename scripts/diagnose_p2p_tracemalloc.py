@@ -1,4 +1,5 @@
 import cProfile
+import importlib
 import importlib.util
 import io
 import json
@@ -11,15 +12,22 @@ import tempfile
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "test" / "performance"))
-import test_p2p_runtime_benchmark as benchmark
+benchmark = importlib.import_module("test_p2p_runtime_benchmark")
 
 
 def _disable_tracemalloc():
     import tracemalloc
 
-    tracemalloc.start = lambda: None
-    tracemalloc.get_traced_memory = lambda: (1, 1)
+    def start_disabled():
+        return None
+
+    def get_disabled_memory():
+        return (1, 1)
+
+    tracemalloc.start = start_disabled
+    tracemalloc.get_traced_memory = get_disabled_memory
 
 
 def _untraced_worker(connection, database_path):
