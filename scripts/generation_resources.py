@@ -272,18 +272,21 @@ def run(
                     and time.monotonic() - started >= timeout_seconds
                 ):
                     if os.name == "nt":
-                        subprocess.run(
+                        result = subprocess.run(
                             ["taskkill", "/PID", str(process.pid), "/T", "/F"],
                             capture_output=True,
                             check=False,
                             timeout=10,
                         )
+                        if result.returncode:
+                            process.kill()
                     else:
+                        os.killpg(process.pid, signal.SIGTERM)
                         try:
-                            os.killpg(process.pid, signal.SIGTERM)
                             process.wait(timeout=2)
                         except subprocess.TimeoutExpired:
                             os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
                     exit_code = 124
                     break
                 time.sleep(sample_interval_seconds)
