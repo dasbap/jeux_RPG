@@ -33,6 +33,7 @@ def _untraced_worker(connection, database_path):
         connection, database_path, False, _initial_game_time()
     )
 
+
 def _profiled_worker(connection, database_path):
     from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
@@ -107,7 +108,7 @@ def _prepare_database(database_path, scenario):
     return clock.now()
 
 
-def _state_digest(database_path, initial_game_time, scenario):
+def _state_digest(database_path, initial_game_time):
     from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
     final_game_time = initial_game_time + (
@@ -225,7 +226,7 @@ def main():
                 timeout_ms,
             )
             report["passes"][name]["simulation_state_sha256"] = _state_digest(
-                database_path, initial_game_time, scenario
+                database_path, initial_game_time
             )
         if profile_enabled:
             database_path = temp_dir / "profile.sqlite3"
