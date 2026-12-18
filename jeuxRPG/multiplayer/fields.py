@@ -502,7 +502,7 @@ def reveal(party):
     explored = {tuple(point) for point in battle.get("explored", [])}
     explored.update(map(tuple, visible))
     battle["explored"] = [list(point) for point in sorted(explored)]
-    battle["explored_positions"] = deepcopy(positions)
+    battle["explored_positions"] = clone_simulation_tree(positions)
 
 
 def expire_corpses(party, now):
