@@ -1,12 +1,76 @@
-def clone_simulation_tree(value):
+from copy import copy
+from dataclasses import fields, is_dataclass
+from enum import Enum
+
+
+def _clone(value, memo):
+    if value is None or type(value) in (str, bytes, int, float, bool, complex):
+        return value
+    if isinstance(value, (Enum, type)) or callable(value):
+        return value
+    identity = id(value)
+    if identity in memo:
+        return memo[identity]
     if isinstance(value, dict):
-        return {key: clone_simulation_tree(item) for key, item in value.items()}
+        cloned = {}
+        memo[identity] = cloned
+        for key, nested in value.items():
+            cloned[_clone(key, memo)] = _clone(nested, memo)
+        return cloned
     if isinstance(value, list):
-        return [clone_simulation_tree(item) for item in value]
-    if isinstance(value, tuple):
-        return tuple(clone_simulation_tree(item) for item in value)
+        cloned = []
+        memo[identity] = cloned
+        cloned.extend(_clone(nested, memo) for nested in value)
+        return cloned
     if isinstance(value, set):
-        return {clone_simulation_tree(item) for item in value}
+        cloned = set()
+        memo[identity] = cloned
+        cloned.update(_clone(nested, memo) for nested in value)
+        return cloned
+    if isinstance(value, tuple):
+        cloned = tuple(_clone(nested, memo) for nested in value)
+        memo[identity] = cloned
+        return cloned
     if isinstance(value, frozenset):
-        return frozenset(clone_simulation_tree(item) for item in value)
+        cloned = frozenset(_clone(nested, memo) for nested in value)
+        memo[identity] = cloned
+        return cloned
+    parameters = getattr(type(value), "__dataclass_params__", None)
+    if is_dataclass(value) and parameters and parameters.frozen:
+        return value
+    if is_dataclass(value):
+        cloned = copy(value)
+        memo[identity] = cloned
+        for field in fields(value):
+            object.__setattr__(
+                cloned,
+                field.name,
+                _clone(getattr(value, field.name), memo),
+            )
+        return cloned
+    attributes = getattr(value, "__dict__", None)
+    slots = []
+    for cls in type(value).__mro__:
+        declared = cls.__dict__.get("__slots__", ())
+        if isinstance(declared, str):
+            declared = (declared,)
+        slots.extend(declared)
+    if attributes is not None or slots:
+        cloned = copy(value)
+        memo[identity] = cloned
+        if attributes is not None:
+            for name, nested in attributes.items():
+                setattr(cloned, name, _clone(nested, memo))
+        for name in slots:
+            if name not in ("__dict__", "__weakref__") and hasattr(value, name):
+                object.__setattr__(
+                    cloned,
+                    name,
+                    _clone(getattr(value, name), memo),
+                )
+        return cloned
     return value
+
+
+def clone_simulation_tree(value):
+    return _clone(value, {})
