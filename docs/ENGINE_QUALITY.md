@@ -194,3 +194,17 @@ python test/checks/verify_load.py --seconds 5 --users 10 --combat-users 5 --poll
 ```
 
 Les rapports de comparaison incluent `performance_budget.met`, les valeurs mesurées, les limites applicables et la liste des budgets dépassés. Le fichier JSON est écrit avant le code de sortie en échec : une mesure hors budget reste donc disponible comme artefact CI. Aucun budget de performance n'est relevé par cette instrumentation. Un rapport qui contient des échecs, des délais d'attente, des réponses incomplètes ou des échantillons manquants ne doit pas les retirer du taux d'échec ni être présenté comme une exécution entièrement réussie.
+
+
+
+## Résilience des benchmarks P2P
+
+Les runners natif et Pyodide publient un rapport JSON dès qu'un tick échoue, devient incomplet ou expire. Le rapport partiel conserve les échantillons réellement collectés et expose explicitement `attempts`, `successful`, `failed`, `incomplete`, `timeouts` et `sample_count`. Les statistiques sont calculées uniquement sur les échantillons disponibles ; un ensemble vide conserve `sample_count: 0` et des valeurs statistiques `null`. La cause de l'échec est conservée dans `error.type` et `error.message`.
+
+Le runner natif protège l'appel synchrone à `host.tick()` avec un watchdog `SIGALRM` sur les environnements POSIX utilisés par le benchmark. Le délai provient de `measurement_timeout_ms`. Le watchdog interrompt l'exécution Python sur le thread principal ; il ne constitue pas une isolation contre un appel bloqué dans une extension native qui ne rendrait jamais la main à l'interpréteur. Le workflow de benchmark doit donc rester sur un runner POSIX compatible avec ce mécanisme. Aucun délai ni budget de performance n'est augmenté.
+
+Le runner navigateur applique le délai configuré aux échanges avec le SharedWorker. Si le worker ne répond pas, le runner écrit le rapport partiel avant de terminer avec un code non nul. Un timeout de transport est compté comme échec et timeout ; une réponse ou un tick incomplet est compté comme échec incomplet. Les erreurs de démarrage, de validation et de stockage conservent leur diagnostic même lorsqu'aucun tick n'a pu être mesuré.
+
+Le comparateur écrit également un JSON de diagnostic avant de terminer en échec lorsqu'un rapport source est incomplet, invalide ou incompatible avec le scénario partagé. Il publie les statistiques disponibles, les compteurs agrégés, les erreurs sources et `comparison_valid: false`. Le champ `performance_budget.met` reste faux : la présence d'un rapport récupérable ne transforme jamais une comparaison invalide en réussite. Le statut du processus reste non nul afin que la CI échoue normalement et conserve les artefacts.
+
+Les tests ciblés couvrent le watchdog natif, les erreurs et timeouts, les échantillons incomplets ou vides et l'écriture du rapport comparatif avant l'échec. Les artefacts JSON et XML sont publiés même lorsque le job benchmark échoue ; leur récupération dépend de la politique d'upload du workflow, qui doit utiliser une condition d'exécution incluant les échecs (`if: always()` ou `if: failure()`).
