@@ -1178,7 +1178,7 @@ class MapEditor:
             )
         passage_type = result.get("passage_type") or previous.get("type")
         if passage_type in (None, "physical") and (
-            result.get("fast_destination") or not destination or result.get("world_exit")
+            result.get("fast_destination") or not destination
         ):
             passage_type = "special" if result.get("fast_destination") else "boundary"
         passage_type = passage_type or "physical"
