@@ -186,7 +186,6 @@ class BuilderAIAssistant:
         self.entry.delete("1.0", "end")
         self.append("user", prompt)
         self.messages.append({"role": "user", "content": prompt})
-        self.send_button.configure(state="disabled")
         self.cancel_button.configure(state="normal")
         cancel_event = threading.Event()
         self.active_cancel_event = cancel_event
