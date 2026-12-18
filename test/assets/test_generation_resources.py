@@ -232,7 +232,6 @@ def test_lock_timeout_rejects_non_positive_values(tmp_path):
         pass
 
 
-
 @pytest.mark.parametrize("stdout", ["1024\n", " 1024 \n"])
 def test_available_vram_converts_single_mib_value(monkeypatch, stdout):
     class Result:
