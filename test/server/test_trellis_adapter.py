@@ -31,8 +31,7 @@ VALID_GLB = (
     + JSON_CHUNK
 )
 FAILED_STATUS_RESPONSE = (
-    b'{"status":"FAILED","progress":0,'
-    b'"message":"previous run failed","busy":false}'
+    b'{"status":"FAILED","progress":0,"message":"previous run failed","busy":false}'
 )
 
 
@@ -140,14 +139,13 @@ def test_generation_uploads_image_and_returns_validated_glb():
     assert b'name="resolution"' in upload.data
     assert requests[-1].full_url.endswith("/download/model")
 
+
 def test_invalid_download_is_rejected():
     responses = iter(
         [
             Response(),
             Response(b'{"status":"COMPLETE"}'),
-            Response(
-                GENERATION_RESPONSE
-            ),
+            Response(GENERATION_RESPONSE),
             Response(b'{"status":"COMPLETE"}'),
             Response(b"not-a-glb"),
         ]
@@ -164,9 +162,7 @@ def test_cancellation_calls_interrupt_and_releases_busy_state():
         [
             Response(),
             Response(b'{"status":"PROCESSING","busy":false}'),
-            Response(
-                GENERATION_RESPONSE
-            ),
+            Response(GENERATION_RESPONSE),
             Response(b'{"status":"PROCESSING","busy":true}'),
             Response(),
         ]
@@ -226,9 +222,7 @@ def test_generation_timeout_sends_interrupt():
         [
             Response(),
             Response(b'{"status":"PROCESSING","busy":false}'),
-            Response(
-                GENERATION_RESPONSE
-            ),
+            Response(GENERATION_RESPONSE),
             Response(b'{"status":"PROCESSING","busy":true}'),
             Response(b'{"status":"PROCESSING","busy":true}'),
             Response(),
@@ -288,9 +282,7 @@ def mock_trellis_server():
             self.send_response(200)
             self.end_headers()
             if self.path == "/generate_no_preview":
-                self.wfile.write(
-                    GENERATION_RESPONSE
-                )
+                self.wfile.write(GENERATION_RESPONSE)
             else:
                 self.wfile.write(b"{}")
 
@@ -411,9 +403,7 @@ def test_failed_status_is_ready_and_preserves_provider_message():
     responses = iter(
         [
             Response(),
-            Response(
-                FAILED_STATUS_RESPONSE
-            ),
+            Response(FAILED_STATUS_RESPONSE),
         ]
     )
     adapter = TrellisAdapter(config(), opener=lambda *args, **kwargs: next(responses))
@@ -430,11 +420,7 @@ def test_invalid_glb_headers_and_json_chunks_are_rejected():
     invalid_version = (
         b"glTF" + struct.pack("<II", 1, 20) + struct.pack("<I4s", 0, b"JSON")
     )
-    invalid_json = (
-        b"glTF"
-        + struct.pack("<II", 2, 20)
-        + struct.pack("<I4s", 0, b"JSON")
-    )
+    invalid_json = b"glTF" + struct.pack("<II", 2, 20) + struct.pack("<I4s", 0, b"JSON")
 
     assert not is_valid_glb(invalid_version)
     assert not is_valid_glb(invalid_json)

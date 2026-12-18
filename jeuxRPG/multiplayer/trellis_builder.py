@@ -115,9 +115,7 @@ class TrellisBuilderTab:
             status, maximum=100, variable=self.progress_value, mode="determinate"
         )
         self.progress.pack(fill="x")
-        ttk.Label(status, textvariable=self.progress_text).pack(
-            anchor="w", pady=(4, 0)
-        )
+        ttk.Label(status, textvariable=self.progress_text).pack(anchor="w", pady=(4, 0))
         actions = ttk.Frame(self.frame)
         actions.pack(fill="x", pady=(4, 8))
         self.generate_button = ttk.Button(

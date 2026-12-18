@@ -26,7 +26,10 @@ GROUPS = (
         ("economy", "materials", "recipes", "equipment_sets", "slots", "rare_costs"),
     ),
     ("Religion", ("deities", "churches", "worship_sites")),
-    ("Configuration et apparence", ("rules", "interface", "sprites", "audio", "trellis")),
+    (
+        "Configuration et apparence",
+        ("rules", "interface", "sprites", "audio", "trellis"),
+    ),
 )
 
 DESCRIPTIONS = {

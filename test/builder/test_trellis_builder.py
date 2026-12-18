@@ -72,9 +72,10 @@ def test_builder_exposes_trellis_tab_and_generation_states(tmp_path):
     try:
         controller = Controller(root, selected)
         assert "trellis" in controller.page_ids
-        assert controller.workspace.notebook.tab(
-            controller.page_ids["trellis"], "text"
-        ) == "Génération TRELLIS.2"
+        assert (
+            controller.workspace.notebook.tab(controller.page_ids["trellis"], "text")
+            == "Génération TRELLIS.2"
+        )
         tab = controller.trellis_builder
         assert tab.state_text.get() == "En attente"
         tab._set_state("Vérification", "Contrôle en cours", busy=True)
