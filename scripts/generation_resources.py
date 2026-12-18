@@ -203,9 +203,7 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
                 )
             matching_memory_mib.append(int(memory))
     except csv.Error as error:
-        raise ResourceCheckError(
-            f"Sortie CSV nvidia-smi invalide : {error}"
-        ) from error
+        raise ResourceCheckError(f"Sortie CSV nvidia-smi invalide : {error}") from error
     if len(matching_memory_mib) != 1:
         return None
     return matching_memory_mib[0] * 1024**2
@@ -531,9 +529,7 @@ def run(
             flush=True,
         )
         _validate_sample_interval(sample_interval_seconds)
-        process = _start_generation_process(
-            command, resources.lock_file_descriptor
-        )
+        process = _start_generation_process(command, resources.lock_file_descriptor)
         job_handle = _attach_process_job(process)
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
