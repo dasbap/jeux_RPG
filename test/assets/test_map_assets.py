@@ -619,7 +619,9 @@ def test_catalog_load_uses_matching_species_catalog_and_rejects_unknown_species(
     invalid = deepcopy(data)
     invalid["lisiere"]["spawners"][0]["mob_id"] = "missing_species"
     mobs = map_assets.read_catalog("mobs", source_catalog)
-    with pytest.raises(ValueError, match="spawner dupliqué, position ou espèce invalide"):
+    with pytest.raises(
+        ValueError, match="spawner dupliqué, position ou espèce invalide"
+    ):
         map_assets.validate(invalid, mobs)
 
 
