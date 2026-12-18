@@ -802,6 +802,53 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path, monkeypatch):
                     "initial_revision": first_view["revision"],
                 }
             )
+        schema_columns = {
+            row[1] for row in host.db.execute("PRAGMA table_info(sessions)")
+        }
+        if "insertion_order" not in schema_columns:
+            implicit_sessions = tuple(
+                row[0]
+                for row in host.db.execute(
+                    "SELECT t.session_id FROM tutorials t "
+                    "JOIN sessions s ON s.id=t.session_id WHERE s.state='running'"
+                )
+            )
+            rowid_sessions = tuple(
+                row[0]
+                for row in host.db.execute(
+                    "SELECT t.session_id FROM tutorials t "
+                    "JOIN sessions s ON s.id=t.session_id "
+                    "WHERE s.state='running' ORDER BY s.rowid"
+                )
+            )
+            assert implicit_sessions == rowid_sessions
+            for pair in session_pairs:
+                session_id = pair["session_id"]
+                implicit_players = tuple(
+                    row[0]
+                    for row in host.db.execute(
+                        "SELECT p.id FROM players p JOIN members m ON m.player_id=p.id "
+                        "WHERE m.session_id=?",
+                        (session_id,),
+                    )
+                )
+                rowid_players = tuple(
+                    row[0]
+                    for row in host.db.execute(
+                        "SELECT p.id FROM players p JOIN members m ON m.player_id=p.id "
+                        "WHERE m.session_id=? ORDER BY m.rowid",
+                        (session_id,),
+                    )
+                )
+                identity_players = tuple(
+                    row[0]
+                    for row in host.db.execute(
+                        "SELECT p.id FROM players p JOIN members m ON m.player_id=p.id "
+                        "WHERE m.session_id=? ORDER BY p.id",
+                        (session_id,),
+                    )
+                )
+                assert implicit_players == rowid_players == identity_players
         initial_revision = session_pairs[0]["initial_revision"]
         client_registry = {
             client_id: dict(client) for client_id, client in host.clients.items()
