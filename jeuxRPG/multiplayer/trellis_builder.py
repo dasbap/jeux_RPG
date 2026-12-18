@@ -4,9 +4,16 @@ import subprocess
 import sys
 import tempfile
 import threading
+from contextlib import suppress
 from pathlib import Path
 
-from .trellis_adapter import ProviderState, TrellisAdapter, TrellisConfig, TrellisInterrupted, TrellisStatus
+from .trellis_adapter import (
+    ProviderState,
+    TrellisAdapter,
+    TrellisConfig,
+    TrellisInterrupted,
+    TrellisStatus,
+)
 
 
 def save_glb(destination, data):
@@ -25,10 +32,8 @@ def save_glb(destination, data):
             os.fsync(stream.fileno())
         os.replace(temporary, target)
     except Exception:
-        try:
+        with suppress(OSError):
             os.unlink(temporary)
-        except OSError:
-            pass
         raise
     return target
 
@@ -360,7 +365,5 @@ class TrellisBuilderTab:
             self.cancel_event.set()
         self.adapter.close()
         if self.preview_path is not None:
-            try:
+            with suppress(OSError):
                 self.preview_path.unlink(missing_ok=True)
-            except OSError:
-                pass
