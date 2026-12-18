@@ -66,7 +66,7 @@ def validate_required_checks(checks_source):
         r'commits/\{sha\}/check-runs', checks_source
     ), "La récupération des contrôles doit cibler le SHA reçu."
     assert re.search(
-        r"wait_for_checks\\(lambda: fetch_checks\\(repository, sha, token\\)\\)",
+        r"wait_for_checks\(lambda: fetch_checks\(repository, sha, token\)\)",
         checks_source,
     ), "Le SHA exact doit être transmis au contrôle des check-runs."
 
