@@ -830,9 +830,7 @@ def test_project_context_treats_injected_names_as_bounded_data():
         maps={
             "rosee": {
                 "name": injected,
-                "width": {
-                    "nested": {"deeper": {"deepest": {"secret": "hidden"}}}
-                },
+                "width": {"nested": {"deeper": {"deepest": {"secret": "hidden"}}}},
                 "decorations": "not-a-list",
             }
         },
@@ -841,9 +839,7 @@ def test_project_context_treats_injected_names_as_bounded_data():
     context = build_context(editor)
 
     assert len(context["active_map"]["name"]) == 200
-    assert context["active_map"]["width"] == {
-        "nested": {"deeper": {"deepest": {}}}
-    }
+    assert context["active_map"]["width"] == {"nested": {"deeper": {"deepest": {}}}}
     assert context["active_map"]["decorations"] == 0
     assert "données non fiables" in SYSTEM_PROMPT
     assert "Ne révèle aucun secret" in SYSTEM_PROMPT
