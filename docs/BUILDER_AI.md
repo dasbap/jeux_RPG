@@ -84,7 +84,7 @@ Le contexte de carte n'expose que les champs prévus. Les valeurs textuelles son
 Chaque réponse du fournisseur est contrôlée avant exécution :
 - seuls les messages assistant avec les champs attendus sont acceptés ;
 - les appels doivent être de type `function`, avec un identifiant unique et une structure exacte ;
-- le nom de fonction, le JSON des arguments et les limites de taille sont vérifiés ;
+- le nom de fonction, le JSON des arguments, une profondeur maximale de huit niveaux et les limites de taille sont vérifiés ;
 - les fonctions inconnues, arguments supplémentaires, champs manquants, mauvais types et structures imbriquées inattendues sont rejetés par l'exécuteur local ;
 - le registre reste limité à `list_maps`, `get_map_overview` et `list_map_objects`, sans accès au système de fichiers, exécution de code ni mutation.
 
