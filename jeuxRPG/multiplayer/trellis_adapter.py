@@ -270,21 +270,15 @@ class TrellisAdapter:
             if self._closed:
                 self.interrupt()
                 raise TrellisInterrupted("Adaptateur arrêté pendant la génération")
-            try:
-                payload = self._json("/status")
-            except (TrellisUnavailable, TrellisTimeout, TrellisProtocolError):
-                self.interrupt()
-                raise
+            payload = self._json("/status")
             state = payload.get("status")
             if state not in self._VALID_STATUSES:
-                self.interrupt()
                 raise TrellisProtocolError("État TRELLIS inconnu pendant la génération")
             if state == "FAILED":
                 raise TrellisProtocolError("TRELLIS signale un échec de génération")
             if state == "COMPLETE":
                 return
             self._sleep(self.config.poll_interval)
-        self.interrupt()
         raise TrellisTimeout("Délai maximal de génération TRELLIS dépassé")
 
     def _download_result(self):

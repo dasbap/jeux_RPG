@@ -130,7 +130,9 @@ def test_invalid_download_is_rejected():
         [
             Response(),
             Response(b'{"status":"COMPLETE"}'),
-            Response(),
+            Response(
+                b'{"status":"COMPLETE","progress":100,"message":"Generation complete","model_url":"/download/model"}'
+            ),
             Response(b'{"status":"COMPLETE"}'),
             Response(b"not-a-glb"),
         ]
@@ -139,7 +141,6 @@ def test_invalid_download_is_rejected():
 
     with pytest.raises(TrellisProtocolError, match="GLB"):
         adapter.generate(b"image")
-
 
 def test_cancellation_calls_interrupt_and_releases_busy_state():
     cancel = threading.Event()
@@ -363,20 +364,30 @@ def test_failed_previous_generation_does_not_mark_server_unavailable():
 
 def test_connection_loss_during_generation_attempts_interrupt():
     calls = []
+    responses = iter(
+        [
+            Response(),
+            Response(b'{"status":"COMPLETE","busy":false}'),
+            Response(
+                b'{"status":"COMPLETE","progress":100,"model_url":"/download/model"}'
+            ),
+        ]
+    )
 
     def opener(request, timeout):
         calls.append(request.full_url)
-        if request.full_url.endswith("/status"):
+        if request.full_url.endswith("/status") and calls.count(request.full_url) > 1:
             raise urllib.error.URLError("connection lost")
-        return Response()
+        if request.full_url.endswith("/interrupt"):
+            return Response()
+        return next(responses)
 
     adapter = TrellisAdapter(config(), opener=opener)
 
     with pytest.raises(TrellisUnavailable):
-        adapter._wait_for_generation(None)
+        adapter.generate(b"image")
 
     assert any(url.endswith("/interrupt") for url in calls)
-
 
 def test_failed_status_is_ready_and_preserves_provider_message():
     responses = iter(
