@@ -600,7 +600,13 @@ def test_boundary_type_and_bidirectionality_require_declared_topology():
     with pytest.raises(ValueError, match="bord"):
         passage_contract.validate_exit(data, "clearing", passage)
 
-    one_way = deepcopy(data["cave_2"]["exits"][-1])
+    one_way = deepcopy(
+        next(
+            item
+            for item in data["cave_2"]["exits"]
+            if item["destination"] == "lisiere"
+        )
+    )
     one_way["direction"] = "bidirectional"
     with pytest.raises(ValueError, match="retour"):
         passage_contract.validate_exit(data, "cave_2", one_way)
