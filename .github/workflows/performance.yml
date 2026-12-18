@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 20f483892c4b70ef8262dd42c069f4cfcd08a512
+          ref: 36f2edead8d4956279c93893790890ba0d206eb1
           fetch-depth: 0
       - name: Utiliser le harnais de mesure courant sur le code de référence
         env:
@@ -27,35 +27,6 @@ jobs:
           git show "$PR_HEAD:test/performance/test_p2p_runtime_benchmark.py" > test/performance/test_p2p_runtime_benchmark.py
           git show "$PR_HEAD:scripts/performance_metrics.py" > scripts/performance_metrics.py
           git show "$PR_HEAD:test/performance/p2p_runtime_scenario.json" > test/performance/p2p_runtime_scenario.json
-          python - <<'PY'
-          from pathlib import Path
-
-          path = Path("jeuxRPG/multiplayer/simulation_persistence.py")
-          source = path.read_text(encoding="utf-8")
-          replacements = (
-              (
-                  '"WHERE m.session_id=?",',
-                  '"WHERE m.session_id=? ORDER BY m.rowid",',
-              ),
-              (
-                  'WHERE m.session_id=? ORDER BY p.id"""',
-                  'WHERE m.session_id=? ORDER BY m.rowid"""',
-              ),
-              (
-                  '        rows = self.connection.execute(query, parameters).fetchall()\n'
-                  '        return tuple(row["session_id"] for row in rows)',
-                  '        query += " ORDER BY s.rowid"\n'
-                  '        rows = self.connection.execute(query, parameters).fetchall()\n'
-                  '        return tuple(row["session_id"] for row in rows)',
-              ),
-          )
-          for old, new in replacements:
-              if old not in source:
-                  raise SystemExit("Impossible d'expliciter l'ordre SQL de référence.")
-              source = source.replace(old, new, 1)
-          path.write_text(source, encoding="utf-8")
-          PY
-
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -104,7 +75,7 @@ jobs:
               return values[max(0, math.ceil(len(values) * p / 100) - 1)]
 
           summary = {
-              "baseline_commit": "20f483892c4b70ef8262dd42c069f4cfcd08a512",
+              "baseline_commit": "36f2edead8d4956279c93893790890ba0d206eb1",
               "runs": reports,
               "aggregate": {
                   "sample_count": len(ordered),
