@@ -251,3 +251,91 @@ def test_comparison_cli_keeps_json_when_budget_is_exceeded(tmp_path, scenario, r
     assert result.returncode != 0
     assert report["performance_budget"]["met"] is False
     assert report["pyodide_sharedworker"]["tick_cpu_p95_ms"] == 102
+
+
+
+def test_comparison_cli_writes_partial_report_before_rejecting_incomplete_samples(
+    tmp_path, scenario, reports
+):
+    root = Path(__file__).resolve().parents[2]
+    native_path = tmp_path / "native.json"
+    pyodide_path = tmp_path / "pyodide.json"
+    scenario_path = tmp_path / "scenario.json"
+    output_path = tmp_path / "comparison-partial.json"
+    reports[0]["tick_wall_samples_ms"].pop()
+    native_path.write_text(json.dumps(reports[0]), encoding="utf-8")
+    pyodide_path.write_text(json.dumps(reports[1]), encoding="utf-8")
+    scenario_path.write_text(json.dumps(scenario), encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts" / "compare_p2p_runtimes.py"),
+            "--native",
+            str(native_path),
+            "--pyodide",
+            str(pyodide_path),
+            "--scenario",
+            str(scenario_path),
+            "--output",
+            str(output_path),
+        ],
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result.returncode != 0
+    assert report["comparison_valid"] is False
+    assert report["performance_budget"]["met"] is False
+    assert report["sample_outcomes"]["attempts"] == 4
+    assert report["sample_outcomes"]["successful"] == 3
+    assert report["sample_outcomes"]["failed"] == 1
+    assert report["sample_outcomes"]["incomplete"] == 1
+    assert report["sample_count"] == 3
+    assert report["native_python"]["tick_wall_metrics_ms"]["sample_count"] == 1
+
+
+def test_comparison_cli_writes_null_statistics_when_no_samples_exist(
+    tmp_path, scenario, reports
+):
+    root = Path(__file__).resolve().parents[2]
+    native_path = tmp_path / "native.json"
+    pyodide_path = tmp_path / "pyodide.json"
+    scenario_path = tmp_path / "scenario.json"
+    output_path = tmp_path / "comparison-empty.json"
+    reports[0]["tick_wall_samples_ms"] = []
+    reports[0]["tick_cpu_samples_ms"] = []
+    reports[1]["tickWallSamplesMs"] = []
+    reports[1]["tickCpuSamplesMs"] = []
+    native_path.write_text(json.dumps(reports[0]), encoding="utf-8")
+    pyodide_path.write_text(json.dumps(reports[1]), encoding="utf-8")
+    scenario_path.write_text(json.dumps(scenario), encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts" / "compare_p2p_runtimes.py"),
+            "--native",
+            str(native_path),
+            "--pyodide",
+            str(pyodide_path),
+            "--scenario",
+            str(scenario_path),
+            "--output",
+            str(output_path),
+        ],
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result.returncode != 0
+    assert report["sample_count"] == 0
+    assert report["native_python"]["tick_wall_metrics_ms"]["p95"] is None
+    assert report["pyodide_sharedworker"]["tick_cpu_metrics_ms"]["sample_count"] == 0
+    assert report["performance_budget"]["met"] is False
