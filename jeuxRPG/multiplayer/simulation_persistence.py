@@ -775,7 +775,7 @@ class SQLiteSimulationStore:
                 "SELECT t.session_id, t.data, s.revision FROM tutorials t "
                 "JOIN members m ON m.session_id=t.session_id "
                 "JOIN sessions s ON s.id=t.session_id "
-                "WHERE m.player_id=? ORDER BY s.created DESC LIMIT 1",
+                "WHERE m.player_id=? ORDER BY s.created DESC, s.insertion_order DESC LIMIT 1",
                 (player_id,),
             ).fetchone()
         if row is None:
