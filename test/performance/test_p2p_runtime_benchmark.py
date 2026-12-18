@@ -1,4 +1,5 @@
 import json
+from contextlib import suppress
 import multiprocessing
 import os
 import pathlib
@@ -186,10 +187,8 @@ def _run_tick_with_timeout(process, connection, timeout_ms):
 def _stop_isolated_process(process, connection):
     try:
         if process.is_alive():
-            try:
+            with suppress(BrokenPipeError, EOFError, OSError):
                 connection.send(("stop",))
-            except (BrokenPipeError, EOFError, OSError):
-                pass
             process.join(timeout=2)
         if process.is_alive():
             _terminate_process(process)
@@ -354,7 +353,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 _write_native_failure_report(output, -1, wall_samples, cpu_samples, error)
             raise
         try:
-            for tick_index in range(SCENARIO["tick_count"]):
+            for _ in range(SCENARIO["tick_count"]):
                 tick_started = False
                 try:
                     time.sleep(SCENARIO["tick_interval_ms"] / 1000)
