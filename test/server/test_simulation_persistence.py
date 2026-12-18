@@ -1356,7 +1356,7 @@ def test_simulation_insertion_order_migration_preserves_legacy_rowid_order(tmp_p
             "CREATE TABLE schema_version (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL)"
         )
         connection.execute("INSERT INTO schema_version(id, version) VALUES(1, 0)")
-        migrations = simulation_persistence.MIGRATIONS
+        migrations = Path(simulation_persistence.__file__).with_name("migrations")
         for path in sorted(migrations.glob("[0-9][0-9][0-9][0-9]_*.sql")):
             version = int(path.name.split("_", 1)[0])
             if version > 4:
