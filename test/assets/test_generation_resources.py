@@ -300,9 +300,6 @@ def test_process_vram_measurement_uses_selected_gpu(monkeypatch):
     [
         "456, N/A\n",
         "456, [N/A]\n",
-        "456\n",
-        "456, 1, unexpected\n",
-        "456, not-a-number\n",
         "456, 64\n456, 128\n",
     ],
 )
@@ -318,7 +315,7 @@ def test_process_vram_measurement_rejects_missing_invalid_or_ambiguous_rows(
     assert resources.process_vram_bytes(456, 0) is None
 
 
-def test_process_vram_measurement_returns_none_when_command_fails(monkeypatch):
+def test_process_vram_measurement_raises_when_command_fails(monkeypatch):
     class Result:
         returncode = 1
         stdout = ""
@@ -326,28 +323,44 @@ def test_process_vram_measurement_returns_none_when_command_fails(monkeypatch):
 
     monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
     monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
-    assert resources.process_vram_bytes(456, 0) is None
+    with pytest.raises(resources.ResourceCheckError, match="nvidia-smi a échoué"):
+        resources.process_vram_bytes(456, 0)
 
 
 @pytest.mark.parametrize(
     "error",
     [OSError("nvidia-smi failed"), subprocess.TimeoutExpired("nvidia-smi", 5)],
 )
-def test_process_vram_measurement_returns_none_on_execution_errors(monkeypatch, error):
+def test_process_vram_measurement_raises_on_execution_errors(monkeypatch, error):
     monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
 
     def fail(*args, **kwargs):
         raise error
 
     monkeypatch.setattr(resources.subprocess, "run", fail)
-    assert resources.process_vram_bytes(456, 0) is None
+    with pytest.raises(resources.ResourceCheckError, match="Échec d'exécution de nvidia-smi"):
+        resources.process_vram_bytes(456, 0)
 
 
-def test_process_vram_measurement_returns_none_when_nvidia_smi_is_missing(
+def test_process_vram_measurement_raises_when_nvidia_smi_is_missing(
     monkeypatch,
 ):
     monkeypatch.setattr(resources.shutil, "which", lambda _name: None)
-    assert resources.process_vram_bytes(456, 0) is None
+    with pytest.raises(resources.ResourceCheckError, match="nvidia-smi est absent"):
+        resources.process_vram_bytes(456, 0)
+
+
+@pytest.mark.parametrize("stdout", ["456\\n", "456, 1, unexpected\\n", "456, not-a-number\\n"])
+def test_process_vram_measurement_raises_on_invalid_output(monkeypatch, stdout):
+    class Result:
+        returncode = 0
+        stderr = ""
+
+    Result.stdout = stdout
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    with pytest.raises(resources.ResourceCheckError, match="nvidia-smi"):
+        resources.process_vram_bytes(456, 0)
 
 
 @pytest.mark.skipif(
