@@ -2140,24 +2140,36 @@ def _assert_p2p_mutation_failure_rolls_back_and_retries(
 
     assert failed["status"] == 503
     assert failed["body"]["error"] == "host_storage_unavailable"
-    assert host.db.execute(
-        "SELECT data FROM tutorials WHERE session_id=?",
-        (session_id,),
-    ).fetchone()["data"] == before_party
-    assert tuple(
+    assert (
         host.db.execute(
-            "SELECT state, revision FROM sessions WHERE id=?",
+            "SELECT data FROM tutorials WHERE session_id=?",
             (session_id,),
-        ).fetchone()
-    ) == before_session
-    assert host.db.execute(
-        "SELECT COUNT(*) FROM events WHERE session_id=?",
-        (session_id,),
-    ).fetchone()[0] == before_events
-    assert host.db.execute(
-        "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
-        (player_id, request_id),
-    ).fetchone()[0] == before_receipts
+        ).fetchone()["data"]
+        == before_party
+    )
+    assert (
+        tuple(
+            host.db.execute(
+                "SELECT state, revision FROM sessions WHERE id=?",
+                (session_id,),
+            ).fetchone()
+        )
+        == before_session
+    )
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        == before_events
+    )
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+            (player_id, request_id),
+        ).fetchone()[0]
+        == before_receipts
+    )
     if world_state_reader:
         assert world_state_reader() == before_world
 
@@ -2166,14 +2178,20 @@ def _assert_p2p_mutation_failure_rolls_back_and_retries(
 
     assert retried["status"] == 200
     assert retried["body"]["session"]["revision"] == before_session[1] + 1
-    assert host.db.execute(
-        "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
-        (player_id, request_id),
-    ).fetchone()[0] == 1
-    assert host.db.execute(
-        "SELECT COUNT(*) FROM events WHERE session_id=?",
-        (session_id,),
-    ).fetchone()[0] == before_events + 1
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+            (player_id, request_id),
+        ).fetchone()[0]
+        == 1
+    )
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        == before_events + 1
+    )
 
     replayed = json.loads(host.handle(request))
     assert replayed == retried
@@ -2239,10 +2257,13 @@ def test_p2p_movement_failure_rolls_back_state_and_keeps_other_session_independe
         )
 
         assert retried["body"]["session"]["tutorial"]["moving"]
-        assert host.db.execute(
-            "SELECT data FROM tutorials WHERE session_id=?",
-            (healthy_id,),
-        ).fetchone()["data"] == healthy_before
+        assert (
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (healthy_id,),
+            ).fetchone()["data"]
+            == healthy_before
+        )
         assert host.state("atomic-healthy", healthy_id)["revision"] == healthy_revision
 
         healthy_move = host.command(
@@ -2332,9 +2353,9 @@ def test_p2p_world_update_failure_rolls_back_world_player_and_revision():
             "Knight",
             "f" * 64,
         )
-        created = host.command(
-            "atomic-world", "atomic-world-tutorial", "tutorial", {}
-        )["session"]
+        created = host.command("atomic-world", "atomic-world-tutorial", "tutorial", {})[
+            "session"
+        ]
         session_id = created["id"]
         player_id = registered["player"]["id"]
         life = host.service.world_life
@@ -2366,6 +2387,7 @@ def test_p2p_world_update_failure_rolls_back_world_player_and_revision():
         with host.service._transaction():
             life.save(1, state)
         before_gold = party["gold"][player_id]
+
         def world_state():
             return life.load(1, 0)
 
@@ -2397,6 +2419,7 @@ def test_p2p_world_update_failure_rolls_back_world_player_and_revision():
         assert retried["body"]["session"]["revision"] == created["revision"] + 1
     finally:
         host.close()
+
 
 def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
     host = P2PHostRuntime()
