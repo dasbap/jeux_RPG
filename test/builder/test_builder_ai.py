@@ -420,7 +420,6 @@ def test_unavailable_provider_returns_safe_error_without_cloud_credentials(monke
     )
 
 
-
 @pytest.mark.parametrize(
     "data",
     [
@@ -669,7 +668,6 @@ def test_provider_error_does_not_expose_credentials_or_sensitive_url(monkeypatch
     assert "do-not-leak" not in message
 
 
-
 def test_cancelled_worker_releases_its_connection_and_thread(monkeypatch):
     started = builder_ai.threading.Event()
     closed = builder_ai.threading.Event()
@@ -728,7 +726,6 @@ def test_cancelled_worker_releases_its_connection_and_thread(monkeypatch):
     assert cancel_event.is_set()
     assert closed.is_set()
     assert assistant.active_connection is None
-
 
 
 @pytest.mark.parametrize(
