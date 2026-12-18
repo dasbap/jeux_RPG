@@ -5,9 +5,6 @@ from dataclasses import dataclass, fields, is_dataclass
 from jeuxRPG.multiplayer.simulation_copy import clone_simulation_tree
 
 
-
-
-
 @dataclass
 class MutableNode:
     values: list
@@ -164,9 +161,7 @@ def test_simulation_tree_clone_preserves_nested_immutable_values():
     assert cloned["tuple"] == original["tuple"]
     assert cloned["frozen"] == original["frozen"]
 
-
-
-def test_simulation_tree_clone_copies_mutable_objects_and_preserves_immutable_whitelist():
+def test_clone_copies_mutable_objects_and_keeps_frozen_values():
     shared = [{"value": 1}]
     frozen = ImmutableNode("catalogue")
     original = {
