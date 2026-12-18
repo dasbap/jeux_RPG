@@ -9,6 +9,9 @@ const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/play
 const benchmarkScenario = JSON.parse(fs.readFileSync("test/performance/p2p_runtime_scenario.json", "utf8"));
 const [firstClient, secondClient] = benchmarkScenario.clients;
 const requestedClientCount = Number(process.env.P2P_BENCHMARK_CLIENT_COUNT || 2);
+benchmarkScenario.scenario_id = requestedClientCount === benchmarkScenario.clients.length
+  ? benchmarkScenario.scenario_id
+  : `p2p-${requestedClientCount}-clients-field-simulation-100-manual-ticks-v4`;
 if (!Number.isInteger(requestedClientCount) || requestedClientCount < 2 || requestedClientCount % 2) throw new Error("P2P_BENCHMARK_CLIENT_COUNT must be an even number >= 2.");
 const benchmarkClients = Array.from({length: requestedClientCount}, (_, index) => ({
   ...benchmarkScenario.clients[index % benchmarkScenario.clients.length],
