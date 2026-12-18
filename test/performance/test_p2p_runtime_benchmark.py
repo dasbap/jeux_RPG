@@ -1112,7 +1112,9 @@ def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch
             return None
 
     def forbidden_timer(*args, **kwargs):
-        raise AssertionError("Aucun chronométrage n'est autorisé pendant la passe mémoire.")
+        raise AssertionError(
+            "Aucun chronométrage n'est autorisé pendant la passe mémoire."
+        )
 
     monkeypatch.setattr(p2p_host, "P2PHostRuntime", FakeHost)
     monkeypatch.setattr(time, "perf_counter", forbidden_timer)
