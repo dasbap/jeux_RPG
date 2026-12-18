@@ -1,6 +1,5 @@
 import copy
 import json
-from functools import lru_cache
 
 from jeuxRPG._class.character import Character
 from jeuxRPG._class.res.character.alteration import alteration
@@ -29,6 +28,7 @@ from .simulation_copy import clone_simulation_tree
 
 TRAVEL_RULES = content.DATA["gameplay"]["rules"]["travel"]
 TRAVEL_ENCOUNTER_CHANCE = TRAVEL_RULES["encounter_chance"]
+_BLUEPRINTS = {}
 STEPS = {
     key: (value["name"], value["description"])
     for key, value in content.DATA["gameplay"]["story"].items()
@@ -47,7 +47,9 @@ def create_character(player):
     actor = progression.configure(
         Character.create(player["class_name"], player["id"], player["name"])
     )
-    blueprint(player["class_name"], actor.level)
+    key = (player["class_name"], actor.level)
+    if key not in _BLUEPRINTS:
+        _BLUEPRINTS[key] = _clone_blueprint(actor)
     if fatigue.settings():
         for energy in actor.energie:
             if type(energy).__name__ == "Foie":
@@ -136,16 +138,18 @@ def _clone_blueprint(model):
     return character
 
 
-@lru_cache(maxsize=128)
 def blueprint(class_name, level):
-    character = progression.configure(
-        Character.create(class_name, "blueprint", "Modèle")
-    )
-    if level > 1:
-        character.gain_exp(
-            sum(progression.required(value) for value in range(1, level))
+    key = (class_name, level)
+    if key not in _BLUEPRINTS:
+        character = progression.configure(
+            Character.create(class_name, "blueprint", "Modèle")
         )
-    return character
+        if level > 1:
+            character.gain_exp(
+                sum(progression.required(value) for value in range(1, level))
+            )
+        _BLUEPRINTS[key] = character
+    return _BLUEPRINTS[key]
 
 
 def unpack(data, master=None):
