@@ -1,10 +1,10 @@
 import json
-from contextlib import suppress
 import multiprocessing
 import os
 import pathlib
 import time
 import tracemalloc
+from contextlib import suppress
 
 import pytest
 
@@ -234,8 +234,6 @@ def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, 
         "tick_cpu_metrics_ms": summarize_samples(cpu_samples),
         "tick_wall_samples_ms": wall_samples,
         "tick_cpu_samples_ms": cpu_samples,
-        "tick_count": successful,
-        "attempted_tick_count": attempts,
         "runtime": "native-python",
         "scenario_id": SCENARIO["scenario_id"],
         "actions": SCENARIO["actions"],
