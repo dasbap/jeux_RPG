@@ -556,3 +556,25 @@ def test_process_tree_vram_is_unavailable_without_matching_gpu_process(monkeypat
     monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
     monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
     assert resources.process_tree_vram_bytes([456], 0) is None
+
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Ce test vérifie les lanceurs batch Windows.")
+def test_batch_launcher_is_identified_as_wrapper_and_tree_is_measured(tmp_path):
+    batch = tmp_path / "generator.cmd"
+    batch.write_text(
+        '@echo off\r\npython -c "import time; time.sleep(0.2)"\r\n',
+        encoding="utf-8",
+    )
+    report = tmp_path / "batch-report.json"
+    result = resources.run(
+        [str(batch)],
+        lock_path=tmp_path / "generation.lock",
+        report_path=report,
+        sample_interval_seconds=0.02,
+    )
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert result == 0
+    assert data["generator_process"]["root_process_role"] == "command_wrapper"
+    assert data["generator_process"]["process_scope"] == "root_and_observed_descendants"
+    assert data["generator_process"]["process_tree"]["peak_sampled_uss_bytes"] is not None
