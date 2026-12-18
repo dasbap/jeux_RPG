@@ -132,6 +132,49 @@ Les 50 requêtes ont réussi, sans erreur ni conflit inattendu. Le serveur et le
 Les seuils stricts sont inchangés : durée des 100 combats < 10 s, sauvegarde < 1 Mio et p95 client du smoke test < 500 ms. Aucun test n'a été ignoré ou désactivé.
 
 
+## Rapport actualisé de la PR #161 — 17 décembre 2026
+
+HEAD mesuré : `cdefc1d4f30549e8e2c9742fb7c4f4fa796ea794`, workflow Performance `50108263260`. L'artefact contient `performance.xml`, les rapports JSON natif/Pyodide/comparaison, le smoke HTTP et le benchmark phase 0. Le XML JUnit annonce 6 tests, 0 échec, 0 erreur et 0 test ignoré.
+
+### Aventure persistée — XML JUnit
+
+Les 100 combats ont duré 1,7588 s pour 224 rounds. La sauvegarde fait 14 299 octets et la restauration conserve l'état public et l'inventaire. Les 100 échantillons de chaque opération sont présents, sans échec déclaré.
+
+| Opération | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Combat/craft (`_encounter`) | 1,729 ms | 1,892 ms | 1,945 ms |
+| Auto-craft | 1,202 ms | 1,285 ms | 1,357 ms |
+| Sauvegarde | 0,900 ms | 108,987 ms | 136,359 ms |
+
+Le p95/p99 de sauvegarde expose quelques pointes isolées ; le budget contrôlé reste celui de la durée totale des 100 combats (< 10 s) et de la taille de sauvegarde (< 1 Mio). Les durées cumulées des sous-opérations se recouvrent et ne doivent pas être additionnées.
+
+### Comparaison P2P — JSON
+
+Les rapports natif et Pyodide contiennent chacun 100 échantillons. Le comparateur publie 200 tentatives, 200 succès et aucun échec. Percentiles nearest-rank :
+
+| Runtime / mesure | p50 | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Python natif — CPU/tick | 53,82 ms | 62,08 ms | 129,29 ms | 158,44 ms |
+| Python natif — wall/tick | 61,71 ms | 254,95 ms | 877,99 ms | 1 023,79 ms |
+| Pyodide — CPU/tick | 28,80 ms | 33,30 ms | 37,90 ms | 81,50 ms |
+| Pyodide — wall/tick | 33,70 ms | 38,90 ms | 45,40 ms | 151,60 ms |
+
+Le budget CPU p95 de 100 ms est respecté dans les deux runtimes. Les p99 et maxima sont publiés à titre diagnostique ; ils ne sont pas des budgets supplémentaires. Les pics de latence murale native restent visibles et ne sont pas masqués par le résultat CPU.
+
+Les autres budgets de comparaison sont également respectés : mémoire Python native 2 368 092 octets, mémoire Python Pyodide 1 296 243 octets, tas WASM 37 748 736 octets ; enregistrement/reprise sous 8 s et création sous 200 ms pour les deux runtimes.
+
+### Smoke HTTP — JSON
+
+Le scénario de 5,14 s produit 50 réponses d'état et 10 déplacements réussis. Le rapport compte 60 tentatives, 60 succès, 0 échec, 0 réponse incomplète et 0 timeout. Le serveur et le ticker restent actifs avec 5 combats.
+
+| Latence | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Réponse HTTP client (50) | 109,57 ms | 180,64 ms | 202,47 ms |
+| Traitement serveur (50) | 104,12 ms | 180,09 ms | 193,53 ms |
+| Déplacements (10) | 121,99 ms | 171,91 ms | 171,91 ms |
+
+Le p95 client reste sous le budget strict de 500 ms. Ces résultats remplacent les chiffres historiques du run `50088234412` uniquement pour l'état de mesure de ce HEAD ; les valeurs précédentes restent conservées comme historique.
+
 ## Contrat des rapports de benchmarks JSON
 
 Les rapports de performance JSON utilisent le schéma versionné `metadata.schema_version = 1`. Les métadonnées indiquent l'horodatage UTC de génération, la version et l'implémentation Python lorsqu'elles sont disponibles, le système, la version du système, l'architecture, le processeur, le nombre de CPU, l'identifiant du scénario et ses paramètres effectifs. Les scénarios doivent exclure les jetons d'authentification, secrets et données personnelles de leur configuration publiée.
