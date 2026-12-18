@@ -756,3 +756,47 @@ def test_repop_identifiers_are_reproducible_and_sequence_survives_reloads():
     assert len({mob["combat_id"] for mob in first["mobs"] + resumed["mobs"]}) == (
         len(first["mobs"]) + len(resumed["mobs"])
     )
+
+
+@pytest.mark.parametrize(
+    ("access", "expected"),
+    [
+        ({"state": "blocked"}, "Ce passage est bloqué."),
+        ({"state": "locked"}, "Ce passage est verrouillé."),
+        ({"state": "destroyed"}, "Ce passage est détruit."),
+        (
+            {"state": "event", "event_id": "bridge_open"},
+            "Cet événement n’a pas encore débloqué le passage.",
+        ),
+    ],
+)
+def test_transition_denies_passage_access_without_mutating_party(access, expected):
+    definition = fields.MAPS["clearing"]
+    passage = {
+        "name": "Passage conditionnel",
+        "position": [0, 0],
+        "destination": "rosee",
+        "entry": [3, 20],
+        "access": access,
+    }
+    definition["exits"].append(passage)
+    try:
+        data = party()
+        before = deepcopy(data)
+        assert fields.transition(data, passage, "p", 1) == [expected]
+        assert data == before
+    finally:
+        definition["exits"].remove(passage)
+
+
+def test_event_condition_opens_only_with_explicit_party_flag():
+    from jeuxRPG.multiplayer.passage_contract import access_message
+
+    passage = {"access": {"state": "event", "event_id": "bridge_open"}}
+    assert access_message({}, passage) == (
+        "Cet événement n’a pas encore débloqué le passage."
+    )
+    assert access_message({"flags": {"bridge_open": True}}, passage) is None
+    assert access_message({"flags": {"bridge_open": False}}, passage) == (
+        "Cet événement n’a pas encore débloqué le passage."
+    )
