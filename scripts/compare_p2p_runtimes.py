@@ -1,6 +1,7 @@
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 
 if __package__:
@@ -446,6 +447,17 @@ def main():
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
     scenario = json.loads(Path(args.scenario).read_text(encoding="utf-8"))
+    requested_count = int(os.environ.get("P2P_BENCHMARK_CLIENT_COUNT", "2"))
+    if requested_count < 2 or requested_count % 2:
+        raise ValueError("P2P_BENCHMARK_CLIENT_COUNT doit être un nombre pair >= 2.")
+    scenario["clients"] = [
+        scenario["clients"][index % len(scenario["clients"])]
+        for index in range(requested_count)
+    ]
+    if requested_count != 2:
+        scenario["scenario_id"] = (
+            f"p2p-{requested_count}-clients-field-simulation-100-manual-ticks-v4"
+        )
     native = {}
     pyodide = {}
     input_error = None
