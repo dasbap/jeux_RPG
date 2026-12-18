@@ -260,7 +260,9 @@ def test_timeout_terminates_grandchild_process(tmp_path):
         pass
 
 
-@pytest.mark.skipif(os.name == "nt", reason="Ce test vérifie les groupes de processus POSIX.")
+@pytest.mark.skipif(
+    os.name == "nt", reason="Ce test vérifie les groupes de processus POSIX."
+)
 def test_keyboard_interrupt_terminates_grandchild_process(tmp_path):
     marker = tmp_path / "interrupt-grandchild-survived"
     started = tmp_path / "interrupt-grandchild-started"
@@ -296,6 +298,7 @@ def test_keyboard_interrupt_terminates_grandchild_process(tmp_path):
     assert not marker.exists()
     with resources.generation_slot(lock_path=tmp_path / "generation.lock"):
         pass
+
 
 @pytest.mark.skipif(
     os.name != "nt", reason="Ce test vérifie les Windows Job Objects."
