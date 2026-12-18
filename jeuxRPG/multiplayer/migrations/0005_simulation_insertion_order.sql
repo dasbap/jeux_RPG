@@ -1,3 +1,5 @@
+-- Freeze the legacy insertion sequence before rowid can change during VACUUM.
+-- Existing tick ordering used rowid; this backfill preserves that order for old databases.
 ALTER TABLE sessions ADD COLUMN insertion_order INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE members ADD COLUMN insertion_order INTEGER NOT NULL DEFAULT 0;
 
