@@ -93,11 +93,13 @@ def _native_tick_worker(connection, database_path):
                 )
             )
     finally:
-        if host is not None:
-            host.close()
-        if tracemalloc.is_tracing():
-            tracemalloc.stop()
-        connection.close()
+        try:
+            if host is not None:
+                host.close()
+        finally:
+            if tracemalloc.is_tracing():
+                tracemalloc.stop()
+            connection.close()
 
 
 def _start_isolated_process(target, args):
