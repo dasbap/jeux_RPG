@@ -93,8 +93,7 @@ def compare_reports(scenario, native, pyodide):
                 "timeouts": 0,
             }
             if any(
-                outcomes.get(key) != value
-                for key, value in expected_outcomes.items()
+                outcomes.get(key) != value for key, value in expected_outcomes.items()
             ):
                 raise ValueError(
                     f"Le rapport contient des ticks échoués ou incomplets : {label}"
@@ -373,8 +372,7 @@ def _partial_outcomes(report, sample_count, expected_count):
         attempts = max(attempts, successful)
         failed = max(
             counts.get("failed", 0)
-            if type(counts.get("failed", 0)) is int
-            and counts.get("failed", 0) >= 0
+            if type(counts.get("failed", 0)) is int and counts.get("failed", 0) >= 0
             else 0,
             attempts - successful,
         )
