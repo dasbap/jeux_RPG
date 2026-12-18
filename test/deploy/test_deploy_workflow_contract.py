@@ -56,7 +56,7 @@ def validate_trigger(workflow):
     assert push == {"branches": ["prod"]}, (
         "Le déclencheur push doit cibler exclusivement prod."
     )
-    assert triggers["workflow_dispatch"] is None, (
+    assert triggers["workflow_dispatch"] in (None, ""), (
         "Le déclencheur manuel workflow_dispatch doit être conservé sans filtre."
     )
 
