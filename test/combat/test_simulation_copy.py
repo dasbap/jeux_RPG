@@ -71,25 +71,16 @@ def _random_tree(randomizer, depth=0):
     if kind == 0:
         return scalar()
     if kind == 1:
-        return [
-            _random_tree(randomizer, depth + 1)
-            for _ in range(randomizer.randrange(5))
-        ]
+        return [_random_tree(randomizer, depth + 1) for _ in range(randomizer.randrange(5))]
     if kind == 2:
         return {
             f"key-{index}": _random_tree(randomizer, depth + 1)
             for index in range(randomizer.randrange(5))
         }
     if kind == 3:
-        return tuple(
-            _random_tree(randomizer, depth + 1)
-            for _ in range(randomizer.randrange(5))
-        )
+        return tuple(_random_tree(randomizer, depth + 1) for _ in range(randomizer.randrange(5)))
     if kind == 4:
-        return {
-            randomizer.randrange(-5, 6)
-            for _ in range(randomizer.randrange(5))
-        }
+        return {randomizer.randrange(-5, 6) for _ in range(randomizer.randrange(5))}
     if kind == 5:
         return frozenset(
             randomizer.randrange(-5, 6)
