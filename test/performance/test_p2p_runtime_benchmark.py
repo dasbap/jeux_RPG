@@ -378,8 +378,12 @@ def _normalized_simulation_snapshot(host, session_pairs):
         # The reference schema has no persistent sequence column: its benchmark
         # counterpart uses explicit rowid order, which matches its implicit scan order.
         # The optimized schema reads the persisted sequence backfilled from that rowid.
-        session_order = "s.insertion_order" if "insertion_order" in session_columns else "s.rowid"
-        member_order = "m.insertion_order" if "insertion_order" in member_columns else "m.rowid"
+        session_order = (
+            "s.insertion_order" if "insertion_order" in session_columns else "s.rowid"
+        )
+        member_order = (
+            "m.insertion_order" if "insertion_order" in member_columns else "m.rowid"
+        )
         ordered_sessions = tuple(
             row[0]
             for row in connection.execute(
@@ -396,7 +400,9 @@ def _normalized_simulation_snapshot(host, session_pairs):
             if session_id in requested_sessions
         )
     if len(ordered_sessions) != len(requested_sessions):
-        raise AssertionError("Session absente ou non ordonnée pendant le calcul du hash.")
+        raise AssertionError(
+            "Session absente ou non ordonnée pendant le calcul du hash."
+        )
 
     session_aliases = {}
     player_aliases = {}
@@ -534,7 +540,9 @@ def test_simulation_snapshot_digest_preserves_roles_and_detects_changes():
     changed_seed_host, changed_seed_pairs = build_host(
         "session-b", "player-c", "player-d", random_state=20261214
     )
-    assert baseline != _simulation_snapshot_digest(changed_seed_host, changed_seed_pairs)
+    assert baseline != _simulation_snapshot_digest(
+        changed_seed_host, changed_seed_pairs
+    )
 
     missing_host, missing_pairs = build_host(
         "session-c",
@@ -672,7 +680,9 @@ def _run_native_pass(
                 simulation_diagnostics.append(tick_diagnostics)
                 if "state_sha256" in tick_diagnostics:
                     tick_index = len(wall_samples)
-                    intermediate_state_sha256[str(tick_index)] = tick_diagnostics["state_sha256"]
+                    intermediate_state_sha256[str(tick_index)] = tick_diagnostics[
+                        "state_sha256"
+                    ]
     finally:
         try:
             _stop_isolated_process(
