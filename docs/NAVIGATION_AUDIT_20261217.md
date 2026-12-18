@@ -361,3 +361,33 @@ Ce passage est volontairement unidirectionnel. Aucun retour automatique ne doit 
 ## État de validation CI
 
 Les cinq workflows étaient verts sur le HEAD contrôlé avant ce rapport : Lint, Installation, Client Windows, Tests moteur/POC et Performance. Le nouveau commit documentaire doit être revalidé s'il déclenche une nouvelle CI.
+
+
+## Inventaire du contrat de passages — branche de travail
+
+Contrôle direct de `projects/authored/world.json` :
+
+| Élément | Résultat |
+|---|---:|
+| Cartes | 80 |
+| Sorties déclarées | 207 |
+| Sorties situées sur un bord | 207 |
+| Sorties avec sous-type explicite dans les données historiques | 0 |
+| Sorties avec conditions d'accès explicites | 0 |
+| Sorties avec `link_id` | 48 |
+| Itinéraires spéciaux (`travel_routes`) | 5 |
+| Itinéraires bidirectionnels (y compris valeur historique par défaut) | 4 |
+| Itinéraires unidirectionnels | 1 |
+
+Les 207 sorties historiques sont donc classées `boundary` par la projection du
+contrat ; les sous-types `door`, `stairs`, `tunnel` et `special` sont
+désormais disponibles dans le Builder, mais ne sont pas attribués
+rétroactivement aux données existantes. Les cinq itinéraires de diligence /
+voyage rapide restent des liens spéciaux projetés avec le même format de
+lecture. Pour les deux anciennes routes sans champ `bidirectional`, la valeur
+historique par défaut reste bidirectionnelle.
+
+Le contrat de lecture n'ajoute aucun champ aux cartes historiques. La
+classification calculée à partir de la position de bord et les valeurs d'accès
+par défaut sont éphémères ; seules les nouvelles valeurs explicitement saisies
+dans le Builder sont enregistrées.
