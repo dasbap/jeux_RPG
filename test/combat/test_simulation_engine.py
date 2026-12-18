@@ -2,6 +2,7 @@ import json
 from copy import deepcopy
 from dataclasses import fields, is_dataclass
 from enum import Enum
+import types
 
 import pytest
 
@@ -94,7 +95,15 @@ def _mutable_node_ids(value, seen=None, visited=None):
     if (
         value is None
         or isinstance(value, (str, bytes, int, float, bool, type, Enum))
-        or callable(value)
+        or isinstance(
+            value,
+            (
+                types.FunctionType,
+                types.BuiltinFunctionType,
+                types.MethodType,
+                types.BuiltinMethodType,
+            ),
+        )
         or id(value) in visited
     ):
         return seen
