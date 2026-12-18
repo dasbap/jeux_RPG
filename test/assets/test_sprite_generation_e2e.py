@@ -147,3 +147,83 @@ def test_generated_sprite_full_builder_roundtrip(tmp_path, monkeypatch):
             maker.window.after_cancel(maker.timer)
             maker.window.destroy()
         root.destroy()
+
+
+def test_rejecting_generated_sprite_keeps_catalog_unchanged(tmp_path):
+    root = tk.Tk()
+    root.withdraw()
+    project = Project(tmp_path / "sprite-generation-rejection")
+    project.content["sprites"] = {
+        "assets": {"hero": original()},
+        "bindings": {"class:Knight": "hero"},
+    }
+    maker = None
+    preview = None
+    try:
+        maker = SpriteMaker(root, project, lambda before: None, visible=False)
+        before = {
+            "assets": {"hero": original()},
+            "bindings": {"class:Knight": "hero"},
+        }
+        preview = maker.show_generated_preview(original("Rejected sprite"))
+        reject = next(
+            widget
+            for widget in _walk(preview)
+            if widget.winfo_class() == "TButton" and widget.cget("text") == "Rejeter"
+        )
+        reject.invoke()
+        assert not preview.winfo_exists()
+        assert project.content["sprites"] == before
+        assert maker.status.get() == (
+            "Résultat IA rejeté ; le catalogue n'a pas été modifié."
+        )
+    finally:
+        if preview is not None and preview.winfo_exists():
+            preview.destroy()
+        if maker is not None:
+            maker.window.after_cancel(maker.timer)
+            maker.window.destroy()
+        root.destroy()
+
+
+def test_invalid_png_descriptive_metadata_preserves_selected_sprite(tmp_path):
+    import tkinter as tk
+
+    from PIL import Image, PngImagePlugin
+
+    root = tk.Tk()
+    root.withdraw()
+    project = Project(tmp_path / "invalid-sprite-metadata")
+    project.content["sprites"] = {
+        "assets": {"hero": original()},
+        "bindings": {"class:Knight": "hero"},
+    }
+    maker = None
+    try:
+        maker = SpriteMaker(root, project, lambda before: None, visible=False)
+        before = maker.document.sprite.copy()
+        path = tmp_path / "invalid-descriptive-metadata.png"
+        image = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        image.putpixel((3, 4), (255, 0, 0, 255))
+        info = PngImagePlugin.PngInfo()
+        info.add_text("rpg_sprite_asset_type", "unknown")
+        info.add_text("rpg_sprite_style", "pixel_art")
+        info.add_text("rpg_sprite_prompt", "A test sprite")
+        info.add_text("rpg_sprite_generator", "ai")
+        info.add_text("rpg_sprite_frame_count", "1")
+        info.add_text("rpg_sprite_frame_ms", "180")
+        image.save(path, format="PNG", pnginfo=info)
+
+        maker.import_png(str(path))
+
+        assert maker.active_id == "hero"
+        assert maker.identifier.get() == "hero"
+        assert maker.document.sprite == before
+        assert maker.project.content["sprites"]["bindings"] == {
+            "class:Knight": "hero"
+        }
+    finally:
+        if maker is not None:
+            maker.window.after_cancel(maker.timer)
+            maker.window.destroy()
+        root.destroy()
