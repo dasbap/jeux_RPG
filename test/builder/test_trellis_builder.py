@@ -20,7 +20,7 @@ def test_save_glb_writes_only_the_explicit_destination(tmp_path):
     saved = save_glb(destination, VALID_GLB)
 
     assert saved == destination
-    assert destination.read_bytes() == b"glTF" + b"\x00" * 8
+    assert destination.read_bytes() == VALID_GLB
     assert list(tmp_path.iterdir()) == [destination]
 
 
@@ -37,7 +37,7 @@ def test_save_glb_rejects_invalid_result_without_touching_existing_file(tmp_path
 
 def test_save_glb_rejects_non_glb_destination(tmp_path):
     with pytest.raises(ValueError, match="extension"):
-        save_glb(tmp_path / "model.obj", b"glTF" + b"\x00" * 8)
+        save_glb(tmp_path / "model.obj", VALID_GLB)
 
 
 def test_save_glb_keeps_existing_resource_when_atomic_replace_fails(
@@ -52,7 +52,7 @@ def test_save_glb_keeps_existing_resource_when_atomic_replace_fails(
     monkeypatch.setattr("jeuxRPG.multiplayer.trellis_builder.os.replace", fail_replace)
 
     with pytest.raises(OSError, match="disk failure"):
-        save_glb(destination, b"glTF" + b"\x00" * 8)
+        save_glb(destination, VALID_GLB)
 
     assert destination.read_bytes() == b"existing-resource"
     assert sorted(path.name for path in tmp_path.iterdir()) == ["existing.glb"]
