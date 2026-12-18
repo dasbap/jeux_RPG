@@ -42,9 +42,7 @@ def save_glb(destination, data):
 class TrellisBuilderTab:
     def __init__(self, controller, notebook):
         self.controller = controller
-        self.tk = controller.tk
-        self.ttk = controller.ttk
-        self.frame = self.ttk.Frame(notebook, padding=18)
+        self.frame = self.controller.ttk.Frame(notebook, padding=18)
         notebook.add(self.frame, text="Génération TRELLIS.2")
         self.page = str(self.frame)
         self.events = queue.Queue()
@@ -56,19 +54,19 @@ class TrellisBuilderTab:
         self.closed = False
         self.config = TrellisConfig.from_environment()
         self.adapter = TrellisAdapter(self.config)
-        self.image_path = self.tk.StringVar(value="")
-        self.url = self.tk.StringVar(value=self.config.base_url or "")
-        self.state_text = self.tk.StringVar(value="En attente")
-        self.detail_text = self.tk.StringVar(
+        self.image_path = self.controller.tk.StringVar(value="")
+        self.url = self.controller.tk.StringVar(value=self.config.base_url or "")
+        self.state_text = self.controller.tk.StringVar(value="En attente")
+        self.detail_text = self.controller.tk.StringVar(
             value="Le fournisseur local n'est pas démarré par le Builder."
         )
-        self.progress_text = self.tk.StringVar(value="Progression non disponible")
-        self.progress_value = self.tk.DoubleVar(value=0)
+        self.progress_text = self.controller.tk.StringVar(value="Progression non disponible")
+        self.progress_value = self.controller.tk.DoubleVar(value=0)
         self._build()
         self._schedule_poll()
 
     def _build(self):
-        ttk = self.ttk
+        ttk = self.controller.ttk
         ttk.Label(
             self.frame, text="Génération 3D locale", font=("TkDefaultFont", 16, "bold")
         ).pack(anchor="w")
