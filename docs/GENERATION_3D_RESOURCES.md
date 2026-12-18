@@ -54,7 +54,7 @@ celui de Blender ; les mesures par processus ne représentent alors pas Blender.
   avec leurs variations depuis le début. Ces valeurs concernent tout le
   système et ne représentent jamais la consommation du processus.
 
-La VRAM par processus est rapportée en octets après conversion des Mio fournis par `nvidia-smi` (`valeur × 1024²`). La requête est limitée au GPU sélectionné avec `--id=<gpu-index>`. Une ligne absente, `N/A`, invalide ou plusieurs lignes pour le même PID rendent la mesure indisponible plutôt que de choisir une valeur arbitraire. La VRAM par processus est échantillonnée et peut manquer un pic plus bref
+Les mesures VRAM par processus et par arbre sont rapportées en octets après conversion des Mio fournis par `nvidia-smi` (`valeur × 1024²`). La requête est limitée au GPU sélectionné avec `--id=<gpu-index>`. Une ligne absente, `N/A`, invalide ou plusieurs lignes pour le même PID rendent la mesure indisponible plutôt que de choisir une valeur arbitraire. La VRAM par processus est échantillonnée et peut manquer un pic plus bref
 que l'intervalle d'échantillonnage. Le pic RSS Linux `VmHWM` est maintenu par
 le noyau et ne dépend pas de cet intervalle. Le pic working set Windows est fourni par
 le système et peut inclure des pages qui ne sont pas résidentes au même instant. La
@@ -129,7 +129,9 @@ Le protocole de mesure à exécuter sur la machine de référence est :
 | TRELLIS.2 | À mesurer | À mesurer | À mesurer | Fork et options à identifier | Non audité |
 
 Les tests automatisés couvrent le refus sur budget RAM insuffisant, le délai
-d'attente du verrou, le relevé VRAM associé à un PID exact,
+d'attente du verrou, l'énumération d'arbres de processus imbriqués, la
+disparition du processus racine, le statut indisponible, l'agrégation VRAM de
+PID distincts, le relevé VRAM associé à un PID exact,
 l'indisponibilité du relevé VRAM, le rejet des valeurs invalides, la
 sérialisation de processus indépendants, la récupération du verrou après
 mort brutale du parent sur POSIX, la sortie en erreur et le timeout. Ils ne
