@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import is_dataclass
 from enum import Enum
+import types
 
 import pytest
 from test_controller import project
@@ -119,7 +120,15 @@ def _mutable_object_ids(value, found=None, visited=None):
     if (
         value is None
         or isinstance(value, (str, bytes, int, float, bool, type, Enum))
-        or callable(value)
+        or isinstance(
+            value,
+            (
+                types.FunctionType,
+                types.BuiltinFunctionType,
+                types.MethodType,
+                types.BuiltinMethodType,
+            ),
+        )
     ):
         return found
     if id(value) in visited:
