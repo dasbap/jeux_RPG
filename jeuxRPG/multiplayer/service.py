@@ -837,7 +837,15 @@ class GameService(AccountMixin, LivingWorldMixin):
             self._chat_sent[player["id"]] = now
             return self.chat_view(player, now, session_id, chat_connection)
 
-    def command(self, token, request_id, action, /, _compact=False, **params):
+    def command(self, token, request_id, action, /, **params):
+        return self._command(token, request_id, action, False, params)
+
+    def command_compact(
+        self, token, request_id, action, *, compact=True, **params
+    ):
+        return self._command(token, request_id, action, compact, params)
+
+    def _command(self, token, request_id, action, compact, params):
         if not isinstance(request_id, str) or not re.fullmatch(
             r"[A-Za-z0-9_-]{8,80}", request_id
         ):
@@ -1019,7 +1027,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         try:
             fingerprint = digest(
                 json.dumps(
-                    [action, params, "compact"] if _compact else [action, params],
+                    [action, params, "compact"] if compact else [action, params],
                     sort_keys=True,
                     allow_nan=False,
                 )
