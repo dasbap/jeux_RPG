@@ -75,14 +75,18 @@ def validate_exit(maps, source, passage):
             0,
             definition["height"] - 1,
         ):
-            raise ValueError(f"{source} : une sortie de bord doit toucher le bord de la carte.")
+            raise ValueError(
+                f"{source} : une sortie de bord doit toucher le bord de la carte."
+            )
     if passage.get("direction") not in (None, "one_way", "bidirectional"):
         raise ValueError(f"{source} : sens de circulation invalide.")
     if passage.get("direction") == "bidirectional":
         destination = passage.get("destination")
         reverse = maps.get(destination, {}).get("exits", []) if destination else []
         if not any(item.get("destination") == source for item in reverse):
-            raise ValueError(f"{source} : le retour bidirectionnel doit être déclaré explicitement.")
+            raise ValueError(
+                f"{source} : le retour bidirectionnel doit être déclaré explicitement."
+            )
 
 
 def contract(maps, source, passage):
@@ -106,7 +110,7 @@ def contract(maps, source, passage):
 
 def access_message(party, passage):
     access = passage.get("access", {"state": "open"})
-    state = access.get("state", "open") if isinstance(access, dict) else "blocked"
+    state = access_state(passage) or "blocked"
     messages = {
         "blocked": "Ce passage est bloqué.",
         "locked": "Ce passage est verrouillé.",
