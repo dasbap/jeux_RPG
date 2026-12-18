@@ -762,7 +762,11 @@ def migrate_terrain(party, now=0):
         )
     ):
         return
-    reachable = _cached_reachable_terrain(definition, signature) if party.get("field_map") else set()
+    reachable = (
+        _cached_reachable_terrain(definition, signature)
+        if party.get("field_map")
+        else set()
+    )
     occupied = []
     for unit in [
         *battle["players"].values(),
