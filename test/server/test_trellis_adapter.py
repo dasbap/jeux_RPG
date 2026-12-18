@@ -359,3 +359,38 @@ def test_failed_previous_generation_does_not_mark_server_unavailable():
     assert status.state == ProviderState.READY
     assert status.busy is False
     assert status.detail == "previous run failed"
+
+
+def test_connection_loss_during_generation_attempts_interrupt():
+    calls = []
+
+    def opener(request, timeout):
+        calls.append(request.full_url)
+        if request.full_url.endswith("/status"):
+            raise urllib.error.URLError("connection lost")
+        return Response()
+
+    adapter = TrellisAdapter(config(), opener=opener)
+
+    with pytest.raises(TrellisUnavailable):
+        adapter._wait_for_generation(None)
+
+    assert any(url.endswith("/interrupt") for url in calls)
+
+
+def test_failed_status_is_ready_and_preserves_provider_message():
+    responses = iter(
+        [
+            Response(),
+            Response(
+                b'{"status":"FAILED","progress":0,"message":"previous run failed","busy":false}'
+            ),
+        ]
+    )
+    adapter = TrellisAdapter(config(), opener=lambda *args, **kwargs: next(responses))
+
+    status = adapter.status()
+
+    assert status.state == ProviderState.READY
+    assert status.busy is False
+    assert status.detail == "previous run failed"

@@ -204,6 +204,7 @@ class TrellisBuilderTab:
                         "Serveur TRELLIS.2 disponible"
                         + (f" · {status.detail}" if status.detail else ""),
                         status.progress,
+                        busy=status.busy,
                     )
                 elif status.state == ProviderState.ABSENT:
                     self._set_state("En attente", status.detail)
@@ -236,7 +237,7 @@ class TrellisBuilderTab:
             self._set_state("Erreur", str(error))
             return
         self.check_button.configure(state="disabled")
-        self._set_state("En attente", "Vérification du serveur local…")
+        self._set_state("Vérification", "Vérification du serveur local…", busy=True)
 
         def probe():
             try:

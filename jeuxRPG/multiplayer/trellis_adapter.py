@@ -184,9 +184,9 @@ class TrellisAdapter:
             busy = payload.get("busy", state == "PROCESSING")
             if not isinstance(busy, bool):
                 raise TrellisProtocolError("Indicateur busy TRELLIS invalide")
-            detail = payload.get("message") or state
-            if state == "FAILED" and not busy and not detail:
-                detail = "La dernière génération a échoué"
+            detail = payload.get("message") or (
+                "La dernière génération a échoué" if state == "FAILED" else state
+            )
             return TrellisStatus(
                 ProviderState.READY,
                 detail,
@@ -270,9 +270,14 @@ class TrellisAdapter:
             if self._closed:
                 self.interrupt()
                 raise TrellisInterrupted("Adaptateur arrêté pendant la génération")
-            payload = self._json("/status")
+            try:
+                payload = self._json("/status")
+            except (TrellisUnavailable, TrellisTimeout, TrellisProtocolError):
+                self.interrupt()
+                raise
             state = payload.get("status")
             if state not in self._VALID_STATUSES:
+                self.interrupt()
                 raise TrellisProtocolError("État TRELLIS inconnu pendant la génération")
             if state == "FAILED":
                 raise TrellisProtocolError("TRELLIS signale un échec de génération")
@@ -320,14 +325,22 @@ class TrellisAdapter:
                 filename,
                 self._generation_options(options),
             )
-            self._request(
-                "/generate_no_preview",
-                method="POST",
-                data=body,
-                headers={"Content-Type": content_type},
-                timeout=self.config.generation_timeout,
-            )
-            self._wait_for_generation(cancel_event)
+            try:
+                self._request(
+                    "/generate_no_preview",
+                    method="POST",
+                    data=body,
+                    headers={"Content-Type": content_type},
+                    timeout=self.config.generation_timeout,
+                )
+            except (TrellisUnavailable, TrellisTimeout):
+                self.interrupt()
+                raise
+            try:
+                self._wait_for_generation(cancel_event)
+            except (TrellisUnavailable, TrellisTimeout, TrellisProtocolError):
+                self.interrupt()
+                raise
             return self._download_result()
         finally:
             with self._lock:
