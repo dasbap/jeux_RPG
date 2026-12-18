@@ -18,6 +18,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: 20f483892c4b70ef8262dd42c069f4cfcd08a512
+          fetch-depth: 0
+      - name: Utiliser le harnais de mesure courant sur le code de référence
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin "$PR_HEAD"
+          git show "$PR_HEAD:test/performance/test_p2p_runtime_benchmark.py" > test/performance/test_p2p_runtime_benchmark.py
+          git show "$PR_HEAD:scripts/performance_metrics.py" > scripts/performance_metrics.py
+          git show "$PR_HEAD:test/performance/p2p_runtime_scenario.json" > test/performance/p2p_runtime_scenario.json
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
