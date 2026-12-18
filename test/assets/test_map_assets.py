@@ -505,7 +505,7 @@ def test_passage_contract_reads_legacy_fields_without_rewriting_maps():
     legacy = data["clearing"]["exits"][0]
     contract = passage_contract.contract(data, "clearing", legacy)
 
-    assert contract["id"] == "clearing:0:10"
+    assert contract["id"] == f"clearing:{legacy['position'][0]}:{legacy['position'][1]}"
     assert contract["type"] == "boundary"
     assert contract["position"] == legacy["position"]
     assert contract["destination"] == legacy["destination"]
