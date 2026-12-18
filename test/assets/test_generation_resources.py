@@ -559,7 +559,9 @@ def test_process_tree_vram_is_unavailable_without_matching_gpu_process(monkeypat
 
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Ce test vérifie les lanceurs batch Windows.")
+@pytest.mark.skipif(
+    os.name != "nt", reason="Ce test vérifie les lanceurs batch Windows."
+)
 def test_batch_launcher_is_identified_as_wrapper_and_tree_is_measured(tmp_path):
     batch = tmp_path / "generator.cmd"
     batch.write_text(
@@ -577,4 +579,7 @@ def test_batch_launcher_is_identified_as_wrapper_and_tree_is_measured(tmp_path):
     assert result == 0
     assert data["generator_process"]["root_process_role"] == "command_wrapper"
     assert data["generator_process"]["process_scope"] == "root_and_observed_descendants"
-    assert data["generator_process"]["process_tree"]["peak_sampled_uss_bytes"] is not None
+    assert (
+        data["generator_process"]["process_tree"]["peak_sampled_uss_bytes"]
+        is not None
+    )
