@@ -152,6 +152,7 @@ class SpriteMaker:
         actions = ttk.Frame(main)
         actions.pack(fill="x")
         for label, callback in (
+            ("Générer avec IA…", self.generate_ai),
             ("Importer PNG…", self.import_png),
             ("Exporter l'image PNG…", self.export_png),
             ("Appliquer le sprite au projet", self.apply),
@@ -209,6 +210,343 @@ class SpriteMaker:
             self.window.deiconify()
             if self.previous_grab is not None:
                 self.window.grab_set()
+
+    def generate_ai(self):
+        import queue
+        import threading
+        from tkinter import filedialog
+
+        if not self.discard():
+            return
+        dialog = self.tk.Toplevel(self.window)
+        dialog.title("Générer un sprite avec IA")
+        dialog.transient(self.window)
+        dialog.geometry("620x570")
+        dialog.columnconfigure(1, weight=1)
+        asset_type = self.tk.StringVar(value="character")
+        style = self.tk.StringVar(value="pixel_art")
+        width = self.tk.StringVar(value="32")
+        height = self.tk.StringVar(value="32")
+        columns = self.tk.StringVar(value="1")
+        rows = self.tk.StringVar(value="1")
+        frame_count = self.tk.StringVar(value="1")
+        frame_ms = self.tk.StringVar(value="180")
+        transparent = self.tk.BooleanVar(value=True)
+        replace_existing = self.tk.BooleanVar(value=bool(self.active_id))
+        reference = {"path": None}
+        result_queue = queue.Queue()
+        cancel_event = threading.Event()
+        ttk = self.ttk
+        ttk.Label(dialog, text="Description du sprite").grid(
+            row=0, column=0, sticky="nw", padx=8, pady=6
+        )
+        prompt_entry = self.tk.Text(dialog, height=5, wrap="word")
+        prompt_entry.grid(row=0, column=1, sticky="nsew", padx=8, pady=6)
+        prompt_entry.insert("1.0", "Personnage médiéval vu de face, silhouette lisible")
+        fields = (
+            (
+                "Type",
+                asset_type,
+                (
+                    "character",
+                    "npc",
+                    "creature",
+                    "item",
+                    "icon",
+                    "environment",
+                    "effect",
+                ),
+            ),
+            ("Style", style, ("pixel_art", "illustration_2d")),
+            ("Largeur finale", width, ("8", "16", "24", "32")),
+            ("Hauteur finale", height, ("8", "16", "24", "32")),
+            ("Colonnes", columns, tuple(str(value) for value in range(1, 9))),
+            ("Lignes", rows, tuple(str(value) for value in range(1, 9))),
+            (
+                "Nombre de frames",
+                frame_count,
+                tuple(str(value) for value in range(1, 9)),
+            ),
+        )
+        for index, (label, variable, choices) in enumerate(fields, start=1):
+            ttk.Label(dialog, text=label).grid(
+                row=index, column=0, sticky="w", padx=8, pady=3
+            )
+            ttk.Combobox(
+                dialog,
+                textvariable=variable,
+                values=choices,
+                state="readonly",
+                width=24,
+            ).grid(row=index, column=1, sticky="w", padx=8, pady=3)
+        ttk.Label(dialog, text="Durée par frame (ms)").grid(
+            row=8, column=0, sticky="w", padx=8, pady=3
+        )
+        ttk.Spinbox(dialog, textvariable=frame_ms, from_=80, to=2000, width=8).grid(
+            row=8, column=1, sticky="w", padx=8, pady=3
+        )
+        ttk.Checkbutton(dialog, text="Fond transparent", variable=transparent).grid(
+            row=9, column=1, sticky="w", padx=8, pady=3
+        )
+        ttk.Checkbutton(
+            dialog,
+            text="Remplacer le sprite sélectionné (conserver ses associations)",
+            variable=replace_existing,
+        ).grid(row=10, column=1, sticky="w", padx=8, pady=3)
+
+        reference_label = self.tk.StringVar(value="Aucune image de référence")
+
+        def choose_reference():
+            path = filedialog.askopenfilename(
+                parent=dialog, filetypes=[("Images PNG", "*.png")]
+            )
+            if path:
+                reference["path"] = path
+                reference_label.set(
+                    "Référence : " + path.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+                )
+
+        ttk.Button(
+            dialog,
+            text="Importer une image de référence PNG…",
+            command=choose_reference,
+        ).grid(row=11, column=0, sticky="w", padx=8, pady=6)
+        ttk.Label(dialog, textvariable=reference_label, wraplength=390).grid(
+            row=11, column=1, sticky="w", padx=8, pady=6
+        )
+        status = self.tk.StringVar(
+            value="La génération démarre uniquement après validation."
+        )
+        ttk.Label(dialog, textvariable=status, wraplength=580).grid(
+            row=12, column=0, columnspan=2, sticky="w", padx=8, pady=8
+        )
+
+        def cancel_generation():
+            cancel_event.set()
+            if dialog.winfo_exists():
+                dialog.destroy()
+            self.status.set(
+                "Génération annulée côté Builder. Le fournisseur distant peut "
+                "terminer son traitement, mais son résultat sera ignoré."
+            )
+
+        dialog.protocol("WM_DELETE_WINDOW", cancel_generation)
+        buttons = ttk.Frame(dialog)
+        buttons.grid(row=13, column=0, columnspan=2, sticky="e", padx=8, pady=8)
+        generate_button = ttk.Button(
+            buttons,
+            text="Générer",
+            command=lambda: self.start_ai_generation(
+                dialog,
+                prompt_entry,
+                {
+                    "asset_type": asset_type,
+                    "style": style,
+                    "width": width,
+                    "height": height,
+                    "columns": columns,
+                    "rows": rows,
+                    "frame_count": frame_count,
+                    "frame_ms": frame_ms,
+                    "transparent": transparent,
+                },
+                replace_existing,
+                reference,
+                cancel_event,
+                result_queue,
+                status,
+                generate_button,
+            ),
+        )
+        generate_button.pack(side="left", padx=4)
+        ttk.Button(buttons, text="Annuler", command=cancel_generation).pack(
+            side="left", padx=4
+        )
+
+    def start_ai_generation(
+        self,
+        dialog,
+        prompt_entry,
+        fields,
+        replace_existing,
+        reference,
+        cancel_event,
+        result_queue,
+        status,
+        generate_button,
+    ):
+        import queue
+        import threading
+        from tkinter import messagebox
+
+        from .sprite_generation import (
+            ImageGenerationConfig,
+            OpenAICompatibleImageProvider,
+            SpriteGenerationRequest,
+            png_to_sprite,
+        )
+
+        try:
+            options = SpriteGenerationRequest(
+                prompt=prompt_entry.get("1.0", "end").strip(),
+                asset_type=fields["asset_type"].get(),
+                style=fields["style"].get(),
+                width=int(fields["width"].get()),
+                height=int(fields["height"].get()),
+                columns=int(fields["columns"].get()),
+                rows=int(fields["rows"].get()),
+                frame_count=int(fields["frame_count"].get()),
+                frame_ms=int(fields["frame_ms"].get()),
+                transparent_background=fields["transparent"].get(),
+            ).validate()
+        except (ValueError, TypeError) as error:
+            messagebox.showerror("Paramètres de génération", str(error), parent=dialog)
+            return
+        replace_id = self.active_id if replace_existing.get() else None
+        reference_path = reference["path"]
+        generate_button.configure(state="disabled")
+        status.set("Génération en cours. Le Builder reste utilisable.")
+
+        def worker():
+            try:
+                if cancel_event.is_set():
+                    return
+                reference_bytes = None
+                if reference_path:
+                    with open(reference_path, "rb") as source:
+                        reference_bytes = source.read(10 * 1024 * 1024 + 1)
+                    if len(reference_bytes) > 10 * 1024 * 1024:
+                        raise ValueError("L'image de référence dépasse 10 Mo.")
+                provider = OpenAICompatibleImageProvider(
+                    ImageGenerationConfig.from_environment()
+                )
+                png = provider.generate(
+                    options,
+                    reference_image=reference_bytes,
+                    cancel_event=cancel_event,
+                )
+                if cancel_event.is_set():
+                    return
+                sprite = png_to_sprite(png, options, name=options.prompt.strip()[:80])
+                if not cancel_event.is_set():
+                    result_queue.put((sprite, None, replace_id))
+            except Exception as error:
+                if not cancel_event.is_set():
+                    result_queue.put((None, str(error), None))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+        def poll():
+            if cancel_event.is_set():
+                return
+            try:
+                sprite, error, target_id = result_queue.get_nowait()
+            except queue.Empty:
+                if dialog.winfo_exists():
+                    dialog.after(100, poll)
+                return
+            if not dialog.winfo_exists():
+                return
+            dialog.destroy()
+            if error:
+                messagebox.showerror("Génération IA", error, parent=self.window)
+                self.status.set("Échec de la génération IA.")
+            else:
+                self.show_generated_preview(sprite, target_id)
+
+        dialog.after(100, poll)
+
+    def show_generated_preview(self, sprite, replace_id=None):
+        preview = self.tk.Toplevel(self.window)
+        preview.title("Aperçu du sprite généré")
+        preview.transient(self.window)
+        preview.geometry("420x430")
+        ttk = self.ttk
+        ttk.Label(
+            preview,
+            text=f"{sprite['name']} · {sprite['width']} × {sprite['height']} · "
+            f"{len(sprite['frames'])} frame(s)",
+        ).pack(pady=8)
+        image_label = self.tk.Label(
+            preview, background="#384457", width=160, height=160
+        )
+        image_label.pack(pady=8)
+        frame_label = self.tk.StringVar(value="")
+        ttk.Label(preview, textvariable=frame_label).pack()
+        ttk.Label(
+            preview,
+            text="Vérifiez l'animation avant d'insérer le résultat au catalogue.",
+            wraplength=380,
+        ).pack(pady=8)
+        state = {"frame": 0, "closed": False}
+
+        def animate():
+            if state["closed"] or not preview.winfo_exists():
+                return
+            index = state["frame"] % len(sprite["frames"])
+            photo = self.image(index, sprite=sprite).zoom(
+                max(1, min(8, 160 // max(sprite["width"], sprite["height"]))),
+                max(1, min(8, 160 // max(sprite["width"], sprite["height"]))),
+            )
+            image_label.configure(image=photo)
+            image_label.image = photo
+            frame_label.set(f"Image {index + 1}/{len(sprite['frames'])}")
+            state["frame"] += 1
+            preview.after(sprite["frame_ms"], animate)
+
+        def reject():
+            state["closed"] = True
+            preview.destroy()
+            self.status.set("Résultat IA rejeté ; le catalogue n'a pas été modifié.")
+
+        def accept():
+            from tkinter import messagebox
+
+            if not messagebox.askyesno(
+                "Insérer le sprite",
+                "Insérer ce résultat dans le catalogue du projet ?",
+                parent=preview,
+            ):
+                return
+            state["closed"] = True
+            if self.commit_generated_sprite(sprite, replace_id):
+                preview.destroy()
+
+        buttons = ttk.Frame(preview)
+        buttons.pack(fill="x", padx=12, pady=12)
+        ttk.Button(buttons, text="Rejeter", command=reject).pack(side="left")
+        ttk.Button(
+            buttons, text="Valider et insérer au catalogue", command=accept
+        ).pack(side="right")
+        preview.protocol("WM_DELETE_WINDOW", reject)
+        animate()
+        return preview
+
+    def commit_generated_sprite(self, sprite, replace_id=None):
+        assets = catalog(self.project.content)["assets"]
+        value = deepcopy(sprite)
+        if replace_id and replace_id in assets:
+            existing = assets[replace_id]
+            if existing.get("layer"):
+                value["layer"] = existing["layer"]
+            self.load(replace_id, value)
+            identifier = replace_id
+        else:
+            identifier = "sprite_genere"
+            suffix = 2
+            while identifier in assets:
+                identifier = f"sprite_genere_{suffix}"
+                suffix += 1
+            self.load(None, value)
+        self.identifier.set(identifier)
+        self.name.set(value["name"])
+        if self.apply():
+            self.status.set(
+                "Sprite généré inséré. Les associations existantes ont été "
+                "conservées lors du remplacement."
+            )
+            return True
+        return False
 
     def error(self, error):
         self.status.set(str(error))
@@ -302,11 +640,12 @@ class SpriteMaker:
             self.tint.set(color)
 
     def load(self, identifier, sprite=None):
-        self.active_id = identifier
         value = (
             sprite or catalog(self.project.content)["assets"].get(identifier) or blank()
         )
-        self.document = PixelDocument(value)
+        document = PixelDocument(value)
+        self.active_id = identifier
+        self.document = document
         self.identifier.set(identifier or "nouveau_sprite")
         self.name.set(value["name"])
         self.layer.set("Arme" if value.get("layer") == "weapon" else "Corps")
@@ -651,15 +990,49 @@ class SpriteMaker:
         if not path or not self.discard():
             return
         try:
+            metadata = {}
+            frame_count = 1
+            frame_ms = 180
+            try:
+                from PIL import Image as PILImage
+
+                with PILImage.open(path) as source:
+                    info = source.info
+                metadata_keys = {
+                    "asset_type": "rpg_sprite_asset_type",
+                    "style": "rpg_sprite_style",
+                    "prompt": "rpg_sprite_prompt",
+                    "generator": "rpg_sprite_generator",
+                }
+                if all(key in info for key in metadata_keys.values()):
+                    metadata = {
+                        key: info[value] for key, value in metadata_keys.items()
+                    }
+                if "rpg_sprite_frame_count" in info:
+                    frame_count = int(info["rpg_sprite_frame_count"])
+                if "rpg_sprite_frame_ms" in info:
+                    frame_ms = int(info["rpg_sprite_frame_ms"])
+            except ImportError:
+                pass
+            if not 1 <= frame_count <= 8:
+                raise ValueError("Le PNG contient un nombre de frames invalide.")
+            if not 80 <= frame_ms <= 2000:
+                raise ValueError("La durée des frames du PNG est invalide.")
             image = self.tk.PhotoImage(master=self.window, file=path)
             width, height = image.width(), image.height()
-            if not 1 <= width <= 32 or not 1 <= height <= 32:
-                raise ValueError("Importez une image PNG d'au plus 32 × 32 pixels.")
+            if width % frame_count:
+                raise ValueError("La largeur du PNG ne correspond pas à ses frames.")
+            cell_width = width // frame_count
+            if not 1 <= cell_width <= 32 or not 1 <= height <= 32:
+                raise ValueError(
+                    "Chaque frame PNG doit mesurer au plus 32 × 32 pixels."
+                )
             colors = Counter(
-                image.get(x, y)
+                image.get(frame * cell_width + x, y)
+                for frame in range(frame_count)
                 for y in range(height)
-                for x in range(width)
-                if not image.transparency_get(x, y)
+                for x in range(cell_width)
+                if not image.transparency_get(frame * cell_width + x, y)
             )
             chosen = [color for color, _ in colors.most_common(15)] or [(0, 0, 0)]
             palette = [
@@ -667,10 +1040,11 @@ class SpriteMaker:
                 *(f"#{red:02x}{green:02x}{blue:02x}" for red, green, blue in chosen),
             ]
 
-            def digit(x, y):
-                if image.transparency_get(x, y):
+            def digit(x, y, frame):
+                source_x = frame * cell_width + x
+                if image.transparency_get(source_x, y):
                     return "0"
-                color = image.get(x, y)
+                color = image.get(source_x, y)
                 nearest = min(
                     range(len(chosen)),
                     key=lambda index: sum(
@@ -679,21 +1053,32 @@ class SpriteMaker:
                 )
                 return DIGITS[nearest + 1]
 
+            frames = [
+                [
+                    "".join(digit(x, y, frame) for x in range(cell_width))
+                    for y in range(height)
+                ]
+                for frame in range(frame_count)
+            ]
+            for index, frame in enumerate(frames):
+                if not any(pixel != "0" for row in frame for pixel in row):
+                    raise ValueError(f"La frame PNG {index + 1} est vide.")
             sprite = {
                 "name": "Import PNG",
-                "width": width,
+                "width": cell_width,
                 "height": height,
                 "palette": palette,
-                "frames": [
-                    ["".join(digit(x, y) for x in range(width)) for y in range(height)]
-                ],
-                "frame_ms": 180,
+                "frames": frames,
+                "frame_ms": frame_ms,
             }
+            if metadata:
+                sprite["metadata"] = metadata
             self.load(None, sprite)
             self.status.set(
-                "PNG importé ; palette limitée aux 15 couleurs dominantes. Vérifiez les couleurs puis appliquez."
+                f"PNG importé : {frame_count} frame(s), {frame_ms} ms par frame. "
+                "Vérifiez les couleurs puis appliquez."
             )
-        except (ValueError, self.tk.TclError) as error:
+        except (OSError, ValueError, self.tk.TclError) as error:
             self.error(error)
 
     def export_png(self, path=None):
@@ -706,9 +1091,50 @@ class SpriteMaker:
         )
         if path:
             try:
-                self.image(self.document.frame).write(path, format="png")
-                self.status.set("Image courante exportée avec transparence.")
-            except (OSError, self.tk.TclError) as error:
+                sprite = self.document.sprite
+                metadata = sprite.get("metadata", {})
+                try:
+                    from PIL import Image, PngImagePlugin
+                except ImportError:
+                    self.image(self.document.frame).write(path, format="png")
+                    self.status.set(
+                        "PNG exporté sans animation ni métadonnées ; "
+                        "installez Pillow pour exporter toutes les frames."
+                    )
+                else:
+                    frame_count = len(sprite["frames"])
+                    image = Image.new(
+                        "RGBA",
+                        (sprite["width"] * frame_count, sprite["height"]),
+                    )
+                    pixels = []
+                    for y in range(sprite["height"]):
+                        for frame in sprite["frames"]:
+                            for digit in frame[y]:
+                                index = int(digit, 16)
+                                if index == 0:
+                                    pixels.append((0, 0, 0, 0))
+                                else:
+                                    color = sprite["palette"][index]
+                                    pixels.append(
+                                        tuple(
+                                            int(color[offset : offset + 2], 16)
+                                            for offset in (1, 3, 5)
+                                        )
+                                        + (255,)
+                                    )
+                    image.putdata(pixels)
+                    pnginfo = PngImagePlugin.PngInfo()
+                    for key, value in metadata.items():
+                        pnginfo.add_text(f"rpg_sprite_{key}", value)
+                    pnginfo.add_text("rpg_sprite_frame_count", str(frame_count))
+                    pnginfo.add_text("rpg_sprite_frame_ms", str(sprite["frame_ms"]))
+                    image.save(path, format="PNG", pnginfo=pnginfo)
+                    self.status.set(
+                        f"PNG exporté avec {frame_count} frame(s), transparence "
+                        "et métadonnées descriptives si disponibles."
+                    )
+            except (ImportError, OSError, self.tk.TclError) as error:
                 self.error(error)
 
     def close(self):
