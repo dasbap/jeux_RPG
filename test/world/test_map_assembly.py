@@ -298,6 +298,7 @@ def test_drag_from_negative_origin_keeps_saved_and_displayed_positions_on_cells(
     assert data["assembly_a"]["world_origin"] == [-12, -23]
     assert moves == [("map:assembly_a", -16, -24)]
 
+
 @pytest.mark.parametrize(
     "origin",
     [[100000, -100000], [-100000, 100000], [1000000, -1000000]],
