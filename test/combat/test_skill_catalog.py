@@ -1,5 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from dataclasses import is_dataclass
+from enum import Enum
 
 import pytest
 from test_controller import project
@@ -111,12 +113,56 @@ def test_tutorial_unpack_clones_cached_blueprint_state(catalog):
     assert first_class_skill is not second_class_skill
 
 
+def _mutable_object_ids(value, found=None, visited=None):
+    found = set() if found is None else found
+    visited = set() if visited is None else visited
+    if value is None or isinstance(value, (str, bytes, int, float, bool, type, Enum)):
+        return found
+    if callable(value) or id(value) in visited:
+        return found
+    visited.add(id(value))
+    if isinstance(value, dict):
+        found.add(id(value))
+        for key, nested in value.items():
+            _mutable_object_ids(key, found, visited)
+            _mutable_object_ids(nested, found, visited)
+        return found
+    if isinstance(value, (list, set)):
+        found.add(id(value))
+        for nested in value:
+            _mutable_object_ids(nested, found, visited)
+        return found
+    if isinstance(value, (tuple, frozenset)):
+        for nested in value:
+            _mutable_object_ids(nested, found, visited)
+        return found
+    parameters = getattr(type(value), "__dataclass_params__", None)
+    if is_dataclass(value) and parameters and parameters.frozen:
+        return found
+    attributes = getattr(value, "__dict__", None)
+    if attributes is not None:
+        found.add(id(value))
+        for nested in attributes.values():
+            _mutable_object_ids(nested, found, visited)
+        return found
+    slots = getattr(type(value), "__slots__", ())
+    if isinstance(slots, str):
+        slots = (slots,)
+    if slots:
+        found.add(id(value))
+        for name in slots:
+            if name not in ("__dict__", "__weakref__") and hasattr(value, name):
+                _mutable_object_ids(getattr(value, name), found, visited)
+    return found
+
+
 def test_blueprint_clone_matches_deepcopy_and_isolates_character_graph(catalog):
     model = tutorial._cached_blueprint("sentinelle", 3)
     cloned = tutorial._clone_blueprint(model)
     expected = deepcopy(model)
 
     assert tutorial.pack(cloned) == tutorial.pack(expected)
+    assert _mutable_object_ids(cloned).isdisjoint(_mutable_object_ids(model))
     assert cloned.class_table == expected.class_table
     assert cloned.combat_profile == expected.combat_profile
     assert cloned.status == expected.status
