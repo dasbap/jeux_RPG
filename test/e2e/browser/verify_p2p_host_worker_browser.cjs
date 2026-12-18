@@ -33,6 +33,7 @@ const latencySamples = {
 };
 const commandLatencySamplesByAction = {};
 const statePhaseSamples = [];
+let stateProfileCumulative = null;
 
 function nearestRank(values, percentile) {
   if (!values.length || !Number.isFinite(percentile) || percentile <= 0 || percentile > 100) {
@@ -126,8 +127,9 @@ const workerSource = fs.readFileSync(
     if (message.type === "benchmark_profile_state") {
       python.globals.set("p2p_profile_client_id", clientId);
       python.globals.set("p2p_profile_session_id", payload.session_id);
-      python.runPython("import time\\n__p2p_profile_total_started = time.perf_counter()\\n__p2p_profile_token_started = time.perf_counter()\\n__p2p_profile_token = host._token(p2p_profile_client_id)\\n__p2p_profile_token_ms = (time.perf_counter() - __p2p_profile_token_started) * 1000\\n__p2p_profile_state_started = time.perf_counter()\\n__p2p_profile_raw_state = host.service.state(__p2p_profile_token, session_id=p2p_profile_session_id)\\n__p2p_profile_service_state_ms = (time.perf_counter() - __p2p_profile_state_started) * 1000\\n__p2p_profile_sanitize_started = time.perf_counter()\\n__p2p_profile_public_state = host._sanitize_projection(__p2p_profile_raw_state)\\n__p2p_profile_sanitize_ms = (time.perf_counter() - __p2p_profile_sanitize_started) * 1000\\np2p_state_profile = {'token_ms': __p2p_profile_token_ms, 'service_state_ms': __p2p_profile_service_state_ms, 'sanitize_ms': __p2p_profile_sanitize_ms, 'total_ms': (time.perf_counter() - __p2p_profile_total_started) * 1000}");
-      const profile = JSON.parse(String(python.runPython("import json\\njson.dumps(p2p_state_profile)")));
+      python.runPython("import cProfile, io, json, pstats, time\\n__p2p_profile_total_started = time.perf_counter()\\n__p2p_profile_token_started = time.perf_counter()\\n__p2p_profile_token = host._token(p2p_profile_client_id)\\n__p2p_profile_token_ms = (time.perf_counter() - __p2p_profile_token_started) * 1000\\n__p2p_state_profiler = cProfile.Profile()\\n__p2p_profile_state_started = time.perf_counter()\\n__p2p_state_profiler.enable()\\n__p2p_profile_raw_state = host.service.state(__p2p_profile_token, session_id=p2p_profile_session_id)\\n__p2p_state_profiler.disable()\\n__p2p_profile_service_state_ms = (time.perf_counter() - __p2p_profile_state_started) * 1000\\n__p2p_profile_sanitize_started = time.perf_counter()\\n__p2p_profile_public_state = host._sanitize_projection(__p2p_profile_raw_state)\\n__p2p_profile_sanitize_ms = (time.perf_counter() - __p2p_profile_sanitize_started) * 1000\\n__p2p_profile_stream = io.StringIO()\\npstats.Stats(__p2p_state_profiler, stream=__p2p_profile_stream).strip_dirs().sort_stats('cumulative').print_stats(20)\\np2p_state_profile = {'token_ms': __p2p_profile_token_ms, 'service_state_ms': __p2p_profile_service_state_ms, 'sanitize_ms': __p2p_profile_sanitize_ms, 'total_ms': (time.perf_counter() - __p2p_profile_total_started) * 1000, 'cprofile_cumulative': __p2p_profile_stream.getvalue()}");
+      const profile = JSON.parse(String(python.runPython("json.dumps(p2p_state_profile)")));
+      stateProfileCumulative = profile.cprofile_cumulative;
       port.postMessage({id, result: {status: 200, body: profile}});
       return;
     }
@@ -665,6 +667,7 @@ async function send(page, type, payload) {
           ]),
         )
         : null,
+      stateProfileCumulative,
       tickWallSamplesMs: tickSamples.map(sample => Number(sample.tickAndSyncMs.toFixed(4))),
       tickCpuSamplesMs: tickSamples.map(sample => Number(sample.tickCpuMs.toFixed(4))),
       cpuClock: "process_time",
