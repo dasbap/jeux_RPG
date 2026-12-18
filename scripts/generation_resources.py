@@ -449,7 +449,12 @@ def generation_slot(
 
 
 def _validate_run_request(command: Sequence[str], timeout_seconds: float | None) -> None:
-    _validate_run_request(command, timeout_seconds)
+    if not command:
+        raise ValueError("Une commande de génération est requise.")
+    if timeout_seconds is not None and (
+        not math.isfinite(timeout_seconds) or timeout_seconds <= 0
+    ):
+        raise ValueError("timeout_seconds doit être fini et strictement positif.")
 
 
 def _validate_sample_interval(sample_interval_seconds: float) -> None:
@@ -504,12 +509,7 @@ def run(
     timeout_seconds: float | None = None,
     lock_timeout_seconds: float | None = None,
 ) -> int:
-    if not command:
-        raise ValueError("Une commande de génération est requise.")
-    if timeout_seconds is not None and (
-        not math.isfinite(timeout_seconds) or timeout_seconds <= 0
-    ):
-        raise ValueError("timeout_seconds doit être fini et strictement positif.")
+    _validate_run_request(command, timeout_seconds)
     with generation_slot(
         required_ram_gib=required_ram_gib,
         required_vram_gib=required_vram_gib,
