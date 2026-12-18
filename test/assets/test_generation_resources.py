@@ -494,3 +494,63 @@ def test_parent_termination_kills_job_children_and_releases_lock(tmp_path):
         pass
     time.sleep(0.9)
     assert not marker.exists()
+
+
+
+def test_process_tree_snapshot_tracks_nested_processes_and_exit(tmp_path):
+    grandchild_code = "import time; time.sleep(20)"
+    child_code = (
+        "import subprocess, sys, time; "
+        f"subprocess.Popen([sys.executable, '-c', {grandchild_code!r}]); "
+        "time.sleep(20)"
+    )
+    parent = subprocess.Popen([sys.executable, "-c", child_code])
+    try:
+        deadline = time.monotonic() + 5
+        snapshot = resources.process_tree_snapshot(parent.pid)
+        while len(snapshot["pids"]) < 3 and time.monotonic() < deadline:
+            time.sleep(0.02)
+            snapshot = resources.process_tree_snapshot(parent.pid)
+        assert snapshot["status"] == "available"
+        assert len(snapshot["pids"]) >= 3
+        assert snapshot["rss_bytes"] > 0
+        parent.terminate()
+        parent.wait(timeout=3)
+        deadline = time.monotonic() + 3
+        snapshot = resources.process_tree_snapshot(parent.pid)
+        while snapshot["status"] != "unavailable" and time.monotonic() < deadline:
+            time.sleep(0.02)
+            snapshot = resources.process_tree_snapshot(parent.pid)
+        assert snapshot["status"] == "unavailable"
+        assert snapshot["rss_bytes"] is None
+    finally:
+        if parent.poll() is None:
+            parent.kill()
+            parent.wait(timeout=3)
+
+
+def test_process_tree_snapshot_marks_missing_process_unavailable():
+    snapshot = resources.process_tree_snapshot(2147483647)
+    assert snapshot["status"] == "unavailable"
+    assert snapshot["pids"] == []
+    assert snapshot["rss_bytes"] is None
+
+
+def test_process_tree_vram_sums_only_matching_unique_pids(monkeypatch):
+    class Result:
+        returncode = 0
+        stdout = "123, 256\\n456, 1024\\n789, 64\\n"
+
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    assert resources.process_tree_vram_bytes([456, 789], 0) == 1088 * 1024**2
+
+
+def test_process_tree_vram_is_unavailable_without_matching_gpu_process(monkeypatch):
+    class Result:
+        returncode = 0
+        stdout = "123, 256\\n"
+
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    assert resources.process_tree_vram_bytes([456], 0) is None
