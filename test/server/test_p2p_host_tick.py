@@ -56,23 +56,9 @@ def test_p2p_host_owns_tick_scheduling_and_skips_idle_sessions(monkeypatch):
 
 def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
     import copy
-    from types import SimpleNamespace
+    import sys
 
-    from jeuxRPG._class import character as character_module
-    from jeuxRPG._class.skills import skill as skill_module
-    from jeuxRPG.multiplayer import (
-        fields,
-        free_movement,
-        map_building,
-        merchant_supply,
-        mob_abilities,
-        mob_rules,
-        simulation_engine,
-        simulation_persistence,
-        tactics,
-        tutorial,
-        world_news,
-    )
+    from jeuxRPG.multiplayer import simulation_engine, simulation_persistence
 
     host = P2PHostRuntime()
     try:
@@ -126,32 +112,11 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
         def forbidden_deepcopy(*args, **kwargs):
             raise AssertionError("Le tick P2P ne doit pas appeler deepcopy.")
 
-        monkeypatch.setattr(
-            simulation_engine, "deepcopy", forbidden_deepcopy, raising=False
-        )
-        monkeypatch.setattr(tutorial, "deepcopy", forbidden_deepcopy, raising=False)
-        monkeypatch.setattr(tactics, "deepcopy", forbidden_deepcopy, raising=False)
-        monkeypatch.setattr(fields, "deepcopy", forbidden_deepcopy, raising=False)
-        monkeypatch.setattr(
-            free_movement, "deepcopy", forbidden_deepcopy, raising=False
-        )
-        monkeypatch.setattr(map_building, "deepcopy", forbidden_deepcopy, raising=False)
-        monkeypatch.setattr(mob_rules, "deepcopy", forbidden_deepcopy, raising=False)
-        monkeypatch.setattr(
-            mob_abilities, "deepcopy", forbidden_deepcopy, raising=False
-        )
-        monkeypatch.setattr(
-            merchant_supply, "deepcopy", forbidden_deepcopy, raising=False
-        )
-        monkeypatch.setattr(world_news, "deepcopy", forbidden_deepcopy, raising=False)
-        monkeypatch.setattr(
-            character_module, "deepcopy", forbidden_deepcopy, raising=False
-        )
-        monkeypatch.setattr(
-            skill_module,
-            "copy",
-            SimpleNamespace(copy=copy.copy, deepcopy=forbidden_deepcopy),
-        )
+        original_deepcopy = copy.deepcopy
+        for loaded_module in tuple(sys.modules.values()):
+            if getattr(loaded_module, "deepcopy", None) is original_deepcopy:
+                monkeypatch.setattr(loaded_module, "deepcopy", forbidden_deepcopy)
+
         monkeypatch.setattr(store_type, "load_state", count_load_state)
         monkeypatch.setattr(store_type, "_load_tutorial_snapshot", count_load_snapshot)
         monkeypatch.setattr(
