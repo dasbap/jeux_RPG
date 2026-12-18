@@ -103,7 +103,7 @@ def test_guard_patrol_attachment_clones_state_without_deepcopy(monkeypatch):
     party = {
         "field_map": "test_map",
         "characters": {"player-1": {}},
-        "battle": {},
+        "battle": {"active": True},
         "mobs": [],
     }
     context = guard_patrols.attach(
