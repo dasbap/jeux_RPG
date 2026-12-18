@@ -138,7 +138,7 @@ def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
 
     host = P2PHostRuntime(database_path=str(database_path))
     try:
-        assert schema.current_version(host.db) == 4
+        assert schema.current_version(host.db) == 5
         player = host.db.execute(
             "SELECT name, class_name, hp, damage FROM players WHERE id=?",
             ("legacy-player",),
