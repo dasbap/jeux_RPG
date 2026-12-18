@@ -624,7 +624,7 @@ def test_native_tick_forced_child_exit_is_reaped():
         with pytest.raises(ChildProcessError):
             _run_tick_with_timeout(process, connection, 1000)
     finally:
-        _stop_isolated_process(process, connection)
+        _stop_isolated_process(process, connection, check_exit=False)
     assert multiprocessing.active_children() == []
 
 
