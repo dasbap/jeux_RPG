@@ -39,10 +39,14 @@ def _clone(value, memo):
         return cloned
     if isinstance(value, tuple):
         cloned = tuple(_clone(nested, memo) for nested in value)
+        if identity in memo:
+            return memo[identity]
         memo[identity] = cloned
         return cloned
     if isinstance(value, frozenset):
         cloned = frozenset(_clone(nested, memo) for nested in value)
+        if identity in memo:
+            return memo[identity]
         memo[identity] = cloned
         return cloned
     parameters = getattr(type(value), "__dataclass_params__", None)
