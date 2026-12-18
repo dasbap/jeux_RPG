@@ -1,5 +1,7 @@
 import json
 from copy import deepcopy
+from dataclasses import fields, is_dataclass
+from enum import Enum
 
 import pytest
 
@@ -86,20 +88,48 @@ def _wide_party(player_id, class_name):
     return party
 
 
-def _mutable_node_ids(value, seen=None):
+def _mutable_node_ids(value, seen=None, visited=None):
     seen = set() if seen is None else seen
+    visited = set() if visited is None else visited
+    if (
+        value is None
+        or isinstance(value, (str, bytes, int, float, bool, type, Enum))
+        or callable(value)
+        or id(value) in visited
+    ):
+        return seen
+    visited.add(id(value))
     if isinstance(value, dict):
         seen.add(id(value))
         for key, nested in value.items():
-            _mutable_node_ids(key, seen)
-            _mutable_node_ids(nested, seen)
+            _mutable_node_ids(key, seen, visited)
+            _mutable_node_ids(nested, seen, visited)
     elif isinstance(value, (list, set)):
         seen.add(id(value))
         for nested in value:
-            _mutable_node_ids(nested, seen)
+            _mutable_node_ids(nested, seen, visited)
     elif isinstance(value, (tuple, frozenset)):
         for nested in value:
-            _mutable_node_ids(nested, seen)
+            _mutable_node_ids(nested, seen, visited)
+    elif is_dataclass(value):
+        parameters = getattr(type(value), "__dataclass_params__", None)
+        if not (parameters and parameters.frozen):
+            seen.add(id(value))
+            for field in fields(value):
+                _mutable_node_ids(getattr(value, field.name), seen, visited)
+    elif hasattr(value, "__dict__"):
+        seen.add(id(value))
+        for nested in vars(value).values():
+            _mutable_node_ids(nested, seen, visited)
+    else:
+        slots = getattr(type(value), "__slots__", ())
+        if isinstance(slots, str):
+            slots = (slots,)
+        if slots:
+            seen.add(id(value))
+            for name in slots:
+                if name not in ("__dict__", "__weakref__") and hasattr(value, name):
+                    _mutable_node_ids(getattr(value, name), seen, visited)
     return seen
 
 
