@@ -8,11 +8,11 @@ import hashlib
 import heapq
 import json
 import math
-from .simulation_copy import clone_simulation_tree
 
 from . import progression
 from .living_world_catalog import fingerprint
 from .living_world_persistence import WorldPersistencePort
+from .simulation_copy import clone_simulation_tree
 
 
 def roll(seed, identity, upper):
