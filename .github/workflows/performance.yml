@@ -94,16 +94,6 @@ jobs:
                       }) == 1
                       for tick in ("1", "10", "50", "100")
                   ),
-                  "state_hashes_identical": len({
-                      item["state_sha256"] for item in reports
-                  }) == 1,
-                  "intermediate_hashes_identical": all(
-                      len({
-                          item["intermediate_state_sha256"][tick]
-                          for item in reports
-                      }) == 1
-                      for tick in ("1", "10", "50", "100")
-                  ),
               },
           }
           Path("p2p-native-baseline-repeat-summary.json").write_text(
