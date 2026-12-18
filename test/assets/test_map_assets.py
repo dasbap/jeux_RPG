@@ -609,3 +609,47 @@ def test_boundary_type_and_bidirectionality_require_declared_topology():
     one_way["direction"] = "bidirectional"
     with pytest.raises(ValueError, match="retour"):
         passage_contract.validate_exit(data, "cave_2", one_way)
+
+
+def test_catalog_load_uses_matching_species_catalog_and_rejects_unknown_species():
+    source_catalog = Path(__file__).resolve().parents[2] / "jeuxRPG" / "maps"
+    data = map_assets.load(source_catalog)
+    assert len(data["lisiere"]["spawners"]) == len(data["lisiere"]["spawns"])
+
+    invalid = deepcopy(data)
+    invalid["lisiere"]["spawners"][0]["mob_id"] = "missing_species"
+    mobs = map_assets.read_catalog("mobs", source_catalog)
+    with pytest.raises(ValueError, match="spawner dupliqué, position ou espèce invalide"):
+        map_assets.validate(invalid, mobs)
+
+
+@pytest.mark.parametrize("passage_type", ["physical", "door", "stairs", "tunnel", "boundary"])
+def test_declared_physical_passage_types_validate(passage_type):
+    data = maps()
+    data["clearing"]["exits"][0]["type"] = passage_type
+    assert map_assets.validate(data)["clearing"]["exits"][0]["type"] == passage_type
+
+
+def test_special_passage_type_validates_without_physical_arrival():
+    data = maps()
+    passage = data["clearing"]["exits"][0]
+    passage.update(
+        type="special",
+        destination=None,
+        entry=None,
+        fast_destination="rosee",
+    )
+    assert map_assets.validate(data)["clearing"]["exits"][0]["type"] == "special"
+
+
+def test_passage_type_and_access_survive_catalog_save_reload(tmp_path):
+    data = maps()
+    passage = data["clearing"]["exits"][0]
+    passage["type"] = "door"
+    passage["access"] = {"state": "event", "event_id": "gate_open"}
+    path = tmp_path / "world.json"
+    map_assets.save(path, data)
+    loaded = map_assets.load(path)
+    restored = loaded["clearing"]["exits"][0]
+    assert restored["type"] == "door"
+    assert restored["access"] == {"state": "event", "event_id": "gate_open"}
