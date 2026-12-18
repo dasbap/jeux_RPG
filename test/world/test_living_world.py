@@ -32,17 +32,18 @@ def test_world_tick_uses_tree_cloning_without_deepcopy(monkeypatch, catalog):
 
     original_deepcopy = copy.deepcopy
     original_copy = copy.copy
-    for loaded_module in tuple(sys.modules.values()):
-        namespace = getattr(loaded_module, "__dict__", None)
-        if namespace is None:
-            continue
-        for name, value in tuple(namespace.items()):
-            if value is original_deepcopy:
-                monkeypatch.setattr(loaded_module, name, forbidden_deepcopy)
-            elif value is original_copy:
-                monkeypatch.setattr(loaded_module, name, forbidden_copy)
+    with monkeypatch.context() as tick_patch:
+        for loaded_module in tuple(sys.modules.values()):
+            namespace = getattr(loaded_module, "__dict__", None)
+            if namespace is None:
+                continue
+            for name, value in tuple(namespace.items()):
+                if value is original_deepcopy:
+                    tick_patch.setattr(loaded_module, name, forbidden_deepcopy)
+                elif value is original_copy:
+                    tick_patch.setattr(loaded_module, name, forbidden_copy)
 
-    updated, count = simulation.advance(state, 20)
+        updated, count = simulation.advance(state, 20)
 
     assert count > 0
     assert state["processed"] == 0
