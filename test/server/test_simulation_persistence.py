@@ -1165,7 +1165,6 @@ def test_save_state_validates_new_snapshot_without_revalidating_replaced_disk_da
         service.close()
 
 
-
 def test_tick_validates_persisted_snapshot_only_at_load_boundary(tmp_path, monkeypatch):
     clock = FakeClock()
     service = GameService(
@@ -1202,6 +1201,7 @@ def test_tick_validates_persisted_snapshot_only_at_load_boundary(tmp_path, monke
         assert restored is not None
     finally:
         service.close()
+
 
 def test_strict_snapshot_store_refuses_unknown_version_table_schema_without_rewriting():
     connection = sqlite3.connect(":memory:")
