@@ -1,4 +1,3 @@
-import copy
 import json
 import threading
 from collections import OrderedDict
@@ -173,29 +172,8 @@ def pack(character):
     }
 
 
-def _clone_skill(skill):
-    cloned = copy.copy(skill)
-    for name, value in skill.__dict__.items():
-        if isinstance(value, (dict, list, tuple, set, frozenset)):
-            setattr(cloned, name, clone_simulation_tree(value))
-    return cloned
-
-
 def _clone_blueprint(model):
-    character = copy.copy(model)
-    for name in ("hp", "force", "endurance", "intelligence", "sagesse"):
-        setattr(character, name, copy.copy(getattr(model, name)))
-    character.class_table = clone_simulation_tree(model.class_table)
-    character.class_table["class_skills_dict"] = {
-        level: {name: _clone_skill(skill) for name, skill in skills.items()}
-        for level, skills in model.class_table["class_skills_dict"].items()
-    }
-    character.combat_profile = clone_simulation_tree(model.combat_profile)
-    character.energie = [copy.copy(energy) for energy in model.energie]
-    character.skills = {
-        name: _clone_skill(skill) for name, skill in model.skills.items()
-    }
-    character.status = clone_simulation_tree(model.status)
+    character = clone_simulation_tree(model)
     character.invocations = InvocationPocket(character)
     character._init_status_stats()
     character._init_navigation()
