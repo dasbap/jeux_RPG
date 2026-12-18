@@ -215,7 +215,7 @@ def process_tree_snapshot(pid: int) -> dict:
     try:
         root = psutil.Process(pid)
     except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
-        return {"status": "unavailable", "pids": [], "rss_bytes": None, "unavailable_process_count": 1}
+        return {"status": "unavailable", "pids": [], "uss_bytes": None, "unavailable_process_count": 1}
     unavailable = 0
     try:
         processes = [root, *root.children(recursive=True)]
@@ -223,19 +223,34 @@ def process_tree_snapshot(pid: int) -> dict:
         processes = [root]
         unavailable = 1
     seen = set()
-    rss_total = 0
+    uss_total = 0
     pids = []
     for process in processes:
         if process.pid in seen:
             continue
         seen.add(process.pid)
         try:
-            rss_total += process.memory_info().rss
+            memory = process.memory_full_info()
+            if not hasattr(memory, "uss"):
+                unavailable += 1
+                continue
+            uss_total += memory.uss
             pids.append(process.pid)
         except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
             unavailable += 1
-    status = "available" if pids and not unavailable else "partial" if pids else "unavailable"
-    return {"status": status, "pids": sorted(pids), "rss_bytes": rss_total if pids else None, "unavailable_process_count": unavailable}
+    status = (
+        "available"
+        if pids and not unavailable
+        else "partial"
+        if pids
+        else "unavailable"
+    )
+    return {
+        "status": status,
+        "pids": sorted(pids),
+        "uss_bytes": uss_total if pids else None,
+        "unavailable_process_count": unavailable,
+    }
 
 
 def process_tree_vram_bytes(pids: Sequence[int], gpu_index: int = 0) -> int | None:
@@ -595,7 +610,7 @@ def run(
         minimum_vram = resources.vram_available_bytes
         peak_process_rss = process_rss_bytes(process.pid)
         initial_tree = process_tree_snapshot(process.pid)
-        peak_tree_rss = initial_tree["rss_bytes"]
+        peak_tree_uss = initial_tree["uss_bytes"]
         peak_tree_vram = None
         tree_status = initial_tree["status"]
         telemetry_errors = []
@@ -647,7 +662,7 @@ def run(
                     tree_status = "unavailable"
                 elif tree_sample["status"] == "partial" and tree_status == "available":
                     tree_status = "partial"
-                if tree_sample["rss_bytes"] is not None:
+                if tree_sample["uss_bytes"] is not None:
                     peak_tree_rss = tree_sample["rss_bytes"] if peak_tree_rss is None else max(peak_tree_rss, tree_sample["rss_bytes"])
                 sample_process_vram = None
                 try:
@@ -670,11 +685,17 @@ def run(
                 if measure_vram:
                     try:
                         sample_process_vram = process_vram_bytes(process.pid, gpu_index)
-                        sample_tree_vram = process_tree_vram_bytes(tree_sample["pids"], gpu_index)
+                        sample_tree_vram = process_tree_vram_bytes(
+                            tree_sample["pids"], gpu_index
+                        )
                     except ResourceCheckError as error:
                         telemetry_errors.append(str(error))
                     if sample_tree_vram is not None:
-                        peak_tree_vram = sample_tree_vram if peak_tree_vram is None else max(peak_tree_vram, sample_tree_vram)
+                        peak_tree_vram = (
+                            sample_tree_vram
+                            if peak_tree_vram is None
+                            else max(peak_tree_vram, sample_tree_vram)
+                        )
                     if sample_process_vram is not None:
                         peak_process_vram = (
                             sample_process_vram
@@ -736,12 +757,17 @@ def run(
                             else "not_requested"
                         ),
                         "process_scope": "root_and_observed_descendants",
-                        "root_process_role": "command_wrapper" if os.name == "nt" and Path(command[0]).suffix.lower() in {".cmd", ".bat"} else "generator_or_launcher",
+                        "root_process_role": (
+                            "command_wrapper"
+                            if os.name == "nt"
+                            and Path(command[0]).suffix.lower() in {".cmd", ".bat"}
+                            else "generator_or_launcher"
+                        ),
                         "process_tree": {
                             "peak_sampled_rss_bytes": peak_tree_rss,
                             "peak_sampled_vram_bytes": peak_tree_vram,
                             "measurement_status": tree_status,
-                            "aggregation": "sum_of_simultaneous_live_process_rss_samples",
+                            "aggregation": "sum_of_simultaneous_live_process_uss_samples",
                             "process_discovery": "psutil_recursive_children",
                         },
                         "descendants": {
