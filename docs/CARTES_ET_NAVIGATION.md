@@ -122,3 +122,60 @@ navigation continuent également à vérifier les transitions physiques,
 l'ouverture de l'atlas sans déplacement, la fermeture à l'arrivée, la
 préservation des autres menus, le retour explicite entre pages du journal et
 la conservation de l'état de navigation après actualisation.
+
+
+## Contrat commun des passages
+
+Le module `jeuxRPG.multiplayer.passage_contract` expose une représentation de
+lecture commune aux sorties de carte et aux itinéraires spéciaux. Elle contient
+un identifiant stable (identifiant auteur, identifiant de liaison ou identifiant
+dérivé de la carte et de la case), un type, une position, une destination, une
+case d'arrivée, les conditions d'accès et le sens de circulation.
+
+Les types explicites acceptés pour une sortie sont :
+
+- `physical` : passage physique générique ;
+- `door`, `stairs`, `tunnel` : sous-types physiques déclarés par le Builder ;
+- `boundary` : sortie de bord sans destination locale ;
+- `special` : lien spécial, notamment une provenance de déplacement rapide.
+
+Les itinéraires de voyage rapide/diligence sont projetés en liens `special`
+avec `route_contract`. Ils conservent leur modèle de transport existant et ne
+sont pas convertis en sorties physiques. Le champ `world_exit` reste une
+métadonnée historique indépendante du type : il n'est pas assimilé à une sortie
+de bord.
+
+Les anciens catalogues sans `type` ni `access` sont interprétés à la lecture
+sans ajout ni réécriture : une sortie sur le bord est classée `boundary`, une
+sortie intérieure `physical`, un lien rapide `special`, et l'accès est
+considéré `open`. Les identifiants manquants sont dérivés de la carte et de la
+position. La validation et la sauvegarde conservent les champs historiques.
+
+Le Builder permet maintenant de choisir un type et un état d'accès :
+`open`, `blocked`, `locked`, `destroyed` ou `event`. Un accès événementiel
+exige un `event_id` et le moteur ne l'autorise que si le drapeau correspondant
+est vrai dans `party.flags`. Les états bloqué, verrouillé et détruit refusent
+la transition avant toute mutation de l'état du joueur. Les verrouillages de
+salle de donjon existants restent appliqués en complément.
+
+Le sens est dirigé par défaut. La représentation indique `bidirectional`
+uniquement lorsqu'une sortie inverse est elle-même déclarée ; aucune connexion
+de retour n'est créée par la lecture du contrat. Le Builder ne crée une sortie
+inverse que lorsque l'option correspondante est explicitement sélectionnée.
+
+### Limites restant à valider
+
+- Les types `door`, `stairs` et `tunnel` sont des métadonnées de classification :
+  ils n'introduisent pas encore d'animations, de géométrie ou de règles de
+  déplacement distinctes.
+- L'état `destroyed` est reconnu et bloque le passage, mais aucun système de
+  destruction/réparation en jeu n'est relié à ce champ.
+- Le drapeau événementiel est lu dans `party.flags` ; le cycle de vie des
+  événements et sa persistance à travers toutes les versions de sauvegarde
+  doivent encore être vérifiés.
+- La compatibilité de lecture/sauvegarde des anciens catalogues est testée,
+  mais une reprise complète après transition réelle, arrêt du serveur et
+  rechargement n'est pas démontrée par ces seuls tests.
+- La synchronisation de ces états entre plusieurs joueurs, les transitions
+  simultanées et la résolution des conflits P2P restent hors de ce contrat
+  local et nécessitent un chantier multijoueur dédié.
