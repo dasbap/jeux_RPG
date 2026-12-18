@@ -135,9 +135,7 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
         monkeypatch.setattr(
             free_movement, "deepcopy", forbidden_deepcopy, raising=False
         )
-        monkeypatch.setattr(
-            map_building, "deepcopy", forbidden_deepcopy, raising=False
-        )
+        monkeypatch.setattr(map_building, "deepcopy", forbidden_deepcopy, raising=False)
         monkeypatch.setattr(mob_rules, "deepcopy", forbidden_deepcopy, raising=False)
         monkeypatch.setattr(
             mob_abilities, "deepcopy", forbidden_deepcopy, raising=False
