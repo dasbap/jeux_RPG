@@ -3,7 +3,7 @@ from copy import deepcopy
 
 import pytest
 
-from jeuxRPG.multiplayer import fields, map_building, tactics, tutorial
+from jeuxRPG.multiplayer import fields, map_building, tutorial
 from jeuxRPG.multiplayer.simulation_contracts import SimulationState, TickContext
 from jeuxRPG.multiplayer.simulation_engine import SimulationEngine
 from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
