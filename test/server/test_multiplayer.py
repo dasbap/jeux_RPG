@@ -1026,11 +1026,10 @@ def test_compact_confirmation_skips_rendering_and_keeps_action_validation(
         raise AssertionError("Confirmation must not render the entire state")
 
     monkeypatch.setattr(tutorial, "view", forbidden)
-    result = game.command(
+    result = game.command_compact(
         token,
         uuid.uuid4().hex,
         "explore",
-        _compact=True,
         session_id=state["id"],
         revision=state["revision"],
     )
@@ -1040,11 +1039,10 @@ def test_compact_confirmation_skips_rendering_and_keeps_action_validation(
     latest = game.state(token)["session"]
     assert latest["tutorial"]["battle"]
     with pytest.raises(GameError) as failure:
-        game.command(
+        game.command_compact(
             token,
             uuid.uuid4().hex,
             "travel",
-            _compact=True,
             session_id=latest["id"],
             revision=latest["revision"],
             destination="rosee",
