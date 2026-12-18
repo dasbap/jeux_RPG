@@ -258,6 +258,11 @@ def transition(party, gate, player, now):
     )
     if gate is None:
         return ["Ce passage n'appartient pas à la carte actuelle."]
+    from .passage_contract import access_message
+
+    denied = access_message(party, gate)
+    if denied:
+        return [denied]
 
     seamless = MAPS["clearing"].get("seamless_transitions", False)
     destination = (
