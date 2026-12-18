@@ -55,6 +55,7 @@ def test_p2p_host_owns_tick_scheduling_and_skips_idle_sessions(monkeypatch):
 
 
 def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
+    from jeuxRPG._class import character as character_module
     from jeuxRPG.multiplayer import simulation_engine, simulation_persistence, tutorial
 
     host = P2PHostRuntime()
@@ -113,6 +114,9 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
             simulation_engine, "deepcopy", forbidden_deepcopy, raising=False
         )
         monkeypatch.setattr(tutorial, "deepcopy", forbidden_deepcopy, raising=False)
+        monkeypatch.setattr(
+            character_module, "deepcopy", forbidden_deepcopy, raising=False
+        )
         monkeypatch.setattr(store_type, "load_state", count_load_state)
         monkeypatch.setattr(store_type, "_load_tutorial_snapshot", count_load_snapshot)
         monkeypatch.setattr(
