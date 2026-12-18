@@ -225,6 +225,13 @@ def main():
             report["passes"][name]["simulation_state_sha256"] = _state_digest(
                 database_path, initial_game_time
             )
+        output = os.environ.get(
+            "P2P_DIAGNOSTIC_OUTPUT", "p2p-native-tracemalloc-diagnostic.json"
+        )
+        pathlib.Path(output).write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\\n",
+            encoding="utf-8",
+        )
         if profile_enabled:
             database_path = temp_dir / "profile.sqlite3"
             shutil.copy2(base_database, database_path)
@@ -238,7 +245,7 @@ def main():
                 timeout_ms,
             )
             report["profile_state_sha256"] = _state_digest(
-                database_path, initial_game_time, scenario
+                database_path, initial_game_time
             )
             report["cprofile"] = _profile_report(profile_path)
         state_hashes = [
