@@ -41,14 +41,14 @@ Le rapport JSON distingue deux périmètres :
   `GetProcessMemoryInfo`; sous Linux, le RSS courant est échantillonné dans
   `/proc/<pid>/status` (`VmHWM`, pic RSS maintenu par le noyau). La VRAM par processus est recherchée dans
   `nvidia-smi --query-compute-apps=pid,used_memory` et associée au PID exact.
-  Les descendants du générateur ne sont pas agrégés. Si une commande `.cmd` ou
+  Les descendants du générateur ne sont pas agrégés ; le JSON l'indique explicitement avec `process_scope: direct_child_only` et `descendants.measurement_status: not_measured`. Si une commande `.cmd` ou
 `.bat` est lancée, le PID suivi peut être celui du shell intermédiaire et non
 celui de Blender ; les mesures par processus ne représentent alors pas Blender.
 - `system_memory` : RAM disponible minimale et VRAM libre minimale observées,
   avec leurs variations depuis le début. Ces valeurs concernent tout le
   système et ne représentent jamais la consommation du processus.
 
-La VRAM par processus est échantillonnée et peut manquer un pic plus bref
+La VRAM par processus est rapportée en octets après conversion des Mio fournis par `nvidia-smi` (`valeur × 1024²`). La requête est limitée au GPU sélectionné avec `--id=<gpu-index>`. Une ligne absente, `N/A`, invalide ou plusieurs lignes pour le même PID rendent la mesure indisponible plutôt que de choisir une valeur arbitraire. La VRAM par processus est échantillonnée et peut manquer un pic plus bref
 que l'intervalle d'échantillonnage. Le pic RSS Linux `VmHWM` est maintenu par
 le noyau et ne dépend pas de cet intervalle. Le pic working set Windows est fourni par
 le système et peut inclure des pages qui ne sont pas résidentes au même instant. La
