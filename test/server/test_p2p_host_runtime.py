@@ -2085,7 +2085,6 @@ def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
         host.close()
 
 
-
 def _assert_p2p_mutation_failure_rolls_back_and_retries(
     host,
     client_id,
@@ -2195,14 +2194,20 @@ def _assert_p2p_mutation_failure_rolls_back_and_retries(
 
     replayed = json.loads(host.handle(request))
     assert replayed == retried
-    assert host.db.execute(
-        "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
-        (player_id, request_id),
-    ).fetchone()[0] == 1
-    assert host.db.execute(
-        "SELECT COUNT(*) FROM events WHERE session_id=?",
-        (session_id,),
-    ).fetchone()[0] == before_events + 1
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+            (player_id, request_id),
+        ).fetchone()[0]
+        == 1
+    )
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        == before_events + 1
+    )
     return retried
 
 
