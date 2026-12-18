@@ -1176,7 +1176,12 @@ class MapEditor:
             raise ValueError(
                 "Le retour automatique nécessite une autre carte destination."
             )
-        passage_type = result.get("passage_type") or previous.get("type", "physical")
+        passage_type = result.get("passage_type") or previous.get("type")
+        if passage_type in (None, "physical") and (
+            result.get("fast_destination") or not destination or result.get("world_exit")
+        ):
+            passage_type = "special" if result.get("fast_destination") else "boundary"
+        passage_type = passage_type or "physical"
         if passage_type not in ("physical", "door", "stairs", "tunnel", "boundary", "special"):
             raise ValueError("Type de passage inconnu.")
         access_state = result.get("access_state") or previous.get("access", {}).get("state", "open")
