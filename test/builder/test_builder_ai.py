@@ -724,3 +724,77 @@ def test_cancelled_worker_releases_its_connection_and_thread(monkeypatch):
     assert cancel_event.is_set()
     assert closed.is_set()
     assert assistant.active_connection is None
+
+
+
+@pytest.mark.parametrize(
+    "response_body",
+    [
+        b"{invalid-json",
+        b'{"choices":[{"message":{"role":"assistant"}}]}',
+        b'{"unexpected":"provider format"}',
+        json.dumps(
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "tool_calls": [
+                                {
+                                    "id": "call-1",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "list_maps",
+                                        "arguments": "not-json",
+                                    },
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        ).encode("utf-8"),
+    ],
+)
+def test_request_converts_malformed_provider_responses_to_safe_errors(
+    monkeypatch, response_body
+):
+    class Response:
+        status = 200
+
+        def read(self):
+            return response_body
+
+    class Connection:
+        def __init__(self, authority, timeout):
+            return None
+
+        def request(self, method, path, body, headers):
+            return None
+
+        def getresponse(self):
+            return Response()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(builder_ai, "HTTPConnection", Connection)
+    monkeypatch.setenv("RPG_BUILDER_AI_BASE_URL", "http://127.0.0.1:11434/v1")
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.pending = Queue()
+    assistant.connection_lock = builder_ai.threading.Lock()
+    assistant.active_connection = None
+
+    assistant.request(
+        [{"role": "user", "content": "Bonjour"}],
+        23,
+        {"maps": {}},
+        builder_ai.threading.Event(),
+    )
+
+    result = assistant.pending.get_nowait()
+    assert result == (
+        23,
+        "error",
+        "Fournisseur IA indisponible ou réponse incompatible. "
+        "Vérifiez l’URL, le modèle et le service configurés.",
+    )
