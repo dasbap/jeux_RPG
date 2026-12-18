@@ -424,7 +424,6 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             host.close()
 
 
-@pytest.mark.performance
 def _blocking_tick_worker(connection, duration):
     connection.send(("ready",))
     time.sleep(duration)
@@ -485,22 +484,26 @@ def _run_isolated_test_worker(target, args, timeout_ms):
         process.close()
 
 
+@pytest.mark.performance
 def test_native_tick_watchdog_terminates_blocking_child():
     with pytest.raises(TimeoutError, match="host.tick"):
         _run_isolated_test_worker(_blocking_tick_worker, (2,), 50)
 
 
+@pytest.mark.performance
 def test_native_tick_child_normal_exit_is_reported():
     wall_ms, cpu_ms = _run_isolated_test_worker(_blocking_tick_worker, (0.01,), 1000)
     assert wall_ms == pytest.approx(10, abs=5)
     assert cpu_ms == 0
 
 
+@pytest.mark.performance
 def test_native_tick_exception_is_not_hidden():
     with pytest.raises(RuntimeError, match="ValueError: tick failed"):
         _run_isolated_test_worker(_error_tick_worker, (), 1000)
 
 
+@pytest.mark.performance
 def test_native_tick_parent_interruption_stops_child(monkeypatch):
     from multiprocessing.connection import Connection
 
@@ -513,6 +516,7 @@ def test_native_tick_parent_interruption_stops_child(monkeypatch):
     assert multiprocessing.active_children() == []
 
 
+@pytest.mark.performance
 def test_native_tick_forced_child_exit_is_reaped():
     with pytest.raises(ChildProcessError, match="sans résultat"):
         _run_isolated_test_worker(_crashing_tick_worker, (), 1000)
