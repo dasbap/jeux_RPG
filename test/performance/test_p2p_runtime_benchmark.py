@@ -471,6 +471,8 @@ def _run_isolated_test_worker(target, args, timeout_ms):
             raise ChildProcessError(
                 f"Processus enfant arrêté avec le code {process.exitcode}."
             )
+        if message[0] == "error":
+            raise RuntimeError(f"{message[1]}: {message[2]}")
         if message[0] != "result":
             raise RuntimeError(f"Résultat enfant invalide : {message!r}")
         return message[2], message[3]
@@ -488,6 +490,7 @@ def _run_isolated_test_worker(target, args, timeout_ms):
 def test_native_tick_watchdog_terminates_blocking_child():
     with pytest.raises(TimeoutError, match="host.tick"):
         _run_isolated_test_worker(_blocking_tick_worker, (2,), 50)
+    assert multiprocessing.active_children() == []
 
 
 @pytest.mark.performance
@@ -495,6 +498,7 @@ def test_native_tick_child_normal_exit_is_reported():
     wall_ms, cpu_ms = _run_isolated_test_worker(_blocking_tick_worker, (0.01,), 1000)
     assert wall_ms == pytest.approx(10, abs=5)
     assert cpu_ms == 0
+    assert multiprocessing.active_children() == []
 
 
 @pytest.mark.performance
@@ -521,6 +525,20 @@ def test_native_tick_forced_child_exit_is_reaped():
     with pytest.raises(ChildProcessError, match="sans résultat"):
         _run_isolated_test_worker(_crashing_tick_worker, (), 1000)
     assert multiprocessing.active_children() == []
+
+
+def test_native_tick_parent_interruption_report_keeps_failure(tmp_path):
+    output = tmp_path / "native-interrupted.json"
+    _write_native_failure_report(output, 2, [1.0, 2.0], [0.5, 1.0], KeyboardInterrupt())
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["sample_outcomes"]["attempts"] == 3
+    assert report["sample_outcomes"]["successful"] == 2
+    assert report["sample_outcomes"]["failed"] == 1
+    assert report["sample_outcomes"]["incomplete"] == 1
+    assert report["sample_outcomes"]["timeouts"] == 0
+    assert report["sample_count"] == 2
+    assert report["error"]["type"] == "KeyboardInterrupt"
 
 
 @pytest.mark.performance
