@@ -338,16 +338,17 @@ def _scenario_for_requested_client_count():
     return scenario
 
 
-# Excluded credential fields cannot influence gameplay and must not enter artifacts.
-# Digests authenticate or identify stored values; they are not simulation state.
-# Wall-clock metadata and expiration fields vary between runs without changing game state.
+# token, resume_token and invite are credentials, never simulation inputs.
+# Their *_hash fields and digest values are authentication/integrity metadata.
+# created_at, updated_at, last_seen_at and wall_time* are wall-clock metadata.
+# expires and expiration fields control retention, not the simulated game clock.
 _SIMULATION_HASH_EXCLUDED_FIELDS = frozenset(
     {
         "token",
-        "token_hash",
         "resume_token",
-        "resume_token_hash",
         "invite",
+        "token_hash",
+        "resume_token_hash",
         "invite_hash",
         "digest",
         "created_at",
@@ -355,7 +356,6 @@ _SIMULATION_HASH_EXCLUDED_FIELDS = frozenset(
         "last_seen_at",
         "wall_time",
         "wall_timestamp",
-        "timestamp",
         "expires",
         "expires_at",
         "expiration",
@@ -588,7 +588,6 @@ def test_simulation_snapshot_digest_preserves_roles_and_detects_changes():
             "last_seen_at": 999999,
             "wall_time": 999999,
             "wall_timestamp": 999999,
-            "timestamp": 999999,
             "expires": 999999,
             "expires_at": 999999,
             "expiration": 999999,
