@@ -54,8 +54,7 @@ le noyau et ne dépend pas de cet intervalle. Le pic working set Windows est fou
 le système et peut inclure des pages qui ne sont pas résidentes au même instant. La
 variation de mémoire système peut inclure d'autres applications, le cache et
 les allocations/libérations concurrentes. Elle ne doit pas être interprétée
-comme une mesure exacte du générateur. Conserver les rapports bruts et répéter
-les mesures.
+comme une mesure exacte du générateur. Le tableau `samples` du JSON conserve chaque relevé horodaté relativement au début de l'exécution, avec les valeurs brutes disponibles pour le système et le processus ; une valeur `null` indique une mesure indisponible. Conserver ces fichiers JSON bruts et répéter les mesures.
 
 Le contrôle compare la mémoire disponible à la quantité requise déclarée.
 Aucun budget par défaut ni marge arbitraire n'est imposé. Si la mesure requise
