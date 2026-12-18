@@ -48,10 +48,7 @@ def _build_reverse_gate(maps, source_id, source, destination, point, entry, gate
     occupied = [
         entry,
         *target.get("spawns", []),
-        *[
-            item["position"]
-            for item in target["exits"] + target.get("sites", [])
-        ],
+        *[item["position"] for item in target["exits"] + target.get("sites", [])],
     ]
     reverse_point = tactics.free_position(target, entry, occupied)
     return_entry = tactics.free_position(
