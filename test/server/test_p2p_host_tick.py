@@ -59,6 +59,7 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
     from jeuxRPG.multiplayer import (
     fields,
     free_movement,
+    map_building,
     mob_rules,
     simulation_engine,
     simulation_persistence,
@@ -126,6 +127,9 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
         monkeypatch.setattr(fields, "deepcopy", forbidden_deepcopy, raising=False)
         monkeypatch.setattr(
             free_movement, "deepcopy", forbidden_deepcopy, raising=False
+        )
+        monkeypatch.setattr(
+            map_building, "deepcopy", forbidden_deepcopy, raising=False
         )
         monkeypatch.setattr(mob_rules, "deepcopy", forbidden_deepcopy, raising=False)
         monkeypatch.setattr(
