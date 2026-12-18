@@ -32,12 +32,22 @@ utilise réellement le GPU et si `nvidia-smi` est disponible. L'index GPU peut
 être sélectionné avec `--gpu-index`. Les valeurs entre chevrons sont des
 paramètres à remplacer par des mesures, pas des valeurs par défaut.
 
-Le rapport JSON enregistre la durée, la mémoire RAM disponible au départ et
-son minimum observé pendant le job, ainsi que l'équivalent VRAM lorsque
-`--measure-vram` est activé. La consommation estimée est la différence entre
-la disponibilité initiale et le minimum système observé : ce n'est pas une
-mesure isolée du processus, et un échantillonnage ne garantit pas de capturer
-un pic très bref. Conserver les rapports bruts et répéter les mesures.
+Le rapport JSON distingue deux périmètres :
+
+- `generator_process` : PID et pic RSS/working set échantillonné du processus
+  générateur direct. Sous Windows, le pic working set est lu via
+  `GetProcessMemoryInfo`; sous Linux, le RSS est échantillonné dans
+  `/proc/<pid>/status`. Les descendants du générateur ne sont pas agrégés.
+- `system_memory` : RAM disponible minimale et VRAM libre minimale observées,
+  avec leurs variations depuis le début. Ces valeurs concernent tout le
+  système et ne représentent jamais la consommation du processus.
+
+La mesure du processus peut manquer un pic plus bref que l'intervalle
+d'échantillonnage (sauf si le système fournit déjà un pic historique). La
+variation de mémoire système peut inclure d'autres applications, le cache et
+les allocations/libérations concurrentes. Elle ne doit pas être interprétée
+comme une mesure exacte du générateur. Conserver les rapports bruts et répéter
+les mesures.
 
 Le contrôle compare la mémoire disponible à la quantité requise déclarée.
 Aucun budget par défaut ni marge arbitraire n'est imposé. Si la mesure requise
@@ -51,11 +61,22 @@ ne peut pas être intercepté par ce gestionnaire.
 
 ## Libération et limites
 
-Le travail est exécuté dans un processus enfant distinct. À sa sortie, le
-système d'exploitation récupère les allocations du processus et les contextes
-GPU associés. En cas d'annulation clavier, le lanceur demande l'arrêt, attend
-jusqu'à dix secondes puis force l'arrêt du processus enfant. Une erreur de
-précontrôle n'ouvre aucun processus de génération.
+Le travail est exécuté dans un processus enfant distinct. Sur POSIX, le
+descripteur du verrou est transmis à ce processus : si le parent est tué
+brutalement, le verrou reste donc détenu tant que le processus générateur
+direct conserve ce descripteur. Le processus enfant est lancé dans une session
+distincte afin que le timeout puisse arrêter son groupe. Le timeout est
+configurable avec `--timeout-seconds`; son code de retour est 124. Une
+annulation clavier demande l'arrêt du processus enfant, puis force son arrêt
+après le délai de grâce. Une erreur de précontrôle n'ouvre aucun processus de
+génération.
+
+Cette protection POSIX ne couvre pas un enfant qui ferme explicitement le
+descripteur transmis, ni ses propres descendants qui ne le ré-héritent pas.
+Le verrou Windows est libéré lorsque le parent ferme son handle ; la
+récupération après mort brutale du parent n'est pas garantie par l'héritage
+actuel. Les lancements Windows restent sérialisés tant que le lanceur parent
+est vivant.
 
 Ce mécanisme ne peut pas garantir la libération de ressources détenues par un
 processus externe qui ne serait pas son enfant, ni annuler un processus distant.
@@ -87,6 +108,7 @@ Le protocole de mesure à exécuter sur la machine de référence est :
 | TRELLIS.2 | À mesurer | À mesurer | À mesurer | Fork et options à identifier | Non audité |
 
 Les tests automatisés couvrent le refus sur budget RAM insuffisant,
-l'indisponibilité du relevé VRAM, le rejet des valeurs invalides et la
-libération du verrou après exception. Ils ne remplacent pas une mesure
-matérielle sur la configuration cible.
+l'indisponibilité du relevé VRAM, le rejet des valeurs invalides, la
+sérialisation de processus indépendants, la récupération du verrou après
+mort brutale du parent sur POSIX, la sortie en erreur et le timeout. Ils ne
+remplacent pas une mesure matérielle sur la configuration cible.
