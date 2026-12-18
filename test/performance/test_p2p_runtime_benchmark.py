@@ -1,7 +1,7 @@
 import json
 import os
 import pathlib
-import signal
+import multiprocessing
 import time
 import tracemalloc
 
@@ -14,25 +14,111 @@ from scripts.performance_metrics import (
 )
 
 
-def _run_tick_with_timeout(host, timeout_ms):
-    if not hasattr(signal, "setitimer") or not hasattr(signal, "ITIMER_REAL"):
-        raise RuntimeError("Le runner natif exige un watchdog SIGALRM disponible.")
+def _terminate_process(process):
+    if process.is_alive():
+        process.terminate()
+        process.join(timeout=1)
+    if process.is_alive() and hasattr(process, "kill"):
+        process.kill()
+        process.join(timeout=1)
+    if process.is_alive():
+        raise RuntimeError("Le processus benchmark enfant n'a pas pu être arrêté.")
 
-    previous_handler = signal.getsignal(signal.SIGALRM)
 
-    def timeout_handler(signum, frame):
-        raise TimeoutError(f"host.tick() a dépassé {timeout_ms} ms.")
-
-    previous_timer = signal.setitimer(signal.ITIMER_REAL, 0)
-    signal.signal(signal.SIGALRM, timeout_handler)
-    signal.setitimer(signal.ITIMER_REAL, timeout_ms / 1000)
+def _native_tick_worker(connection, database_path):
+    host = None
+    outcome = None
     try:
-        return host.tick()
+        from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
+
+        host = P2PHostRuntime(database_path=database_path, living_world=True)
+        connection.send(("ready",))
+        cpu_clock = getattr(time, "thread_time", time.process_time)
+        wall_started = time.perf_counter()
+        cpu_started = cpu_clock()
+        advanced = host.tick()
+        outcome = (
+            "result",
+            advanced,
+            (time.perf_counter() - wall_started) * 1000,
+            (cpu_clock() - cpu_started) * 1000,
+        )
+    except BaseException as error:
+        outcome = ("error", type(error).__name__, str(error))
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        signal.signal(signal.SIGALRM, previous_handler)
-        if previous_timer[0] > 0:
-            signal.setitimer(signal.ITIMER_REAL, *previous_timer)
+        if host is not None:
+            try:
+                host.close()
+            except BaseException as error:
+                outcome = ("error", type(error).__name__, str(error))
+    try:
+        connection.send(outcome)
+    except (BrokenPipeError, EOFError, OSError):
+        pass
+    finally:
+        connection.close()
+
+
+def _run_tick_with_timeout(database_path, timeout_ms):
+    context = multiprocessing.get_context("spawn")
+    parent_connection, child_connection = context.Pipe(duplex=False)
+    process = context.Process(
+        target=_native_tick_worker,
+        args=(child_connection, str(database_path)),
+        name="p2p-native-benchmark-tick",
+    )
+    process.start()
+    child_connection.close()
+    try:
+        startup_deadline = time.monotonic() + 10
+        if not parent_connection.poll(max(0, startup_deadline - time.monotonic())):
+            raise TimeoutError("Le processus benchmark enfant n'a pas démarré.")
+        try:
+            message = parent_connection.recv()
+        except EOFError as error:
+            process.join(timeout=0.2)
+            raise ChildProcessError(
+                f"Le processus benchmark s'est arrêté sans rapport "
+                f"(code {process.exitcode})."
+            ) from error
+        if message[0] != "ready":
+            raise ChildProcessError(f"Protocole benchmark invalide : {message!r}")
+        deadline = time.monotonic() + timeout_ms / 1000
+        if not parent_connection.poll(max(0, deadline - time.monotonic())):
+            raise TimeoutError(f"host.tick() a dépassé le délai de {timeout_ms} ms.")
+        try:
+            message = parent_connection.recv()
+        except EOFError as error:
+            process.join(timeout=0.2)
+            raise ChildProcessError(
+                f"Le processus benchmark s'est arrêté sans résultat "
+                f"(code {process.exitcode})."
+            ) from error
+        process.join(timeout=max(0, deadline - time.monotonic()))
+        if process.is_alive():
+            raise TimeoutError(
+                f"Le processus benchmark n'a pas terminé sous {timeout_ms} ms."
+            )
+        if process.exitcode != 0:
+            raise ChildProcessError(
+                f"Le processus benchmark s'est terminé avec le code {process.exitcode}."
+            )
+        if message[0] == "error":
+            raise RuntimeError(f"{message[1]}: {message[2]}")
+        if message[0] != "result":
+            raise ChildProcessError(f"Résultat benchmark invalide : {message!r}")
+        _, advanced, wall_ms, cpu_ms = message
+        if advanced is not True:
+            raise RuntimeError("host.tick() n'a pas avancé la simulation.")
+        return wall_ms, cpu_ms
+    except BaseException:
+        _terminate_process(process)
+        raise
+    finally:
+        parent_connection.close()
+        if process.is_alive():
+            _terminate_process(process)
+        process.close()
 
 
 def _write_native_failure_report(output, tick_index, wall_samples, cpu_samples, error):
@@ -167,23 +253,22 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         try:
             for _ in range(SCENARIO["tick_count"]):
                 time.sleep(SCENARIO["tick_interval_ms"] / 1000)
-                wall_started = time.perf_counter()
-                cpu_started = cpu_clock()
+                host.close()
+                host = None
                 try:
-                    advanced = _run_tick_with_timeout(
-                        host, SCENARIO["measurement_timeout_ms"]
+                    wall_ms, cpu_ms = _run_tick_with_timeout(
+                        database_path, SCENARIO["measurement_timeout_ms"]
                     )
-                    if advanced is not True:
-                        raise RuntimeError("host.tick() n'a pas avancé la simulation.")
-                except Exception as error:
+                except BaseException as error:
                     output = os.environ.get("P2P_BENCHMARK_OUTPUT")
                     if output:
                         _write_native_failure_report(
                             output, len(wall_samples), wall_samples, cpu_samples, error
                         )
                     raise
-                cpu_samples.append((cpu_clock() - cpu_started) * 1000)
-                wall_samples.append((time.perf_counter() - wall_started) * 1000)
+                host = P2PHostRuntime(database_path=database_path, living_world=True)
+                cpu_samples.append(cpu_ms)
+                wall_samples.append(wall_ms)
                 entity_counts.append(host.service.simulation_entity_counts())
                 session_counts.append(host.service.simulation_session_count())
                 party = host.service.simulation_store.load_tutorial_data(session_id)
@@ -322,18 +407,79 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         )
         assert 0 < memory_current <= memory_peak < SCENARIO["max_python_memory_bytes"]
     finally:
-        host.close()
+        if host is not None:
+            host.close()
 
 
 @pytest.mark.performance
-@pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="SIGALRM indisponible")
-def test_native_tick_watchdog_interrupts_a_blocking_tick():
-    class BlockingHost:
-        def tick(self):
-            time.sleep(0.2)
+def _blocking_tick_worker(connection, duration):
+    connection.send(("ready",))
+    time.sleep(duration)
+    connection.send(("result", True, duration * 1000, 0.0))
+    connection.close()
 
+
+def _crashing_tick_worker(connection):
+    connection.send(("ready",))
+    os._exit(17)
+
+
+def _run_isolated_test_worker(target, args, timeout_ms):
+    context = multiprocessing.get_context("spawn")
+    parent_connection, child_connection = context.Pipe(duplex=False)
+    process = context.Process(target=target, args=(child_connection, *args))
+    process.start()
+    child_connection.close()
+    try:
+        startup_deadline = time.monotonic() + 10
+        if not parent_connection.poll(max(0, startup_deadline - time.monotonic())):
+            raise TimeoutError("Processus enfant bloqué au démarrage.")
+        if parent_connection.recv()[0] != "ready":
+            raise ChildProcessError("Démarrage enfant invalide.")
+        deadline = time.monotonic() + timeout_ms / 1000
+        if not parent_connection.poll(max(0, deadline - time.monotonic())):
+            raise TimeoutError("host.tick() timeout")
+        try:
+            message = parent_connection.recv()
+        except EOFError as error:
+            process.join(timeout=0.2)
+            raise ChildProcessError(
+                f"Processus enfant terminé sans résultat (code {process.exitcode})."
+            ) from error
+        process.join(timeout=max(0, deadline - time.monotonic()))
+        if process.is_alive():
+            raise TimeoutError("host.tick() timeout")
+        if process.exitcode != 0:
+            raise ChildProcessError(
+                f"Processus enfant arrêté avec le code {process.exitcode}."
+            )
+        if message[0] != "result":
+            raise RuntimeError(f"Résultat enfant invalide : {message!r}")
+        return message[2], message[3]
+    except BaseException:
+        _terminate_process(process)
+        raise
+    finally:
+        parent_connection.close()
+        if process.is_alive():
+            _terminate_process(process)
+        process.close()
+
+
+def test_native_tick_watchdog_terminates_blocking_child():
     with pytest.raises(TimeoutError, match="host.tick"):
-        _run_tick_with_timeout(BlockingHost(), 20)
+        _run_isolated_test_worker(_blocking_tick_worker, (2,), 50)
+
+
+def test_native_tick_child_normal_exit_is_reported():
+    wall_ms, cpu_ms = _run_isolated_test_worker(_blocking_tick_worker, (0.01,), 1000)
+    assert wall_ms == pytest.approx(10, abs=5)
+    assert cpu_ms == 0
+
+
+def test_native_tick_child_abnormal_exit_is_not_hidden():
+    with pytest.raises(ChildProcessError, match="sans résultat"):
+        _run_isolated_test_worker(_crashing_tick_worker, (), 1000)
 
 
 @pytest.mark.performance
