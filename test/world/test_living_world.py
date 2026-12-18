@@ -6,7 +6,6 @@ from copy import deepcopy
 
 import pytest
 
-from jeuxRPG.multiplayer import living_world as living_world_module
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
 from jeuxRPG.multiplayer.living_world_catalog import DEFAULT_RULES, build_catalog
 from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
