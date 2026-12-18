@@ -5,7 +5,6 @@ import pathlib
 import time
 import tracemalloc
 from contextlib import suppress
-from contextlib import suppress
 
 import pytest
 
@@ -353,7 +352,9 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         except BaseException as error:
             output = os.environ.get("P2P_BENCHMARK_OUTPUT")
             if output:
-                _write_native_failure_report(output, -1, wall_samples, cpu_samples, error)
+                _write_native_failure_report(
+                    output, -1, wall_samples, cpu_samples, error
+                )
             raise
         failure_report_written = False
         try:
