@@ -584,3 +584,19 @@ def test_special_travel_route_uses_the_shared_passage_shape():
         "access": {"state": "open"},
         "direction": "bidirectional" if route.get("bidirectional", True) else "one_way",
     }
+
+
+def test_boundary_type_and_bidirectionality_require_declared_topology():
+    from jeuxRPG.multiplayer import passage_contract
+
+    data = maps()
+    passage = deepcopy(data["clearing"]["exits"][0])
+    passage["position"] = [2, 2]
+    passage["type"] = "boundary"
+    with pytest.raises(ValueError, match="bord"):
+        passage_contract.validate_exit(data, "clearing", passage)
+
+    one_way = deepcopy(data["cave_2"]["exits"][-1])
+    one_way["direction"] = "bidirectional"
+    with pytest.raises(ValueError, match="retour"):
+        passage_contract.validate_exit(data, "cave_2", one_way)
