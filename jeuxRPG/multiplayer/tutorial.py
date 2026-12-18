@@ -1,11 +1,15 @@
+import copy
 import json
 from functools import lru_cache
 
 from jeuxRPG._class.character import Character
 from jeuxRPG._class.res.character.alteration import alteration
+from jeuxRPG._class.res.character.invocation.invocation_pocket import InvocationPocket
 from jeuxRPG._class.res.character.stats import basic_stat
 from jeuxRPG._class.res.classType import SkillType
 from jeuxRPG._class.sub_character.invocations.invocation import Invocation
+
+from .simulation_copy import clone_simulation_tree
 
 from . import (
     achievements,
@@ -43,6 +47,7 @@ def create_character(player):
     actor = progression.configure(
         Character.create(player["class_name"], player["id"], player["name"])
     )
+    blueprint(player["class_name"], actor.level)
     if fatigue.settings():
         for energy in actor.energie:
             if type(energy).__name__ == "Foie":
@@ -103,6 +108,32 @@ def pack(character):
             pack(i) for i in character.invocations.get_all() if i.is_alive()
         ],
     }
+
+
+def _clone_skill(skill):
+    cloned = copy.copy(skill)
+    for name, value in skill.__dict__.items():
+        if isinstance(value, (dict, list, tuple, set, frozenset)):
+            setattr(cloned, name, clone_simulation_tree(value))
+    return cloned
+
+
+def _clone_blueprint(model):
+    character = copy.copy(model)
+    for name in ("hp", "force", "endurance", "intelligence", "sagesse"):
+        setattr(character, name, copy.copy(getattr(model, name)))
+    character.class_table = clone_simulation_tree(model.class_table)
+    character.combat_profile = clone_simulation_tree(model.combat_profile)
+    character.energie = [copy.copy(energy) for energy in model.energie]
+    character.skills = {
+        name: _clone_skill(skill) for name, skill in model.skills.items()
+    }
+    character.status = clone_simulation_tree(model.status)
+    character.invocations = InvocationPocket(character)
+    character._init_status_stats()
+    character._init_navigation()
+    progression.configure(character)
+    return character
 
 
 @lru_cache(maxsize=128)
