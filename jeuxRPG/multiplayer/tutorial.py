@@ -24,7 +24,6 @@ from . import (
     tactics,
     world,
 )
-
 from .simulation_copy import clone_simulation_tree
 
 TRAVEL_RULES = content.DATA["gameplay"]["rules"]["travel"]
