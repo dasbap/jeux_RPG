@@ -92,8 +92,13 @@ def compare_reports(scenario, native, pyodide):
                 "incomplete": 0,
                 "timeouts": 0,
             }
-            if any(outcomes.get(key) != value for key, value in expected_outcomes.items()):
-                raise ValueError(f"Le rapport contient des ticks échoués ou incomplets : {label}")
+            if any(
+                outcomes.get(key) != value
+                for key, value in expected_outcomes.items()
+            ):
+                raise ValueError(
+                    f"Le rapport contient des ticks échoués ou incomplets : {label}"
+                )
         declared_count = report.get("sample_count")
         if declared_count is not None and declared_count != scenario["tick_count"]:
             raise ValueError(f"sample_count incohérent : {label}")
@@ -461,7 +466,8 @@ def main():
             )
         else:
             input_error = RuntimeError(
-                f"{input_error}; rapport Pyodide illisible : {type(error).__name__}: {error}"
+                f"{input_error}; rapport Pyodide illisible : "
+                f"{type(error).__name__}: {error}"
             )
     if input_error is not None:
         report = incomplete_comparison_report(scenario, native, pyodide, input_error)
@@ -469,7 +475,9 @@ def main():
             json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
         print(json.dumps(report, sort_keys=True))
-        raise SystemExit(f"Comparaison P2P impossible ; rapport partiel écrit : {input_error}")
+        raise SystemExit(
+            f"Comparaison P2P impossible ; rapport partiel écrit : {input_error}"
+        )
     try:
         report = compare_reports(scenario, native, pyodide)
     except Exception as error:
@@ -479,7 +487,8 @@ def main():
         )
         print(json.dumps(report, sort_keys=True))
         raise SystemExit(
-            f"Comparaison P2P invalide ; rapport partiel écrit : {type(error).__name__}: {error}"
+            f"Comparaison P2P invalide ; rapport partiel écrit : "
+            f"{type(error).__name__}: {error}"
         ) from error
     Path(args.output).write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
