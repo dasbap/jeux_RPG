@@ -80,7 +80,9 @@ def compare_reports(scenario, native, pyodide):
         ("Pyodide", pyodide),
     ):
         if report.get("comparison_valid") is False or report.get("error"):
-            raise ValueError(f"Le rapport {label} signale une erreur ou une comparaison invalide.")
+            raise ValueError(
+                f"Le rapport {label} signale une erreur ou une comparaison invalide."
+            )
         outcomes = report.get("sample_outcomes")
         if outcomes is None:
             outcomes = report.get("sampleOutcomes")
