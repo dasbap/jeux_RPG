@@ -103,42 +103,57 @@ def _mutable_node_ids(value, seen=None):
     return seen
 
 
-def test_engine_matches_reference_across_combat_cooldowns_and_map_change():
+def test_engine_matches_reference_across_four_active_combat_sessions():
     classes = ("Knight", "Mage", "Archer", "Priest")
+    engine = SimulationEngine()
+    cases = []
     for index, class_name in enumerate(classes):
         session_id = f"wide-session-{index}"
         direct_party = _wide_party(f"wide-player-{index}", class_name)
-        engine_state = SimulationState(
-            session_id,
-            0,
-            0,
-            0.0,
-            {"party": deepcopy(direct_party)},
+        cases.append(
+            {
+                "index": index,
+                "direct_party": direct_party,
+                "engine_state": SimulationState(
+                    session_id,
+                    0,
+                    0,
+                    0.0,
+                    {"party": deepcopy(direct_party)},
+                ),
+                "direct_rng": SimulationRNG.from_state(None, session_id),
+                "engine_rng": SimulationRNG.from_state(None, session_id),
+            }
         )
-        direct_rng = SimulationRNG.from_state(None, session_id)
-        engine_rng = SimulationRNG.from_state(None, session_id)
-        engine = SimulationEngine()
 
-        for tick in range(1, 101):
-            game_time = tick * 0.6
-            if tick == 50 and index == 0:
+    for tick in range(1, 101):
+        game_time = tick * 0.6
+        for case in cases:
+            direct_party = case["direct_party"]
+            engine_state = case["engine_state"]
+            if tick == 50 and case["index"] == 0:
                 fields.enter(direct_party, "rosee", [44, 1], game_time)
                 fields.enter(engine_state.data["party"], "rosee", [44, 1], game_time)
 
-            direct_messages = tutorial.advance(direct_party, game_time, direct_rng)
+            direct_messages = tutorial.advance(
+                direct_party, game_time, case["direct_rng"]
+            )
             transition = engine.advance(
                 engine_state,
-                TickContext(tick, game_time, 0.6, engine_rng),
+                TickContext(tick, game_time, 0.6, case["engine_rng"]),
             )
 
             assert canonical(transition.state.data["party"]) == canonical(direct_party)
             assert transition.messages == tuple(direct_messages)
-            assert engine_rng.export_state() == direct_rng.export_state()
-            engine_state = transition.state
+            assert case["engine_rng"].export_state() == case["direct_rng"].export_state()
+            case["engine_state"] = transition.state
 
-        assert engine_state.tick == 100
-        assert engine_state.game_time == 60.0
-        assert canonical(engine_state.data["party"]) == canonical(direct_party)
+    for case in cases:
+        assert case["engine_state"].tick == 100
+        assert case["engine_state"].game_time == 60.0
+        assert canonical(case["engine_state"].data["party"]) == canonical(
+            case["direct_party"]
+        )
 
 
 def test_two_simulation_sessions_never_share_mutable_nodes_after_ticks():
