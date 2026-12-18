@@ -15,13 +15,19 @@ def passage_id(source, passage):
     return f"{source}:invalid"
 
 
-def passage_type(passage):
+def passage_type(passage, definition=None):
     explicit = passage.get("type")
     if explicit is not None:
         return explicit
     if passage.get("fast_destination"):
         return "special"
     if passage.get("destination") is None or passage.get("world_exit", False):
+        return "boundary"
+    position = passage.get("position", [])
+    if definition and len(position) == 2 and (
+        position[0] in (0, definition["width"] - 1)
+        or position[1] in (0, definition["height"] - 1)
+    ):
         return "boundary"
     return "physical"
 
@@ -38,7 +44,7 @@ def validate_exit(maps, source, passage):
         or not re.fullmatch(r"[a-zA-Z0-9_:-]{1,100}", identifier)
     ):
         raise ValueError(f"{source} : identifiant de passage invalide.")
-    kind = passage_type(passage)
+    kind = passage_type(passage, maps[source])
     if kind not in PASSAGE_TYPES:
         raise ValueError(f"{source} : type de passage inconnu.")
     access = passage.get("access", {"state": "open"})
@@ -83,7 +89,7 @@ def contract(maps, source, passage):
     bidirectional = any(item.get("destination") == source for item in reverse)
     return {
         "id": passage_id(source, passage),
-        "type": passage_type(passage),
+        "type": passage_type(passage, maps[source]),
         "position": deepcopy(passage.get("position")),
         "destination": destination,
         "entry": deepcopy(passage.get("entry")),
