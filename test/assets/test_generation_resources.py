@@ -145,11 +145,11 @@ def test_child_keeps_lock_after_parent_is_killed(tmp_path):
     parent.wait(timeout=2)
 
     contender_code = (
-        "import time\\n"
-        "from scripts.generation_resources import generation_slot\\n"
-        "start = time.monotonic()\\n"
-        f"with generation_slot(lock_path={str(lock)!r}, poll_seconds=0.01):\\n"
-        "    print(time.monotonic() - start)\\n"
+        "import time\n"
+        "from scripts.generation_resources import generation_slot\n"
+        "start = time.monotonic()\n"
+        f"with generation_slot(lock_path={str(lock)!r}, poll_seconds=0.01):\n"
+        "    print(time.monotonic() - start)\n"
     )
     contender = subprocess.run(
         [sys.executable, "-c", contender_code],
