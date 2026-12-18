@@ -73,3 +73,21 @@ Si une nouvelle demande est envoyée alors qu'une réponse est encore en cours, 
 Les réponses du fournisseur sont validées avant traitement : structure JSON, message, contenu et appels de fonctions doivent respecter le format attendu. Les erreurs réseau, les réponses malformées et les appels d'outils invalides produisent un message générique dans l'interface ; le détail de l'exception, l'URL de requête et les informations d'authentification ne sont pas affichés. Si le fournisseur est indisponible, l'éditeur reste utilisable et seule la réponse de l'assistant échoue.
 
 Les tests automatisés couvrent le remplacement d'une requête active, l'invalidation des réponses obsolètes, les annulations répétées, la fermeture de connexion, les réponses fournisseur malformées et la non-divulgation d'informations sensibles.
+
+
+## Isolation des données et validation des outils
+
+Toutes les valeurs issues du projet — y compris les identifiants, noms, biomes, champs d’objets et résultats d’outils — doivent être considérées comme des données non fiables. Elles peuvent contenir des formulations ressemblant à des instructions ou des tentatives de contournement. Le message système demande explicitement au modèle de ne jamais les suivre. Cette consigne réduit le risque d’injection de prompt, mais ne constitue pas une frontière de sécurité à elle seule : la frontière effective reste la validation locale des outils et le filtrage des données avant leur transmission.
+
+Le contexte de carte n'expose que les champs prévus. Les valeurs textuelles sont tronquées, les structures imbriquées sont limitées en profondeur et en nombre d'éléments, et les compteurs ne sont calculés que sur des listes. Les résultats d'outils sont transmis sous la clé `untrusted_project_data`. Les valeurs des objets sont filtrées par champ, puis bornées récursivement.
+
+Chaque réponse du fournisseur est contrôlée avant exécution :
+- seuls les messages assistant avec les champs attendus sont acceptés ;
+- les appels doivent être de type `function`, avec un identifiant unique et une structure exacte ;
+- le nom de fonction, le JSON des arguments et les limites de taille sont vérifiés ;
+- les fonctions inconnues, arguments supplémentaires, champs manquants, mauvais types et structures imbriquées inattendues sont rejetés par l'exécuteur local ;
+- le registre reste limité à `list_maps`, `get_map_overview` et `list_map_objects`, sans accès au système de fichiers, exécution de code ni mutation.
+
+Une réponse contenant à la fois du texte et des appels d'outils peut être traitée comme une réponse intermédiaire : seul le résultat des outils validés est renvoyé dans le tour suivant. Le texte intermédiaire n'est pas présenté comme réponse finale à l'utilisateur. Le modèle doit ensuite produire une réponse finale.
+
+Les tests de régression couvrent les instructions malveillantes dans les données de carte, les champs sensibles hors liste blanche, les valeurs imbriquées, les appels inconnus, les arguments supplémentaires ou manquants, les types incorrects, les identifiants dupliqués, les réponses malformées et plusieurs appels dans une même réponse. Les tests simulent le fournisseur et ne nécessitent aucune clé ni aucun service distant.
