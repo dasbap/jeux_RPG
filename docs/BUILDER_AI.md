@@ -64,3 +64,12 @@ python -m ruff check jeuxRPG/multiplayer/builder_ai.py test/builder/test_builder
 ```
 
 Les tests couvrent la construction du contexte autorisé, l’absence de fuite de champs non autorisés, les contrats des outils de lecture, les limites, le rejet des outils inconnus, l’isolation de l’instantané, la validation de l’URL fournisseur et le contrat de requête sans streaming. Ils vérifient également l’annulation par requête, la fermeture de la connexion à la fermeture du panneau, le rejet d’une réponse obsolète et l’indisponibilité du fournisseur (HTTP 503). Les fournisseurs sont simulés : les tests n’exigent ni GPU, ni service distant, ni clé d’API.
+
+
+## Remplacement et robustesse des requêtes
+
+Si une nouvelle demande est envoyée alors qu'une réponse est encore en cours, la demande précédente est annulée côté interface : son signal d'annulation est activé, sa connexion HTTP active est fermée et son identifiant devient obsolète. La nouvelle demande reçoit un identifiant distinct. Une réponse ou une erreur tardive portant un ancien identifiant est ignorée et ne peut pas remplacer la réponse courante. Les annulations répétées appliquent le même nettoyage à chaque requête.
+
+Les réponses du fournisseur sont validées avant traitement : structure JSON, message, contenu et appels de fonctions doivent respecter le format attendu. Les erreurs réseau, les réponses malformées et les appels d'outils invalides produisent un message générique dans l'interface ; le détail de l'exception, l'URL de requête et les informations d'authentification ne sont pas affichés. Si le fournisseur est indisponible, l'éditeur reste utilisable et seule la réponse de l'assistant échoue.
+
+Les tests automatisés couvrent le remplacement d'une requête active, l'invalidation des réponses obsolètes, les annulations répétées, la fermeture de connexion, les réponses fournisseur malformées et la non-divulgation d'informations sensibles.
