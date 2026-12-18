@@ -338,6 +338,9 @@ def _scenario_for_requested_client_count():
     return scenario
 
 
+# Excluded credential fields cannot influence gameplay and must not enter artifacts.
+# Digests authenticate or identify stored values; they are not simulation state.
+# Wall-clock metadata and expiration fields vary between runs without changing game state.
 _SIMULATION_HASH_EXCLUDED_FIELDS = frozenset(
     {
         "token",
@@ -364,11 +367,31 @@ _SIMULATION_HASH_EXCLUDED_FIELDS = frozenset(
 def _normalized_simulation_snapshot(host, session_pairs):
     store = host.service.simulation_store
     requested_sessions = {pair["session_id"] for pair in session_pairs}
-    ordered_sessions = tuple(
-        session_id
-        for session_id in store.list_running_sessions()
-        if session_id in requested_sessions
-    )
+    connection = getattr(store, "connection", None)
+    if connection is not None:
+        session_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(sessions)")
+        }
+        member_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(members)")
+        }
+        session_order = "s.insertion_order" if "insertion_order" in session_columns else "s.rowid"
+        member_order = "m.insertion_order" if "insertion_order" in member_columns else "m.rowid"
+        ordered_sessions = tuple(
+            row[0]
+            for row in connection.execute(
+                "SELECT t.session_id FROM tutorials t "
+                "JOIN sessions s ON s.id=t.session_id "
+                "WHERE s.state='running' ORDER BY " + session_order
+            )
+            if row[0] in requested_sessions
+        )
+    else:
+        ordered_sessions = tuple(
+            session_id
+            for session_id in store.list_running_sessions()
+            if session_id in requested_sessions
+        )
     if len(ordered_sessions) != len(requested_sessions):
         raise AssertionError("Session absente ou non ordonnée pendant le calcul du hash.")
 
@@ -377,11 +400,22 @@ def _normalized_simulation_snapshot(host, session_pairs):
     snapshots = {}
     for session_id in ordered_sessions:
         session_aliases[session_id] = f"session_{len(session_aliases) + 1}"
-        players = store.list_session_players(session_id)
+        if connection is not None:
+            players = tuple(
+                row[0]
+                for row in connection.execute(
+                    "SELECT p.id FROM players p JOIN members m ON m.player_id=p.id "
+                    "WHERE m.session_id=? ORDER BY " + member_order,
+                    (session_id,),
+                )
+            )
+        else:
+            players = tuple(
+                player["id"] for player in store.list_session_players(session_id)
+            )
         if not players:
             raise AssertionError("Session sans joueur pendant le calcul du hash.")
-        for player in players:
-            player_id = player["id"]
+        for player_id in players:
             if player_id not in player_aliases:
                 player_aliases[player_id] = f"player_{len(player_aliases) + 1}"
         snapshots[session_aliases[session_id]] = store.load_tutorial_data(session_id)
