@@ -85,25 +85,25 @@ def snapshot_editor(editor):
 
 
 def _map_overview(map_id, definition):
+    from .builder_ai import _collection_count, _safe_project_value
+
     return {
-        "id": map_id,
-        "name": definition.get("name"),
-        "width": definition.get("width"),
-        "height": definition.get("height"),
-        "biome": definition.get("biome"),
-        "decorations": len(definition.get("decorations", [])),
-        "spawners": len(definition.get("spawners", [])),
-        "npcs": len(definition.get("sites", [])),
-        "exits": len(definition.get("exits", [])),
+        "id": _safe_project_value(map_id),
+        "name": _safe_project_value(definition.get("name")),
+        "width": _safe_project_value(definition.get("width")),
+        "height": _safe_project_value(definition.get("height")),
+        "biome": _safe_project_value(definition.get("biome")),
+        "decorations": _collection_count(definition.get("decorations")),
+        "spawners": _collection_count(definition.get("spawners")),
+        "npcs": _collection_count(definition.get("sites")),
+        "exits": _collection_count(definition.get("exits")),
     }
 
 
 def _json_value(value):
-    try:
-        json.dumps(value, ensure_ascii=False)
-    except (TypeError, ValueError):
-        return None
-    return value
+    from .builder_ai import _safe_project_value
+
+    return _safe_project_value(value)
 
 
 def execute_tool(name, arguments, snapshot):
@@ -142,7 +142,7 @@ def execute_tool(name, arguments, snapshot):
         limit = arguments.get("limit", 20)
         if not isinstance(map_id, str) or map_id not in maps:
             raise ValueError("Carte inconnue.")
-        if kind not in _OBJECT_FIELDS:
+        if not isinstance(kind, str) or kind not in _OBJECT_FIELDS:
             raise ValueError("Calque non autorisé.")
         if type(limit) is not int or not 1 <= limit <= 50:
             raise ValueError("La limite doit être comprise entre 1 et 50.")
