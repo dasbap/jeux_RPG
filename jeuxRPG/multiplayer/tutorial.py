@@ -9,8 +9,6 @@ from jeuxRPG._class.res.character.stats import basic_stat
 from jeuxRPG._class.res.classType import SkillType
 from jeuxRPG._class.sub_character.invocations.invocation import Invocation
 
-from .simulation_copy import clone_simulation_tree
-
 from . import (
     achievements,
     bleeding,
@@ -26,6 +24,8 @@ from . import (
     tactics,
     world,
 )
+
+from .simulation_copy import clone_simulation_tree
 
 TRAVEL_RULES = content.DATA["gameplay"]["rules"]["travel"]
 TRAVEL_ENCOUNTER_CHANCE = TRAVEL_RULES["encounter_chance"]
