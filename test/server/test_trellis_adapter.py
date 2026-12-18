@@ -155,6 +155,7 @@ def test_invalid_download_is_rejected():
     with pytest.raises(TrellisProtocolError, match="GLB"):
         adapter.generate(b"image")
 
+
 def test_cancellation_calls_interrupt_and_releases_busy_state():
     cancel = threading.Event()
     calls = []
@@ -182,6 +183,7 @@ def test_cancellation_calls_interrupt_and_releases_busy_state():
 
     assert any(url.endswith("/interrupt") for url in calls)
     assert adapter._busy is False
+
 
 def test_interrupt_before_upload_does_not_send_generation():
     cancel = threading.Event()
@@ -247,6 +249,7 @@ def test_generation_timeout_sends_interrupt():
         adapter.generate(b"image")
 
     assert any(url.endswith("/interrupt") for url in calls)
+
 
 @contextmanager
 def mock_trellis_server():
@@ -398,6 +401,7 @@ def test_connection_loss_during_generation_attempts_interrupt():
         adapter.generate(b"image")
 
     assert any(url.endswith("/interrupt") for url in calls)
+
 
 def test_failed_status_is_ready_and_preserves_provider_message():
     responses = iter(
