@@ -8,12 +8,12 @@ from contextlib import suppress
 from pathlib import Path
 
 from .trellis_adapter import (
-    is_valid_glb,
     ProviderState,
     TrellisAdapter,
     TrellisConfig,
     TrellisInterrupted,
     TrellisStatus,
+    is_valid_glb,
 )
 
 

@@ -12,10 +12,10 @@ from jeuxRPG.multiplayer.trellis_adapter import (
     TrellisAdapter,
     TrellisConfig,
     TrellisInterrupted,
-    is_valid_glb,
     TrellisProtocolError,
     TrellisTimeout,
     TrellisUnavailable,
+    is_valid_glb,
 )
 
 GENERATION_RESPONSE = (
