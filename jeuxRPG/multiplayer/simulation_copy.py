@@ -1,4 +1,3 @@
-from copy import copy
 from dataclasses import fields, is_dataclass
 from enum import Enum
 
@@ -39,7 +38,7 @@ def _clone(value, memo):
     if is_dataclass(value) and parameters and parameters.frozen:
         return value
     if is_dataclass(value):
-        cloned = copy(value)
+        cloned = object.__new__(type(value))
         memo[identity] = cloned
         for field in fields(value):
             object.__setattr__(
@@ -56,9 +55,10 @@ def _clone(value, memo):
             declared = (declared,)
         slots.extend(declared)
     if attributes is not None or slots:
-        cloned = copy(value)
+        cloned = object.__new__(type(value))
         memo[identity] = cloned
         if attributes is not None:
+            cloned.__dict__.update(attributes)
             for name, nested in attributes.items():
                 setattr(cloned, name, _clone(nested, memo))
         for name in slots:
