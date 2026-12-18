@@ -3,6 +3,7 @@ from copy import deepcopy
 from . import content, day_night, mob_rules, progression, tactics, world
 from .map_assets import configured
 from .map_building import create_mob, migrate_behavior, spawners
+from .simulation_copy import clone_simulation_tree
 
 
 def terrain(identifier, name, width, height, cover, exits, mobs=(), sites=()):
