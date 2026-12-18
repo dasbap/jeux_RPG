@@ -136,7 +136,7 @@ Les types explicites acceptés pour une sortie sont :
 
 - `physical` : passage physique générique ;
 - `door`, `stairs`, `tunnel` : sous-types physiques déclarés par le Builder ;
-- `boundary` : sortie de bord sans destination locale ;
+- `boundary` : passage qui franchit le bord d'une carte, avec ou sans destination locale ;
 - `special` : lien spécial, notamment une provenance de déplacement rapide.
 
 Les itinéraires de voyage rapide/diligence sont projetés en liens `special`
