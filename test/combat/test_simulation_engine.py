@@ -1,7 +1,7 @@
 import json
-from copy import deepcopy
 import types
-from dataclasses import fields, is_dataclass
+from copy import deepcopy
+from dataclasses import fields as dataclass_fields, is_dataclass
 from enum import Enum
 
 import pytest
@@ -94,10 +94,16 @@ def _mutable_node_ids(value, seen=None, visited=None):
     visited = set() if visited is None else visited
     if (
         value is None
-        or isinstance(value, (str, bytes, int, float, bool, type, Enum))
         or isinstance(
             value,
             (
+                str,
+                bytes,
+                int,
+                float,
+                bool,
+                type,
+                Enum,
                 types.FunctionType,
                 types.BuiltinFunctionType,
                 types.MethodType,
@@ -124,7 +130,7 @@ def _mutable_node_ids(value, seen=None, visited=None):
         parameters = getattr(type(value), "__dataclass_params__", None)
         if not (parameters and parameters.frozen):
             seen.add(id(value))
-            for field in fields(value):
+            for field in dataclass_fields(value):
                 _mutable_node_ids(getattr(value, field.name), seen, visited)
     elif hasattr(value, "__dict__"):
         seen.add(id(value))
