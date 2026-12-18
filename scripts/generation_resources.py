@@ -101,6 +101,7 @@ def available_vram_bytes(gpu_index: int = 0) -> int:
 
 def process_rss_bytes(pid: int) -> int | None:
     if os.name == "nt":
+
         class ProcessMemoryCounters(ctypes.Structure):
             _fields_ = [
                 ("cb", ctypes.c_ulong),
@@ -162,7 +163,10 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
                 "--query-compute-apps=pid,used_memory",
                 "--format=csv,noheader,nounits",
             ],
-            capture_output=True, text=True, check=False, timeout=5,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=5,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
@@ -248,7 +252,10 @@ def _create_windows_job(pid: int):
     kernel32.CreateJobObjectW.restype = ctypes.c_void_p
     kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
     kernel32.SetInformationJobObject.argtypes = [
-        ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_ulong
+        ctypes.c_void_p,
+        ctypes.c_int,
+        ctypes.c_void_p,
+        ctypes.c_ulong,
     ]
     kernel32.OpenProcess.restype = ctypes.c_void_p
     kernel32.OpenProcess.argtypes = [ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong]
@@ -350,7 +357,7 @@ def generation_slot(
                 if lock_timeout_seconds is not None and elapsed >= lock_timeout_seconds:
                     raise ResourceCheckError(
                         "Délai dépassé en attendant le verrou de génération."
-                    )
+                    ) from None
                 wait_seconds = (
                     min(poll_seconds, lock_timeout_seconds - elapsed)
                     if lock_timeout_seconds is not None
@@ -472,9 +479,7 @@ def run(
                 start_new_session=os.name != "nt",
             )
         try:
-            job_handle = (
-                _create_windows_job(process.pid) if os.name == "nt" else None
-            )
+            job_handle = _create_windows_job(process.pid) if os.name == "nt" else None
         except OSError:
             _terminate_process_tree(process)
             raise
@@ -549,8 +554,8 @@ def run(
                         "peak_vram_bytes": peak_process_vram,
                         "vram_measurement_method": (
                             "sampled nvidia-smi compute-apps PID match"
-                            if peak_process_vram is not None else
-                            "unavailable or process not exposed by NVIDIA compute-apps"
+                            if peak_process_vram is not None
+                            else "unavailable or process not exposed by NVIDIA compute-apps"
                         ),
                     },
                     "system_memory": {
