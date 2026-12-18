@@ -1066,6 +1066,8 @@ class MapEditor:
             (item for item in data.get(field, []) if item["position"] == point),
             None,
         )
+        from .passage_contract import passage_type
+
         values = (
             {
                 "name": "Passage",
@@ -1074,9 +1076,13 @@ class MapEditor:
                 "fast_destination": "",
                 "world_exit": False,
                 **(existing or {}),
-                "passage_type": (existing or {}).get("type", "physical"),
+                "passage_type": (
+                    passage_type(existing, data) if existing else "physical"
+                ),
                 "access_state": (existing or {}).get("access", {}).get("state", "open"),
-                "access_event_id": (existing or {}).get("access", {}).get("event_id", ""),
+                "access_event_id": (existing or {})
+                .get("access", {})
+                .get("event_id", ""),
                 "bidirectional": False,
                 "pick_points": True,
             }
@@ -1182,9 +1188,18 @@ class MapEditor:
         ):
             passage_type = "special" if result.get("fast_destination") else "boundary"
         passage_type = passage_type or "physical"
-        if passage_type not in ("physical", "door", "stairs", "tunnel", "boundary", "special"):
+        if passage_type not in (
+            "physical",
+            "door",
+            "stairs",
+            "tunnel",
+            "boundary",
+            "special",
+        ):
             raise ValueError("Type de passage inconnu.")
-        access_state = result.get("access_state") or previous.get("access", {}).get("state", "open")
+        access_state = result.get("access_state") or previous.get("access", {}).get(
+            "state", "open"
+        )
         access_event_id = result.get("access_event_id", "").strip()
         if access_state not in ("open", "blocked", "locked", "destroyed", "event"):
             raise ValueError("État d’accès inconnu.")
@@ -1313,8 +1328,8 @@ class MapEditor:
                 "bank": "Banque : dépôts et retraits",
                 "lore_seller": "Guilde : consultation des relevés de créatures",
                 "municipal_service": "Service municipal : administration ou warehouse (entrepôt)",
-                "passage_type": "Sous-type : physique / porte / escalier / tunnel / sortie de bord / spécial",
-                "access_state": "Accès : ouvert / bloqué / verrouillé / détruit / événement",
+                "passage_type": "Sous-type du passage (physique, porte, escalier, tunnel, bord, spécial)",
+                "access_state": "Accès (ouvert, bloqué, verrouillé, détruit, événement)",
                 "access_event_id": "Identifiant de l’événement requis",
                 "inn": "Auberge : chambres et point de réapparition",
                 "zone_id": "Zone de rattachement (ID)",
