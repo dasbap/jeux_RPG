@@ -32,10 +32,7 @@ def _safe_project_value(value, depth=0):
     if isinstance(value, str):
         return value[:200]
     if isinstance(value, list):
-        return [
-            _safe_project_value(item, depth + 1)
-            for item in value[:16]
-        ]
+        return [_safe_project_value(item, depth + 1) for item in value[:16]]
     if isinstance(value, dict):
         result = {}
         for key, item in list(value.items())[:16]:
