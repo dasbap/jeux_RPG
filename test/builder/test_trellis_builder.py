@@ -50,6 +50,7 @@ def test_builder_exposes_trellis_tab_and_generation_states(tmp_path):
     import tkinter as tk
 
     from test_controller import project
+
     from jeuxRPG.multiplayer.controller import Controller
 
     selected = project(tmp_path)
