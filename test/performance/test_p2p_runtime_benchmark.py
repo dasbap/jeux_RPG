@@ -46,6 +46,7 @@ def _native_tick_worker(
     database_path,
     trace_memory=True,
     initial_game_time=BENCHMARK_GAME_TIME,
+    measure_timing=True,
 ):
     host = None
     try:
@@ -66,12 +67,12 @@ def _native_tick_worker(
                 connection.send(("error", "ValueError", "Commande enfant invalide."))
                 break
             cpu_clock = getattr(time, "thread_time", time.process_time)
-            if trace_memory:
-                wall_started = None
-                cpu_started = None
-            else:
+            if measure_timing:
                 wall_started = time.perf_counter()
                 cpu_started = cpu_clock()
+            else:
+                wall_started = None
+                cpu_started = None
             try:
                 clock.advance(SCENARIO["tick_interval_ms"] / 1000)
                 advanced = host.tick()
@@ -80,18 +81,9 @@ def _native_tick_worker(
             except BaseException as error:
                 connection.send(("error", type(error).__name__, str(error)))
                 break
-            if trace_memory:
-                wall_ms = None
-                cpu_ms = None
-                memory_current, memory_peak = tracemalloc.get_traced_memory()
-                entity_counts = {}
-                session_count = 0
-                diagnostics = {}
-            else:
+            if measure_timing:
                 wall_ms = (time.perf_counter() - wall_started) * 1000
                 cpu_ms = (cpu_clock() - cpu_started) * 1000
-                memory_current = 0
-                memory_peak = 0
                 entity_counts = host.service.simulation_entity_counts()
                 session_count = host.service.simulation_session_count()
                 session_ids = host.service.simulation_store.list_running_sessions()
@@ -117,6 +109,17 @@ def _native_tick_worker(
                     ),
                     "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
                 }
+            else:
+                wall_ms = None
+                cpu_ms = None
+                entity_counts = {}
+                session_count = 0
+                diagnostics = {}
+            if trace_memory:
+                memory_current, memory_peak = tracemalloc.get_traced_memory()
+            else:
+                memory_current = 0
+                memory_peak = 0
             connection.send(
                 (
                     "result",
@@ -365,7 +368,7 @@ def _run_native_pass(
     try:
         process, connection = _start_isolated_process(
             _native_tick_worker,
-            (str(database_path), trace_memory, initial_game_time),
+            (str(database_path), trace_memory, initial_game_time, not trace_memory),
         )
     except BaseException as error:
         if output:
