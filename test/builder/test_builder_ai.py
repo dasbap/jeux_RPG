@@ -212,7 +212,11 @@ def test_assistant_executes_read_tool_calls_and_returns_final_answer(monkeypatch
                 }
             ]
         },
-        {"choices": [{"message": {"role": "assistant", "content": "Carte Rosée."}}]},
+        {
+            "choices": [
+                {"message": {"role": "assistant", "content": "Carte Rosée."}}
+            ]
+        },
     ]
     requests = []
 
