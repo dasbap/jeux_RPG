@@ -1,8 +1,10 @@
 import copy
 import json
+import threading
 from collections import OrderedDict
+from pathlib import Path
 
-from jeuxRPG._class.character import Character
+from jeuxRPG._class.character import Character, CharacterMeta
 from jeuxRPG._class.res.character.alteration import alteration
 from jeuxRPG._class.res.character.invocation.invocation_pocket import InvocationPocket
 from jeuxRPG._class.res.character.stats import basic_stat
@@ -29,6 +31,8 @@ from .simulation_copy import clone_simulation_tree
 TRAVEL_RULES = content.DATA["gameplay"]["rules"]["travel"]
 TRAVEL_ENCOUNTER_CHANCE = TRAVEL_RULES["encounter_chance"]
 _BLUEPRINTS = OrderedDict()
+_BLUEPRINT_LOCK = threading.RLock()
+_BLUEPRINT_LIMIT = 128
 STEPS = {
     key: (value["name"], value["description"])
     for key, value in content.DATA["gameplay"]["story"].items()
@@ -41,11 +45,61 @@ def resume_transit_clock(transit, now):
     transit["ready_at"] += delay
 
 
+def _blueprint_key(class_name, level):
+    from . import map_building
+
+    source = map_building.source
+    source_version = None
+    if source:
+        path = Path(source)
+        try:
+            stat = path.stat()
+        except OSError:
+            source_version = (source, None, None)
+        else:
+            source_version = (source, stat.st_mtime_ns, stat.st_size)
+    class_versions = tuple(
+        (name, id(value)) for name, value in sorted(CharacterMeta._classes.items())
+    )
+    return (
+        class_name,
+        level,
+        id(content.DATA.get("classes")),
+        id(content.DATA.get("skills")),
+        class_versions,
+        id(map_building.MOBS),
+        source_version,
+    )
+
+
 def _store_blueprint(key, character):
-    _BLUEPRINTS[key] = character
-    _BLUEPRINTS.move_to_end(key)
-    if len(_BLUEPRINTS) > 128:
-        _BLUEPRINTS.popitem(last=False)
+    with _BLUEPRINT_LOCK:
+        _BLUEPRINTS[key] = character
+        _BLUEPRINTS.move_to_end(key)
+        while len(_BLUEPRINTS) > _BLUEPRINT_LIMIT:
+            _BLUEPRINTS.popitem(last=False)
+
+
+def _cached_blueprint(class_name, level):
+    key = _blueprint_key(class_name, level)
+    with _BLUEPRINT_LOCK:
+        if key not in _BLUEPRINTS:
+            character = progression.configure(
+                Character.create(class_name, "blueprint", "Modèle")
+            )
+            if level > 1:
+                character.gain_exp(
+                    sum(progression.required(value) for value in range(1, level))
+                )
+            _store_blueprint(key, character)
+        else:
+            _BLUEPRINTS.move_to_end(key)
+        return _BLUEPRINTS[key]
+
+
+def _clear_blueprints():
+    with _BLUEPRINT_LOCK:
+        _BLUEPRINTS.clear()
 
 
 def create_character(player):
@@ -54,11 +108,15 @@ def create_character(player):
     actor = progression.configure(
         Character.create(player["class_name"], player["id"], player["name"])
     )
-    key = (actor.char_class, actor.level)
-    if key not in _BLUEPRINTS:
-        _store_blueprint(key, _clone_blueprint(actor))
-    else:
-        _BLUEPRINTS.move_to_end(key)
+    key = _blueprint_key(actor.char_class, actor.level)
+    with _BLUEPRINT_LOCK:
+        if key not in _BLUEPRINTS:
+            model = _clone_blueprint(actor)
+            model.user_id = "blueprint"
+            model.name = "Modèle"
+            _store_blueprint(key, model)
+        else:
+            _BLUEPRINTS.move_to_end(key)
     if fatigue.settings():
         for energy in actor.energie:
             if type(energy).__name__ == "Foie":
@@ -152,28 +210,17 @@ def _clone_blueprint(model):
 
 
 def blueprint(class_name, level):
-    key = (class_name, level)
-    if key not in _BLUEPRINTS:
-        character = progression.configure(
-            Character.create(class_name, "blueprint", "Modèle")
-        )
-        if level > 1:
-            character.gain_exp(
-                sum(progression.required(value) for value in range(1, level))
-            )
-        _store_blueprint(key, character)
-    else:
-        _BLUEPRINTS.move_to_end(key)
-    return _BLUEPRINTS[key]
+    return _clone_blueprint(_cached_blueprint(class_name, level))
 
 
-blueprint.cache_clear = _BLUEPRINTS.clear
+blueprint.cache_clear = _clear_blueprints
 
 
 def unpack(data, master=None):
     if master is None:
-        model = blueprint(data["class_name"], data["level"])
-        character = _clone_blueprint(model)
+        character = _clone_blueprint(
+            _cached_blueprint(data["class_name"], data["level"])
+        )
         character.user_id = data["id"]
         character.name = data["name"]
     else:
