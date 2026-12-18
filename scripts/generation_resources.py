@@ -614,6 +614,13 @@ def run(
                     "peak_rss_bytes": peak_process_rss,
                     "vram_bytes": peak_process_vram,
                 },
+                "process_tree": {
+                    "pids": initial_tree["pids"],
+                    "rss_bytes": initial_tree["rss_bytes"],
+                    "vram_bytes": peak_tree_vram,
+                    "measurement_status": initial_tree["status"],
+                    "unavailable_process_count": initial_tree["unavailable_process_count"],
+                },
             }
         ]
         exit_code = None
