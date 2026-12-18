@@ -380,3 +380,19 @@ def test_comparison_cli_writes_diagnostic_when_a_source_report_is_missing(
     assert report["sample_outcomes"]["failed"] == 2
     assert report["sample_outcomes"]["incomplete"] == 2
     assert "Rapport natif illisible" in report["error"]["message"]
+
+
+
+def test_runtime_comparison_rejects_reports_with_failed_tick_outcomes(
+    scenario, reports
+):
+    reports[0]["sample_outcomes"] = {
+        "attempts": 2,
+        "successful": 1,
+        "failed": 1,
+        "incomplete": 1,
+        "timeouts": 0,
+    }
+
+    with pytest.raises(ValueError, match="ticks échoués ou incomplets"):
+        compare_reports(scenario, *reports)
