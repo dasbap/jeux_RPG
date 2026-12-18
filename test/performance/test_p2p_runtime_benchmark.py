@@ -415,7 +415,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 raise
         host = P2PHostRuntime(database_path=database_path, living_world=True)
         host.clients.update(client_registry)
-        memory_current = max(memory_current_samples)
+        memory_current = memory_current_samples[-1]
         memory_peak = max(memory_peak_samples)
         entity_count = sum(entity_counts[0].values())
         session_count = session_counts[0]
