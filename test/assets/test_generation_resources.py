@@ -225,3 +225,28 @@ def test_process_vram_measurement_matches_exact_pid(monkeypatch):
     monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
     assert resources.process_vram_bytes(456, 0) == 1024 * 1024
     assert resources.process_vram_bytes(789, 0) is None
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Ce test vérifie les groupes de processus POSIX.")
+def test_timeout_terminates_grandchild_process(tmp_path):
+    marker = tmp_path / "grandchild-survived"
+    grandchild_code = (
+        "import time; from pathlib import Path; time.sleep(0.8); "
+        f"Path({str(marker)!r}).write_text('alive')"
+    )
+    child_code = (
+        "import subprocess, sys, time; "
+        f"subprocess.Popen([sys.executable, '-c', {grandchild_code!r}]); "
+        "time.sleep(10)"
+    )
+    result = resources.run(
+        [sys.executable, "-c", child_code],
+        lock_path=tmp_path / "generation.lock",
+        sample_interval_seconds=0.01,
+        timeout_seconds=0.15,
+    )
+    assert result == 124
+    time.sleep(0.9)
+    assert not marker.exists()
+    with resources.generation_slot(lock_path=tmp_path / "generation.lock"):
+        pass
