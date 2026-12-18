@@ -51,13 +51,13 @@ def validate_exit(maps, source, passage):
     ):
         raise ValueError(f"{source} : identifiant de passage invalide.")
     kind = passage_type(passage, maps[source])
-    if kind not in PASSAGE_TYPES:
+    if not isinstance(kind, str) or kind not in PASSAGE_TYPES:
         raise ValueError(f"{source} : type de passage inconnu.")
     access = passage.get("access", {"state": "open"})
     if not isinstance(access, dict) or set(access) - {"state", "event_id"}:
         raise ValueError(f"{source} : conditions d’accès invalides.")
     state = access.get("state", "open")
-    if state not in ACCESS_STATES:
+    if not isinstance(state, str) or state not in ACCESS_STATES:
         raise ValueError(f"{source} : état d’accès inconnu.")
     event_id = access.get("event_id")
     if state == "event":
