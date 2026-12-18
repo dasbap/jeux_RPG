@@ -113,12 +113,8 @@ def test_simulation_store_iteration_order_does_not_depend_on_identity_ids(
                 100,
                 0,
             )
-            service.simulation_store.add_session_member(
-                first_session, first_id, 100
-            )
-            service.simulation_store.add_session_member(
-                first_session, second_id, 100
-            )
+            service.simulation_store.add_session_member(first_session, first_id, 100)
+            service.simulation_store.add_session_member(first_session, second_id, 100)
             service.simulation_store.create_session(
                 second_session,
                 "local",
