@@ -1062,7 +1062,7 @@ class GameService(AccountMixin, LivingWorldMixin):
                     compact=True,
                     command=command,
                 )
-                if _compact
+                if compact
                 else self._execute(
                     player, command.action, command_params, now, command=command
                 )
