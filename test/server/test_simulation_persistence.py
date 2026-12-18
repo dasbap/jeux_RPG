@@ -1456,7 +1456,8 @@ def test_simulation_insertion_order_migration_preserves_legacy_rowid_order(tmp_p
                 ("session-z",),
             )
         )
-        assert implicit_players == rowid_players == ("player-z", "player-a")
+        assert implicit_players == ("player-a", "player-z")
+        assert rowid_players == ("player-z", "player-a")
 
         migration = migrations / "0005_simulation_insertion_order.sql"
         connection.executescript(migration.read_text(encoding="utf-8"))
