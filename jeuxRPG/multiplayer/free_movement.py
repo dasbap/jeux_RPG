@@ -1,6 +1,7 @@
 """Continuous movement, with server-timed speed validation of client positions."""
 
 import math
+
 from .simulation_copy import clone_simulation_tree
 
 RADIUS = 0.22
