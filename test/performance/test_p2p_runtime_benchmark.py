@@ -521,6 +521,14 @@ def _blocking_tick_worker(connection, duration):
     connection.close()
 
 
+def _normal_tick_worker(connection, duration):
+    connection.send(("ready",))
+    connection.recv()
+    time.sleep(duration)
+    connection.send(("result", True, duration * 1000, 0.0, 0, 0, {}, 1, {}))
+    connection.close()
+
+
 def _crashing_tick_worker(connection):
     connection.send(("ready",))
     connection.recv()
@@ -536,7 +544,7 @@ def _error_tick_worker(connection):
 
 @pytest.mark.performance
 def test_native_tick_watchdog_terminates_blocking_child():
-    process, connection = _start_isolated_process(_blocking_tick_worker, (2,))
+    process, connection = _start_isolated_process(_blocking_tick_worker, (10,))
     try:
         with pytest.raises(TimeoutError, match="host.tick"):
             _run_tick_with_timeout(process, connection, 50)
@@ -547,7 +555,7 @@ def test_native_tick_watchdog_terminates_blocking_child():
 
 @pytest.mark.performance
 def test_native_tick_child_normal_exit_is_reported():
-    process, connection = _start_isolated_process(_blocking_tick_worker, (0.01,))
+    process, connection = _start_isolated_process(_normal_tick_worker, (0.01,))
     try:
         wall_ms, cpu_ms, memory_current, memory_peak, _, _, _ = _run_tick_with_timeout(
             process, connection, 1000
