@@ -33,12 +33,14 @@ jobs:
         id: native
         continue-on-error: true
         env:
+          P2P_BENCHMARK_CLIENT_COUNT: 8
           P2P_BENCHMARK_OUTPUT: p2p-native-benchmark.json
         run: python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy
       - name: Benchmark Pyodide dans le SharedWorker
         id: pyodide
         continue-on-error: true
         env:
+          P2P_BENCHMARK_CLIENT_COUNT: 8
           P2P_BENCHMARK_OUTPUT: p2p-pyodide-benchmark.json
         run: node test/e2e/browser/verify_p2p_host_worker_browser.cjs
       - name: Démarrer un relais TURN local pour les tests
@@ -74,6 +76,7 @@ jobs:
       - name: Vérifier le résultat des benchmarks P2P
         if: always()
         env:
+          P2P_BENCHMARK_CLIENT_COUNT: 8
           NATIVE_OUTCOME: ${{ steps.native.outcome }}
           PYODIDE_OUTCOME: ${{ steps.pyodide.outcome }}
           COMPARISON_OUTCOME: ${{ steps.comparison.outcome }}
