@@ -1,7 +1,28 @@
 import random
 from copy import deepcopy
+from dataclasses import dataclass, fields, is_dataclass
 
 from jeuxRPG.multiplayer.simulation_copy import clone_simulation_tree
+
+
+
+
+
+@dataclass
+class MutableNode:
+    values: list
+
+
+@dataclass(frozen=True)
+class ImmutableNode:
+    label: str
+
+
+class SlottedNode:
+    __slots__ = ("values",)
+
+    def __init__(self, values):
+        self.values = values
 
 
 def _mutable_ids(value, seen=None):
@@ -22,6 +43,25 @@ def _mutable_ids(value, seen=None):
     elif isinstance(value, (tuple, frozenset)):
         for nested in value:
             _mutable_ids(nested, seen)
+    elif is_dataclass(value):
+        parameters = getattr(type(value), "__dataclass_params__", None)
+        if not (parameters and parameters.frozen):
+            seen.add(id(value))
+            for field in fields(value):
+                _mutable_ids(getattr(value, field.name), seen)
+    elif hasattr(value, "__dict__"):
+        seen.add(id(value))
+        for nested in vars(value).values():
+            _mutable_ids(nested, seen)
+    else:
+        slots = getattr(type(value), "__slots__", ())
+        if isinstance(slots, str):
+            slots = (slots,)
+        if slots:
+            seen.add(id(value))
+            for name in slots:
+                if name not in ("__dict__", "__weakref__") and hasattr(value, name):
+                    _mutable_ids(getattr(value, name), seen)
     return seen
 
 
@@ -120,3 +160,28 @@ def test_simulation_tree_clone_preserves_nested_immutable_values():
     assert cloned["number"] is original["number"]
     assert cloned["tuple"] == original["tuple"]
     assert cloned["frozen"] == original["frozen"]
+
+
+
+def test_simulation_tree_clone_copies_mutable_objects_and_preserves_immutable_whitelist():
+    shared = [{"value": 1}]
+    frozen = ImmutableNode("catalogue")
+    original = {
+        "dataclass": MutableNode(shared),
+        "list": shared,
+        "slots": SlottedNode(shared),
+        "frozen": frozen,
+    }
+    expected = deepcopy(original)
+    cloned = clone_simulation_tree(original)
+
+    assert cloned == expected
+    assert _mutable_ids(cloned).isdisjoint(_mutable_ids(original))
+    assert cloned["dataclass"] is not original["dataclass"]
+    assert cloned["slots"] is not original["slots"]
+    assert cloned["dataclass"].values is cloned["list"]
+    assert cloned["slots"].values is cloned["list"]
+    assert cloned["frozen"] is frozen
+
+    cloned["dataclass"].values[0]["value"] = 2
+    assert original["list"][0]["value"] == 1
