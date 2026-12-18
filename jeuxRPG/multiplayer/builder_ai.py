@@ -66,7 +66,9 @@ def parse_provider_response(data):
     message = choices[0].get("message")
     if not isinstance(message, dict):
         raise ValueError("Réponse fournisseur invalide.")
-    calls = message.get("tool_calls") or []
+    calls = message.get("tool_calls")
+    if calls is None:
+        calls = []
     if not isinstance(calls, list):
         raise ValueError("Appels d’outils invalides.")
     for call in calls:
@@ -75,7 +77,11 @@ def parse_provider_response(data):
         if call.get("type") != "function":
             raise ValueError("Type d’appel d’outil invalide.")
         function = call.get("function")
-        if not isinstance(function, dict) or not isinstance(function.get("name"), str):
+        if (
+            not isinstance(function, dict)
+            or not isinstance(function.get("name"), str)
+            or not function["name"].strip()
+        ):
             raise ValueError("Fonction fournisseur invalide.")
         arguments = function.get("arguments")
         if not isinstance(arguments, str):
