@@ -126,9 +126,7 @@ def test_engine_matches_reference_across_combat_cooldowns_and_map_change():
             game_time = tick * 0.6
             if tick == 50 and index == 0:
                 fields.enter(direct_party, "rosee", [44, 1], game_time)
-                fields.enter(
-                    engine_state.data["party"], "rosee", [44, 1], game_time
-                )
+                fields.enter(engine_state.data["party"], "rosee", [44, 1], game_time)
 
             direct_messages = tutorial.advance(direct_party, game_time, direct_rng)
             transition = engine.advance(
