@@ -29,6 +29,7 @@ class ResourceCheckError(RuntimeError):
 class ResourceSnapshot:
     ram_available_bytes: int
     vram_available_bytes: int | None
+    lock_file_descriptor: int | None = None
 
 
 def available_ram_bytes() -> int:
@@ -161,9 +162,14 @@ def generation_slot(
                     raise
                 time.sleep(poll_seconds)
 
-        current = snapshot(
+        measured = snapshot(
             gpu_index,
             include_vram=measure_vram or required_vram_gib is not None,
+        )
+        current = ResourceSnapshot(
+            ram_available_bytes=measured.ram_available_bytes,
+            vram_available_bytes=measured.vram_available_bytes,
+            lock_file_descriptor=handle.fileno(),
         )
         if (
             required_ram_gib is not None
@@ -241,7 +247,12 @@ def run(
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
             )
         else:
-            process = subprocess.Popen(command)
+            process = subprocess.Popen(
+                command,
+                pass_fds=(resources.lock_file_descriptor,)
+                if os.name != "nt" and resources.lock_file_descriptor is not None
+                else (),
+            )
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
         telemetry_errors = []
