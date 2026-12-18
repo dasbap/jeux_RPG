@@ -141,7 +141,7 @@ const workerSource = fs.readFileSync(
       const tickStarted = performance.now();
       python.globals.set("p2p_benchmark_trace_memory", Boolean(payload.trace_memory));
       python.globals.set("p2p_benchmark_tick_interval_seconds", Number(payload.tick_interval_ms) / 1000);
-      python.runPython("import time, tracemalloc\\nif p2p_benchmark_trace_memory and not tracemalloc.is_tracing(): tracemalloc.start()\\nif not p2p_benchmark_trace_memory and tracemalloc.is_tracing(): tracemalloc.stop()\\np2p_benchmark_clock.advance(p2p_benchmark_tick_interval_seconds)\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\nif tracemalloc.is_tracing(): __p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()\\nelse: __p2p_tick_memory_current, __p2p_tick_memory_peak = 0, 0");
+      python.runPython("import time, tracemalloc\\nif p2p_benchmark_trace_memory and not tracemalloc.is_tracing(): tracemalloc.start()\\nif not p2p_benchmark_trace_memory and tracemalloc.is_tracing(): tracemalloc.stop()\\n__p2p_tick_cpu_started = time.process_time()\\np2p_benchmark_clock.advance(p2p_benchmark_tick_interval_seconds)\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\nif tracemalloc.is_tracing(): __p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()\\nelse: __p2p_tick_memory_current, __p2p_tick_memory_peak = 0, 0");
       const advanced = Boolean(python.runPython("__p2p_tick_advanced"));
       if (!advanced) {
         port.postMessage({id, result: {status: 409, body: {error: "tick_not_advanced"}}});
