@@ -298,8 +298,6 @@ def test_drag_from_negative_origin_keeps_saved_and_displayed_positions_on_cells(
     assert data["assembly_a"]["world_origin"] == [-12, -23]
     assert moves == [("map:assembly_a", -16, -24)]
 
-
-
 @pytest.mark.parametrize(
     "origin",
     [[100000, -100000], [-100000, 100000], [1000000, -1000000]],
@@ -369,7 +367,6 @@ def test_grid_redraw_cost_depends_on_viewport_not_total_assembly_extent():
     )
 
 
-
 def test_pan_redraws_grid_for_the_new_visible_world_region():
     from types import SimpleNamespace
 
@@ -398,5 +395,7 @@ def test_pan_redraws_grid_for_the_new_visible_world_region():
     assert calls[0] == "pan"
     assert calls[1] == ("delete", "grid")
     assert calls[-1] == ("lower", "grid")
-    first_line = next(call for call in calls if isinstance(call, tuple) and call[0] == "line")
+    first_line = next(
+        call for call in calls if isinstance(call, tuple) and call[0] == "line"
+    )
     assert first_line[1][0] == 300 * 16
