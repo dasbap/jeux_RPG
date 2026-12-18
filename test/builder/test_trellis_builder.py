@@ -29,7 +29,9 @@ def test_save_glb_rejects_non_glb_destination(tmp_path):
         save_glb(tmp_path / "model.obj", b"glTF" + b"\x00" * 8)
 
 
-def test_save_glb_keeps_existing_resource_when_atomic_replace_fails(tmp_path, monkeypatch):
+def test_save_glb_keeps_existing_resource_when_atomic_replace_fails(
+    tmp_path, monkeypatch
+):
     destination = tmp_path / "existing.glb"
     destination.write_bytes(b"existing-resource")
 

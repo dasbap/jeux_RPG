@@ -184,7 +184,9 @@ class TrellisBuilderTab:
             self.progress_text.set(f"{self.progress_value.get():.0f} %")
         self.generate_button.configure(state="disabled" if busy else "normal")
         self.check_button.configure(state="disabled" if busy else "normal")
-        self.cancel_button.configure(state="normal" if state == "Traitement" else "disabled")
+        self.cancel_button.configure(
+            state="normal" if state == "Traitement" else "disabled"
+        )
         available = self.result is not None
         self.preview_button.configure(state="normal" if available else "disabled")
         self.save_button.configure(state="normal" if available else "disabled")
@@ -283,7 +285,9 @@ class TrellisBuilderTab:
                 try:
                     self.events.put(("progress", self.adapter.status()))
                 except Exception as error:
-                    self.events.put(("progress", TrellisStatus(ProviderState.ERROR, str(error))))
+                    self.events.put(
+                        ("progress", TrellisStatus(ProviderState.ERROR, str(error)))
+                    )
 
         def run():
             threading.Thread(target=monitor, daemon=True).start()
@@ -306,7 +310,9 @@ class TrellisBuilderTab:
         if self.cancel_event is None or self.cancel_event.is_set():
             return
         self.cancel_event.set()
-        self._set_state("Annulation", "Demande d'interruption envoyée au serveur…", busy=True)
+        self._set_state(
+            "Annulation", "Demande d'interruption envoyée au serveur…", busy=True
+        )
         threading.Thread(target=self.adapter.interrupt, daemon=True).start()
 
     def preview(self):

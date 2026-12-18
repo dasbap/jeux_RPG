@@ -133,7 +133,9 @@ class TrellisAdapter:
         except urllib.error.HTTPError as error:
             body = error.read(4096)
             if error.code == 499:
-                raise TrellisInterrupted("Génération TRELLIS interrompue par le serveur") from error
+                raise TrellisInterrupted(
+                    "Génération TRELLIS interrompue par le serveur"
+                ) from error
             raise TrellisProtocolError(
                 f"API TRELLIS HTTP {error.code}: {body.decode('utf-8', 'replace')}"
             ) from error
@@ -216,10 +218,14 @@ class TrellisAdapter:
             Path(filename).name.replace('"', "_").replace("\r", "_").replace("\n", "_")
         )
         mime_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        content_disposition = (
+            f'Content-Disposition: form-data; name="file"; '
+            f'filename="{Path(filename).name}"\r\n'
+        )
         chunks.extend(
             (
                 f"--{boundary}\r\n".encode(),
-                f'Content-Disposition: form-data; name="file"; filename="{Path(filename).name}"\r\n'.encode(),
+                content_disposition.encode(),
                 f"Content-Type: {mime_type}\r\n\r\n".encode(),
                 image,
                 b"\r\n",

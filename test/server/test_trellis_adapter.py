@@ -16,6 +16,15 @@ from jeuxRPG.multiplayer.trellis_adapter import (
     TrellisUnavailable,
 )
 
+GENERATION_RESPONSE = (
+    b'{"status":"COMPLETE","progress":100,'
+    b'"message":"Generation complete","model_url":"/download/model"}'
+)
+FAILED_STATUS_RESPONSE = (
+    b'{"status":"FAILED","progress":0,'
+    b'"message":"previous run failed","busy":false}'
+)
+
 
 class Response:
     def __init__(self, body=b"{}", status=200, headers=None):
