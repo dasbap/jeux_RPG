@@ -50,6 +50,8 @@ def _native_tick_worker(connection, database_path):
             except BaseException as error:
                 connection.send(("error", type(error).__name__, str(error)))
                 break
+            wall_ms = (time.perf_counter() - wall_started) * 1000
+            cpu_ms = (cpu_clock() - cpu_started) * 1000
             memory_current, memory_peak = tracemalloc.get_traced_memory()
             entity_counts = host.service.simulation_entity_counts()
             session_count = host.service.simulation_session_count()
@@ -80,8 +82,8 @@ def _native_tick_worker(connection, database_path):
                 (
                     "result",
                     advanced,
-                    (time.perf_counter() - wall_started) * 1000,
-                    (cpu_clock() - cpu_started) * 1000,
+                    wall_ms,
+                    cpu_ms,
                     memory_current,
                     memory_peak,
                     entity_counts,
@@ -353,8 +355,10 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             raise
         try:
             for tick_index in range(SCENARIO["tick_count"]):
-                time.sleep(SCENARIO["tick_interval_ms"] / 1000)
+                tick_started = False
                 try:
+                    time.sleep(SCENARIO["tick_interval_ms"] / 1000)
+                    tick_started = True
                     (
                         wall_ms,
                         cpu_ms,
@@ -369,8 +373,15 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                 except BaseException as error:
                     output = os.environ.get("P2P_BENCHMARK_OUTPUT")
                     if output:
+                        failed_tick_index = (
+                            len(wall_samples) if tick_started else len(wall_samples) - 1
+                        )
                         _write_native_failure_report(
-                            output, len(wall_samples), wall_samples, cpu_samples, error
+                            output,
+                            failed_tick_index,
+                            wall_samples,
+                            cpu_samples,
+                            error,
                         )
                     raise
                 cpu_samples.append(cpu_ms)
