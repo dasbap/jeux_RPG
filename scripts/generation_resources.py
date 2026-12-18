@@ -15,6 +15,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+import psutil
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
@@ -208,6 +210,60 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
         return None
     return matching_memory_mib[0] * 1024**2
 
+
+def process_tree_snapshot(pid: int) -> dict:
+    try:
+        root = psutil.Process(pid)
+        processes = [root, *root.children(recursive=True)]
+    except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+        return {"status": "unavailable", "pids": [], "rss_bytes": None, "unavailable_process_count": 1}
+    seen = set()
+    rss_total = 0
+    pids = []
+    unavailable = 0
+    for process in processes:
+        if process.pid in seen:
+            continue
+        seen.add(process.pid)
+        try:
+            rss_total += process.memory_info().rss
+            pids.append(process.pid)
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+            unavailable += 1
+    status = "available" if pids and not unavailable else "partial" if pids else "unavailable"
+    return {"status": status, "pids": sorted(pids), "rss_bytes": rss_total if pids else None, "unavailable_process_count": unavailable}
+
+
+def process_tree_vram_bytes(pids: Sequence[int], gpu_index: int = 0) -> int | None:
+    if not pids:
+        return None
+    executable = shutil.which("nvidia-smi")
+    if executable is None:
+        raise ResourceCheckError("nvidia-smi est absent pendant la mesure VRAM du groupe.")
+    try:
+        result = subprocess.run([executable, f"--id={gpu_index}", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=False, timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ResourceCheckError(f"Échec d'exécution de nvidia-smi : {error}") from error
+    if result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise ResourceCheckError(f"nvidia-smi a échoué ({result.returncode}) : {detail}")
+    matching = {}
+    try:
+        for row in csv.reader(result.stdout.splitlines(), strict=True):
+            if not row or all(not field.strip() for field in row):
+                continue
+            if len(row) != 2 or not row[0].strip().isdecimal():
+                raise ResourceCheckError("Sortie nvidia-smi invalide pour la VRAM du groupe.")
+            process_id = int(row[0].strip())
+            memory = row[1].strip()
+            if process_id not in pids:
+                continue
+            if not memory.isdecimal() or process_id in matching:
+                raise ResourceCheckError("Mesure VRAM du groupe ambiguë ou invalide.")
+            matching[process_id] = int(memory)
+    except csv.Error as error:
+        raise ResourceCheckError(f"Sortie CSV nvidia-smi invalide : {error}") from error
+    return sum(matching.values()) * 1024**2 if matching else None
 
 def _terminate_process_tree(
     process: subprocess.Popen, grace_seconds: float = 2
@@ -534,11 +590,16 @@ def run(
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
         peak_process_rss = process_rss_bytes(process.pid)
+        initial_tree = process_tree_snapshot(process.pid)
+        peak_tree_rss = initial_tree["rss_bytes"]
+        peak_tree_vram = None
+        tree_status = initial_tree["status"]
         telemetry_errors = []
         peak_process_vram = None
         if measure_vram:
             try:
                 peak_process_vram = process_vram_bytes(process.pid, gpu_index)
+                peak_tree_vram = process_tree_vram_bytes(initial_tree["pids"], gpu_index)
             except ResourceCheckError as error:
                 telemetry_errors.append(str(error))
         started = time.monotonic()
@@ -569,6 +630,14 @@ def run(
                 sample_ram = None
                 sample_vram = None
                 sample_rss = process_rss_bytes(process.pid)
+                tree_sample = process_tree_snapshot(process.pid)
+                sample_tree_vram = None
+                if tree_sample["status"] == "unavailable":
+                    tree_status = "unavailable"
+                elif tree_sample["status"] == "partial" and tree_status == "available":
+                    tree_status = "partial"
+                if tree_sample["rss_bytes"] is not None:
+                    peak_tree_rss = tree_sample["rss_bytes"] if peak_tree_rss is None else max(peak_tree_rss, tree_sample["rss_bytes"])
                 sample_process_vram = None
                 try:
                     sample_ram = available_ram_bytes()
@@ -590,8 +659,11 @@ def run(
                 if measure_vram:
                     try:
                         sample_process_vram = process_vram_bytes(process.pid, gpu_index)
+                        sample_tree_vram = process_tree_vram_bytes(tree_sample["pids"], gpu_index)
                     except ResourceCheckError as error:
                         telemetry_errors.append(str(error))
+                    if sample_tree_vram is not None:
+                        peak_tree_vram = sample_tree_vram if peak_tree_vram is None else max(peak_tree_vram, sample_tree_vram)
                     if sample_process_vram is not None:
                         peak_process_vram = (
                             sample_process_vram
@@ -608,6 +680,13 @@ def run(
                         "generator_process": {
                             "peak_rss_bytes": sample_rss,
                             "vram_bytes": sample_process_vram,
+                        },
+                        "process_tree": {
+                            "pids": tree_sample["pids"],
+                            "rss_bytes": tree_sample["rss_bytes"],
+                            "vram_bytes": sample_tree_vram,
+                            "measurement_status": tree_sample["status"],
+                            "unavailable_process_count": tree_sample["unavailable_process_count"],
                         },
                     }
                 )
@@ -645,10 +724,19 @@ def run(
                             if measure_vram
                             else "not_requested"
                         ),
-                        "process_scope": "direct_child_only",
+                        "process_scope": "root_and_observed_descendants",
+                        "root_process_role": "command_wrapper" if os.name == "nt" and Path(command[0]).suffix.lower() in {".cmd", ".bat"} else "generator_or_launcher",
+                        "process_tree": {
+                            "peak_sampled_rss_bytes": peak_tree_rss,
+                            "peak_sampled_vram_bytes": peak_tree_vram,
+                            "measurement_status": tree_status,
+                            "aggregation": "sum_of_simultaneous_live_process_rss_samples",
+                            "process_discovery": "psutil_recursive_children",
+                        },
                         "descendants": {
-                            "measurement_status": "not_measured",
-                            "included_in_generator_process": False,
+                            "measurement_status": tree_status,
+                            "included_in_process_tree": True,
+                            "individually_identified_by_pid": True,
                         },
                         "vram_measurement_method": (
                             "sampled nvidia-smi compute-apps PID match"
