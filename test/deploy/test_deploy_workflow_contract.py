@@ -62,7 +62,7 @@ def validate_required_checks(checks_source):
     assert required == REQUIRED_CHECKS, (
         "La liste des neuf contrôles CI requis est absente ou incorrecte."
     )
-    assert re.search(r"commits/\\{sha\\}/check-runs", checks_source), (
+    assert re.search(r"commits/\{sha\}/check-runs", checks_source), (
         "La récupération des contrôles doit cibler le SHA reçu."
     )
     assert re.search(
