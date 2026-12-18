@@ -444,7 +444,7 @@ async function send(page, type, payload) {
         sample_count: tickSamples.length,
         percentile_method: "nearest-rank (one-based rank, ceil(n*p))",
       },
-      sampleOutcomes: {
+      sample_outcomes: {
         attempts: benchmarkScenario.tick_count,
         successful: tickSamples.length,
         failed: benchmarkScenario.tick_count - tickSamples.length,
@@ -452,6 +452,7 @@ async function send(page, type, payload) {
         timeouts: 0,
         failure_rate: (benchmarkScenario.tick_count - tickSamples.length) / benchmarkScenario.tick_count,
       },
+      sample_count: tickSamples.length,
       tickWallMetricsMs: tickWallMetrics,
       tickCpuMetricsMs: tickCpuMetrics,
       performanceBudget: {
