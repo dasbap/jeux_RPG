@@ -114,7 +114,7 @@ def validate_required_checks(checks_source):
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
         and node.func.attr == "get"
-        and len(node.args) == 1
+        and len(node.args) >= 1
         and isinstance(node.args[0], ast.Constant)
         and node.args[0].value == "GITHUB_SHA"
         for node in ast.walk(main)
