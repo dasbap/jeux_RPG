@@ -140,10 +140,13 @@ def process_rss_bytes(pid: int) -> int | None:
             kernel32.CloseHandle(handle)
 
     status = Path(f"/proc/{pid}/status")
-    if status.is_file():
-        for line in status.read_text(encoding="ascii").splitlines():
-            if line.startswith("VmRSS:"):
-                return int(line.split()[1]) * 1024
+    try:
+        if status.is_file():
+            for line in status.read_text(encoding="ascii").splitlines():
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError):
+        return None
     return None
 
 
