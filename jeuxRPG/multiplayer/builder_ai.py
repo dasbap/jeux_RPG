@@ -3,8 +3,8 @@ import math
 import os
 import queue
 import threading
-from itertools import islice
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
+from itertools import islice
 
 DEFAULT_BASE_URL = "http://127.0.0.1:11434/v1"
 DEFAULT_MODEL = "qwen2.5-coder:7b"
