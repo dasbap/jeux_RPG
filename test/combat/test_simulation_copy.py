@@ -177,3 +177,15 @@ def test_clone_copies_mutable_objects_and_keeps_frozen_values():
 
     cloned["dataclass"].values[0]["value"] = 2
     assert original["list"][0]["value"] == 1
+
+def test_simulation_tree_clone_preserves_cycles_through_tuples():
+    original_list = []
+    original = (original_list,)
+    original_list.append(original)
+
+    expected = deepcopy(original)
+    cloned = clone_simulation_tree(original)
+
+    assert expected[0][0] is expected
+    assert cloned[0][0] is cloned
+    assert cloned[0] is not original[0]
