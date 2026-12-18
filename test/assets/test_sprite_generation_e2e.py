@@ -219,9 +219,7 @@ def test_invalid_png_descriptive_metadata_preserves_selected_sprite(tmp_path):
         assert maker.active_id == "hero"
         assert maker.identifier.get() == "hero"
         assert maker.document.sprite == before
-        assert maker.project.content["sprites"]["bindings"] == {
-            "class:Knight": "hero"
-        }
+        assert maker.project.content["sprites"]["bindings"] == {"class:Knight": "hero"}
     finally:
         if maker is not None:
             maker.window.after_cancel(maker.timer)
