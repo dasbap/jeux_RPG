@@ -47,6 +47,7 @@ def _native_tick_worker(
     trace_memory=True,
     initial_game_time=BENCHMARK_GAME_TIME,
     measure_timing=True,
+    session_ids=(),
 ):
     host = None
     try:
@@ -59,6 +60,7 @@ def _native_tick_worker(
         if trace_memory:
             tracemalloc.start()
         connection.send(("ready",))
+        tick_index = 0
         while True:
             command = connection.recv()
             if command[0] == "stop":
@@ -109,6 +111,11 @@ def _native_tick_worker(
                     ),
                     "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
                 }
+                tick_index += 1
+                if tick_index in (1, 10, 50, 100):
+                    diagnostics["state_sha256"] = _simulation_snapshot_digest(
+                        host, [{"session_id": session_id} for session_id in session_ids]
+                    )
             else:
                 wall_ms = None
                 cpu_ms = None
@@ -552,6 +559,7 @@ def _run_native_pass(
     initial_game_time,
     failure_wall_samples=None,
     failure_cpu_samples=None,
+    session_ids=None,
 ):
     output = os.environ.get("P2P_BENCHMARK_OUTPUT")
     wall_samples = []
@@ -561,6 +569,7 @@ def _run_native_pass(
     entity_counts = []
     session_counts = []
     simulation_diagnostics = []
+    intermediate_state_sha256 = {}
     report_wall_samples = (
         failure_wall_samples if failure_wall_samples is not None else wall_samples
     )
@@ -575,6 +584,7 @@ def _run_native_pass(
                 trace_memory,
                 initial_game_time,
                 not trace_memory,
+                tuple(session_ids or ()),
             ),
         )
     except BaseException as error:
@@ -623,6 +633,9 @@ def _run_native_pass(
                 entity_counts.append(tick_entity_counts)
                 session_counts.append(tick_session_count)
                 simulation_diagnostics.append(tick_diagnostics)
+                if "state_sha256" in tick_diagnostics:
+                    tick_index = len(wall_samples)
+                    intermediate_state_sha256[str(tick_index)] = tick_diagnostics["state_sha256"]
     finally:
         try:
             _stop_isolated_process(
@@ -646,6 +659,7 @@ def _run_native_pass(
         "entity_counts": entity_counts,
         "session_counts": session_counts,
         "simulation_diagnostics": simulation_diagnostics,
+        "intermediate_state_sha256": intermediate_state_sha256,
     }
 
 
@@ -750,18 +764,23 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path, monkeypatch):
         memory_database_path = tmp_path / "p2p-host-memory.sqlite3"
         shutil.copy2(database_path, timing_database_path)
         shutil.copy2(database_path, memory_database_path)
-        timing_pass = _run_native_pass(timing_database_path, False, initial_game_time)
+        session_ids = tuple(pair["session_id"] for pair in session_pairs)
+        timing_pass = _run_native_pass(
+            timing_database_path, False, initial_game_time, session_ids=session_ids
+        )
         wall_samples = timing_pass["wall_samples"]
         cpu_samples = timing_pass["cpu_samples"]
         entity_counts = timing_pass["entity_counts"]
         session_counts = timing_pass["session_counts"]
         simulation_diagnostics = timing_pass["simulation_diagnostics"]
+        intermediate_state_sha256 = timing_pass["intermediate_state_sha256"]
         memory_pass = _run_native_pass(
             memory_database_path,
             True,
             initial_game_time,
             wall_samples,
             cpu_samples,
+            session_ids=session_ids,
         )
         memory_current = memory_pass["memory_current"]
         memory_peak = memory_pass["memory_peak"]
@@ -785,6 +804,8 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path, monkeypatch):
                 memory_host, session_pairs
             )
             assert timing_state_digest == memory_state_digest
+            assert intermediate_state_sha256.get("100") == timing_state_digest
+            assert set(intermediate_state_sha256) == {"1", "10", "50", "100"}
         finally:
             memory_host.close()
         host.clients.update(client_registry)
@@ -908,6 +929,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path, monkeypatch):
             "python_memory_peak_bytes": memory_peak,
             "final_revision": restored_first["revision"],
             "simulation_state_sha256": timing_state_digest,
+            "intermediate_state_sha256": intermediate_state_sha256,
         }
         output = os.environ.get("P2P_BENCHMARK_OUTPUT")
         if output:
