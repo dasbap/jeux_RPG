@@ -4,6 +4,7 @@ import multiprocessing
 import os
 import pathlib
 import shutil
+import sys
 import time
 import tracemalloc
 from contextlib import suppress
@@ -1139,7 +1140,6 @@ def test_native_memory_pass_does_not_time_or_reload_simulation_state(monkeypatch
 
 @pytest.mark.performance
 def test_native_cpu_pass_never_uses_tracemalloc(monkeypatch):
-    import sys
     from jeuxRPG.multiplayer import fields, map_building, p2p_host
 
     sent = []
