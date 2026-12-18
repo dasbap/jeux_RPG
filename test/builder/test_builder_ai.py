@@ -418,3 +418,245 @@ def test_unavailable_provider_returns_safe_error_without_cloud_credentials(monke
         "Fournisseur IA indisponible ou réponse incompatible. "
         "Vérifiez l’URL, le modèle et le service configurés.",
     )
+
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        "not-json",
+        {},
+        {"choices": []},
+        {"choices": [{}]},
+        {"choices": [{"message": None}]},
+        {"choices": [{"message": {"content": {"unexpected": True}}}]},
+        {"choices": [{"message": {"tool_calls": "invalid"}}]},
+        {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call-1",
+                                "type": "function",
+                                "function": {"name": "list_maps", "arguments": "["},
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "",
+                                "type": "function",
+                                "function": {"name": "list_maps", "arguments": "{}"},
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call-1",
+                                "type": "custom",
+                                "function": {"name": "list_maps", "arguments": "{}"},
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call-1",
+                                "type": "function",
+                                "function": {"name": "list_maps", "arguments": "[]"},
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+    ],
+)
+def test_provider_response_rejects_malformed_payloads(data):
+    with pytest.raises((ValueError, json.JSONDecodeError)):
+        if data == "not-json":
+            json.loads(data)
+        builder_ai.parse_provider_response(data)
+
+
+def test_provider_response_accepts_valid_final_message():
+    message, calls, content = builder_ai.parse_provider_response(
+        {"choices": [{"message": {"role": "assistant", "content": "Réponse valide"}}]}
+    )
+
+    assert message["role"] == "assistant"
+    assert calls == []
+    assert content == "Réponse valide"
+
+
+def test_provider_response_accepts_only_valid_function_calls():
+    message, calls, content = builder_ai.parse_provider_response(
+        {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "tool_calls": [
+                            {
+                                "id": "call-1",
+                                "type": "function",
+                                "function": {"name": "list_maps", "arguments": "{}"},
+                            }
+                        ],
+                    }
+                }
+            ]
+        }
+    )
+
+    assert message["role"] == "assistant"
+    assert calls[0]["function"]["name"] == "list_maps"
+    assert content is None
+
+
+def test_new_send_cancels_previous_request_and_invalidates_its_id(monkeypatch):
+    class Entry:
+        def __init__(self):
+            self.prompts = ["première demande", "deuxième demande"]
+
+        def get(self, start, end):
+            return self.prompts.pop(0)
+
+        def delete(self, start, end):
+            return None
+
+    class Button:
+        def configure(self, **kwargs):
+            return None
+
+    class Status:
+        def set(self, value):
+            self.value = value
+
+    class Thread:
+        created = []
+
+        def __init__(self, target, args, daemon):
+            self.args = args
+            self.created.append(self)
+
+        def start(self):
+            return None
+
+    monkeypatch.setattr(builder_ai.threading, "Thread", Thread)
+    editor = SimpleNamespace(
+        maps={"rosee": {"name": "Rosée"}},
+        selected=Value("rosee"),
+        tool=Value("Déplacer"),
+    )
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.editor = editor
+    assistant.entry = Entry()
+    assistant.send_button = Button()
+    assistant.cancel_button = Button()
+    assistant.status = Status()
+    assistant.messages = []
+    assistant.active_cancel_event = None
+    assistant.request_id = 0
+    assistant.pending = Queue()
+
+    assistant.send()
+    first_event = assistant.active_cancel_event
+    first_request_id = Thread.created[-1].args[1]
+
+    assistant.send()
+
+    assert first_event.is_set()
+    assert assistant.active_cancel_event is not first_event
+    assert Thread.created[-1].args[1] > first_request_id
+    assert Thread.created[-1].args[3] is assistant.active_cancel_event
+    assert assistant.messages[-1]["content"] == "deuxième demande"
+
+
+def test_repeated_invalidation_cancels_each_request_and_closes_each_connection():
+    class Connection:
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.connection_lock = builder_ai.threading.Lock()
+    assistant.request_id = 0
+    assistant.send_button = SimpleNamespace(configure=lambda **kwargs: None)
+    assistant.cancel_button = SimpleNamespace(configure=lambda **kwargs: None)
+    events = []
+    connections = []
+
+    for _ in range(3):
+        event = builder_ai.threading.Event()
+        connection = Connection()
+        assistant.active_cancel_event = event
+        assistant.active_connection = connection
+        assistant._invalidate_request()
+        events.append(event)
+        connections.append(connection)
+
+    assert all(event.is_set() for event in events)
+    assert all(connection.closed for connection in connections)
+    assert assistant.active_connection is None
+    assert assistant.active_cancel_event is None
+    assert assistant.request_id == 3
+
+
+def test_provider_error_does_not_expose_credentials_or_sensitive_url(monkeypatch):
+    secret = "api-key-do-not-leak"
+    sensitive_url = "https://provider.test/private/path?token=do-not-leak"
+
+    class Connection:
+        def __init__(self, authority, timeout):
+            return None
+
+        def request(self, method, path, body, headers):
+            raise OSError(f"{sensitive_url} Authorization: Bearer {secret}")
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(builder_ai, "HTTPSConnection", Connection)
+    monkeypatch.setenv("RPG_BUILDER_AI_BASE_URL", "https://provider.test/private/path")
+    monkeypatch.setenv("RPG_BUILDER_AI_API_KEY", secret)
+    assistant = builder_ai.BuilderAIAssistant.__new__(builder_ai.BuilderAIAssistant)
+    assistant.pending = Queue()
+    assistant.connection_lock = builder_ai.threading.Lock()
+    assistant.active_connection = None
+
+    assistant.request(
+        [{"role": "user", "content": "Bonjour"}],
+        22,
+        {"maps": {}},
+        builder_ai.threading.Event(),
+    )
+
+    kind, message = assistant.pending.get_nowait()[1:]
+    assert kind == "error"
+    assert secret not in message
+    assert sensitive_url not in message
+    assert "do-not-leak" not in message
