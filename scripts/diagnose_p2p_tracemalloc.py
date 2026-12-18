@@ -213,18 +213,46 @@ def main():
         if requested_trace in {"0", "both"}:
             targets.append(("tracemalloc_off", _untraced_worker))
         for name, target in targets:
-            database_path = temp_dir / f"{name}.sqlite3"
-            shutil.copy2(base_database, database_path)
-            report["passes"][name] = _run_pass(
-                target,
-                database_path,
-                tick_count,
-                tick_interval_ms,
-                timeout_ms,
-            )
-            report["passes"][name]["simulation_state_sha256"] = _state_digest(
-                database_path, initial_game_time
-            )
+            runs = []
+            for iteration in range(1, 6):
+                database_path = temp_dir / f"{name}-{iteration}.sqlite3"
+                shutil.copy2(base_database, database_path)
+                result = _run_pass(
+                    target,
+                    database_path,
+                    tick_count,
+                    tick_interval_ms,
+                    timeout_ms,
+                )
+                result["simulation_state_sha256"] = _state_digest(
+                    database_path, initial_game_time
+                )
+                result["iteration"] = iteration
+                runs.append(result)
+            hashes = {result["simulation_state_sha256"] for result in runs}
+            if len(hashes) != 1:
+                raise AssertionError(
+                    f"Les cinq répétitions {name} n'ont pas le même état final."
+                )
+            cpu_samples = [
+                sample
+                for result in runs
+                for sample in result["tick_cpu_samples_ms"]
+            ]
+            wall_samples = [
+                sample
+                for result in runs
+                for sample in result["tick_wall_samples_ms"]
+            ]
+            report["passes"][name] = {
+                "runs": runs,
+                "aggregate": {
+                    "run_count": len(runs),
+                    "tick_cpu_metrics_ms": benchmark.summarize_samples(cpu_samples),
+                    "tick_wall_metrics_ms": benchmark.summarize_samples(wall_samples),
+                    "simulation_state_sha256": next(iter(hashes)),
+                },
+            }
         output = os.environ.get(
             "P2P_DIAGNOSTIC_OUTPUT", "p2p-native-tracemalloc-diagnostic.json"
         )
@@ -249,7 +277,8 @@ def main():
             )
             report["cprofile"] = _profile_report(profile_path)
         state_hashes = [
-            result["simulation_state_sha256"] for result in report["passes"].values()
+            result["aggregate"]["simulation_state_sha256"]
+            for result in report["passes"].values()
         ]
         if len(set(state_hashes)) > 1:
             raise AssertionError("Les passes de diagnostic ont divergé.")
