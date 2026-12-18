@@ -332,14 +332,38 @@ def _scenario_for_requested_client_count():
 
 
 def _simulation_snapshot_digest(host, session_pairs):
-    snapshots = {
-        pair["session_id"]: host.service.simulation_store.load_tutorial_data(
-            pair["session_id"]
+    aliases = {}
+    snapshots = {}
+    for index, pair in enumerate(session_pairs):
+        session_id = pair["session_id"]
+        aliases[session_id] = f"session-{index}"
+        for role in ("first", "second"):
+            client = pair[role]
+            record = host.client_store.find(client["client_id"])
+            if record is None:
+                raise AssertionError("Client absent pendant le calcul du hash.")
+            aliases[record["player_id"]] = f"player-{index}-{role}"
+        snapshots[aliases[session_id]] = (
+            host.service.simulation_store.load_tutorial_data(session_id)
         )
-        for pair in session_pairs
-    }
+
+    def normalize(value):
+        if isinstance(value, dict):
+            return {
+                aliases.get(key, key): normalize(nested)
+                for key, nested in value.items()
+            }
+        if isinstance(value, list):
+            return [normalize(nested) for nested in value]
+        if isinstance(value, str):
+            return aliases.get(value, value)
+        return value
+
     encoded = json.dumps(
-        snapshots, allow_nan=False, separators=(",", ":"), sort_keys=True
+        normalize(snapshots),
+        allow_nan=False,
+        separators=(",", ":"),
+        sort_keys=True,
     )
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
