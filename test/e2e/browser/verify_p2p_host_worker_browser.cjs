@@ -8,6 +8,17 @@ const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/play
 
 const benchmarkScenario = JSON.parse(fs.readFileSync("test/performance/p2p_runtime_scenario.json", "utf8"));
 const [firstClient, secondClient] = benchmarkScenario.clients;
+const requestedClientCount = Number(process.env.P2P_BENCHMARK_CLIENT_COUNT || 2);
+if (!Number.isInteger(requestedClientCount) || requestedClientCount < 2 || requestedClientCount % 2) throw new Error("P2P_BENCHMARK_CLIENT_COUNT must be an even number >= 2.");
+const benchmarkClients = Array.from({length: requestedClientCount}, (_, index) => ({
+  ...benchmarkScenario.clients[index % benchmarkScenario.clients.length],
+  client_id: `benchmark-client-${index + 1}`,
+  name: `Client benchmark ${index + 1}`,
+  resume_token: (index + 1).toString(16).padStart(64, "0"),
+  next_resume_token: (index + 101).toString(16).padStart(64, "0"),
+}));
+const extraPages = [];
+const extraSessions = [];
 let tickSamples = [];
 let tickAttempts = 0;
 
@@ -234,6 +245,7 @@ async function send(page, type, payload) {
 }
 
 (async () => {
+  benchmarkScenario.scenario_id = `p2p-${requestedClientCount}-clients-field-simulation-100-manual-ticks-v4`;
   assert.deepEqual(benchmarkScenario.actions, [
     "create:first",
     "join:second",
@@ -303,6 +315,48 @@ async function send(page, type, payload) {
     assert.equal(secondView.status, 200);
     assert.equal(firstView.body.revision, started.body.session.revision + 1);
     assert.equal(secondView.body.revision, firstView.body.revision);
+
+    const additionalPairs = [];
+    for (let index = 2; index < benchmarkClients.length; index += 2) {
+      const leader = benchmarkClients[index];
+      const member = benchmarkClients[index + 1];
+      const leaderPage = await context.newPage();
+      const memberPage = await context.newPage();
+      extraPages.push(leaderPage, memberPage);
+      await connect(leaderPage, origin, "shared");
+      await connect(memberPage, origin, "shared");
+      const leaderRegistration = await send(leaderPage, "register", {
+        client_id: leader.client_id, name: leader.name, class_name: leader.class_name,
+      });
+      const memberRegistration = await send(memberPage, "register", {
+        client_id: member.client_id, name: member.name, class_name: member.class_name,
+      });
+      assert.equal(leaderRegistration.status, 200);
+      assert.equal(memberRegistration.status, 200);
+      const extraCreated = await send(leaderPage, "command", {
+        request_id: `browser-p2p-create-${index}`, action: "create", params: {},
+      });
+      assert.equal(extraCreated.status, 200);
+      const extraSessionId = extraCreated.body.session.id;
+      const extraJoined = await send(memberPage, "command", {
+        request_id: `browser-p2p-join-${index}`, action: "join",
+        params: {invite: extraCreated.body.invite},
+      });
+      assert.equal(extraJoined.status, 200);
+      const extraStarted = await send(leaderPage, "command", {
+        request_id: `browser-p2p-tutorial-${index}`, action: "tutorial",
+        params: {field_mode: true},
+      });
+      assert.equal(extraStarted.status, 200);
+      const extraSeeded = await send(leaderPage, "benchmark_seed_rng", {
+        session_id: extraSessionId, random_seed: benchmarkScenario.random_seed,
+      });
+      assert.equal(extraSeeded.status, 200);
+      additionalPairs.push({leader, member, leaderPage, memberPage, sessionId: extraSessionId,
+        leaderToken: leaderRegistration.body.resume_token,
+        memberToken: memberRegistration.body.resume_token});
+    }
+    extraSessions.push(...additionalPairs);
     assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
 
     tickSamples = [];
@@ -318,6 +372,7 @@ async function send(page, type, payload) {
     }
     const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs);
     const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs);
+    assert.equal(tickSamples[0].sessionCount, benchmarkClients.length / 2);
     const tickWallMetrics = summarizeSamples(tickWallTimes);
     const tickCpuMetrics = summarizeSamples(tickCpuTimes);
     const tickMemoryCurrentBytes = Math.max(...tickSamples.map(sample => sample.memoryCurrentBytes));
@@ -338,6 +393,10 @@ async function send(page, type, payload) {
       firstView.body.revision + benchmarkScenario.tick_count,
     );
     const secondResumeToken = registeredSecond.body.resume_token;
+    for (const extraPage of extraPages) {
+      await extraPage.evaluate(() => window.p2pPort.close());
+      await extraPage.close();
+    }
     await firstPage.evaluate(() => window.p2pPort.close());
     await secondPage.evaluate(() => window.p2pPort.close());
     await firstPage.close();
@@ -375,6 +434,27 @@ async function send(page, type, payload) {
     assert(firstRestoredView.body.revision >= resumedFirst.body.state.revision);
     assert(secondRestoredView.body.revision >= resumedSecond.body.state.revision);
     assert(secondRestoredView.body.revision >= firstRestoredView.body.revision);
+    for (const pair of extraSessions) {
+      const leaderPage = await context.newPage();
+      const memberPage = await context.newPage();
+      await connect(leaderPage, origin, "restarted");
+      await connect(memberPage, origin, "restarted");
+      const resumedLeader = await send(leaderPage, "resume", {
+        client_id: pair.leader.client_id, resume_token: pair.leaderToken,
+        session_id: pair.sessionId,
+      });
+      const resumedMember = await send(memberPage, "resume", {
+        client_id: pair.member.client_id, resume_token: pair.memberToken,
+        session_id: pair.sessionId,
+      });
+      assert.equal(resumedLeader.status, 200);
+      assert.equal(resumedMember.status, 200);
+      const leaderState = await send(leaderPage, "state", {session_id: pair.sessionId});
+      const memberState = await send(memberPage, "state", {session_id: pair.sessionId});
+      assert.equal(leaderState.body.revision, memberState.body.revision);
+      await leaderPage.close();
+      await memberPage.close();
+    }
 
     process.stdout.write("P2P browser: validation du stockage navigateur.\\n");
     const storage = await restartedPage.evaluate(async () => {
@@ -433,7 +513,7 @@ async function send(page, type, payload) {
           parameters: {
             random_seed: benchmarkScenario.random_seed,
             actions: benchmarkScenario.actions,
-            client_count: benchmarkScenario.clients.length,
+          client_count: requestedClientCount,
             tick_count: benchmarkScenario.tick_count,
             tick_interval_ms: benchmarkScenario.tick_interval_ms,
             measurement_timeout_ms: benchmarkScenario.measurement_timeout_ms,
@@ -480,7 +560,7 @@ async function send(page, type, payload) {
       browser: browserName,
       scenarioId: benchmarkScenario.scenario_id,
       actions: benchmarkScenario.actions,
-      clientCount: 2,
+      clientCount: benchmarkClients.length,
       tickCount: tickSamples.length,
       tickIntervalMs: benchmarkScenario.tick_interval_ms,
       initialRevision: firstView.body.revision,
@@ -543,7 +623,7 @@ async function send(page, type, payload) {
         parameters: {
           random_seed: benchmarkScenario.random_seed,
           actions: benchmarkScenario.actions,
-          client_count: benchmarkScenario.clients.length,
+            client_count: requestedClientCount,
           tick_count: benchmarkScenario.tick_count,
           tick_interval_ms: benchmarkScenario.tick_interval_ms,
           measurement_timeout_ms: benchmarkScenario.measurement_timeout_ms,
@@ -570,7 +650,7 @@ async function send(page, type, payload) {
     scenarioId: benchmarkScenario.scenario_id,
     actions: benchmarkScenario.actions,
     randomSeed: benchmarkScenario.random_seed,
-    clientCount: benchmarkScenario.clients.length,
+    clientCount: requestedClientCount,
     tickCount: tickSamples.length,
     attemptedTickCount: tickAttempts,
     comparison_valid: false,

@@ -1,0 +1,75 @@
+{
+    "scenario_id":  "p2p-8-clients-field-simulation-100-manual-ticks-v4",
+    "clients":  [
+                    {
+                        "client_id":  "benchmark-client-1",
+                        "name":  "Client benchmark 1",
+                        "class_name":  "Knight",
+                        "resume_token":  "0000000000000000000000000000000000000000000000000000000000000001",
+                        "next_resume_token":  "0000000000000000000000000000000000000000000000000000000000000065"
+                    },
+                    {
+                        "client_id":  "benchmark-client-2",
+                        "name":  "Client benchmark 2",
+                        "class_name":  "Mage",
+                        "resume_token":  "0000000000000000000000000000000000000000000000000000000000000002",
+                        "next_resume_token":  "0000000000000000000000000000000000000000000000000000000000000066"
+                    },
+                    {
+                        "client_id":  "benchmark-client-3",
+                        "name":  "Client benchmark 3",
+                        "class_name":  "Knight",
+                        "resume_token":  "0000000000000000000000000000000000000000000000000000000000000003",
+                        "next_resume_token":  "0000000000000000000000000000000000000000000000000000000000000067"
+                    },
+                    {
+                        "client_id":  "benchmark-client-4",
+                        "name":  "Client benchmark 4",
+                        "class_name":  "Mage",
+                        "resume_token":  "0000000000000000000000000000000000000000000000000000000000000004",
+                        "next_resume_token":  "0000000000000000000000000000000000000000000000000000000000000068"
+                    },
+                    {
+                        "client_id":  "benchmark-client-5",
+                        "name":  "Client benchmark 5",
+                        "class_name":  "Knight",
+                        "resume_token":  "0000000000000000000000000000000000000000000000000000000000000005",
+                        "next_resume_token":  "0000000000000000000000000000000000000000000000000000000000000069"
+                    },
+                    {
+                        "client_id":  "benchmark-client-6",
+                        "name":  "Client benchmark 6",
+                        "class_name":  "Mage",
+                        "resume_token":  "0000000000000000000000000000000000000000000000000000000000000006",
+                        "next_resume_token":  "000000000000000000000000000000000000000000000000000000000000006a"
+                    },
+                    {
+                        "client_id":  "benchmark-client-7",
+                        "name":  "Client benchmark 7",
+                        "class_name":  "Knight",
+                        "resume_token":  "0000000000000000000000000000000000000000000000000000000000000007",
+                        "next_resume_token":  "000000000000000000000000000000000000000000000000000000000000006b"
+                    },
+                    {
+                        "client_id":  "benchmark-client-8",
+                        "name":  "Client benchmark 8",
+                        "class_name":  "Mage",
+                        "resume_token":  "0000000000000000000000000000000000000000000000000000000000000008",
+                        "next_resume_token":  "000000000000000000000000000000000000000000000000000000000000006c"
+                    }
+                ],
+    "tick_count":  100,
+    "tick_interval_ms":  200,
+    "measurement_timeout_ms":  10000,
+    "max_tick_cpu_ms":  100,
+    "max_python_memory_bytes":  268435456,
+    "actions":  [
+                    "create:first",
+                    "join:second",
+                    "tutorial:first:field_mode=true"
+                ],
+    "max_startup_ms":  8000,
+    "max_create_ms":  200,
+    "max_wasm_heap_bytes":  268435456,
+    "random_seed":  20261213
+}

@@ -265,8 +265,32 @@ SCENARIO = json.loads(
 )
 
 
+def _scenario_for_requested_client_count():
+    requested_count = int(os.environ.get("P2P_BENCHMARK_CLIENT_COUNT", "2"))
+    if requested_count < 2 or requested_count % 2:
+        raise ValueError("P2P_BENCHMARK_CLIENT_COUNT doit être un nombre pair >= 2.")
+    clients = []
+    for index in range(requested_count):
+        template = SCENARIO["clients"][index % len(SCENARIO["clients"])]
+        client = dict(template)
+        client.update(
+            client_id=f"benchmark-client-{index + 1}",
+            name=f"Client benchmark {index + 1}",
+            resume_token=f"{index + 1:064x}",
+            next_resume_token=f"{index + 101:064x}",
+        )
+        clients.append(client)
+    scenario = dict(SCENARIO)
+    scenario["clients"] = clients
+    scenario["scenario_id"] = (
+        f"p2p-{requested_count}-clients-field-simulation-100-manual-ticks-v4"
+    )
+    return scenario
+
+
 @pytest.mark.performance
 def test_native_p2p_runtime_benchmark(record_property, tmp_path):
+    scenario = _scenario_for_requested_client_count()
     os.environ["RPG_MAPS_FILE"] = str(
         pathlib.Path(__file__).resolve().parents[2]
         / "test"
@@ -275,64 +299,73 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     )
     from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
-    first, second = SCENARIO["clients"]
     assert SCENARIO["actions"] == [
         "create:first",
         "join:second",
         "tutorial:first:field_mode=true",
     ]
+    clients = scenario["clients"]
+    session_pairs = []
     register_started = time.perf_counter()
     database_path = tmp_path / "p2p-host.sqlite3"
     host = P2PHostRuntime(database_path=database_path, living_world=True)
     try:
-        host.register(
-            first["client_id"],
-            first["name"],
-            first["class_name"],
-            first["resume_token"],
-        )
+        for client in clients:
+            host.register(
+                client["client_id"],
+                client["name"],
+                client["class_name"],
+                client["resume_token"],
+            )
         register_latency_ms = (time.perf_counter() - register_started) * 1000
-        host.register(
-            second["client_id"],
-            second["name"],
-            second["class_name"],
-            second["resume_token"],
-        )
-        create_started = time.perf_counter()
-        created = host.command(first["client_id"], "benchmark-create", "create", {})
-        create_latency_ms = (time.perf_counter() - create_started) * 1000
-        session_id = created["session"]["id"]
-        joined = host.command(
-            second["client_id"],
-            "benchmark-join",
-            "join",
-            {"invite": created["invite"]},
-        )
-        assert len(joined["session"]["players"]) == 2
-        started = host.command(
-            first["client_id"],
-            "benchmark-tutorial",
-            "tutorial",
-            {"field_mode": True},
-        )
-        assert started["session"]["state"] == "running"
-        party = host.service.simulation_store.load_tutorial_data(session_id)
-        party["_simulation_rng"] = {
-            "version": 1,
-            "algorithm": "splitmix64",
-            "state": SCENARIO["random_seed"],
-        }
-        expected_revision = host.state(first["client_id"], session_id)["revision"]
-        host.service.simulation_store.save_tutorial_data(
-            session_id,
-            party,
-            expected_revision=expected_revision,
-        )
-        initial_revision = host.state(first["client_id"], session_id)["revision"]
-        first_view = host.state(first["client_id"], session_id)
-        second_view = host.state(second["client_id"], session_id)
-        assert first_view["revision"] == second_view["revision"]
-        assert first_view["revision"] == started["session"]["revision"] + 1
+        create_latency_ms = 0.0
+        for pair_index in range(0, len(clients), 2):
+            first, second = clients[pair_index : pair_index + 2]
+            create_started = time.perf_counter()
+            created = host.command(
+                first["client_id"], f"benchmark-create-{pair_index}", "create", {}
+            )
+            create_latency_ms = max(
+                create_latency_ms, (time.perf_counter() - create_started) * 1000
+            )
+            session_id = created["session"]["id"]
+            joined = host.command(
+                second["client_id"],
+                f"benchmark-join-{pair_index}",
+                "join",
+                {"invite": created["invite"]},
+            )
+            assert len(joined["session"]["players"]) == 2
+            started = host.command(
+                first["client_id"],
+                f"benchmark-tutorial-{pair_index}",
+                "tutorial",
+                {"field_mode": True},
+            )
+            assert started["session"]["state"] == "running"
+            party = host.service.simulation_store.load_tutorial_data(session_id)
+            party["_simulation_rng"] = {
+                "version": 1,
+                "algorithm": "splitmix64",
+                "state": scenario["random_seed"],
+            }
+            expected_revision = host.state(first["client_id"], session_id)["revision"]
+            host.service.simulation_store.save_tutorial_data(
+                session_id, party, expected_revision=expected_revision
+            )
+            first_view = host.state(first["client_id"], session_id)
+            second_view = host.state(second["client_id"], session_id)
+            assert first_view["revision"] == second_view["revision"]
+            assert first_view["revision"] == started["session"]["revision"] + 1
+            session_pairs.append(
+                {
+                    "first": first,
+                    "second": second,
+                    "session_id": session_id,
+                    "initial_revision": first_view["revision"],
+                }
+            )
+        initial_revision = session_pairs[0]["initial_revision"]
         client_registry = {
             client_id: dict(client) for client_id, client in host.clients.items()
         }
@@ -420,32 +453,49 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         entity_count = sum(entity_counts[0].values())
         session_count = session_counts[0]
         assert entity_count > 0
-        assert session_count > 0
+        assert session_count == len(clients) // 2
         assert len(set(session_counts)) == 1
-        final_revision = host.state(first["client_id"], session_id)["revision"]
-        assert final_revision > started["session"]["revision"]
+        final_revisions = {
+            pair["session_id"]: host.state(
+                pair["first"]["client_id"], pair["session_id"]
+            )["revision"]
+            for pair in session_pairs
+        }
+        assert all(
+            final_revisions[pair["session_id"]] > pair["initial_revision"]
+            for pair in session_pairs
+        )
         host.close()
         resume_started = time.perf_counter()
         host = P2PHostRuntime(database_path=database_path, living_world=True)
-        resumed_first = host.resume(
-            first["client_id"],
-            first["resume_token"],
-            first["next_resume_token"],
-            session_id,
-        )
+        for pair in session_pairs:
+            resumed_first = host.resume(
+                pair["first"]["client_id"],
+                pair["first"]["resume_token"],
+                pair["first"]["next_resume_token"],
+                pair["session_id"],
+            )
+            resumed_second = host.resume(
+                pair["second"]["client_id"],
+                pair["second"]["resume_token"],
+                pair["second"]["next_resume_token"],
+                pair["session_id"],
+            )
+            assert (
+                resumed_first["state"]["revision"]
+                == resumed_second["state"]["revision"]
+            )
+            assert (
+                resumed_first["state"]["revision"]
+                == final_revisions[pair["session_id"]]
+            )
+            restored_first = host.state(pair["first"]["client_id"], pair["session_id"])
+            restored_second = host.state(
+                pair["second"]["client_id"], pair["session_id"]
+            )
+            assert restored_first["revision"] == restored_second["revision"]
+            assert restored_first["revision"] == resumed_first["state"]["revision"]
         resume_latency_ms = (time.perf_counter() - resume_started) * 1000
-        resumed_second = host.resume(
-            second["client_id"],
-            second["resume_token"],
-            second["next_resume_token"],
-            session_id,
-        )
-        assert resumed_first["state"]["revision"] == resumed_second["state"]["revision"]
-        assert resumed_first["state"]["revision"] == final_revision
-        restored_first = host.state(first["client_id"], session_id)
-        restored_second = host.state(second["client_id"], session_id)
-        assert restored_first["revision"] == restored_second["revision"]
-        assert restored_first["revision"] == resumed_first["state"]["revision"]
         wall_samples.sort()
         cpu_samples.sort()
         wall_metrics = summarize_samples(wall_samples)
@@ -466,11 +516,11 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         record_property("native_python_memory_peak_bytes", memory_peak)
         report = {
             "metadata": environment_metadata(
-                SCENARIO["scenario_id"],
+                scenario["scenario_id"],
                 {
                     "random_seed": SCENARIO["random_seed"],
                     "actions": SCENARIO["actions"],
-                    "client_count": len(SCENARIO["clients"]),
+                    "client_count": len(scenario["clients"]),
                     "tick_count": SCENARIO["tick_count"],
                     "tick_interval_ms": SCENARIO["tick_interval_ms"],
                     "measurement_timeout_ms": SCENARIO["measurement_timeout_ms"],
@@ -496,9 +546,9 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "session_count": session_count,
             "simulation_diagnostics": simulation_diagnostics[0],
             "initial_revision": initial_revision,
-            "scenario_id": SCENARIO["scenario_id"],
+            "scenario_id": scenario["scenario_id"],
             "actions": SCENARIO["actions"],
-            "client_count": len(SCENARIO["clients"]),
+            "client_count": len(scenario["clients"]),
             "tick_count": len(wall_samples),
             "tick_interval_ms": SCENARIO["tick_interval_ms"],
             "register_latency_ms": round(register_latency_ms, 2),
