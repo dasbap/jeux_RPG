@@ -226,6 +226,25 @@ def test_blueprint_cache_key_tracks_class_tables_and_map_source(catalog, monkeyp
     assert len(tutorial._BLUEPRINTS) == first_source_size + 1
 
 
+def test_blueprint_results_match_with_cache_disabled(catalog, monkeypatch):
+    cached = tutorial.pack(tutorial.blueprint("sentinelle", 3))
+
+    def build_without_cache(class_name, level):
+        actor = progression.configure(
+            Character.create(class_name, "blueprint", "Modèle")
+        )
+        if level > 1:
+            actor.gain_exp(
+                sum(progression.required(value) for value in range(1, level))
+            )
+        return actor
+
+    monkeypatch.setattr(tutorial, "_cached_blueprint", build_without_cache)
+    uncached = tutorial.pack(tutorial.blueprint("sentinelle", 3))
+
+    assert uncached == cached
+
+
 def test_blueprint_cache_is_bounded_lru(catalog):
     tutorial.blueprint.cache_clear()
     for index in range(129):
