@@ -92,9 +92,7 @@ def validate_step_order(workflow):
     )
     positions = []
     for step in DEPLOY_STEPS:
-        match = re.search(
-            rf"(?m)^      - name: {re.escape(step)}$", deploy.group(1)
-        )
+        match = re.search(rf"(?m)^      - name: {re.escape(step)}$", deploy.group(1))
         assert match, f"Étape de publication absente : {step}"
         positions.append(match.start())
     assert positions == sorted(positions), (
