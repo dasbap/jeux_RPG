@@ -190,6 +190,7 @@ def compare_reports(scenario, native, pyodide):
             len(native_wall) + len(pyodide_wall),
             0,
         ),
+        "sample_count": len(native_wall) + len(pyodide_wall),
         "native_python": {
             "register_latency_ms": round(native_startup[0], 4),
             "create_latency_ms": round(create_latencies[0], 4),
@@ -355,7 +356,7 @@ def incomplete_comparison_report(scenario, native, pyodide, error):
     failed = native_outcomes["failed"] + pyodide_outcomes["failed"]
     incomplete = native_outcomes["incomplete"] + pyodide_outcomes["incomplete"]
     timeouts = native_outcomes["timeouts"] + pyodide_outcomes["timeouts"]
-    sample_count = len(native_wall) + len(native_cpu) + len(pyodide_wall) + len(pyodide_cpu)
+    sample_count = native_count + pyodide_count
     return {
         "metadata": environment_metadata(
             scenario.get("scenario_id", "unknown"),
