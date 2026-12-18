@@ -95,7 +95,6 @@ def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     assert "estimated_ram_consumption_bytes" not in data
 
 
-
 def _generation_worker(lock_path, events, duration):
     with resources.generation_slot(lock_path=lock_path, poll_seconds=0.01):
         events.put(("start", time.monotonic()))
@@ -124,7 +123,9 @@ def test_independent_processes_never_hold_the_generation_slot_together(tmp_path)
     assert active == 0
 
 
-@pytest.mark.skipif(os.name == "nt", reason="L'héritage du descripteur de verrou est POSIX.")
+@pytest.mark.skipif(
+    os.name == "nt", reason="L'héritage du descripteur de verrou est POSIX."
+)
 def test_child_keeps_lock_after_parent_is_killed(tmp_path):
     lock = tmp_path / "generation.lock"
     marker = tmp_path / "child-started"
@@ -232,7 +233,9 @@ def test_process_vram_measurement_matches_exact_pid(monkeypatch):
     assert resources.process_vram_bytes(789, 0) is None
 
 
-@pytest.mark.skipif(os.name == "nt", reason="Ce test vérifie les groupes de processus POSIX.")
+@pytest.mark.skipif(
+    os.name == "nt", reason="Ce test vérifie les groupes de processus POSIX."
+)
 def test_timeout_terminates_grandchild_process(tmp_path):
     marker = tmp_path / "grandchild-survived"
     grandchild_code = (
@@ -294,7 +297,9 @@ def test_keyboard_interrupt_terminates_grandchild_process(tmp_path):
     with resources.generation_slot(lock_path=tmp_path / "generation.lock"):
         pass
 
-@pytest.mark.skipif(os.name != "nt", reason="Ce test vérifie les Windows Job Objects.")
+@pytest.mark.skipif(
+    os.name != "nt", reason="Ce test vérifie les Windows Job Objects."
+)
 def test_parent_termination_kills_job_children_and_releases_lock(tmp_path):
     lock = tmp_path / "generation.lock"
     started = tmp_path / "windows-child-started"
