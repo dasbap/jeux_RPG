@@ -2,7 +2,7 @@
 
 Date du contrôle : 18 décembre 2026  
 Révision de départ examinée : `868cfbf48d4dd3cbf1cd826d1228b2078a0d3454`  
-Révision contenant le contrôle automatisé ajouté : `891e2b6c4cbbd7ec1e526af6f2b1c3f427c3517f`
+HEAD courant de validation : `20bc8f3d68ec5120196dfda61ca9f7e5018601df`
 
 ## Résultats
 
@@ -14,7 +14,7 @@ Révision contenant le contrôle automatisé ajouté : `891e2b6c4cbbd7ec1e526af6
 | Packaging Docker | Vérification statique | Les cibles, étapes Docker et destinations des artefacts ont été comparées à `build-distribution.cmd`, `scripts/build-docker.sh`, `deploy/build/Dockerfile` et `scripts/build_container.py`. |
 | Docstrings | Revue ciblée | Les contrats des méthodes inspectées ont été comparés aux signatures et aux branches d'implémentation. Ce contrôle n'est pas un audit exhaustif de toutes les docstrings. |
 | Test automatisé | Ajouté | `test/documentation/test_readme_links.py` vérifie les cibles locales des liens dans les README, en ignorant les blocs de code et les URL externes. |
-| Cinq workflows CI | En attente sur le nouveau HEAD | Les cinq workflows verts du SHA `868cfbf...` ne valident pas le nouveau commit qui ajoute le test. |
+| Cinq workflows CI | En cours sur le HEAD courant | Les cinq workflows doivent terminer sur `20bc8f3...` ; les résultats d'un SHA antérieur ne sont pas réutilisés. Le premier passage de lint a signalé un formatage Ruff, corrigé dans le commit courant. |
 
 ## Vérifications statiques détaillées
 
@@ -38,6 +38,6 @@ Les éléments suivants ne sont pas déclarés vérifiés :
 
 ## Décision
 
-Le contrôle automatisé des liens relatifs dans les README est ajouté, mais son exécution doit être confirmée par la CI du nouveau HEAD. Les validations manuelles d'exécution, d'interface graphique, d'ancres, de liens externes et de ressources restent ouvertes.
+Le contrôle automatisé des liens relatifs dans les README est ajouté. Son résultat doit être confirmé par la CI du HEAD courant. Les validations manuelles d'exécution, d'interface graphique, d'ancres, de liens externes et de ressources restent ouvertes.
 
 La PR doit rester en brouillon. Aucun merge ni déploiement n'est effectué.
