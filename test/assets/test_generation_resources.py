@@ -3,8 +3,10 @@
 import json
 import multiprocessing
 import os
+import signal
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -256,10 +258,9 @@ def test_timeout_terminates_grandchild_process(tmp_path):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Ce test vérifie les groupes de processus POSIX.")
-def test_keyboard_interrupt_terminates_grandchild_process(monkeypatch, tmp_path):
+def test_keyboard_interrupt_terminates_grandchild_process(tmp_path):
     marker = tmp_path / "interrupt-grandchild-survived"
     started = tmp_path / "interrupt-grandchild-started"
-    original_sleep = time.sleep
     grandchild_code = (
         "import time; from pathlib import Path; "
         f"Path({str(started)!r}).write_text('started'); "
@@ -272,25 +273,26 @@ def test_keyboard_interrupt_terminates_grandchild_process(monkeypatch, tmp_path)
         "time.sleep(10)"
     )
 
-    def interrupt_after_child_starts(_seconds):
+    def send_interrupt():
         deadline = time.monotonic() + 3
         while not started.exists() and time.monotonic() < deadline:
-            original_sleep(0.01)
-        assert started.exists()
-        raise KeyboardInterrupt
+            time.sleep(0.01)
+        if started.exists():
+            os.kill(os.getpid(), signal.SIGINT)
 
-    monkeypatch.setattr(resources.time, "sleep", interrupt_after_child_starts)
+    interrupter = threading.Thread(target=send_interrupt, daemon=True)
+    interrupter.start()
     with pytest.raises(KeyboardInterrupt):
         resources.run(
             [sys.executable, "-c", child_code],
             lock_path=tmp_path / "generation.lock",
             sample_interval_seconds=0.01,
         )
-    original_sleep(0.9)
+    interrupter.join(timeout=3)
+    time.sleep(0.9)
     assert not marker.exists()
     with resources.generation_slot(lock_path=tmp_path / "generation.lock"):
         pass
-
 
 @pytest.mark.skipif(os.name != "nt", reason="Ce test vérifie les Windows Job Objects.")
 def test_parent_termination_kills_job_children_and_releases_lock(tmp_path):
