@@ -8,6 +8,19 @@ import time
 import tracemalloc
 from contextlib import suppress
 
+BENCHMARK_GAME_TIME = 1_800_000_000.0
+
+
+class _ManualBenchmarkClock:
+    def __init__(self, value=BENCHMARK_GAME_TIME):
+        self.value = value
+
+    def now(self):
+        return self.value
+
+    def advance(self, seconds):
+        self.value += seconds
+
 import pytest
 
 from scripts.performance_metrics import (
@@ -28,12 +41,20 @@ def _terminate_process(process):
         raise RuntimeError("Le processus benchmark enfant n'a pas pu être arrêté.")
 
 
-def _native_tick_worker(connection, database_path, trace_memory=True):
+def _native_tick_worker(
+    connection,
+    database_path,
+    trace_memory=True,
+    initial_game_time=BENCHMARK_GAME_TIME,
+):
     host = None
     try:
         from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
-        host = P2PHostRuntime(database_path=database_path, living_world=True)
+        clock = _ManualBenchmarkClock(initial_game_time)
+        host = P2PHostRuntime(
+            clock=clock, database_path=database_path, living_world=True
+        )
         if trace_memory:
             tracemalloc.start()
         connection.send(("ready",))
@@ -48,6 +69,7 @@ def _native_tick_worker(connection, database_path, trace_memory=True):
             wall_started = time.perf_counter()
             cpu_started = cpu_clock()
             try:
+                clock.advance(SCENARIO["tick_interval_ms"] / 1000)
                 advanced = host.tick()
                 if advanced is not True:
                     raise RuntimeError("host.tick() n'a pas avancé la simulation.")
@@ -328,7 +350,10 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     session_pairs = []
     register_started = time.perf_counter()
     database_path = tmp_path / "p2p-host.sqlite3"
-    host = P2PHostRuntime(database_path=database_path, living_world=True)
+    benchmark_clock = _ManualBenchmarkClock()
+    host = P2PHostRuntime(
+        clock=benchmark_clock, database_path=database_path, living_world=True
+    )
     try:
         for client in clients:
             host.register(
@@ -389,6 +414,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         client_registry = {
             client_id: dict(client) for client_id, client in host.clients.items()
         }
+        initial_game_time = benchmark_clock.now()
         wall_samples = []
         cpu_samples = []
         entity_counts = []
@@ -402,7 +428,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         shutil.copy2(database_path, memory_database_path)
         try:
             process, connection = _start_isolated_process(
-                _native_tick_worker, (str(timing_database_path), False)
+                _native_tick_worker, (str(timing_database_path), False, initial_game_time)
             )
         except BaseException as error:
             output = os.environ.get("P2P_BENCHMARK_OUTPUT")
@@ -470,7 +496,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         memory_peak = 0
         try:
             memory_process, memory_connection = _start_isolated_process(
-                _native_tick_worker, (str(memory_database_path), True)
+                _native_tick_worker, (str(memory_database_path), True, initial_game_time)
             )
         except BaseException as error:
             output = os.environ.get("P2P_BENCHMARK_OUTPUT")
@@ -530,9 +556,19 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                             error,
                         )
                 raise
-        host = P2PHostRuntime(database_path=timing_database_path, living_world=True)
+        final_game_time = initial_game_time + (
+            SCENARIO["tick_count"] * SCENARIO["tick_interval_ms"] / 1000
+        )
+        final_clock = _ManualBenchmarkClock(final_game_time)
+        host = P2PHostRuntime(
+            clock=final_clock,
+            database_path=timing_database_path,
+            living_world=True,
+        )
         memory_host = P2PHostRuntime(
-            database_path=memory_database_path, living_world=True
+            clock=_ManualBenchmarkClock(final_game_time),
+            database_path=memory_database_path,
+            living_world=True,
         )
         try:
             timing_state_digest = _simulation_snapshot_digest(host, session_pairs)
@@ -560,7 +596,11 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         )
         host.close()
         resume_started = time.perf_counter()
-        host = P2PHostRuntime(database_path=database_path, living_world=True)
+        host = P2PHostRuntime(
+            clock=_ManualBenchmarkClock(final_game_time),
+            database_path=timing_database_path,
+            living_world=True,
+        )
         for pair in session_pairs:
             resumed_first = host.resume(
                 pair["first"]["client_id"],
@@ -658,6 +698,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
             "python_memory_current_bytes": memory_current,
             "python_memory_peak_bytes": memory_peak,
             "final_revision": restored_first["revision"],
+            "simulation_state_sha256": timing_state_digest,
         }
         output = os.environ.get("P2P_BENCHMARK_OUTPUT")
         if output:
