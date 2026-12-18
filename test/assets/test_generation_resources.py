@@ -95,6 +95,10 @@ def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     assert data["generator_process"]["process_scope"] == "direct_child_only"
     assert data["generator_process"]["descendants"]["measurement_status"] == "not_measured"
     assert data["generator_process"]["vram_measurement_status"] == "not_requested"
+    assert len(data["samples"]) >= 2
+    assert data["samples"][0]["system_memory"]["ram_available_bytes"] == 8 * resources.GIB
+    assert data["samples"][0]["generator_process"]["rss_bytes"] is not None
+    assert "vram_bytes" in data["samples"][0]["generator_process"]
     assert "estimated_ram_consumption_bytes" not in data
 
 
