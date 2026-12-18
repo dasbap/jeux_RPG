@@ -9,6 +9,7 @@ import json
 import math
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -212,9 +213,14 @@ def run(
     report_path: str | Path | None = None,
     sample_interval_seconds: float = 0.25,
     measure_vram: bool = False,
+    timeout_seconds: float | None = None,
 ) -> int:
     if not command:
         raise ValueError("Une commande de génération est requise.")
+    if timeout_seconds is not None and (
+        not math.isfinite(timeout_seconds) or timeout_seconds <= 0
+    ):
+        raise ValueError("timeout_seconds doit être fini et strictement positif.")
     with generation_slot(
         required_ram_gib=required_ram_gib,
         required_vram_gib=required_vram_gib,
@@ -252,6 +258,7 @@ def run(
                 pass_fds=(resources.lock_file_descriptor,)
                 if os.name != "nt" and resources.lock_file_descriptor is not None
                 else (),
+                start_new_session=os.name != "nt",
             )
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
@@ -260,6 +267,25 @@ def run(
         exit_code = None
         try:
             while process.poll() is None:
+                if (
+                    timeout_seconds is not None
+                    and time.monotonic() - started >= timeout_seconds
+                ):
+                    if os.name == "nt":
+                        subprocess.run(
+                            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                            capture_output=True,
+                            check=False,
+                            timeout=10,
+                        )
+                    else:
+                        try:
+                            os.killpg(process.pid, signal.SIGTERM)
+                            process.wait(timeout=2)
+                        except subprocess.TimeoutExpired:
+                            os.killpg(process.pid, signal.SIGKILL)
+                    exit_code = 124
+                    break
                 time.sleep(sample_interval_seconds)
                 try:
                     minimum_ram = min(minimum_ram, available_ram_bytes())
@@ -269,7 +295,8 @@ def run(
                         )
                 except ResourceCheckError as error:
                     telemetry_errors.append(str(error))
-            exit_code = process.wait()
+            if exit_code is None:
+                exit_code = process.wait()
             return exit_code
         except KeyboardInterrupt:
             if os.name == "nt":
@@ -332,6 +359,7 @@ def main() -> int:
     parser.add_argument("--report")
     parser.add_argument("--sample-interval-seconds", type=float, default=0.25)
     parser.add_argument("--measure-vram", action="store_true")
+    parser.add_argument("--timeout-seconds", type=float)
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
@@ -345,6 +373,7 @@ def main() -> int:
             report_path=args.report,
             sample_interval_seconds=args.sample_interval_seconds,
             measure_vram=args.measure_vram,
+            timeout_seconds=args.timeout_seconds,
         )
     except (ResourceCheckError, ValueError, OSError) as error:
         print(f"GENERATION_REFUSED: {error}", file=sys.stderr)
