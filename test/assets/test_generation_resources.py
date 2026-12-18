@@ -156,3 +156,29 @@ def test_child_keeps_lock_after_parent_is_killed(tmp_path):
         timeout=4,
     )
     assert float(contender.stdout.strip()) >= 0.4
+
+
+
+def test_run_releases_lock_after_child_returns_error(tmp_path):
+    lock = tmp_path / "generation.lock"
+    result = resources.run(
+        [sys.executable, "-c", "raise SystemExit(7)"],
+        lock_path=lock,
+        sample_interval_seconds=0.01,
+    )
+    assert result == 7
+    with resources.generation_slot(lock_path=lock):
+        pass
+
+
+def test_run_terminates_timed_out_child_and_releases_lock(tmp_path):
+    lock = tmp_path / "generation.lock"
+    result = resources.run(
+        [sys.executable, "-c", "import time; time.sleep(10)"],
+        lock_path=lock,
+        sample_interval_seconds=0.01,
+        timeout_seconds=0.1,
+    )
+    assert result == 124
+    with resources.generation_slot(lock_path=lock):
+        pass
