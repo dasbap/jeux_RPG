@@ -64,8 +64,10 @@ def _blueprint_key(class_name, level):
     return (
         class_name,
         level,
+        id(content.DATA),
         id(content.DATA.get("classes")),
         id(content.DATA.get("skills")),
+        id(content.DATA.get("gameplay")),
         class_versions,
         id(map_building.MOBS),
         source_version,
