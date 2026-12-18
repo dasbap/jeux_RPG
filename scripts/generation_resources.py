@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -194,18 +194,12 @@ def _terminate_process_tree(
         except subprocess.TimeoutExpired:
             process.kill()
     else:
-        try:
+        with suppress(ProcessLookupError):
             os.killpg(process.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        try:
+        with suppress(subprocess.TimeoutExpired):
             process.wait(timeout=grace_seconds)
-        except subprocess.TimeoutExpired:
-            pass
-        try:
+        with suppress(ProcessLookupError):
             os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
     process.wait()
 
 
@@ -277,7 +271,7 @@ def generation_slot(
                 if lock_timeout_seconds is not None and elapsed >= lock_timeout_seconds:
                     raise ResourceCheckError(
                         "Délai dépassé en attendant le verrou de génération."
-                    )
+                    ) from error
                 wait_seconds = (
                     min(poll_seconds, lock_timeout_seconds - elapsed)
                     if lock_timeout_seconds is not None
