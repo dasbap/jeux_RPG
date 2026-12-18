@@ -331,25 +331,53 @@ def _scenario_for_requested_client_count():
     return scenario
 
 
-def _simulation_snapshot_digest(host, session_pairs):
+_SIMULATION_HASH_EXCLUDED_FIELDS = frozenset(
+    {
+        "token",
+        "token_hash",
+        "resume_token",
+        "resume_token_hash",
+        "invite",
+        "invite_hash",
+        "digest",
+        "created_at",
+        "updated_at",
+        "last_seen_at",
+        "wall_time",
+        "wall_timestamp",
+        "timestamp",
+        "expires",
+        "expires_at",
+        "expiration",
+        "expiration_at",
+    }
+)
+
+
+def _normalized_simulation_snapshot(host, session_pairs):
+    store = host.service.simulation_store
+    requested_sessions = {pair["session_id"] for pair in session_pairs}
+    ordered_sessions = tuple(
+        session_id
+        for session_id in store.list_running_sessions()
+        if session_id in requested_sessions
+    )
+    if len(ordered_sessions) != len(requested_sessions):
+        raise AssertionError("Session absente ou non ordonnée pendant le calcul du hash.")
+
     session_aliases = {}
     player_aliases = {}
     snapshots = {}
-    for pair in session_pairs:
-        session_id = pair["session_id"]
-        if session_id not in session_aliases:
-            session_aliases[session_id] = f"session_{len(session_aliases) + 1}"
-        for role in ("first", "second"):
-            client = pair[role]
-            record = host.client_store.find(client["client_id"])
-            if record is None:
-                raise AssertionError("Client absent pendant le calcul du hash.")
-            player_id = record["player_id"]
+    for session_id in ordered_sessions:
+        session_aliases[session_id] = f"session_{len(session_aliases) + 1}"
+        players = store.list_session_players(session_id)
+        if not players:
+            raise AssertionError("Session sans joueur pendant le calcul du hash.")
+        for player in players:
+            player_id = player["id"]
             if player_id not in player_aliases:
                 player_aliases[player_id] = f"player_{len(player_aliases) + 1}"
-        snapshots[session_aliases[session_id]] = (
-            host.service.simulation_store.load_tutorial_data(session_id)
-        )
+        snapshots[session_aliases[session_id]] = store.load_tutorial_data(session_id)
 
     aliases = {**session_aliases, **player_aliases}
 
@@ -358,6 +386,7 @@ def _simulation_snapshot_digest(host, session_pairs):
             return {
                 aliases.get(key, key): normalize(nested)
                 for key, nested in value.items()
+                if key not in _SIMULATION_HASH_EXCLUDED_FIELDS
             }
         if isinstance(value, list):
             return [normalize(nested) for nested in value]
@@ -365,8 +394,12 @@ def _simulation_snapshot_digest(host, session_pairs):
             return aliases.get(value, value)
         return value
 
+    return normalize(snapshots)
+
+
+def _simulation_snapshot_digest(host, session_pairs):
     encoded = json.dumps(
-        normalize(snapshots),
+        _normalized_simulation_snapshot(host, session_pairs),
         allow_nan=False,
         separators=(",", ":"),
         sort_keys=True,
@@ -375,71 +408,142 @@ def _simulation_snapshot_digest(host, session_pairs):
 
 
 @pytest.mark.performance
-def test_simulation_snapshot_digest_preserves_structure_and_detects_changes():
-    def build_digest(
+def test_simulation_snapshot_digest_preserves_roles_and_detects_changes():
+    def build_host(
         session_id,
         first_player_id,
         second_player_id,
+        *,
         random_state=20261213,
-        target_id=None,
+        first_level=1,
+        first_position=(1, 2),
+        turn_order=None,
+        missing_reference=None,
+        excluded_values=None,
     ):
-        snapshots = {
-            session_id: {
-                "characters": {
-                    first_player_id: {"id": first_player_id, "name": "First"},
-                    second_player_id: {"id": second_player_id, "name": "Second"},
+        players = [
+            {"id": first_player_id},
+            {"id": second_player_id},
+        ]
+        snapshot = {
+            "characters": {
+                first_player_id: {
+                    "id": first_player_id,
+                    "name": "First",
+                    "level": first_level,
+                    "position": list(first_position),
                 },
-                "ready": {first_player_id: True, second_player_id: False},
-                "mobs": [{"target": target_id or second_player_id}],
-                "_simulation_rng": {
-                    "version": 1,
-                    "algorithm": "splitmix64",
-                    "state": random_state,
+                second_player_id: {
+                    "id": second_player_id,
+                    "name": "Second",
+                    "level": 1,
+                    "position": [3, 4],
                 },
-            }
+            },
+            "turn_order": list(turn_order or (first_player_id, second_player_id)),
+            "ready": {first_player_id: True, second_player_id: False},
+            "mobs": [{"target": missing_reference or second_player_id}],
+            "_simulation_rng": {
+                "version": 1,
+                "algorithm": "splitmix64",
+                "state": random_state,
+            },
         }
+        snapshot.update(excluded_values or {})
 
         class Store:
-            def load_tutorial_data(self, requested_session_id):
-                return snapshots[requested_session_id]
+            def list_running_sessions(self):
+                return (session_id,)
 
-        class ClientStore:
-            def find(self, client_id):
-                return {
-                    "player_id": (
-                        first_player_id if client_id == "first" else second_player_id
-                    )
-                }
+            def list_session_players(self, requested_session_id):
+                assert requested_session_id == session_id
+                return players
+
+            def load_tutorial_data(self, requested_session_id):
+                assert requested_session_id == session_id
+                return snapshot
 
         class Service:
             simulation_store = Store()
 
         class Host:
-            client_store = ClientStore()
             service = Service()
 
-        return _simulation_snapshot_digest(
-            Host(),
-            [
-                {
-                    "session_id": session_id,
-                    "first": {"client_id": "first"},
-                    "second": {"client_id": "second"},
-                }
-            ],
-        )
+        return Host(), [
+            {
+                "session_id": session_id,
+                "first": {"client_id": "first"},
+                "second": {"client_id": "second"},
+            }
+        ]
 
-    baseline = build_digest("session-a", "player-a", "player-b")
-    assert baseline == build_digest("session-b", "player-c", "player-d")
-    assert baseline != build_digest(
+    first_host, first_pairs = build_host("session-z", "player-z", "player-a")
+    second_host, second_pairs = build_host("session-a", "player-m", "player-b")
+    first_normalized = _normalized_simulation_snapshot(first_host, first_pairs)
+    second_normalized = _normalized_simulation_snapshot(second_host, second_pairs)
+    assert first_normalized == second_normalized
+    assert first_normalized["session_1"]["characters"]["player_1"]["name"] == "First"
+    assert first_normalized["session_1"]["characters"]["player_2"]["name"] == "Second"
+    baseline = _simulation_snapshot_digest(first_host, first_pairs)
+    assert baseline == _simulation_snapshot_digest(second_host, second_pairs)
+
+    changed_seed_host, changed_seed_pairs = build_host(
         "session-b", "player-c", "player-d", random_state=20261214
     )
-    assert baseline != build_digest(
-        "session-b",
-        "player-c",
-        "player-d",
-        target_id="missing-player-reference",
+    assert baseline != _simulation_snapshot_digest(changed_seed_host, changed_seed_pairs)
+
+    missing_host, missing_pairs = build_host(
+        "session-c",
+        "player-e",
+        "player-f",
+        missing_reference="missing-player-reference",
     )
+    assert baseline != _simulation_snapshot_digest(missing_host, missing_pairs)
+
+    permuted_host, permuted_pairs = build_host(
+        "session-d", "player-g", "player-h", turn_order=("player-h", "player-g")
+    )
+    assert baseline != _simulation_snapshot_digest(permuted_host, permuted_pairs)
+
+    changed_level_host, changed_level_pairs = build_host(
+        "session-e", "player-i", "player-j", first_level=2
+    )
+    assert baseline != _simulation_snapshot_digest(
+        changed_level_host, changed_level_pairs
+    )
+
+    changed_position_host, changed_position_pairs = build_host(
+        "session-f", "player-k", "player-l", first_position=(2, 2)
+    )
+    assert baseline != _simulation_snapshot_digest(
+        changed_position_host, changed_position_pairs
+    )
+
+    excluded_host, excluded_pairs = build_host(
+        "session-g",
+        "player-n",
+        "player-o",
+        excluded_values={
+            "token": "different-token",
+            "token_hash": "different-token-digest",
+            "resume_token": "different-resume-token",
+            "resume_token_hash": "different-resume-digest",
+            "invite": "different-invite",
+            "invite_hash": "different-invite-digest",
+            "digest": "different-state-digest",
+            "created_at": 999999,
+            "updated_at": 999999,
+            "last_seen_at": 999999,
+            "wall_time": 999999,
+            "wall_timestamp": 999999,
+            "timestamp": 999999,
+            "expires": 999999,
+            "expires_at": 999999,
+            "expiration": 999999,
+            "expiration_at": 999999,
+        },
+    )
+    assert baseline == _simulation_snapshot_digest(excluded_host, excluded_pairs)
 
 
 def _run_native_pass(
