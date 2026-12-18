@@ -67,6 +67,28 @@ def test_human_class_has_level_stats_energies_and_reused_skills(catalog):
     assert "Stab" not in tutorial.blueprint("sentinelle", 1).skills
 
 
+def test_tutorial_unpack_clones_cached_blueprint_state(catalog):
+    party = tutorial.new_party(
+        [
+            {"id": "blueprint-first", "name": "Premier", "class_name": "sentinelle"},
+            {"id": "blueprint-second", "name": "Second", "class_name": "sentinelle"},
+        ]
+    )
+    tutorial.migrate(party, 0)
+    first = tutorial.unpack(party["characters"]["blueprint-first"])
+    second = tutorial.unpack(party["characters"]["blueprint-second"])
+    skill_name = next(iter(first.skills))
+
+    first.hp.current_value -= 1
+    first.skills[skill_name].current_cooldown = 7
+
+    assert first.hp is not second.hp
+    assert first.skills[skill_name] is not second.skills[skill_name]
+    assert second.hp.current_value == second.hp.value
+    assert second.skills[skill_name].current_cooldown == 0
+    assert first.class_table is not second.class_table
+
+
 def test_zero_range_excludes_other_entities_even_on_same_cell(catalog):
     p = tutorial.new_party(
         [
