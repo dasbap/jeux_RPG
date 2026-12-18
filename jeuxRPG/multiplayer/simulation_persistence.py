@@ -536,7 +536,7 @@ class SQLiteSimulationStore:
                 WHERE state IN ('lobby', 'running')
                   AND deadline<=?
                   AND id NOT IN (SELECT session_id FROM tutorials)
-                ORDER BY insertion_order
+                ORDER BY id
                 """,
                 (game_time,),
             ).fetchall()
