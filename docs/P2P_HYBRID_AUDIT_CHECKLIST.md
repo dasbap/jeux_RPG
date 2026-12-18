@@ -758,3 +758,33 @@ Le runner ne prouve pas l'épuisement physique du quota IndexedDB, l'éviction e
 La matrice de panne réseau multi-phase (partition, double autorité, perte DataChannel/TURN, ancien hôte, réplication et réconciliation) reste suivie dans #125 et les phases 3 à 6. Les scénarios non testés ne sont pas cochés.
 
 **Décision :** les critères techniques de sortie de Phase 2 sont validés sur le HEAD `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931` par le code, les tests ciblés, les benchmarks et les cinq workflows CI. La Phase 2 peut être considérée terminée dans le périmètre du prototype. #125 reste ouverte pour les essais terrain et les scénarios transversaux. Cette validation n'autorise ni merge, ni activation en production, ni déploiement.
+
+## O.14 Atomicité des mutations du runtime hôte P2P — 18 décembre 2026
+
+### Frontière transactionnelle vérifiée
+
+Les commandes du runtime hôte passent par `GameService.command()`, qui ouvre une unité de travail SQLite autour de l'exécution métier, de l'ajout des événements et de l'enregistrement du reçu idempotent. Les adaptateurs de simulation et du monde vivant utilisent des transactions imbriquées via des savepoints ; elles restent incluses dans la transaction de commande.
+
+Les tests ci-dessous injectent une erreur SQLite avec un trigger `BEFORE INSERT ON events`. Pour le déplacement et le combat, le trigger est déclenché après l'appel à `SQLiteSimulationStore.save_state()`. Pour le monde vivant, il intervient après l'écriture du nouvel état de ville et de l'aventure. La transaction extérieure doit alors annuler l'ensemble avant que le runtime réponde.
+
+### Preuves automatisées
+
+| Scénario | Test | Invariants vérifiés |
+| --- | --- | --- |
+| Déplacement / itinéraire | `test_p2p_movement_failure_rolls_back_state_and_keeps_other_session_independent` | JSON de l'aventure identique après échec, état et révision de session inchangés, aucun événement ni reçu partiel ; une autre session reste intacte et peut encore se déplacer. |
+| Combat / dégâts | `test_p2p_combat_failure_rolls_back_damage_events_and_revision` | PV du monstre, aventure, révision, événements et reçu restaurés après l'échec. |
+| Mise à jour du monde vivant | `test_p2p_world_update_failure_rolls_back_world_player_and_revision` | État persistant de la ville, or du joueur, aventure, révision, événements et reçu restaurés ensemble. |
+
+Le helper `_assert_p2p_mutation_failure_rolls_back_and_retries` contrôle les lignes SQLite avant/après l'échec. Le runtime renvoie HTTP 503 `host_storage_unavailable`, sans reçu ni événement partiel. Après retrait du trigger, la même commande et le même identifiant de requête réussissent ; son rejeu renvoie le reçu initial sans ajouter de deuxième événement ni de deuxième reçu.
+
+La preuve de reprise est donc une reprise après échec avant commit, suivie d'un rejeu idempotent après commit. Elle ne prétend pas simuler un accusé perdu après un commit physique déjà effectué.
+
+### Limites et distinction des scénarios
+
+- L'injection par trigger vérifie l'atomicité SQLite de la commande et des adaptateurs concernés. Elle ne simule pas une panne physique du disque, une coupure d'alimentation pendant le commit, ni une défaillance matérielle du système de fichiers.
+- Les erreurs de `FS.syncfs`, le quota IDBFS/IndexedDB, l'interruption d'accusé et le redémarrage du SharedWorker sont couverts séparément par `test/e2e/node/verify_p2p_host_worker.cjs` et la campagne `docs/P2P_BROWSER_FAILURE_CAMPAIGN.md`. Ces tests injectés ne prouvent pas une saturation physique ou une éviction réelle.
+- Les tests ciblent les chemins `move`, `strike` et `world_help`. Ils ne démontrent pas le rollback de chaque action de combat, d'économie, de progression ou de banque.
+- Les transactions SQLite locales ne constituent pas une transaction distribuée entre plusieurs bases distantes.
+- La réplication pair-à-pair, l'élection d'hôte, le failover et les partitions réseau restent hors de cette Phase 2 et sont suivis dans les issues des phases suivantes.
+
+Aucun code métier ni mode solo n'est modifié par ces tests. Aucun transport WebRTC/DataChannel/TURN, mécanisme d'autorité distribuée ou test spécifique Safari/macOS/iOS n'est ajouté.
