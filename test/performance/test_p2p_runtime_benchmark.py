@@ -1,7 +1,9 @@
+import hashlib
 import json
 import multiprocessing
 import os
 import pathlib
+import shutil
 import time
 import tracemalloc
 from contextlib import suppress
@@ -26,13 +28,14 @@ def _terminate_process(process):
         raise RuntimeError("Le processus benchmark enfant n'a pas pu être arrêté.")
 
 
-def _native_tick_worker(connection, database_path):
+def _native_tick_worker(connection, database_path, trace_memory=True):
     host = None
     try:
         from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
         host = P2PHostRuntime(database_path=database_path, living_world=True)
-        tracemalloc.start()
+        if trace_memory:
+            tracemalloc.start()
         connection.send(("ready",))
         while True:
             command = connection.recv()
@@ -53,7 +56,9 @@ def _native_tick_worker(connection, database_path):
                 break
             wall_ms = (time.perf_counter() - wall_started) * 1000
             cpu_ms = (cpu_clock() - cpu_started) * 1000
-            memory_current, memory_peak = tracemalloc.get_traced_memory()
+            memory_current, memory_peak = (
+                tracemalloc.get_traced_memory() if trace_memory else (0, 0)
+            )
             entity_counts = host.service.simulation_entity_counts()
             session_count = host.service.simulation_session_count()
             session_ids = host.service.simulation_store.list_running_sessions()
@@ -97,7 +102,7 @@ def _native_tick_worker(connection, database_path):
             if host is not None:
                 host.close()
         finally:
-            if tracemalloc.is_tracing():
+            if trace_memory and tracemalloc.is_tracing():
                 tracemalloc.stop()
             connection.close()
 
@@ -290,6 +295,19 @@ def _scenario_for_requested_client_count():
     return scenario
 
 
+def _simulation_snapshot_digest(host, session_pairs):
+    snapshots = {
+        pair["session_id"]: host.service.simulation_store.load_tutorial_data(
+            pair["session_id"]
+        )
+        for pair in session_pairs
+    }
+    encoded = json.dumps(
+        snapshots, allow_nan=False, separators=(",", ":"), sort_keys=True
+    )
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
 @pytest.mark.performance
 def test_native_p2p_runtime_benchmark(record_property, tmp_path):
     scenario = _scenario_for_requested_client_count()
@@ -376,13 +394,15 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         entity_counts = []
         session_counts = []
         simulation_diagnostics = []
-        memory_current_samples = []
-        memory_peak_samples = []
         host.close()
         host = None
+        timing_database_path = tmp_path / "p2p-host-timing.sqlite3"
+        memory_database_path = tmp_path / "p2p-host-memory.sqlite3"
+        shutil.copy2(database_path, timing_database_path)
+        shutil.copy2(database_path, memory_database_path)
         try:
             process, connection = _start_isolated_process(
-                _native_tick_worker, (str(database_path),)
+                _native_tick_worker, (str(timing_database_path), False)
             )
         except BaseException as error:
             output = os.environ.get("P2P_BENCHMARK_OUTPUT")
@@ -401,8 +421,8 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                     (
                         wall_ms,
                         cpu_ms,
-                        memory_current,
-                        memory_peak,
+                        _,
+                        _,
                         tick_entity_counts,
                         tick_session_count,
                         tick_diagnostics,
@@ -426,8 +446,6 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                     raise
                 cpu_samples.append(cpu_ms)
                 wall_samples.append(wall_ms)
-                memory_current_samples.append(memory_current)
-                memory_peak_samples.append(memory_peak)
                 entity_counts.append(tick_entity_counts)
                 session_counts.append(tick_session_count)
                 simulation_diagnostics.append(tick_diagnostics)
@@ -448,10 +466,83 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                             error,
                         )
                 raise
-        host = P2PHostRuntime(database_path=database_path, living_world=True)
+        memory_current = 0
+        memory_peak = 0
+        try:
+            memory_process, memory_connection = _start_isolated_process(
+                _native_tick_worker, (str(memory_database_path), True)
+            )
+        except BaseException as error:
+            output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+            if output:
+                _write_native_failure_report(
+                    output, SCENARIO["tick_count"], wall_samples, cpu_samples, error
+                )
+            raise
+        memory_failure_report_written = False
+        try:
+            for _ in range(SCENARIO["tick_count"]):
+                try:
+                    time.sleep(SCENARIO["tick_interval_ms"] / 1000)
+                    (
+                        _,
+                        _,
+                        current_memory,
+                        peak_memory,
+                        _,
+                        _,
+                        _,
+                    ) = _run_tick_with_timeout(
+                        memory_process,
+                        memory_connection,
+                        SCENARIO["measurement_timeout_ms"],
+                    )
+                except BaseException as error:
+                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+                    if output:
+                        _write_native_failure_report(
+                            output,
+                            SCENARIO["tick_count"],
+                            wall_samples,
+                            cpu_samples,
+                            error,
+                        )
+                    memory_failure_report_written = True
+                    raise
+                memory_current = current_memory
+                memory_peak = max(memory_peak, peak_memory)
+        finally:
+            try:
+                _stop_isolated_process(
+                    memory_process,
+                    memory_connection,
+                    check_exit=not memory_failure_report_written,
+                )
+            except BaseException as error:
+                if not memory_failure_report_written:
+                    output = os.environ.get("P2P_BENCHMARK_OUTPUT")
+                    if output:
+                        _write_native_failure_report(
+                            output,
+                            SCENARIO["tick_count"],
+                            wall_samples,
+                            cpu_samples,
+                            error,
+                        )
+                raise
+        host = P2PHostRuntime(database_path=timing_database_path, living_world=True)
+        memory_host = P2PHostRuntime(
+            database_path=memory_database_path, living_world=True
+        )
+        try:
+            timing_state_digest = _simulation_snapshot_digest(host, session_pairs)
+            memory_state_digest = _simulation_snapshot_digest(
+                memory_host, session_pairs
+            )
+            assert timing_state_digest == memory_state_digest
+        finally:
+            memory_host.close()
         host.clients.update(client_registry)
-        memory_current = memory_current_samples[-1]
-        memory_peak = max(memory_peak_samples)
         entity_count = sum(entity_counts[0].values())
         session_count = session_counts[0]
         assert entity_count > 0
@@ -516,6 +607,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         record_property("native_tick_cpu_p95_ms", round(cpu_p95_ms, 2))
         record_property("native_python_memory_current_bytes", memory_current)
         record_property("native_python_memory_peak_bytes", memory_peak)
+        record_property("native_tick_state_digest", timing_state_digest)
         report = {
             "metadata": environment_metadata(
                 scenario["scenario_id"],
