@@ -326,6 +326,8 @@ def _partial_samples(report, snake, camel):
 
 def _partial_outcomes(report, sample_count, expected_count):
     counts = report.get("sample_outcomes") or report.get("sampleOutcomes") or {}
+    if not isinstance(counts, dict):
+        counts = {}
     attempts = counts.get(
         "attempts", report.get("attempted_tick_count", expected_count)
     )
@@ -357,6 +359,7 @@ def _partial_outcomes(report, sample_count, expected_count):
         incomplete = min(incomplete, failed)
         timeouts = min(timeouts, failed - incomplete)
     return outcome_counts(attempts, successful, failed, incomplete, timeouts)
+
 
 def incomplete_comparison_report(scenario, native, pyodide, error):
     native_wall = _partial_samples(native, "tick_wall_samples_ms", "tickWallSamplesMs")
@@ -419,13 +422,21 @@ def main():
     input_error = None
     try:
         native = json.loads(Path(args.native).read_text(encoding="utf-8"))
+        if not isinstance(native, dict):
+            raise ValueError("Le rapport natif doit être un objet JSON.")
     except Exception as error:
-        input_error = RuntimeError(f"Rapport natif illisible : {type(error).__name__}: {error}")
+        input_error = RuntimeError(
+            f"Rapport natif illisible : {type(error).__name__}: {error}"
+        )
     try:
         pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
+        if not isinstance(pyodide, dict):
+            raise ValueError("Le rapport Pyodide doit être un objet JSON.")
     except Exception as error:
         if input_error is None:
-            input_error = RuntimeError(f"Rapport Pyodide illisible : {type(error).__name__}: {error}")
+            input_error = RuntimeError(
+                f"Rapport Pyodide illisible : {type(error).__name__}: {error}"
+            )
         else:
             input_error = RuntimeError(
                 f"{input_error}; rapport Pyodide illisible : {type(error).__name__}: {error}"
