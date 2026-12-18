@@ -111,6 +111,7 @@ def test_generated_sprite_full_builder_roundtrip(tmp_path, monkeypatch):
         )
         assert any(
             widget.winfo_class() == "TLabel"
+            and widget.cget("textvariable")
             and root.getvar(widget.cget("textvariable")) == "Image 1/2"
             for widget in _walk(preview)
             if widget.winfo_class() == "TLabel"
