@@ -39,15 +39,18 @@ Le rapport JSON distingue deux périmètres :
 - `generator_process` : PID, pic RSS/working set et pic VRAM du processus
   générateur direct. Sous Windows, le pic working set est lu via
   `GetProcessMemoryInfo`; sous Linux, le RSS courant est échantillonné dans
-  `/proc/<pid>/status`. La VRAM par processus est recherchée dans
+  `/proc/<pid>/status` (`VmHWM`, pic RSS maintenu par le noyau). La VRAM par processus est recherchée dans
   `nvidia-smi --query-compute-apps=pid,used_memory` et associée au PID exact.
-  Les descendants du générateur ne sont pas agrégés.
+  Les descendants du générateur ne sont pas agrégés. Si une commande `.cmd` ou
+`.bat` est lancée, le PID suivi peut être celui du shell intermédiaire et non
+celui de Blender ; les mesures par processus ne représentent alors pas Blender.
 - `system_memory` : RAM disponible minimale et VRAM libre minimale observées,
   avec leurs variations depuis le début. Ces valeurs concernent tout le
   système et ne représentent jamais la consommation du processus.
 
-La mesure RSS Linux et la VRAM par processus peuvent manquer un pic plus bref
-que l'intervalle d'échantillonnage. Le pic working set Windows est fourni par
+La VRAM par processus est échantillonnée et peut manquer un pic plus bref
+que l'intervalle d'échantillonnage. Le pic RSS Linux `VmHWM` est maintenu par
+le noyau et ne dépend pas de cet intervalle. Le pic working set Windows est fourni par
 le système et peut inclure des pages qui ne sont pas résidentes au même instant. La
 variation de mémoire système peut inclure d'autres applications, le cache et
 les allocations/libérations concurrentes. Elle ne doit pas être interprétée
@@ -72,8 +75,8 @@ brutalement, le verrou reste donc détenu tant que le processus générateur
 direct conserve ce descripteur. Le processus enfant est lancé dans une session
 distincte afin que le timeout puisse arrêter son groupe. Le timeout est
 configurable avec `--timeout-seconds`; son code de retour est 124. Une
-annulation clavier demande l'arrêt du processus enfant, puis force son arrêt
-après le délai de grâce. Une erreur de précontrôle n'ouvre aucun processus de
+annulation clavier demande l'arrêt du groupe de processus POSIX, puis force
+son arrêt après le délai de grâce. Une erreur de précontrôle n'ouvre aucun processus de
 génération.
 
 Cette protection POSIX ne couvre pas un enfant qui ferme explicitement le
@@ -81,7 +84,8 @@ descripteur transmis, ni ses propres descendants qui ne le ré-héritent pas.
 Le verrou Windows est libéré lorsque le parent ferme son handle ; la
 récupération après mort brutale du parent n'est pas garantie par l'héritage
 actuel. Le relevé `nvidia-smi` peut ne pas exposer les processus graphiques
-sous certains modes de pilote Windows (WDDM) : dans ce cas, le pic VRAM du
+sous certains modes de pilote Windows (WDDM). Avec un lanceur `.cmd` ou `.bat`,
+le PID suivi peut aussi être celui du shell intermédiaire : dans ce cas, le pic VRAM du
 processus reste `null` et la VRAM système demeure une mesure distincte. Les lancements Windows restent sérialisés tant que le lanceur parent
 est vivant.
 
