@@ -109,7 +109,9 @@ def _state_digest(database_path, initial_game_time):
 
     final_game_time = (
         initial_game_time
-        + benchmark.SCENARIO["tick_count"] * benchmark.SCENARIO["tick_interval_ms"] / 1000
+        + benchmark.SCENARIO["tick_count"]
+        * benchmark.SCENARIO["tick_interval_ms"]
+        / 1000
     )
     host = P2PHostRuntime(
         clock=benchmark._ManualBenchmarkClock(final_game_time),
