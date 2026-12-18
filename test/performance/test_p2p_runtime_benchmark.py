@@ -359,7 +359,11 @@ def _run_native_pass(
     except BaseException as error:
         if output:
             _write_native_failure_report(
-                output, len(report_wall_samples), report_wall_samples, report_cpu_samples, error
+                output,
+                len(report_wall_samples),
+                report_wall_samples,
+                report_cpu_samples,
+                error,
             )
         raise
     failure_report_written = False
@@ -513,9 +517,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         memory_database_path = tmp_path / "p2p-host-memory.sqlite3"
         shutil.copy2(database_path, timing_database_path)
         shutil.copy2(database_path, memory_database_path)
-        timing_pass = _run_native_pass(
-            timing_database_path, False, initial_game_time
-        )
+        timing_pass = _run_native_pass(timing_database_path, False, initial_game_time)
         wall_samples = timing_pass["wall_samples"]
         cpu_samples = timing_pass["cpu_samples"]
         entity_counts = timing_pass["entity_counts"]
