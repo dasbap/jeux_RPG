@@ -156,7 +156,12 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
         return None
     try:
         result = subprocess.run(
-            [executable, f"--id={gpu_index}", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
+            [
+                executable,
+                f"--id={gpu_index}",
+                "--query-compute-apps=pid,used_memory",
+                "--format=csv,noheader,nounits",
+            ],
             capture_output=True, text=True, check=False, timeout=5,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -171,6 +176,35 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
             except ValueError:
                 return None
     return None
+
+
+def _terminate_process_tree(process: subprocess.Popen, grace_seconds: float = 2) -> None:
+    if os.name == "nt":
+        try:
+            result = subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                capture_output=True,
+                check=False,
+                timeout=10,
+            )
+            if result.returncode:
+                process.kill()
+        except subprocess.TimeoutExpired:
+            process.kill()
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=grace_seconds)
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    process.wait()
 
 
 def snapshot(gpu_index: int = 0, include_vram: bool = False) -> ResourceSnapshot:
@@ -237,15 +271,31 @@ def generation_slot(
                     fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 locked = True
             except BlockingIOError:
-                if lock_timeout_seconds is not None and time.monotonic() - lock_started >= lock_timeout_seconds:
-                    raise ResourceCheckError("Délai dépassé en attendant le verrou de génération.")
-                time.sleep(poll_seconds)
+                elapsed = time.monotonic() - lock_started
+                if lock_timeout_seconds is not None and elapsed >= lock_timeout_seconds:
+                    raise ResourceCheckError(
+                        "Délai dépassé en attendant le verrou de génération."
+                    )
+                wait_seconds = (
+                    min(poll_seconds, lock_timeout_seconds - elapsed)
+                    if lock_timeout_seconds is not None
+                    else poll_seconds
+                )
+                time.sleep(wait_seconds)
             except OSError as error:
                 if error.errno not in {errno.EACCES, errno.EAGAIN, errno.EDEADLK}:
                     raise
-                if lock_timeout_seconds is not None and time.monotonic() - lock_started >= lock_timeout_seconds:
-                    raise ResourceCheckError("Délai dépassé en attendant le verrou de génération.") from error
-                time.sleep(poll_seconds)
+                elapsed = time.monotonic() - lock_started
+                if lock_timeout_seconds is not None and elapsed >= lock_timeout_seconds:
+                    raise ResourceCheckError(
+                        "Délai dépassé en attendant le verrou de génération."
+                    ) from error
+                wait_seconds = (
+                    min(poll_seconds, lock_timeout_seconds - elapsed)
+                    if lock_timeout_seconds is not None
+                    else poll_seconds
+                )
+                time.sleep(wait_seconds)
 
         measured = snapshot(
             gpu_index,
@@ -349,7 +399,9 @@ def run(
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
         peak_process_rss = process_rss_bytes(process.pid)
-        peak_process_vram = process_vram_bytes(process.pid, gpu_index) if measure_vram else None
+        peak_process_vram = (
+            process_vram_bytes(process.pid, gpu_index) if measure_vram else None
+        )
         telemetry_errors = []
         started = time.monotonic()
         exit_code = None
@@ -359,22 +411,7 @@ def run(
                     timeout_seconds is not None
                     and time.monotonic() - started >= timeout_seconds
                 ):
-                    if os.name == "nt":
-                        result = subprocess.run(
-                            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                            capture_output=True,
-                            check=False,
-                            timeout=10,
-                        )
-                        if result.returncode:
-                            process.kill()
-                    else:
-                        os.killpg(process.pid, signal.SIGTERM)
-                        try:
-                            process.wait(timeout=2)
-                        except subprocess.TimeoutExpired:
-                            os.killpg(process.pid, signal.SIGKILL)
-                    process.wait()
+                    _terminate_process_tree(process)
                     exit_code = 124
                     break
                 time.sleep(sample_interval_seconds)
@@ -392,7 +429,9 @@ def run(
                             minimum_vram, available_vram_bytes(gpu_index)
                         )
                     if measure_vram:
-                        current_process_vram = process_vram_bytes(process.pid, gpu_index)
+                        current_process_vram = process_vram_bytes(
+                            process.pid, gpu_index
+                        )
                         if current_process_vram is not None:
                             peak_process_vram = (
                                 current_process_vram
@@ -405,34 +444,7 @@ def run(
                 exit_code = process.wait()
             return exit_code
         except KeyboardInterrupt:
-            if os.name == "nt":
-                try:
-                    result = subprocess.run(
-                        ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                        capture_output=True,
-                        check=False,
-                        timeout=10,
-                    )
-                    if result.returncode:
-                        process.kill()
-                except subprocess.TimeoutExpired:
-                    process.kill()
-            else:
-                try:
-                    os.killpg(process.pid, signal.SIGTERM)
-                except ProcessLookupError:
-                    pass
-            try:
-                process.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                if os.name == "nt":
-                    process.kill()
-                else:
-                    try:
-                        os.killpg(process.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                process.wait()
+            _terminate_process_tree(process)
             exit_code = 130
             raise
         finally:
