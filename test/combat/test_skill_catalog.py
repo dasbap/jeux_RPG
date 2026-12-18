@@ -206,6 +206,11 @@ def test_blueprint_clone_matches_deepcopy_and_isolates_character_graph(catalog):
     assert model.hp.current_value == model.hp.value
     assert {"probe": True} not in model.skills[skill_name].effects
 
+    model.hp.current_value -= 1
+    model.skills[skill_name].effects.append({"source-probe": True})
+    assert cloned.hp.current_value == expected.hp.current_value - 1
+    assert {"source-probe": True} not in cloned.skills[skill_name].effects
+
 
 def test_blueprint_results_are_isolated_and_cache_is_deterministic(catalog):
     first = tutorial.blueprint("sentinelle", 3)
