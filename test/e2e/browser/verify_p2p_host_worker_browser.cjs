@@ -245,7 +245,9 @@ async function send(page, type, payload) {
 }
 
 (async () => {
-  benchmarkScenario.scenario_id = `p2p-${requestedClientCount}-clients-field-simulation-100-manual-ticks-v4`;
+  benchmarkScenario.scenario_id = requestedClientCount === benchmarkScenario.clients.length
+    ? benchmarkScenario.scenario_id
+    : `p2p-${requestedClientCount}-clients-field-simulation-100-manual-ticks-v4`;
   assert.deepEqual(benchmarkScenario.actions, [
     "create:first",
     "join:second",

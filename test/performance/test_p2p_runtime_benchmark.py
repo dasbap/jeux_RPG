@@ -283,7 +283,9 @@ def _scenario_for_requested_client_count():
     scenario = dict(SCENARIO)
     scenario["clients"] = clients
     scenario["scenario_id"] = (
-        f"p2p-{requested_count}-clients-field-simulation-100-manual-ticks-v4"
+        SCENARIO["scenario_id"]
+        if requested_count == len(SCENARIO["clients"])
+        else f"p2p-{requested_count}-clients-field-simulation-100-manual-ticks-v4"
     )
     return scenario
 
