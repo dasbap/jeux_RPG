@@ -111,6 +111,40 @@ def test_tutorial_unpack_clones_cached_blueprint_state(catalog):
     assert first_class_skill is not second_class_skill
 
 
+def test_blueprint_clone_matches_deepcopy_and_isolates_character_graph(catalog):
+    model = tutorial._cached_blueprint("sentinelle", 3)
+    cloned = tutorial._clone_blueprint(model)
+    expected = deepcopy(model)
+
+    assert tutorial.pack(cloned) == tutorial.pack(expected)
+    assert cloned.class_table == expected.class_table
+    assert cloned.combat_profile == expected.combat_profile
+    assert cloned.status == expected.status
+    assert cloned.class_table is not model.class_table
+    assert cloned.combat_profile is not model.combat_profile
+    assert cloned.status is not model.status
+    assert cloned.energie is not model.energie
+    assert all(
+        left is not right
+        for left, right in zip(cloned.energie, model.energie, strict=True)
+    )
+    for name in ("hp", "force", "endurance", "intelligence", "sagesse"):
+        assert getattr(cloned, name) is not getattr(model, name)
+    for name, skill in cloned.skills.items():
+        source = model.skills[name]
+        assert skill is not source
+        assert skill.effects is not source.effects
+    for level, skills in cloned.class_table["class_skills_dict"].items():
+        for name, skill in skills.items():
+            assert skill is not model.class_table["class_skills_dict"][level][name]
+
+    cloned.hp.current_value -= 1
+    skill_name = next(iter(cloned.skills))
+    cloned.skills[skill_name].effects.append({"probe": True})
+    assert model.hp.current_value == model.hp.value
+    assert {"probe": True} not in model.skills[skill_name].effects
+
+
 def test_blueprint_results_are_isolated_and_cache_is_deterministic(catalog):
     first = tutorial.blueprint("sentinelle", 3)
     expected = tutorial.pack(first)
