@@ -1272,8 +1272,18 @@ def test_tick_validates_persisted_snapshot_only_at_load_boundary(tmp_path, monke
     )
     try:
         session_id = _create_persisted_tutorial(service, "tick-validation-boundary")
+        second_session_id = _create_persisted_tutorial(
+            service, "tick-validation-boundary-second"
+        )
         validation_calls = 0
+        load_calls = 0
         validate = simulation_persistence._validate_tutorial_data
+        load_state = service.simulation_store.load_state
+
+        def counted_load_state(requested_session_id, game_time=None):
+            nonlocal load_calls
+            load_calls += 1
+            return load_state(requested_session_id, game_time=game_time)
 
         def counted_validation(party):
             nonlocal validation_calls
@@ -1283,13 +1293,22 @@ def test_tick_validates_persisted_snapshot_only_at_load_boundary(tmp_path, monke
         monkeypatch.setattr(
             simulation_persistence, "_validate_tutorial_data", counted_validation
         )
+        monkeypatch.setattr(service.simulation_store, "load_state", counted_load_state)
         clock.value += 1
         service.tick()
 
-        assert validation_calls == 1
+        assert load_calls == 2
+        assert validation_calls == 2
         assert (
             service.db.execute(
                 "SELECT revision FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()["revision"]
+            >= 2
+        )
+        assert (
+            service.db.execute(
+                "SELECT revision FROM sessions WHERE id=?",
+                (second_session_id,),
             ).fetchone()["revision"]
             >= 2
         )
