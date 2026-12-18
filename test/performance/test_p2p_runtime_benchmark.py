@@ -546,7 +546,7 @@ def _run_native_pass(
 
 
 @pytest.mark.performance
-def test_native_p2p_runtime_benchmark(record_property, tmp_path):
+def test_native_p2p_runtime_benchmark(record_property, tmp_path, monkeypatch):
     scenario = _scenario_for_requested_client_count()
     os.environ["RPG_MAPS_FILE"] = str(
         pathlib.Path(__file__).resolve().parents[2]
@@ -561,6 +561,16 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
         "join:second",
         "tutorial:first:field_mode=true",
     ]
+    identity_counter = 0
+
+    def deterministic_token_hex(nbytes=16):
+        nonlocal identity_counter
+        identity_counter += 1
+        return f"{identity_counter:0{nbytes * 2}x}"
+
+    monkeypatch.setattr(
+        "jeuxRPG.multiplayer.service.secrets.token_hex", deterministic_token_hex
+    )
     clients = scenario["clients"]
     session_pairs = []
     register_started = time.perf_counter()
