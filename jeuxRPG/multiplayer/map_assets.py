@@ -296,10 +296,10 @@ def _validate_dungeon_rooms(maps):
 
 
 def _validate_map_spawners(maps, mobs=None):
-    from . import tactics
-    from .map_building import MOBS as configured_mobs, zone_of
+    from . import map_building, tactics
 
-    mobs = configured_mobs if mobs is None else mobs
+    mobs = map_building.MOBS if mobs is None else mobs
+    zone_of = map_building.zone_of
     for key, definition in maps.items():
         zone_of(maps, key)
         for field in ("zone_level", "level"):
