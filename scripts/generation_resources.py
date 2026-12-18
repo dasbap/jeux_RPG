@@ -301,8 +301,12 @@ def process_tree_vram_bytes(pids: Sequence[int], gpu_index: int = 0) -> int | No
             memory = row[1].strip()
             if process_id not in pids:
                 continue
+            if memory.upper() in {"N/A", "NA", "[N/A]", "NOT SUPPORTED"}:
+                return None
             if not memory.isdecimal() or process_id in matching:
-                raise ResourceCheckError("Mesure VRAM du groupe ambiguë ou invalide.")
+                raise ResourceCheckError(
+                    "Mesure VRAM du groupe ambiguë ou invalide."
+                )
             matching[process_id] = int(memory)
     except csv.Error as error:
         raise ResourceCheckError(f"Sortie CSV nvidia-smi invalide : {error}") from error
@@ -802,6 +806,13 @@ def run(
                         "process_tree": {
                             "peak_sampled_uss_bytes": peak_tree_uss,
                             "peak_sampled_vram_bytes": peak_tree_vram,
+                            "vram_measurement_status": (
+                                "available"
+                                if peak_tree_vram is not None
+                                else "unavailable"
+                                if measure_vram
+                                else "not_requested"
+                            ),
                             "measurement_status": tree_status,
                             "aggregation": (
                                 "sum_of_simultaneous_live_process_uss_samples"
