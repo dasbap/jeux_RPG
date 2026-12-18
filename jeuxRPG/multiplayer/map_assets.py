@@ -295,10 +295,11 @@ def _validate_dungeon_rooms(maps):
             finals[dungeon["id"]] = key
 
 
-def _validate_map_spawners(maps):
+def _validate_map_spawners(maps, mobs=None):
     from . import tactics
-    from .map_building import MOBS, zone_of
+    from .map_building import MOBS as configured_mobs, zone_of
 
+    mobs = configured_mobs if mobs is None else mobs
     for key, definition in maps.items():
         zone_of(maps, key)
         for field in ("zone_level", "level"):
@@ -329,7 +330,7 @@ def _validate_map_spawners(maps):
                 position not in definition["spawns"]
                 or tuple(position) in seen
                 or not isinstance(config.get("mob_id"), str)
-                or config.get("mob_id") not in MOBS
+                or config.get("mob_id") not in mobs
             ):
                 raise ValueError(
                     f"{key} : spawner dupliqué, position ou espèce invalide."
@@ -381,7 +382,7 @@ def _validate_map_spawners(maps):
             raise ValueError(f"{key} : passage, PNJ ou apparition inaccessible.")
 
 
-def validate(maps):
+def validate(maps, mobs=None):
     if not isinstance(maps, dict) or not maps or len(maps) > 100:
         raise ValueError("Le fichier doit contenir de 1 à 100 cartes.")
     if (
@@ -449,7 +450,7 @@ def validate(maps):
         _validate_map_sites(key, definition, site_owners)
     _validate_dungeon_rooms(maps)
 
-    _validate_map_spawners(maps)
+    _validate_map_spawners(maps, mobs)
     from .map_world_editor import world_metadata
 
     world_metadata(maps)
@@ -458,18 +459,23 @@ def validate(maps):
 
 def load(path):
     path = Path(path)
+    directory = path if path.is_dir() else path.parent
+    mobs_path = directory / "mobs.json"
+    mobs = read_catalog("mobs", directory) if mobs_path.is_file() else None
     if path.is_dir():
-        return validate(read_catalog("fields", path))
+        return validate(read_catalog("fields", path), mobs)
     from jeuxRPG.catalog_paths import MAP_LIMIT
 
     if path.stat().st_size > MAP_LIMIT:
         raise ValueError("Fichier de cartes trop volumineux.")
-    return validate(json.loads(path.read_text(encoding="utf-8")))
+    return validate(json.loads(path.read_text(encoding="utf-8")), mobs)
 
 
 def save(path, maps):
-    data = validate(maps)
     target = Path(path)
+    mobs_path = target.parent / "mobs.json"
+    mobs = read_catalog("mobs", target.parent) if mobs_path.is_file() else None
+    data = validate(maps, mobs)
     temporary = target.with_suffix(target.suffix + ".tmp")
     temporary.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
