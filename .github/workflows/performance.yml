@@ -67,6 +67,7 @@ jobs:
                   "p95_ms": report["tick_cpu_metrics_ms"]["p95"],
                   "memory_peak_bytes": report["python_memory_peak_bytes"],
                   "state_sha256": report["simulation_state_sha256"],
+                  "intermediate_state_sha256": report["intermediate_state_sha256"],
               })
 
           ordered = sorted(samples)
@@ -86,6 +87,23 @@ jobs:
                   "state_hashes_identical": len({
                       item["state_sha256"] for item in reports
                   }) == 1,
+                  "intermediate_hashes_identical": all(
+                      len({
+                          item["intermediate_state_sha256"][tick]
+                          for item in reports
+                      }) == 1
+                      for tick in ("1", "10", "50", "100")
+                  ),
+                  "state_hashes_identical": len({
+                      item["state_sha256"] for item in reports
+                  }) == 1,
+                  "intermediate_hashes_identical": all(
+                      len({
+                          item["intermediate_state_sha256"][tick]
+                          for item in reports
+                      }) == 1
+                      for tick in ("1", "10", "50", "100")
+                  ),
               },
           }
           Path("p2p-native-baseline-repeat-summary.json").write_text(
@@ -165,6 +183,8 @@ jobs:
                   "register_latency_ms": report["register_latency_ms"],
                   "create_latency_ms": report["create_latency_ms"],
                   "resume_latency_ms": report["resume_latency_ms"],
+                  "state_sha256": report["simulation_state_sha256"],
+                  "intermediate_state_sha256": report["intermediate_state_sha256"],
               })
 
           ordered = sorted(samples)
