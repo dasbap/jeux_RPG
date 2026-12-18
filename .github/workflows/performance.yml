@@ -49,6 +49,7 @@ jobs:
         env:
           P2P_BENCHMARK_CLIENT_COUNT: 8
           P2P_BENCHMARK_OUTPUT: p2p-pyodide-benchmark.json
+          P2P_PROFILE_COMMAND_STATE: "1"
         run: node test/e2e/browser/verify_p2p_host_worker_browser.cjs
       - name: Démarrer un relais TURN local pour les tests
         run: |
