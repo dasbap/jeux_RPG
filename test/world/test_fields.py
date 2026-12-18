@@ -800,3 +800,41 @@ def test_event_condition_opens_only_with_explicit_party_flag():
     assert access_message({"flags": {"bridge_open": False}}, passage) == (
         "Cet événement n’a pas encore débloqué le passage."
     )
+
+
+def test_multiplayer_transition_survives_sqlite_save_and_reload(tmp_path):
+    import sqlite3
+
+    from jeuxRPG.multiplayer.simulation_persistence import SQLiteSimulationStore
+
+    data = tutorial.new_party(
+        [
+            {"id": "p1", "name": "Joueur 1", "class_name": "Knight"},
+            {"id": "p2", "name": "Joueur 2", "class_name": "Mage"},
+        ]
+    )
+    fields.start(data, 0)
+    gate = deepcopy(fields.MAPS["clearing"]["exits"][0])
+    fields.transition(data, gate, "p1", 1)
+    expected_map = data["field_map"]
+
+    path = tmp_path / "simulation.sqlite"
+    connection = sqlite3.connect(path)
+    connection.row_factory = sqlite3.Row
+    connection.executescript(
+        "CREATE TABLE sessions (id TEXT PRIMARY KEY, revision INTEGER NOT NULL);"
+        "CREATE TABLE tutorials (session_id TEXT PRIMARY KEY, data TEXT NOT NULL);"
+        "INSERT INTO sessions(id, revision) VALUES ('shared-session', 0);"
+    )
+    connection.commit()
+    store = SQLiteSimulationStore(connection)
+    store.save_tutorial_data("shared-session", data, expected_revision=0)
+    connection.close()
+
+    reopened = sqlite3.connect(path)
+    reopened.row_factory = sqlite3.Row
+    restored = SQLiteSimulationStore(reopened).load_tutorial_data("shared-session")
+    reopened.close()
+
+    assert restored["field_map"] == expected_map
+    assert set(restored["characters"]) == {"p1", "p2"}
