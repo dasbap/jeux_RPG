@@ -66,8 +66,12 @@ def _native_tick_worker(
                 connection.send(("error", "ValueError", "Commande enfant invalide."))
                 break
             cpu_clock = getattr(time, "thread_time", time.process_time)
-            wall_started = time.perf_counter()
-            cpu_started = cpu_clock()
+            if trace_memory:
+                wall_started = None
+                cpu_started = None
+            else:
+                wall_started = time.perf_counter()
+                cpu_started = cpu_clock()
             try:
                 clock.advance(SCENARIO["tick_interval_ms"] / 1000)
                 advanced = host.tick()
@@ -76,16 +80,23 @@ def _native_tick_worker(
             except BaseException as error:
                 connection.send(("error", type(error).__name__, str(error)))
                 break
-            wall_ms = (time.perf_counter() - wall_started) * 1000
-            cpu_ms = (cpu_clock() - cpu_started) * 1000
-            memory_current, memory_peak = (
-                tracemalloc.get_traced_memory() if trace_memory else (0, 0)
-            )
-            entity_counts = host.service.simulation_entity_counts()
-            session_count = host.service.simulation_session_count()
-            session_ids = host.service.simulation_store.list_running_sessions()
-            party = host.service.simulation_store.load_tutorial_data(session_ids[0])
-            diagnostics = {
+            if trace_memory:
+                wall_ms = None
+                cpu_ms = None
+                memory_current, memory_peak = tracemalloc.get_traced_memory()
+                entity_counts = {}
+                session_count = 0
+                diagnostics = {}
+            else:
+                wall_ms = (time.perf_counter() - wall_started) * 1000
+                cpu_ms = (cpu_clock() - cpu_started) * 1000
+                memory_current = 0
+                memory_peak = 0
+                entity_counts = host.service.simulation_entity_counts()
+                session_count = host.service.simulation_session_count()
+                session_ids = host.service.simulation_store.list_running_sessions()
+                party = host.service.simulation_store.load_tutorial_data(session_ids[0])
+                diagnostics = {
                 "position": party.get("position"),
                 "step": party.get("step"),
                 "levels": sorted(
@@ -393,13 +404,15 @@ def _run_native_pass(
                     )
                 failure_report_written = True
                 raise
-            wall_samples.append(wall_ms)
-            cpu_samples.append(cpu_ms)
-            memory_current = current_memory
-            memory_peak = max(memory_peak, peak_memory)
-            entity_counts.append(tick_entity_counts)
-            session_counts.append(tick_session_count)
-            simulation_diagnostics.append(tick_diagnostics)
+            if trace_memory:
+                memory_current = current_memory
+                memory_peak = max(memory_peak, peak_memory)
+            else:
+                wall_samples.append(wall_ms)
+                cpu_samples.append(cpu_ms)
+                entity_counts.append(tick_entity_counts)
+                session_counts.append(tick_session_count)
+                simulation_diagnostics.append(tick_diagnostics)
     finally:
         try:
             _stop_isolated_process(
