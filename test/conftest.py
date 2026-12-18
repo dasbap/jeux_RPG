@@ -63,3 +63,17 @@ def without_port_quests():
             data["sites"] = [s for s in data["sites"] if s["id"] not in clues]
 
     return strip
+
+
+@pytest.fixture(scope="module")
+def story_base():
+    from jeuxRPG.multiplayer.controller_project import Project
+
+    return Project(Path(__file__).resolve().parents[1] / "projects/authored")
+
+
+@pytest.fixture(scope="module")
+def story_world(story_base):
+    from jeuxRPG.multiplayer.world_topology import compile_world
+
+    return compile_world(story_base.maps)
