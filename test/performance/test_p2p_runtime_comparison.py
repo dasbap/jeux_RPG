@@ -446,3 +446,18 @@ def test_comparison_cli_preserves_pyodide_timeout_counters(tmp_path, scenario, r
     assert report["sample_outcomes"]["timeouts"] == 1
     assert report["sample_outcomes"]["incomplete"] == 0
     assert report["performance_budget"]["met"] is False
+
+
+
+@pytest.mark.performance
+def test_runtime_comparison_rejects_source_reports_marked_invalid(
+    scenario, reports
+):
+    reports[0]["comparison_valid"] = False
+    reports[0]["error"] = {
+        "type": "TimeoutError",
+        "message": "le processus enfant n'a pas terminé",
+    }
+
+    with pytest.raises(ValueError, match="signale une erreur"):
+        compare_reports(scenario, *reports)
