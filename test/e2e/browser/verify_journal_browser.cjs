@@ -102,7 +102,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
     assert(cardinalAudit.directed.length>0,JSON.stringify(cardinalAudit));
     assert(cardinalAudit.routeCount>0,JSON.stringify(cardinalAudit));
     assert(cardinalAudit.positionsMatch,JSON.stringify(cardinalAudit));
-    assert(cardinalAudit.explored>0&&cardinalAudit.undiscovered>0,JSON.stringify(cardinalAudit));
+    assert(cardinalAudit.explored>0&&cardinalAudit.known>0&&cardinalAudit.undiscovered===0,`The atlas must show explored and reported places without leaking undiscovered regions: ${JSON.stringify(cardinalAudit)}`);
     assert(cardinalAudit.knowledgeMatches,JSON.stringify(cardinalAudit));
     const map=page.locator('#region-map > svg[data-map]:not([hidden])');
     const geometry=await map.evaluate(svg=>{const rect=svg.getBoundingClientRect(),page=document.getElementById("journal-content").getBoundingClientRect(),style=getComputedStyle(svg);return {bottom:rect.bottom,pageBottom:page.bottom,top:rect.top,pageTop:page.top,background:style.backgroundColor,backgroundImage:style.backgroundImage,border:style.borderTopWidth};});
