@@ -1,44 +1,81 @@
 # Rapport de validation documentaire — PR #158
 
 Date du contrôle : 18 décembre 2026  
-Révision de départ examinée : `868cfbf48d4dd3cbf1cd826d1228b2078a0d3454`  
-HEAD courant de validation : `b6429d2551078fcf2050fe9e6da4aa8b8bb4f1b5`
+HEAD audité : `4cbc304230762310aee15b24a008150c5e03ad31`  
+Branche : `docs/readmes-docstrings-20261217`  
+Issue associée : [#164 — Décrire les répertoires et contrats des API internes](https://github.com/dasbap/jeux_RPG/issues/164)
 
-## Résultats
+## Résultat CI
 
-| Contrôle | Résultat | Portée réelle |
-| --- | --- | --- |
-| Cibles locales des liens Markdown des README modifiés | Réussi | Les liens relatifs vers fichiers/répertoires ont été comparés à l'arbre Git du HEAD de départ ; aucune cible locale manquante détectée. |
-| Entrées Python documentées | Vérification statique | Les modules et scripts déclarés dans `pyproject.toml` existent ; les points d'entrée Builder, éditeur de cartes, CLI et serveur ont été comparés au code. |
-| Scripts Electron documentés | Vérification statique | Les scripts `start`, `test`, `build:win` et `build:linux` existent dans `desktop/package.json`. |
-| Packaging Docker | Vérification statique | Les cibles, étapes Docker et destinations des artefacts ont été comparées à `build-distribution.cmd`, `scripts/build-docker.sh`, `deploy/build/Dockerfile` et `scripts/build_container.py`. |
-| Docstrings | Revue ciblée | Une incohérence de contrat dans `Inventory.add_materials` a été corrigée : toutes les entrées sont validées avant mutation. La revue n'est pas exhaustive. |
-| Test automatisé | Ajouté | `test/documentation/test_readme_links.py` vérifie les cibles locales des liens dans les README, en ignorant les blocs de code et les URL externes. |
-| Cinq workflows CI | À vérifier sur le HEAD courant | Le passage précédent sur `20bc8f3...` avait lint et installation réussis ; les autres workflows étaient encore en cours. Les résultats d'un SHA antérieur ne valident pas `b6429d2...`. |
+Les cinq workflows GitHub Actions sont terminés avec succès sur le HEAD audité :
 
-## Vérifications statiques détaillées
+| Workflow | Run | Résultat |
+| --- | ---: | --- |
+| Tests du moteur et du POC | 50256406383 | Réussi |
+| Installation et lancement | 50256406276 | Réussi |
+| Lint et syntaxe | 50256406308 | Réussi |
+| Performance du moteur | 50256406325 | Réussi |
+| Client Windows | 50256406426 | Réussi |
 
-- Le README racine documente `python main.py` comme démarrage serveur par défaut ; le répartiteur `main.py` confirme ce comportement et ne bascule vers le CLI que pour les options explicitement reconnues.
-- `pyproject.toml` déclare les commandes `jeux-rpg`, `jeux-rpg-controller` et `jeux-rpg-map-editor`. Les modules cibles correspondants sont présents.
-- Les commandes Builder documentées correspondent aux modules `jeuxRPG.multiplayer.controller` et `jeuxRPG.multiplayer.map_editor`.
-- Les commandes npm documentées correspondent aux scripts présents dans `desktop/package.json`.
-- Les destinations d'export Windows, Linux et Android décrites dans le README sont cohérentes avec la table `ARTIFACTS` de `scripts/build_container.py`.
-- Les liens locaux des README et guides Markdown modifiés ont été contrôlés contre l'arbre Git du SHA de départ ; aucune cible locale manquante n'a été relevée dans ce contrôle.
-- La docstring de `Inventory.add_materials` indique désormais correctement que la validation complète précède toute mutation.
+Les jobs détaillés des cinq runs sont également terminés avec la conclusion `success`, dont le shard `test-shards (documentation)`. Cela valide la CI de ce SHA ; cela ne prouve pas l'exécution des commandes décrites dans les guides.
 
-## Limites non levées
+## Audit des docstrings ajoutées ou modifiées
 
-Les éléments suivants ne sont pas déclarés vérifiés :
+Relecture des docstrings des modules Python modifiés, en confrontant leur texte aux signatures et aux branches d'implémentation :
 
-- Les commandes de démarrage, d'installation et de packaging n'ont pas été exécutées dans un clone local de ce dépôt pendant cette intervention.
-- Le lancement graphique Tkinter n'a pas été testé dans une session Windows interactive. La CI Windows ne remplace pas un essai manuel de l'interface.
-- Les fragments d'ancre Markdown n'ont pas fait l'objet d'une validation exhaustive.
-- Les liens externes n'ont pas été ouverts individuellement ni vérifiés en disponibilité HTTP.
-- Les chemins de ressources et leur chargement à l'exécution n'ont pas fait l'objet d'un parcours exhaustif ; seules les références et destinations de packaging examinées ci-dessus ont été contrôlées.
-- La comparaison exhaustive de chaque docstring aux valeurs de retour, exceptions, effets de bord et invariants reste à compléter.
+- `jeuxRPG/_core/game_controller.py` et `jeuxRPG/_core/object_creation.py` : création/lecture/suppression de sauvegardes, gestion des factories, retours booléens, erreurs en cas de factory absente, mutations de configuration et absorption d'erreurs de construction.
+- `jeuxRPG/adventure/catalog.py` : validation des références, des mondes/zones/chemins, des recettes et des données de frontière ; résolution des identifiants ; fusion et validation des fichiers JSON.
+- `jeuxRPG/adventure/coordination.py` : création et conservation du fichier `.lock`, verrouillage exclusif POSIX/Windows et libération en sortie de contexte.
+- `jeuxRPG/adventure/equipment.py` : résolution des définitions, calcul des niveaux/bonus/ingrédients, validation des quantités, mutation de l'inventaire, fabrication et équipement.
+- `jeuxRPG/cli.py` : format de sortie, validation des arguments et dispatch des commandes interactives.
+- `jeuxRPG/multiplayer/server.py` : validation de l'origine publique, démarrage/arrêt du ticker, fermeture des composants et traitement HTTP.
+- `jeuxRPG/multiplayer/service.py` : cycle de simulation, préparation des vues, isolation des erreurs par session, transactions, présence et commandes authentifiées.
 
-## Décision
+Aucune contradiction manifeste n'a été relevée dans ces contrats pendant cette relecture. Points particulièrement contrôlés : `Inventory.add_materials` valide toutes les entrées avant la première mutation ; `tick_authoritative` absorbe et journalise les erreurs dans le bloc de simulation/patrouille, mais pas les erreurs des opérations de persistance et d'enregistrement qui suivent ; `world_lock` conserve le fichier de verrouillage après libération.
 
-Le contrôle automatisé des liens relatifs dans les README est ajouté. Son résultat doit être confirmé par la CI du HEAD courant. Les validations manuelles d'exécution, d'interface graphique, d'ancres, de liens externes et de ressources restent ouvertes.
+Cette relecture est une comparaison statique du code au HEAD indiqué. Elle ne remplace pas des tests dédiés à chaque exception et invariant. La correction `GameController.update_factory_target` reste couverte par les deux tests de régression ajoutés dans `test/server/test_factory_controller.py`.
 
-La PR doit rester en brouillon. Aucun merge ni déploiement n'est effectué.
+## Ressources et chargement
+
+Contrôles statiques effectués au HEAD audité :
+
+- `pyproject.toml` déclare les données de package `jeuxRPG/maps/*.json`, `jeuxRPG/resources/**/*.json` et les autres familles de ressources listées.
+- `load_catalog()` charge par défaut les JSON de `jeuxRPG/resources/`, fusionne les sections prévues puis valide le résultat avec `Catalog.model_validate`.
+- Le répertoire `jeuxRPG/resources/` contient bien `catalog.json`, `frontier.json`, `worlds.json` et `examples/`, conformément à son README.
+- `jeuxRPG/maps/world.json`, `encounters.json` et `mobs.json` sont présents. Le manifeste `encounters.json` déclare `kind: encounters` et contient 15 entrées ; `world.json` contient 80 entrées de carte au niveau racine ; `mobs.json` est un catalogue distinct de type `mobs`.
+- Le README des cartes distingue les cartes fixes, les terrains de rencontre et le catalogue des créatures. Le paramètre `RPG_MAPS_FILE` documenté pointe vers `jeuxRPG/maps/`.
+- Les commandes de l'Atelier et de l'éditeur de cartes ont été comparées à leurs parseurs : le contrôleur accepte un répertoire de projet optionnel ; l'éditeur autonome accepte un chemin optionnel. Les commandes de compilation 3D ne sont pas déclarées exécutées.
+
+Ces vérifications établissent la cohérence des chemins et des chargeurs examinés ; elles ne constituent pas un parcours exhaustif de chaque ressource effectivement ouverte par le jeu, chaque manifeste d'assets ou chaque génération de bundle.
+
+## Liens, ancres et tests documentaires
+
+- `test/documentation/test_readme_links.py` est présent et le shard CI `documentation` passe.
+- Ce test vérifie les cibles des liens Markdown relatifs trouvés dans les fichiers `README.md`, en ignorant les blocs de code et les URL externes.
+- Il ne valide pas les fragments d'ancre (`#section`), les liens externes, les liens Markdown de tous les guides hors README, ni les syntaxes de liens non reconnues par son expression régulière.
+- Aucun contrôle HTTP des liens externes n'a été effectué pendant cette intervention.
+
+## Commandes et environnement
+
+Les commandes documentées suivantes ont été comparées statiquement aux points d'entrée et à la configuration :
+
+- `python -m pip install .` : dépendances et métadonnées déclarées dans `pyproject.toml`.
+- `python -m jeuxRPG.multiplayer.controller [répertoire]` : module, fonction `main()` et argument positionnel présents.
+- `python -m jeuxRPG.multiplayer.map_editor [chemin]` : module, fonction `main()` et argument positionnel présents.
+- `npm start`, `npm test`, `npm run build:win`, `npm run build:linux` : scripts présents dans `desktop/package.json`.
+
+Aucune de ces commandes n'a été lancée manuellement dans un clone propre pendant ce contrôle. La tentative de clonage du dépôt depuis l'environnement d'audit a échoué faute de résolution réseau vers GitHub. Les jobs CI verts ne sont pas présentés comme une preuve du rejeu de ces exemples précis.
+
+Les commandes graphiques du contrôleur et de l'éditeur nécessitent une session Tkinter interactive. Aucun lancement GUI manuel n'a été effectué ; le workflow Client Windows et les tests automatisés ne remplacent pas ce contrôle visuel.
+
+## Limites restantes et décision
+
+La CI du HEAD audité est verte. La relecture des docstrings modifiées et les contrôles statiques de chemins décrits ci-dessus ont été effectués, mais les validations suivantes restent ouvertes :
+
+1. exécuter les commandes d'installation, de lancement, npm et les exemples dans un clone propre avec les dépendances disponibles ;
+2. effectuer un essai graphique interactif du contrôleur et de l'éditeur Tkinter ;
+3. valider les ancres Markdown et les liens internes de tous les guides, pas seulement les cibles locales des README ;
+4. vérifier individuellement la disponibilité des liens externes ;
+5. compléter le parcours d'exécution des ressources et manifestes, y compris les ressources générées et celles réellement chargées dans le client.
+
+La PR reste en Draft et n'est pas déclarée prête pour revue finale tant que ces contrôles n'ont pas été levés ou explicitement acceptés. Aucun changement fonctionnel supplémentaire, merge ou déploiement n'est effectué.
