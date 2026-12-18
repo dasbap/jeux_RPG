@@ -81,9 +81,14 @@ génération.
 
 Cette protection POSIX ne couvre pas un enfant qui ferme explicitement le
 descripteur transmis, ni ses propres descendants qui ne le ré-héritent pas.
-Le verrou Windows est libéré lorsque le parent ferme son handle ; la
-récupération après mort brutale du parent n'est pas garantie par l'héritage
-actuel. Le relevé `nvidia-smi` peut ne pas exposer les processus graphiques
+Sous Windows, le processus générateur est affecté à un Job Object configuré
+avec `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. La fermeture brutale du parent ferme
+le handle du Job Object et demande au système d'arrêter le processus ainsi que
+ses descendants ; le verrou du parent est alors libéré. Si la création ou
+l'affectation au Job Object échoue, le lancement est interrompu et le processus
+est arrêté plutôt que de continuer sans cette protection. L'affectation se
+fait juste après la création du processus : la très courte fenêtre précédant
+cette affectation ne peut pas être supprimée avec l'interface `Popen` utilisée. Le relevé `nvidia-smi` peut ne pas exposer les processus graphiques
 sous certains modes de pilote Windows (WDDM). Avec un lanceur `.cmd` ou `.bat`,
 le PID suivi peut aussi être celui du shell intermédiaire : dans ce cas, le pic VRAM du
 processus reste `null` et la VRAM système demeure une mesure distincte. Les lancements Windows restent sérialisés tant que le lanceur parent
