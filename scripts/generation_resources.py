@@ -271,7 +271,7 @@ def generation_slot(
                 if lock_timeout_seconds is not None and elapsed >= lock_timeout_seconds:
                     raise ResourceCheckError(
                         "Délai dépassé en attendant le verrou de génération."
-                    ) from error
+                    )
                 wait_seconds = (
                     min(poll_seconds, lock_timeout_seconds - elapsed)
                     if lock_timeout_seconds is not None
