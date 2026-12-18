@@ -312,6 +312,82 @@ def compare_reports(scenario, native, pyodide):
     return measured
 
 
+def _partial_samples(report, snake, camel):
+    values = _value(report, snake, camel)
+    if not isinstance(values, list):
+        return []
+    return [
+        value
+        for value in values
+        if type(value) in (int, float) and math.isfinite(value) and value >= 0
+    ]
+
+
+def _partial_outcomes(report, sample_count):
+    counts = report.get("sample_outcomes") or report.get("sampleOutcomes") or {}
+    attempts = counts.get("attempts", report.get("attempted_tick_count", report.get("tick_count", sample_count)))
+    successful = counts.get("successful", sample_count)
+    failed = counts.get("failed", max(0, attempts - successful))
+    incomplete = counts.get("incomplete", 0)
+    timeouts = counts.get("timeouts", 0)
+    values = (attempts, successful, failed, incomplete, timeouts)
+    if any(type(value) is not int or value < 0 for value in values):
+        return {"attempts": max(0, attempts) if type(attempts) is int else sample_count,
+                "successful": sample_count, "failed": 0, "incomplete": 0,
+                "timeouts": 0, "failure_rate": 0.0}
+    failed = max(failed, attempts - successful)
+    incomplete = min(incomplete, failed)
+    timeouts = min(timeouts, failed - incomplete)
+    return outcome_counts(attempts, successful, failed, incomplete, timeouts)
+
+
+def incomplete_comparison_report(scenario, native, pyodide, error):
+    native_wall = _partial_samples(native, "tick_wall_samples_ms", "tickWallSamplesMs")
+    native_cpu = _partial_samples(native, "tick_cpu_samples_ms", "tickCpuSamplesMs")
+    pyodide_wall = _partial_samples(pyodide, "tickWallSamplesMs", "tickWallSamplesMs")
+    pyodide_cpu = _partial_samples(pyodide, "tickCpuSamplesMs", "tickCpuSamplesMs")
+    native_count = max(len(native_wall), len(native_cpu))
+    pyodide_count = max(len(pyodide_wall), len(pyodide_cpu))
+    native_outcomes = _partial_outcomes(native, native_count)
+    pyodide_outcomes = _partial_outcomes(pyodide, pyodide_count)
+    attempts = native_outcomes["attempts"] + pyodide_outcomes["attempts"]
+    successful = native_outcomes["successful"] + pyodide_outcomes["successful"]
+    failed = native_outcomes["failed"] + pyodide_outcomes["failed"]
+    incomplete = native_outcomes["incomplete"] + pyodide_outcomes["incomplete"]
+    timeouts = native_outcomes["timeouts"] + pyodide_outcomes["timeouts"]
+    sample_count = len(native_wall) + len(native_cpu) + len(pyodide_wall) + len(pyodide_cpu)
+    return {
+        "metadata": environment_metadata(
+            scenario.get("scenario_id", "unknown"),
+            {"expected_tick_count": scenario.get("tick_count")},
+            sample_count,
+        ),
+        "sample_count": sample_count,
+        "sample_outcomes": outcome_counts(
+            attempts, successful, failed, incomplete=incomplete, timeouts=timeouts
+        ),
+        "native_python": {
+            "tick_wall_metrics_ms": summarize_samples(native_wall),
+            "tick_cpu_metrics_ms": summarize_samples(native_cpu),
+        },
+        "pyodide_sharedworker": {
+            "tick_wall_metrics_ms": summarize_samples(pyodide_wall),
+            "tick_cpu_metrics_ms": summarize_samples(pyodide_cpu),
+        },
+        "same_scenario": False,
+        "comparison_valid": False,
+        "error": {"type": type(error).__name__, "message": str(error)},
+        "source_errors": {
+            "native": native.get("error"),
+            "pyodide": pyodide.get("error"),
+        },
+        "performance_budget": {
+            "met": False,
+            "violations": ["comparison_invalid_or_incomplete"],
+        },
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--native", required=True)
@@ -322,7 +398,17 @@ def main():
     scenario = json.loads(Path(args.scenario).read_text(encoding="utf-8"))
     native = json.loads(Path(args.native).read_text(encoding="utf-8"))
     pyodide = json.loads(Path(args.pyodide).read_text(encoding="utf-8"))
-    report = compare_reports(scenario, native, pyodide)
+    try:
+        report = compare_reports(scenario, native, pyodide)
+    except Exception as error:
+        report = incomplete_comparison_report(scenario, native, pyodide, error)
+        Path(args.output).write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        print(json.dumps(report, sort_keys=True))
+        raise SystemExit(
+            f"Comparaison P2P invalide ; rapport partiel écrit : {type(error).__name__}: {error}"
+        ) from error
     Path(args.output).write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
