@@ -144,10 +144,15 @@ def test_simulation_store_iteration_order_does_not_depend_on_identity_ids(
         expected_members = (first_id, second_id)
         expected_sessions = (first_session, second_session)
         service.db.execute("VACUUM")
-        assert tuple(
-            player["id"]
-            for player in service.simulation_store.list_session_players(first_session)
-        ) == expected_members
+        assert (
+            tuple(
+                player["id"]
+                for player in service.simulation_store.list_session_players(
+                    first_session
+                )
+            )
+            == expected_members
+        )
         assert service.simulation_store.list_running_sessions() == expected_sessions
         assert tuple(
             row["insertion_order"]
