@@ -110,3 +110,50 @@ Le test documentaire utilise maintenant uniquement des imports de modules standa
 
 
 Le contrôle Lint du HEAD `c1f302d4276e39ec77e912fe984d7a8c4c876059` a ensuite précisé que le groupe d'import conservait une ligne vide excédentaire avant la constante de module. Le fichier est ramené à une seule ligne vide après les imports. Ce correctif doit encore passer le contrôle Lint du HEAD qui le contient.
+
+
+
+## Synchronisation et correction du contrat YAML — 18 décembre 2026
+
+### Synchronisation
+
+La branche a été synchronisée avec `master` par un commit de fusion. Les deux commits intégrés depuis la base précédente sont :
+
+- `936aab83bbac21b35503a2e99afea83f76f59a9b` — Builder IA (#141), code, tests et documentation.
+- `85531c9a57bccf1b15f22f3b782904a3bb2697b6` — instrumentation et contrôles de performance (#161).
+
+Aucun conflit n'a été détecté dans les cinq chemins propres à cette PR. La comparaison après synchronisation indique 32 commits en avance et aucun en retard sur `master`. Les changements fonctionnels déjà présents dans ces commits de `master` sont intégrés tels quels ; cette PR n'ajoute aucune modification fonctionnelle au jeu.
+
+### Contrat de publication Vercel
+
+Le test précédent comparait des lignes exactes et omettait le caractère `:` de la clé YAML `workflow_dispatch:`. Il a été remplacé par une vérification des clés d'événement de la section supérieure `on:` : le test exige exactement `workflow_dispatch` et échoue si un déclencheur supplémentaire tel que `push` est ajouté. Les assertions documentaires sur le lancement manuel et l'absence de publication à chaque push sont conservées.
+
+Le workflow contrôlé au HEAD de synchronisation contient `on:` puis `workflow_dispatch:`, et ses deux jobs sont conditionnés à `refs/heads/prod`. Le test ne modifie pas le workflow de production et ne déclenche aucun déploiement.
+
+### Inventaire Git après synchronisation
+
+Au HEAD de code `d2f44cc522a9b70abe00ad6d5d0c1bedc4944ce0`, l'arbre récursif contient 1 341 entrées et n'est pas tronqué. Le comptage exact est de **172 fichiers Markdown** :
+
+| Périmètre | Fichiers |
+|---|---:|
+| Racine | 7 |
+| `.agents/` | 52 |
+| `docs/` | 106 |
+| Autres répertoires | 7 |
+| **Total** | **172** |
+
+L'écart avec le relevé précédent de 171 correspond à l'intégration de la documentation Builder IA de `master`. Aucun doublon exact de contenu Markdown (même blob Git) n'a été trouvé dans cet inventaire. Ce contrôle de doublons exacts ne détecte pas les répétitions sémantiques entre documents.
+
+### Contrôles documentaires réalisés
+
+- README, architecture, état documentaire, procédures Vercel/D1, client Windows, distribution, tests et nouveau guide Builder IA confrontés aux workflows et fichiers référencés.
+- Concordance des tables de réparation de sauvegarde vérifiée contre `scripts/repair_solo_save.py`.
+- Point d'entrée CLI confronté à `main.py`, `jeuxRPG/cli.py` et `pyproject.toml`.
+- Contrat de déclenchement de production vérifié contre `.github/workflows/deploy-vercel.yml`.
+- Les workflows Installation, Lint, Performance et Tests moteur/POC sont déclenchés sur le SHA de validation ; leurs résultats doivent être lus sur le SHA final, pas repris depuis un ancien commit.
+
+### Limites maintenues
+
+L'inventaire des 172 chemins est exhaustif au sens de l'arbre Git, mais la revue sémantique complète de chacun des 172 fichiers, la vérification de chaque URL externe et de chaque référence à une issue/PR, ainsi que l'élimination de tous les doublons conceptuels ne sont pas certifiées. Les procédures Blender, build Docker multi-plateforme, déploiement Vercel, sauvegarde/restauration D1 et transfert avec compte de recette nécessitent leurs environnements, secrets ou données dédiés ; elles ne sont pas exécutées ici. Aucun déploiement ni changement de données de production n'a été lancé.
+
+Les anciennes sections ci-dessus restent des traces datées de leurs HEAD respectifs. Le présent relevé les complète et ne transforme pas leurs résultats historiques en résultats du HEAD courant.
