@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import ctypes
 import errno
 import json
@@ -152,6 +153,8 @@ def process_rss_bytes(pid: int) -> int | None:
 
 
 def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
+    if pid <= 0 or gpu_index < 0:
+        return None
     executable = shutil.which("nvidia-smi")
     if executable is None:
         return None
@@ -172,15 +175,27 @@ def process_vram_bytes(pid: int, gpu_index: int = 0) -> int | None:
         return None
     if result.returncode:
         return None
-    for line in result.stdout.splitlines():
-        fields = [field.strip() for field in line.split(",")]
-        if len(fields) == 2 and fields[0].isdigit() and int(fields[0]) == pid:
-            try:
-                return int(fields[1]) * 1024**2
-            except ValueError:
+    matching_memory_mib = []
+    try:
+        rows = csv.reader(result.stdout.splitlines(), strict=True)
+        for row in rows:
+            if not row or all(not field.strip() for field in row):
+                continue
+            if len(row) != 2 or not row[0].strip().isdecimal():
                 return None
-    return None
-
+            if int(row[0].strip()) != pid:
+                continue
+            memory = row[1].strip()
+            if memory.upper() in {"N/A", "NA", "[N/A]", "NOT SUPPORTED"}:
+                return None
+            if not memory.isdecimal():
+                return None
+            matching_memory_mib.append(int(memory))
+    except csv.Error:
+        return None
+    if len(matching_memory_mib) != 1:
+        return None
+    return matching_memory_mib[0] * 1024**2
 
 def _terminate_process_tree(
     process: subprocess.Popen, grace_seconds: float = 2
@@ -552,6 +567,17 @@ def run(
                             else "unavailable on this platform"
                         ),
                         "peak_vram_bytes": peak_process_vram,
+                        "vram_gpu_index": gpu_index if measure_vram else None,
+                        "vram_measurement_status": (
+                            "available" if peak_process_vram is not None
+                            else "unavailable" if measure_vram
+                            else "not_requested"
+                        ),
+                        "process_scope": "direct_child_only",
+                        "descendants": {
+                            "measurement_status": "not_measured",
+                            "included_in_generator_process": False,
+                        },
                         "vram_measurement_method": (
                             "sampled nvidia-smi compute-apps PID match"
                             if peak_process_vram is not None
