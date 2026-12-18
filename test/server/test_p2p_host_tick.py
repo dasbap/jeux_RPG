@@ -54,6 +54,81 @@ def test_p2p_host_owns_tick_scheduling_and_skips_idle_sessions(monkeypatch):
         host.close()
 
 
+def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
+    from jeuxRPG.multiplayer import simulation_persistence
+
+    host = P2PHostRuntime()
+    try:
+        clients = (
+            ("tick-count-a1", "tick-count-a2"),
+            ("tick-count-b1", "tick-count-b2"),
+        )
+        sessions = []
+        for index, pair in enumerate(clients):
+            first, second = pair
+            host.register(first, f"Joueur {first}", "Knight", f"{index + 1:064x}")
+            host.register(second, f"Joueur {second}", "Mage", f"{index + 3:064x}")
+            created = host.command(first, f"tick-count-create-{index}", "create", {})
+            joined = host.command(
+                second,
+                f"tick-count-join-{index}",
+                "join",
+                {"invite": created["invite"]},
+            )
+            session_id = joined["session"]["id"]
+            started = host.command(
+                first,
+                f"tick-count-start-{index}",
+                "start",
+                {
+                    "session_id": session_id,
+                    "revision": joined["session"]["revision"],
+                },
+            )
+            assert started["session"]["state"] == "running"
+            sessions.append(session_id)
+
+        store_type = type(host.service.simulation_store)
+        original_load_state = store_type.load_state
+        original_load_snapshot = store_type._load_tutorial_snapshot
+        original_validate = simulation_persistence._validate_tutorial_data
+
+        load_counts = {}
+        snapshot_counts = {}
+        validation_count = {"value": 0}
+
+        def count_load_state(store, session_id, game_time=None):
+            load_counts[session_id] = load_counts.get(session_id, 0) + 1
+            return original_load_state(store, session_id, game_time=game_time)
+
+        def count_load_snapshot(store, session_id, raw, format_version):
+            snapshot_counts[session_id] = snapshot_counts.get(session_id, 0) + 1
+            return original_load_snapshot(store, session_id, raw, format_version)
+
+        def count_validation(party):
+            validation_count["value"] += 1
+            return original_validate(party)
+
+        monkeypatch.setattr(store_type, "load_state", count_load_state)
+        monkeypatch.setattr(
+            store_type, "_load_tutorial_snapshot", count_load_snapshot
+        )
+        monkeypatch.setattr(
+            simulation_persistence, "_validate_tutorial_data", count_validation
+        )
+
+        for _ in range(3):
+            load_counts.clear()
+            snapshot_counts.clear()
+            validation_count["value"] = 0
+            assert host.tick() is True
+            assert load_counts == {session_id: 1 for session_id in sessions}
+            assert snapshot_counts == {session_id: 1 for session_id in sessions}
+            assert validation_count["value"] == len(sessions)
+    finally:
+        host.close()
+
+
 def test_p2p_host_tick_rejects_a_closed_runtime():
     host = P2PHostRuntime()
     host.close()
