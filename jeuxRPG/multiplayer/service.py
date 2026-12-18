@@ -844,6 +844,8 @@ class GameService(AccountMixin, LivingWorldMixin):
         return self._command(token, request_id, action, compact, params)
 
     def _command(self, token, request_id, action, compact, params):
+        if not isinstance(params, dict):
+            raise GameError("invalid_command", "Paramètres de commande invalides.")
         if not isinstance(request_id, str) or not re.fullmatch(
             r"[A-Za-z0-9_-]{8,80}", request_id
         ):
