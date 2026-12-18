@@ -529,7 +529,7 @@ def test_simulation_snapshot_digest_preserves_roles_and_detects_changes():
         ]
 
     first_host, first_pairs = build_host("session-z", "player-z", "player-a")
-    second_host, second_pairs = build_host("session-a", "player-m", "player-b")
+    second_host, second_pairs = build_host("session-a", "player-b", "player-m")
     first_normalized = _normalized_simulation_snapshot(first_host, first_pairs)
     second_normalized = _normalized_simulation_snapshot(second_host, second_pairs)
     assert first_normalized == second_normalized
