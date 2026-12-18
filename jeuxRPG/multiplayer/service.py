@@ -837,7 +837,7 @@ class GameService(AccountMixin, LivingWorldMixin):
             self._chat_sent[player["id"]] = now
             return self.chat_view(player, now, session_id, chat_connection)
 
-    def command(self, token, request_id, action, _compact=False, **params):
+    def command(self, token, request_id, action, /, _compact=False, **params):
         if not isinstance(request_id, str) or not re.fullmatch(
             r"[A-Za-z0-9_-]{8,80}", request_id
         ):
