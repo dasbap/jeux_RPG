@@ -23,9 +23,7 @@ def _initial_game_time():
 
 
 def _traced_worker(connection, database_path):
-    benchmark._native_tick_worker(
-        connection, database_path, True, _initial_game_time()
-    )
+    benchmark._native_tick_worker(connection, database_path, True, _initial_game_time())
 
 
 def _untraced_worker(connection, database_path):
@@ -57,9 +55,7 @@ def _prepare_database(database_path, scenario):
     from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
     clock = benchmark._ManualBenchmarkClock()
-    host = P2PHostRuntime(
-        clock=clock, database_path=database_path, living_world=True
-    )
+    host = P2PHostRuntime(clock=clock, database_path=database_path, living_world=True)
     clients = scenario["clients"]
     try:
         for client in clients:
@@ -111,10 +107,9 @@ def _prepare_database(database_path, scenario):
 def _state_digest(database_path, initial_game_time):
     from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
-    final_game_time = initial_game_time + (
-        benchmark.SCENARIO["tick_count"]
-        * benchmark.SCENARIO["tick_interval_ms"]
-        / 1000
+    final_game_time = (
+        initial_game_time
+        + benchmark.SCENARIO["tick_count"] * benchmark.SCENARIO["tick_interval_ms"] / 1000
     )
     host = P2PHostRuntime(
         clock=benchmark._ManualBenchmarkClock(final_game_time),
@@ -245,8 +240,7 @@ def main():
             )
             report["cprofile"] = _profile_report(profile_path)
         state_hashes = [
-            result["simulation_state_sha256"]
-            for result in report["passes"].values()
+            result["simulation_state_sha256"] for result in report["passes"].values()
         ]
         if len(set(state_hashes)) > 1:
             raise AssertionError("Les passes de diagnostic ont divergé.")
