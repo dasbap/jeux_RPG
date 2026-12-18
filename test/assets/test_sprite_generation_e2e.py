@@ -101,14 +101,15 @@ def test_generated_sprite_full_builder_roundtrip(tmp_path, monkeypatch):
             and widget.title() == "Aperçu du sprite généré"
         )
         assert any(
-            widget.cget("text") == "Image 1/2"
+            widget.winfo_class() == "TLabel"
+            and root.getvar(widget.cget("textvariable")) == "Image 1/2"
             for widget in _walk(preview)
-            if isinstance(widget, tk.Label)
+            if widget.winfo_class() == "TLabel"
         )
         accept = next(
             widget
             for widget in _walk(preview)
-            if isinstance(widget, tk.Button)
+            if widget.winfo_class() == "TButton"
             and widget.cget("text") == "Valider et insérer au catalogue"
         )
         accept.invoke()
