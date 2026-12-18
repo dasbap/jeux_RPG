@@ -635,7 +635,7 @@ def run(
                 },
                 "process_tree": {
                     "pids": initial_tree["pids"],
-                    "rss_bytes": initial_tree["rss_bytes"],
+                    "uss_bytes": initial_tree["uss_bytes"],
                     "vram_bytes": peak_tree_vram,
                     "measurement_status": initial_tree["status"],
                     "unavailable_process_count": initial_tree["unavailable_process_count"],
@@ -663,7 +663,11 @@ def run(
                 elif tree_sample["status"] == "partial" and tree_status == "available":
                     tree_status = "partial"
                 if tree_sample["uss_bytes"] is not None:
-                    peak_tree_rss = tree_sample["rss_bytes"] if peak_tree_rss is None else max(peak_tree_rss, tree_sample["rss_bytes"])
+                    peak_tree_uss = (
+                        tree_sample["uss_bytes"]
+                        if peak_tree_uss is None
+                        else max(peak_tree_uss, tree_sample["uss_bytes"])
+                    )
                 sample_process_vram = None
                 try:
                     sample_ram = available_ram_bytes()
@@ -715,7 +719,7 @@ def run(
                         },
                         "process_tree": {
                             "pids": tree_sample["pids"],
-                            "rss_bytes": tree_sample["rss_bytes"],
+                            "uss_bytes": tree_sample["uss_bytes"],
                             "vram_bytes": sample_tree_vram,
                             "measurement_status": tree_sample["status"],
                             "unavailable_process_count": tree_sample["unavailable_process_count"],
@@ -764,7 +768,7 @@ def run(
                             else "generator_or_launcher"
                         ),
                         "process_tree": {
-                            "peak_sampled_rss_bytes": peak_tree_rss,
+                            "peak_sampled_uss_bytes": peak_tree_uss,
                             "peak_sampled_vram_bytes": peak_tree_vram,
                             "measurement_status": tree_status,
                             "aggregation": "sum_of_simultaneous_live_process_uss_samples",
