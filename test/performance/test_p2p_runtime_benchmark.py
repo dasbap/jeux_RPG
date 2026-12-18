@@ -104,7 +104,7 @@ def _native_tick_worker(connection, database_path):
 
 def _start_isolated_process(target, args):
     context = multiprocessing.get_context("spawn")
-    parent_connection, child_connection = context.Pipe(duplex=False)
+    parent_connection, child_connection = context.Pipe(duplex=True)
     process = context.Process(
         target=target,
         args=(child_connection, *args),
@@ -603,7 +603,7 @@ def test_native_tick_exception_is_not_hidden():
 def test_native_tick_parent_interruption_stops_child(monkeypatch):
     from multiprocessing.connection import Connection
 
-    process, connection = _start_isolated_process(_blocking_tick_worker, (2,))
+    process, connection = _start_isolated_process(_blocking_tick_worker, (10,))
 
     def interrupt_poll(self, timeout=None):
         raise KeyboardInterrupt()
