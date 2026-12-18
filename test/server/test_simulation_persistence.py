@@ -1,4 +1,5 @@
 import ast
+import copy
 import json
 import math
 import sqlite3
@@ -1102,6 +1103,45 @@ def test_snapshot_write_cannot_overwrite_corrupt_or_incompatible_existing_data(
         ).fetchone()
         assert stored["data"] == raw
         assert _snapshot_format_version(service.db, session_id) == format_version
+    finally:
+        service.close()
+
+
+def test_save_state_validates_new_snapshot_without_revalidating_replaced_disk_data(
+    tmp_path,
+):
+    service = GameService(
+        tmp_path / "simulation-save-state-validation.sqlite3",
+        clock=FakeClock(),
+        log_directory=tmp_path,
+    )
+    try:
+        session_id = _create_persisted_tutorial(service, "save-state-validation")
+        state = service.simulation_store.load_state(session_id)
+        invalid_state = copy.deepcopy(state)
+        invalid_state.data["party"]["untrusted_extension"] = float("nan")
+
+        with pytest.raises(ValueError):
+            service.simulation_store.save_state(invalid_state)
+
+        row = service.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()
+        assert row["data"] is not None
+
+        service.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            ("{corrupt snapshot", session_id),
+        )
+        _set_snapshot_format_version(service.db, session_id, 99)
+
+        saved = service.simulation_store.save_state(state)
+
+        assert saved.revision == state.revision + 1
+        restored = service.simulation_store.load_state(session_id)
+        assert restored.data["party"] == state.data["party"]
+        assert _snapshot_format_version(service.db, session_id) == 1
     finally:
         service.close()
 
