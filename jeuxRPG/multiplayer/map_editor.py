@@ -1074,6 +1074,9 @@ class MapEditor:
                 "fast_destination": "",
                 "world_exit": False,
                 **(existing or {}),
+                "passage_type": (existing or {}).get("type", "physical"),
+                "access_state": (existing or {}).get("access", {}).get("state", "open"),
+                "access_event_id": (existing or {}).get("access", {}).get("event_id", ""),
                 "bidirectional": False,
                 "pick_points": True,
             }
@@ -1141,6 +1144,9 @@ class MapEditor:
 
     def set_gate(self, point, result):
         source = self.maps[self.selected.get()]
+        previous = next(
+            (item for item in source["exits"] if item["position"] == point), {}
+        )
         destination = result.get("destination") or None
         if not tactics.walkable(source, point):
             raise ValueError("Le passage doit être sur une case praticable.")
@@ -1170,18 +1176,29 @@ class MapEditor:
             raise ValueError(
                 "Le retour automatique nécessite une autre carte destination."
             )
+        passage_type = result.get("passage_type") or previous.get("type", "physical")
+        if passage_type not in ("physical", "door", "stairs", "tunnel", "boundary", "special"):
+            raise ValueError("Type de passage inconnu.")
+        access_state = result.get("access_state") or previous.get("access", {}).get("state", "open")
+        access_event_id = result.get("access_event_id", "").strip()
+        if access_state not in ("open", "blocked", "locked", "destroyed", "event"):
+            raise ValueError("État d’accès inconnu.")
+        if access_state == "event" and not access_event_id:
+            raise ValueError("Un identifiant d’événement est requis.")
         gate = {
             "name": result["name"].strip(),
             "position": point[:],
             "destination": destination,
             "entry": entry,
+            "type": passage_type,
         }
+        if access_state != "open":
+            gate["access"] = {"state": access_state}
+            if access_state == "event":
+                gate["access"]["event_id"] = access_event_id
         if "travel_minutes" in result:
             gate["travel_minutes"] = float(result["travel_minutes"])
         gate["world_exit"] = result.get("world_exit", False) in (True, "True", "1")
-        previous = next(
-            (item for item in source["exits"] if item["position"] == point), {}
-        )
         if previous.get("link_id"):
             gate["link_id"] = previous["link_id"]
         if fast_destination and not destination:
@@ -1214,7 +1231,10 @@ class MapEditor:
                 "destination": self.selected.get(),
                 "entry": return_entry,
                 "world_exit": gate["world_exit"],
+                "type": gate["type"],
             }
+            if gate.get("access"):
+                reverse_gate["access"] = deepcopy(gate["access"])
         source["exits"] = [
             item for item in source["exits"] if item["position"] != point
         ] + [gate]
@@ -1281,6 +1301,9 @@ class MapEditor:
                 "bank": "Banque : dépôts et retraits",
                 "lore_seller": "Guilde : consultation des relevés de créatures",
                 "municipal_service": "Service municipal : administration ou warehouse (entrepôt)",
+                "passage_type": "Sous-type : physique / porte / escalier / tunnel / sortie de bord / spécial",
+                "access_state": "Accès : ouvert / bloqué / verrouillé / détruit / événement",
+                "access_event_id": "Identifiant de l’événement requis",
                 "inn": "Auberge : chambres et point de réapparition",
                 "zone_id": "Zone de rattachement (ID)",
                 "level": "Niveau local (vide = héritage)",
@@ -1339,7 +1362,11 @@ class MapEditor:
                 entries[key] = variable
                 continue
             choices = (
-                ["", "administration", "warehouse"]
+                ["physical", "door", "stairs", "tunnel", "boundary", "special"]
+                if key == "passage_type"
+                else ["open", "blocked", "locked", "destroyed", "event"]
+                if key == "access_state"
+                else ["", "administration", "warehouse"]
                 if key == "municipal_service"
                 else ["exploration", "combat"]
                 if key == "map_kind"
