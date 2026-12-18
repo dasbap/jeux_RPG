@@ -229,7 +229,7 @@ def main():
             "P2P_DIAGNOSTIC_OUTPUT", "p2p-native-tracemalloc-diagnostic.json"
         )
         pathlib.Path(output).write_text(
-            json.dumps(report, indent=2, sort_keys=True) + "\\n",
+            json.dumps(report, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
         if profile_enabled:
