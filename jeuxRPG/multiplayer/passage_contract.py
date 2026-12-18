@@ -21,7 +21,7 @@ def passage_type(passage, definition=None):
         return explicit
     if passage.get("fast_destination"):
         return "special"
-    if passage.get("destination") is None or passage.get("world_exit", False):
+    if passage.get("destination") is None:
         return "boundary"
     position = passage.get("position", [])
     if definition and len(position) == 2 and (
