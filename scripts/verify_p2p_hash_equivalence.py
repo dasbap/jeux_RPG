@@ -44,7 +44,9 @@ def main():
     checkpoints = (*CHECKPOINTS, "final")
     for tick in checkpoints:
         baseline_hashes = {
-            run["state_sha256"] if tick == "final" else run["intermediate_state_sha256"][tick]
+            run["state_sha256"]
+            if tick == "final"
+            else run["intermediate_state_sha256"][tick]
             for run in baseline
         }
         optimized_hashes = {
