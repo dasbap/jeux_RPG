@@ -1408,6 +1408,67 @@ def test_corrupt_file_backed_host_database_is_rejected_without_reset(tmp_path):
     assert database_path.read_bytes() == original
 
 
+def test_token_precheck_avoids_duplicate_player_lookup_without_bypassing_auth(
+    monkeypatch,
+):
+    host = P2PHostRuntime()
+    try:
+        host.register("token-cache-client", "Client authentifié", "Knight", "a" * 64)
+        internal_token = host.clients["token-cache-client"]["token"]
+        player_lookups = 0
+        find_player = host.service.player_store.find_player_by_id
+
+        def counted_player_lookup(player_id):
+            nonlocal player_lookups
+            player_lookups += 1
+            return find_player(player_id)
+
+        monkeypatch.setattr(
+            host.service.player_store, "find_player_by_id", counted_player_lookup
+        )
+
+        assert host._token("token-cache-client") == internal_token
+        assert player_lookups == 0
+
+        player_id = host.client_store.find("token-cache-client")["player_id"]
+        host.db.execute(
+            "UPDATE players SET token_hash=? WHERE id=?",
+            (digest("rotated-internal-token"), player_id),
+        )
+
+        with pytest.raises(GameError) as rejected:
+            host.state("token-cache-client")
+
+        assert rejected.value.code == "unauthorized"
+        assert "token-cache-client" not in host.clients
+        assert player_lookups == 0
+    finally:
+        host.close()
+
+
+def test_token_precheck_still_rejects_expired_and_revoked_clients():
+    host = P2PHostRuntime()
+    try:
+        host.register("expired-token-client", "Client expiré", "Knight", "b" * 64)
+        host.db.execute(
+            "UPDATE p2p_clients SET expires_at=? WHERE client_id=?",
+            (time.time() - 1, "expired-token-client"),
+        )
+
+        with pytest.raises(GameError) as expired:
+            host.state("expired-token-client")
+        assert expired.value.code == "unauthorized"
+
+        host.register("revoked-token-client", "Client révoqué", "Knight", "c" * 64)
+        host.revoke("revoked-token-client")
+
+        with pytest.raises(GameError) as revoked:
+            host.state("revoked-token-client")
+        assert revoked.value.code == "unauthorized"
+    finally:
+        host.close()
+
+
 def test_revoke_invalidates_internal_runtime_authentication():
     host = P2PHostRuntime()
     try:
