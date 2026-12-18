@@ -8,6 +8,14 @@ import time
 import tracemalloc
 from contextlib import suppress
 
+import pytest
+
+from scripts.performance_metrics import (
+    environment_metadata,
+    outcome_counts,
+    summarize_samples,
+)
+
 BENCHMARK_GAME_TIME = 1_800_000_000.0
 
 
@@ -20,14 +28,6 @@ class _ManualBenchmarkClock:
 
     def advance(self, seconds):
         self.value += seconds
-
-import pytest
-
-from scripts.performance_metrics import (
-    environment_metadata,
-    outcome_counts,
-    summarize_samples,
-)
 
 
 def _terminate_process(process):
