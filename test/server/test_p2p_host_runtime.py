@@ -245,6 +245,9 @@ def test_host_rejects_untrusted_incoming_command_parameters():
         for request_id, params in (
             ("invalid-command-01", []),
             ("invalid-command-02", {"unexpected": "forged-value"}),
+            ("invalid-command-03", {"token": "forged-token"}),
+            ("invalid-command-04", {"request_id": "forged-request"}),
+            ("invalid-command-05", {"action": "create"}),
         ):
             response = json.loads(
                 host.handle(
