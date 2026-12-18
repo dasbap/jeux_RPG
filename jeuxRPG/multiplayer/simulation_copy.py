@@ -76,6 +76,7 @@ def _clone_object(value, memo):
     cloned = object.__new__(type(value))
     memo[id(value)] = cloned
     if attributes is not None:
+        cloned.__dict__.update(attributes)
         for name, nested in attributes.items():
             setattr(cloned, name, _clone(nested, memo))
     for name in slots:
