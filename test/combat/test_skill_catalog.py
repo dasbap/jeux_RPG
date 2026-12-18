@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 
 import pytest
@@ -108,6 +109,64 @@ def test_tutorial_unpack_clones_cached_blueprint_state(catalog):
         class_skill_name
     ]
     assert first_class_skill is not second_class_skill
+
+
+def test_blueprint_results_are_isolated_and_cache_is_deterministic(catalog):
+    first = tutorial.blueprint("sentinelle", 3)
+    expected = tutorial.pack(first)
+    first.hp.current_value = 1
+    first.skills[next(iter(first.skills))].current_cooldown = 9
+
+    second = tutorial.blueprint("sentinelle", 3)
+
+    assert second.hp.current_value == second.hp.value
+    assert all(skill.current_cooldown == 0 for skill in second.skills.values())
+    assert tutorial.pack(second) == expected
+
+
+def test_blueprint_cache_key_tracks_class_tables_and_map_source(catalog, monkeypatch):
+    tutorial.blueprint.cache_clear()
+    first = tutorial.blueprint("sentinelle", 3)
+    first_hp = first.hp.value
+    initial_size = len(tutorial._BLUEPRINTS)
+
+    catalog["classes"][0]["stats"]["hp"]["growth"] = 10
+    skill_catalog.install(catalog, map_building.MOBS)
+    second = tutorial.blueprint("sentinelle", 3)
+
+    assert second.hp.value != first_hp
+    assert len(tutorial._BLUEPRINTS) == initial_size + 1
+
+    monkeypatch.setattr(map_building, "source", "/tmp/rpg-maps-a.json")
+    tutorial.blueprint("sentinelle", 3)
+    first_source_size = len(tutorial._BLUEPRINTS)
+    monkeypatch.setattr(map_building, "source", "/tmp/rpg-maps-b.json")
+    tutorial.blueprint("sentinelle", 3)
+
+    assert len(tutorial._BLUEPRINTS) == first_source_size + 1
+
+
+def test_blueprint_cache_is_bounded_lru(catalog):
+    tutorial.blueprint.cache_clear()
+    for index in range(129):
+        tutorial._store_blueprint(("cache-test", index, "version"), object())
+
+    assert len(tutorial._BLUEPRINTS) == 128
+    assert ("cache-test", 0, "version") not in tutorial._BLUEPRINTS
+    assert ("cache-test", 128, "version") in tutorial._BLUEPRINTS
+    tutorial.blueprint.cache_clear()
+
+
+def test_blueprint_cache_is_safe_for_concurrent_reads(catalog):
+    tutorial.blueprint.cache_clear()
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        actors = list(
+            executor.map(lambda _: tutorial.blueprint("sentinelle", 3), range(24))
+        )
+
+    assert len({id(actor) for actor in actors}) == len(actors)
+    assert all(tutorial.pack(actor) == tutorial.pack(actors[0]) for actor in actors)
+    assert len(tutorial._BLUEPRINTS) == 1
 
 
 def test_zero_range_excludes_other_entities_even_on_same_cell(catalog):
