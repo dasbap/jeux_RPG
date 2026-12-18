@@ -69,6 +69,28 @@ def test_invalid_budgets_are_rejected(tmp_path):
         pass
 
 
+def test_run_rejects_empty_command_before_acquiring_lock(monkeypatch, tmp_path):
+    def unexpected_slot(**kwargs):
+        pytest.fail("Le verrou ne doit pas être acquis pour une commande vide")
+
+    monkeypatch.setattr(resources, "generation_slot", unexpected_slot)
+    with pytest.raises(ValueError, match="commande de génération"):
+        resources.run([], lock_path=tmp_path / "generation.lock")
+
+
+def test_run_releases_lock_when_sample_interval_is_invalid(monkeypatch, tmp_path):
+    monkeypatch.setattr(resources, "available_ram_bytes", lambda: 8 * resources.GIB)
+    lock = tmp_path / "generation.lock"
+    with pytest.raises(ValueError, match="sample_interval_seconds"):
+        resources.run(
+            [sys.executable, "-c", "pass"],
+            lock_path=lock,
+            sample_interval_seconds=0,
+        )
+    with resources.generation_slot(lock_path=lock):
+        pass
+
+
 def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     calls = 0
 
