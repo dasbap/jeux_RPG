@@ -326,21 +326,37 @@ def _partial_samples(report, snake, camel):
 
 def _partial_outcomes(report, sample_count, expected_count):
     counts = report.get("sample_outcomes") or report.get("sampleOutcomes") or {}
-    attempts = counts.get("attempts", report.get("attempted_tick_count", expected_count))
+    attempts = counts.get(
+        "attempts", report.get("attempted_tick_count", expected_count)
+    )
     successful = counts.get("successful", sample_count)
-    failed = counts.get("failed", max(0, attempts - successful))
-    incomplete = counts.get("incomplete", max(0, failed - counts.get("timeouts", 0)))
+    failed = counts.get("failed")
+    incomplete = counts.get("incomplete")
     timeouts = counts.get("timeouts", 0)
-    values = (attempts, successful, failed, incomplete, timeouts)
-    if any(type(value) is not int or value < 0 for value in values):
-        return {"attempts": max(0, attempts) if type(attempts) is int else sample_count,
-                "successful": sample_count, "failed": 0, "incomplete": 0,
-                "timeouts": 0, "failure_rate": 0.0}
-    failed = max(failed, attempts - successful)
-    incomplete = min(incomplete, failed)
-    timeouts = min(timeouts, failed - incomplete)
+    raw_values = (attempts, successful, timeouts)
+    if any(type(value) is not int or value < 0 for value in raw_values):
+        attempts = expected_count
+        successful = min(sample_count, attempts)
+        failed = attempts - successful
+        incomplete = failed
+        timeouts = 0
+    else:
+        attempts = max(attempts, successful)
+        failed = max(
+            counts.get("failed", 0)
+            if type(counts.get("failed", 0)) is int
+            and counts.get("failed", 0) >= 0
+            else 0,
+            attempts - successful,
+        )
+        incomplete = (
+            incomplete
+            if type(incomplete) is int and incomplete >= 0
+            else max(0, failed - timeouts)
+        )
+        incomplete = min(incomplete, failed)
+        timeouts = min(timeouts, failed - incomplete)
     return outcome_counts(attempts, successful, failed, incomplete, timeouts)
-
 
 def incomplete_comparison_report(scenario, native, pyodide, error):
     native_wall = _partial_samples(native, "tick_wall_samples_ms", "tickWallSamplesMs")
