@@ -59,6 +59,70 @@ def arena(monkeypatch):
     return data, squad, preset
 
 
+def test_guard_patrol_attachment_clones_state_without_deepcopy(monkeypatch):
+    class Simulation:
+        catalog = {"maps": {"test_map": {"route": [[1, 1], [2, 1]]}}}
+
+        def catching_up(self, state, game_time):
+            return False
+
+    source_squad = {
+        "mode": "patrol",
+        "owner": None,
+        "lease_until": 0,
+        "patrol_route_initialized": True,
+        "members": {
+            "guard-1": {
+                "id": "guard-1",
+                "position": [1, 1],
+                "home": [1, 1],
+            }
+        },
+    }
+    source_group = {
+        "kind": "guards",
+        "map": "test_map",
+        "squad": source_squad,
+    }
+    source_state = {"patrols": {"guards:test": source_group}, "towns": {}}
+
+    class World:
+        speed = 1
+        simulation = Simulation()
+
+        def current(self, realm, now):
+            return source_state
+
+    def forbidden_deepcopy(*args, **kwargs):
+        raise AssertionError("Le tick des patrouilles ne doit pas appeler deepcopy.")
+
+    monkeypatch.setattr(guard_patrols, "deepcopy", forbidden_deepcopy, raising=False)
+    monkeypatch.setattr(guard_patrols, "_repair_positions", lambda squad, preset: None)
+    monkeypatch.setattr(fields, "MAPS", {"test_map": {}})
+
+    party = {
+        "field_map": "test_map",
+        "characters": {"player-1": {}},
+        "battle": {},
+        "mobs": [],
+    }
+    context = guard_patrols.attach(
+        World(),
+        {"player-1": {"realm": 1}},
+        party,
+        "session-1",
+        10,
+        world_advanced=True,
+    )
+
+    assert context is not None
+    assert context["squad"] is not source_squad
+    assert context["state"] is not source_state
+    assert source_squad["owner"] is None
+    assert context["squad"]["owner"] == "session-1"
+    assert party["battle"]["guard_patrol"] is context["squad"]
+
+
 def test_guards_attack_nearby_hostiles_without_player_orders(arena):
     data, squad, _ = arena
     before = data["mobs"][0]["stats"]["hp"]["current"]
