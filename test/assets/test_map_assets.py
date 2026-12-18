@@ -623,7 +623,9 @@ def test_catalog_load_uses_matching_species_catalog_and_rejects_unknown_species(
         map_assets.validate(invalid, mobs)
 
 
-@pytest.mark.parametrize("passage_type", ["physical", "door", "stairs", "tunnel", "boundary"])
+@pytest.mark.parametrize(
+    "passage_type", ["physical", "door", "stairs", "tunnel", "boundary"]
+)
 def test_declared_physical_passage_types_validate(passage_type):
     data = maps()
     data["clearing"]["exits"][0]["type"] = passage_type
