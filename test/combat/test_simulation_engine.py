@@ -192,8 +192,7 @@ def test_engine_matches_reference_across_four_active_combat_sessions():
             assert canonical(transition.state.data["party"]) == canonical(direct_party)
             assert transition.messages == tuple(direct_messages)
             assert (
-                case["engine_rng"].export_state()
-                == case["direct_rng"].export_state()
+                case["engine_rng"].export_state() == case["direct_rng"].export_state()
             )
             case["engine_state"] = transition.state
 
