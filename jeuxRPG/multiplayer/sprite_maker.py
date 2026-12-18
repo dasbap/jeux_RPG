@@ -640,11 +640,12 @@ class SpriteMaker:
             self.tint.set(color)
 
     def load(self, identifier, sprite=None):
-        self.active_id = identifier
         value = (
             sprite or catalog(self.project.content)["assets"].get(identifier) or blank()
         )
-        self.document = PixelDocument(value)
+        document = PixelDocument(value)
+        self.active_id = identifier
+        self.document = document
         self.identifier.set(identifier or "nouveau_sprite")
         self.name.set(value["name"])
         self.layer.set("Arme" if value.get("layer") == "weapon" else "Corps")
