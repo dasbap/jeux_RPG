@@ -375,6 +375,9 @@ def _normalized_simulation_snapshot(host, session_pairs):
         member_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(members)")
         }
+        # The reference schema has no persistent sequence column: its benchmark
+        # counterpart uses explicit rowid order, which matches its implicit scan order.
+        # The optimized schema reads the persisted sequence backfilled from that rowid.
         session_order = "s.insertion_order" if "insertion_order" in session_columns else "s.rowid"
         member_order = "m.insertion_order" if "insertion_order" in member_columns else "m.rowid"
         ordered_sessions = tuple(
@@ -751,6 +754,9 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path, monkeypatch):
                 create_latency_ms, (time.perf_counter() - create_started) * 1000
             )
             session_id = created["session"]["id"]
+            first_player_id = host.client_store.find(first["client_id"])["player_id"]
+            second_player_id = host.client_store.find(second["client_id"])["player_id"]
+            assert first_player_id < second_player_id
             joined = host.command(
                 second["client_id"],
                 f"benchmark-join-{pair_index}",
