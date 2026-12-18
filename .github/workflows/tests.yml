@@ -33,7 +33,76 @@ jobs:
         shell: pwsh
         run: |
           $version = python -c "import tkinter; print(tkinter.Tcl().eval('info patchlevel'))"
-          if ($version -notmatch '^8\.6\.\d+      - name: Test ciblé du Sprite Maker et de l'annulation globale
+          if ($version -notmatch '^8\.6\.\d+$') {
+            throw "Version Tcl/Tk non prise en charge pour la restauration des bibliothèques : $version"
+          }
+          $patch = $version.Split('.')[-1]
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "version=$version" -Encoding utf8
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "patch=$patch" -Encoding utf8
+          Write-Host "Version Tcl/Tk détectée : $version"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: tcltk/tcl
+          ref: core-8-6-${{ steps.tk-version.outputs.patch }}
+          path: .tooling/tcl-source
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: tcltk/tk
+          ref: core-8-6-${{ steps.tk-version.outputs.patch }}
+          path: .tooling/tk-source
+          persist-credentials: false
+      - name: Restaurer les bibliothèques Tcl/Tk complètes
+        shell: pwsh
+        run: |
+          $pythonRoot = python -c "import sys; print(sys.base_prefix)"
+          $tcl = Join-Path $pythonRoot "tcl\tcl8.6"
+          $tk = Join-Path $pythonRoot "tcl\tk8.6"
+          $tclSource = Join-Path $env:GITHUB_WORKSPACE ".tooling\tcl-source\library"
+          $tkSource = Join-Path $env:GITHUB_WORKSPACE ".tooling\tk-source\library"
+          foreach ($source in @($tclSource, $tkSource)) {
+            if (-not (Test-Path -LiteralPath $source -PathType Container)) {
+              throw "Bibliothèque Tcl/Tk source absente : $source"
+            }
+          }
+          New-Item -ItemType Directory -Force -Path $tcl, $tk | Out-Null
+          Copy-Item -Path (Join-Path $tclSource "*") -Destination $tcl -Recurse -Force
+          Copy-Item -Path (Join-Path $tkSource "*") -Destination $tk -Recurse -Force
+          $required = @(
+            (Join-Path $tcl "init.tcl"),
+            (Join-Path $tk "tk.tcl"),
+            (Join-Path $tk "ttk\ttk.tcl"),
+            (Join-Path $tk "ttk\combobox.tcl"),
+            (Join-Path $tk "ttk\spinbox.tcl"),
+            (Join-Path $tk "ttk\button.tcl"),
+            (Join-Path $tk "ttk\notebook.tcl"),
+            (Join-Path $tk "ttk\treeview.tcl")
+          )
+          $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+          if ($missing.Count -gt 0) {
+            throw "Bibliothèques Tcl/Tk incomplètes après restauration : $($missing -join ', ')"
+          }
+          $sourceFiles = @(Get-ChildItem -LiteralPath $tclSource -File -Recurse) + @(Get-ChildItem -LiteralPath $tkSource -File -Recurse)
+          $restoredCount = 0
+          foreach ($file in $sourceFiles) {
+            $sourceRoot = if ($file.FullName.StartsWith($tclSource, [System.StringComparison]::OrdinalIgnoreCase)) { $tclSource } else { $tkSource }
+            $targetRoot = if ($sourceRoot -eq $tclSource) { $tcl } else { $tk }
+            $relative = [System.IO.Path]::GetRelativePath($sourceRoot, $file.FullName)
+            $target = Join-Path $targetRoot $relative
+            if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
+              throw "Fichier Tcl/Tk non restauré : $relative"
+            }
+            $restoredCount++
+          }
+          $env:TCL_LIBRARY = $tcl
+          $env:TK_LIBRARY = $tk
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "TCL_LIBRARY=$tcl" -Encoding utf8
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "TK_LIBRARY=$tk" -Encoding utf8
+          Write-Host "TCL_LIBRARY=$tcl"
+          Write-Host "TK_LIBRARY=$tk"
+          Write-Host "$restoredCount fichiers Tcl/Tk vérifiés"
+          python -c "import tkinter as tk; from tkinter import ttk; root=tk.Tk(); root.withdraw(); version=root.tk.call('package','require','Tk'); assert version == '${{ steps.tk-version.outputs.version }}', version; widgets=[ttk.Combobox(root, values=('idle','walk')), ttk.Spinbox(root, from_=1, to=8), ttk.Button(root, text='Sprite Maker'), ttk.Checkbutton(root, text='Visible'), ttk.Entry(root), ttk.Notebook(root), ttk.Treeview(root), ttk.Progressbar(root), ttk.Scrollbar(root)]; widgets[0].current(0); root.update_idletasks(); print('Tk', version, ':', ', '.join(type(widget).__name__ for widget in widgets)); root.destroy()"
+      - name: Test ciblé du Sprite Maker et de l'annulation globale
         if: always()
         run: python -m pytest test/assets/test_sprites.py::test_controller_sprite_tab_and_global_undo_redo -q -rs
       - name: Tests Windows hors contrôleur graphique
