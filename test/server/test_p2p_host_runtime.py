@@ -2202,9 +2202,9 @@ def test_p2p_movement_failure_rolls_back_state_and_keeps_other_session_independe
         failed_id = failed_session["id"]
         healthy_id = healthy_session["id"]
 
-        for client_id, player_id, session_id in (
-            ("atomic-move", first["player"]["id"], failed_id),
-            ("atomic-healthy", second["player"]["id"], healthy_id),
+        for player_id, session_id in (
+            (first["player"]["id"], failed_id),
+            (second["player"]["id"], healthy_id),
         ):
             party = json.loads(
                 host.db.execute(
@@ -2369,7 +2369,8 @@ def test_p2p_world_update_failure_rolls_back_world_player_and_revision():
         with host.service._transaction():
             life.save(1, state)
         before_gold = party["gold"][player_id]
-        before_world = lambda: life.load(1, 0)
+        def world_state():
+            return life.load(1, 0)
 
         retried = _assert_p2p_mutation_failure_rolls_back_and_retries(
             host,
@@ -2383,7 +2384,7 @@ def test_p2p_world_update_failure_rolls_back_world_player_and_revision():
                 "town": town_id,
                 "kind": "supply",
             },
-            world_state_reader=before_world,
+            world_state_reader=world_state,
         )
 
         saved_party = json.loads(
