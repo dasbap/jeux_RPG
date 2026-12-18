@@ -583,3 +583,14 @@ def test_batch_launcher_is_identified_as_wrapper_and_tree_is_measured(tmp_path):
         data["generator_process"]["process_tree"]["peak_sampled_uss_bytes"]
         is not None
     )
+
+
+
+def test_process_tree_vram_reports_unsupported_process_as_unavailable(monkeypatch):
+    class Result:
+        returncode = 0
+        stdout = "456, N/A\\n"
+
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    assert resources.process_tree_vram_bytes([456], 0) is None
