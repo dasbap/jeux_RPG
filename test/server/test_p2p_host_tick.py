@@ -78,12 +78,9 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
             session_id = joined["session"]["id"]
             started = host.command(
                 first,
-                f"tick-count-start-{index}",
-                "start",
-                {
-                    "session_id": session_id,
-                    "revision": joined["session"]["revision"],
-                },
+                f"tick-count-tutorial-{index}",
+                "tutorial",
+                {"field_mode": True},
             )
             assert started["session"]["state"] == "running"
             sessions.append(session_id)
