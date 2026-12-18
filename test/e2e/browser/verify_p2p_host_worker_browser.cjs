@@ -24,6 +24,15 @@ const extraPages = [];
 const extraSessions = [];
 let tickSamples = [];
 let tickAttempts = 0;
+const latencySamples = {
+  register: [],
+  command: [],
+  state: [],
+  resume: [],
+  benchmark_seed_rng: [],
+};
+const commandLatencySamplesByAction = {};
+const statePhaseSamples = [];
 
 function nearestRank(values, percentile) {
   if (!values.length || !Number.isFinite(percentile) || percentile <= 0 || percentile > 100) {
@@ -106,13 +115,20 @@ const workerSource = fs.readFileSync(
     if (persistenceDegraded)`,
     `    const python = await runtime();
     if (message.type === "benchmark_seed_rng") {
-      python.globals.set("p2p_benchmark_client_id", clientId);
       python.globals.set("p2p_benchmark_session_id", payload.session_id);
       python.globals.set("p2p_benchmark_rng_seed", payload.random_seed);
-      python.runPython("party = host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id); party['_simulation_rng'] = {'version': 1, 'algorithm': 'splitmix64', 'state': int(p2p_benchmark_rng_seed)}; expected_revision = host.state(p2p_benchmark_client_id, p2p_benchmark_session_id)['revision']; host.service.simulation_store.save_tutorial_data(p2p_benchmark_session_id, party, expected_revision=expected_revision)");
+      python.runPython("state = host.service.simulation_store.load_state(p2p_benchmark_session_id)\\nif state is None: raise RuntimeError('La session du benchmark est introuvable.')\\nstate.data['party']['_simulation_rng'] = {'version': 1, 'algorithm': 'splitmix64', 'state': int(p2p_benchmark_rng_seed)}\\nsaved_state = host.service.simulation_store.save_state(state)");
       await synchronize(python);
-      const revision = Number(python.runPython("host.state(p2p_benchmark_client_id, p2p_benchmark_session_id).get('revision')"));
+      const revision = Number(python.runPython("saved_state.revision"));
       port.postMessage({id, result: {status: 200, body: {revision}}});
+      return;
+    }
+    if (message.type === "benchmark_profile_state") {
+      python.globals.set("p2p_profile_client_id", clientId);
+      python.globals.set("p2p_profile_session_id", payload.session_id);
+      python.runPython("import time\\n__p2p_profile_total_started = time.perf_counter()\\n__p2p_profile_token_started = time.perf_counter()\\n__p2p_profile_token = host._token(p2p_profile_client_id)\\n__p2p_profile_token_ms = (time.perf_counter() - __p2p_profile_token_started) * 1000\\n__p2p_profile_state_started = time.perf_counter()\\n__p2p_profile_raw_state = host.service.state(__p2p_profile_token, session_id=p2p_profile_session_id)\\n__p2p_profile_service_state_ms = (time.perf_counter() - __p2p_profile_state_started) * 1000\\n__p2p_profile_sanitize_started = time.perf_counter()\\n__p2p_profile_public_state = host._sanitize_projection(__p2p_profile_raw_state)\\n__p2p_profile_sanitize_ms = (time.perf_counter() - __p2p_profile_sanitize_started) * 1000\\np2p_state_profile = {'token_ms': __p2p_profile_token_ms, 'service_state_ms': __p2p_profile_service_state_ms, 'sanitize_ms': __p2p_profile_sanitize_ms, 'total_ms': (time.perf_counter() - __p2p_profile_total_started) * 1000}");
+      const profile = JSON.parse(String(python.runPython("import json\\njson.dumps(p2p_state_profile)")));
+      port.postMessage({id, result: {status: 200, body: profile}});
       return;
     }
     if (message.type === "benchmark_checkpoint") {
@@ -265,7 +281,13 @@ async function send(page, type, payload) {
     ({messageType, messagePayload}) => window.p2pSend(messageType, messagePayload),
     {messageType: type, messagePayload: payload},
   );
-  process.stdout.write(`P2P browser: ${type} terminé en ${Date.now() - started} ms (HTTP ${result.status})${result.status >= 400 ? ` ${JSON.stringify(result.body || result.error)}` : ""}.\\n`);
+  const elapsedMs = Date.now() - started;
+  if (latencySamples[type]) latencySamples[type].push(elapsedMs);
+  if (type === "command") {
+    const action = payload.action || "unknown";
+    (commandLatencySamplesByAction[action] ||= []).push(elapsedMs);
+  }
+  process.stdout.write(`P2P browser: ${type} terminé en ${elapsedMs} ms (HTTP ${result.status})${result.status >= 400 ? ` ${JSON.stringify(result.body || result.error)}` : ""}.\\n`);
   if (result.status === 504) {
     const error = new Error(result.body.message);
     error.code = "timeout";
@@ -348,6 +370,13 @@ async function send(page, type, payload) {
     assert.equal(secondView.status, 200);
     assert.equal(firstView.body.revision, started.body.session.revision + 1);
     assert.equal(secondView.body.revision, firstView.body.revision);
+    if (process.env.P2P_PROFILE_COMMAND_STATE === "1") {
+      for (let index = 0; index < 5; index += 1) {
+        const profiled = await send(firstPage, "benchmark_profile_state", {session_id: sessionId});
+        assert.equal(profiled.status, 200);
+        statePhaseSamples.push(profiled.body);
+      }
+    }
 
     const additionalPairs = [];
     for (let index = 2; index < benchmarkClients.length; index += 2) {
@@ -622,6 +651,20 @@ async function send(page, type, payload) {
       registerLatencyMs: Number(registerLatencyMs.toFixed(2)),
       createLatencyMs: Number(createLatencyMs.toFixed(2)),
       resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
+      latencyMetricsMs: Object.fromEntries(
+        Object.entries(latencySamples).map(([name, values]) => [name, summarizeSamples(values)]),
+      ),
+      commandLatencyByActionMs: Object.fromEntries(
+        Object.entries(commandLatencySamplesByAction).map(([name, values]) => [name, summarizeSamples(values)]),
+      ),
+      statePhaseMetricsMs: statePhaseSamples.length
+        ? Object.fromEntries(
+          ["token_ms", "service_state_ms", "sanitize_ms", "total_ms"].map(name => [
+            name,
+            summarizeSamples(statePhaseSamples.map(sample => sample[name])),
+          ]),
+        )
+        : null,
       tickWallSamplesMs: tickSamples.map(sample => Number(sample.tickAndSyncMs.toFixed(4))),
       tickCpuSamplesMs: tickSamples.map(sample => Number(sample.tickCpuMs.toFixed(4))),
       cpuClock: "process_time",
