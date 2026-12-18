@@ -71,8 +71,8 @@ def main():
                 f"| {label} | {index} | {hashes['1']} | {hashes['10']} | "
                 f"{hashes['50']} | {hashes['100']} |"
             )
-    Path(args.output).write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-    print("\\n".join(lines))
+    Path(args.output).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
 
 
 if __name__ == "__main__":
