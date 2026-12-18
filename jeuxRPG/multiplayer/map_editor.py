@@ -122,6 +122,9 @@ class MapEditor:
             ("Propriétés carte", self.properties),
         ):
             ttk.Button(bar, text=label, command=command).pack(side="left", padx=2)
+        ttk.Button(bar, text="Assistant IA", command=self.open_ai_assistant).pack(
+            side="left", padx=4
+        )
         self.displayed_map = tk.StringVar()
         self.choice = ttk.Combobox(
             bar, textvariable=self.displayed_map, state="readonly", width=32
@@ -322,6 +325,15 @@ class MapEditor:
     @property
     def messages(self):
         return self._messages if hasattr(self, "_messages") else globals()["messagebox"]
+
+    def open_ai_assistant(self):
+        from .builder_ai import BuilderAIAssistant
+
+        existing = getattr(self, "ai_assistant", None)
+        if existing is not None and existing.window.winfo_exists():
+            existing.window.lift()
+            return
+        self.ai_assistant = BuilderAIAssistant(self)
 
     def refresh_assets(self):
         from .decoration_catalog import catalog
