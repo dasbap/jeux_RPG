@@ -99,6 +99,46 @@ def available_vram_bytes(gpu_index: int = 0) -> int:
     return mib * 1024**2
 
 
+def process_rss_bytes(pid: int) -> int | None:
+    if os.name == "nt":
+        class ProcessMemoryCounters(ctypes.Structure):
+            _fields_ = [
+                ("cb", ctypes.c_ulong),
+                ("PageFaultCount", ctypes.c_ulong),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        handle = kernel32.OpenProcess(0x0400 | 0x0010, False, pid)
+        if not handle:
+            return None
+        try:
+            counters = ProcessMemoryCounters()
+            counters.cb = ctypes.sizeof(counters)
+            if not psapi.GetProcessMemoryInfo(
+                handle, ctypes.byref(counters), counters.cb
+            ):
+                return None
+            return int(counters.PeakWorkingSetSize)
+        finally:
+            kernel32.CloseHandle(handle)
+
+    status = Path(f"/proc/{pid}/status")
+    if status.is_file():
+        for line in status.read_text(encoding="ascii").splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) * 1024
+    return None
+
+
 def snapshot(gpu_index: int = 0, include_vram: bool = False) -> ResourceSnapshot:
     return ResourceSnapshot(
         ram_available_bytes=available_ram_bytes(),
@@ -262,6 +302,7 @@ def run(
             )
         minimum_ram = resources.ram_available_bytes
         minimum_vram = resources.vram_available_bytes
+        peak_process_rss = process_rss_bytes(process.pid)
         telemetry_errors = []
         started = time.monotonic()
         exit_code = None
@@ -292,6 +333,13 @@ def run(
                 time.sleep(sample_interval_seconds)
                 try:
                     minimum_ram = min(minimum_ram, available_ram_bytes())
+                    current_process_rss = process_rss_bytes(process.pid)
+                    if current_process_rss is not None:
+                        peak_process_rss = (
+                            current_process_rss
+                            if peak_process_rss is None
+                            else max(peak_process_rss, current_process_rss)
+                        )
                     if minimum_vram is not None:
                         minimum_vram = min(
                             minimum_vram, available_vram_bytes(gpu_index)
@@ -330,19 +378,31 @@ def run(
                     "exit_code": exit_code,
                     "elapsed_seconds": round(time.monotonic() - started, 3),
                     "sample_interval_seconds": sample_interval_seconds,
-                    "ram_available_before_bytes": resources.ram_available_bytes,
-                    "ram_available_min_bytes": minimum_ram,
-                    "estimated_ram_consumption_bytes": max(
-                        0, resources.ram_available_bytes - minimum_ram
-                    ),
-                    "vram_available_before_bytes": resources.vram_available_bytes,
-                    "vram_available_min_bytes": minimum_vram,
-                    "estimated_vram_consumption_bytes": (
-                        max(0, resources.vram_available_bytes - minimum_vram)
-                        if resources.vram_available_bytes is not None
-                        and minimum_vram is not None
-                        else None
-                    ),
+                    "generator_process": {
+                        "pid": process.pid,
+                        "peak_rss_bytes": peak_process_rss,
+                        "measurement_method": (
+                            "sampled process working set" if peak_process_rss is not None
+                            else "unavailable on this platform"
+                        ),
+                    },
+                    "system_memory": {
+                        "ram_available_before_bytes": resources.ram_available_bytes,
+                        "ram_available_min_bytes": minimum_ram,
+                        "ram_available_delta_bytes": resources.ram_available_bytes
+                        - minimum_ram,
+                        "vram_available_before_bytes": resources.vram_available_bytes,
+                        "vram_available_min_bytes": minimum_vram,
+                        "vram_available_delta_bytes": (
+                            resources.vram_available_bytes - minimum_vram
+                            if resources.vram_available_bytes is not None
+                            and minimum_vram is not None
+                            else None
+                        ),
+                        "interpretation": (
+                            "System-wide availability variation; not process consumption."
+                        ),
+                    },
                     "telemetry_errors": telemetry_errors,
                 }
                 destination = Path(report_path)
