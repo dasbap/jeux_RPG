@@ -185,3 +185,43 @@ def test_run_terminates_timed_out_child_and_releases_lock(tmp_path):
     assert result == 124
     with resources.generation_slot(lock_path=lock):
         pass
+
+
+def test_lock_wait_timeout_does_not_enter_generation_slot(tmp_path):
+    context = multiprocessing.get_context("spawn")
+    events = context.Queue()
+    lock = str(tmp_path / "generation.lock")
+    holder = context.Process(target=_generation_worker, args=(lock, events, 0.4))
+    holder.start()
+    assert events.get(timeout=3)[0] == "start"
+    started = time.monotonic()
+    with pytest.raises(resources.ResourceCheckError, match="Délai dépassé"):
+        with resources.generation_slot(
+            lock_path=lock,
+            poll_seconds=0.01,
+            lock_timeout_seconds=0.05,
+        ):
+            pytest.fail("Le créneau doit rester détenu par le processus concurrent")
+    assert time.monotonic() - started < 0.3
+    holder.join(timeout=3)
+    assert holder.exitcode == 0
+
+
+def test_lock_timeout_rejects_non_positive_values(tmp_path):
+    with pytest.raises(ValueError, match="strictement positif"):
+        with resources.generation_slot(
+            lock_path=tmp_path / "generation.lock",
+            lock_timeout_seconds=0,
+        ):
+            pass
+
+
+def test_process_vram_measurement_matches_exact_pid(monkeypatch):
+    class Result:
+        returncode = 0
+        stdout = "123, 256\n456, 1024\n"
+
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    assert resources.process_vram_bytes(456, 0) == 1024 * 1024
+    assert resources.process_vram_bytes(789, 0) is None
