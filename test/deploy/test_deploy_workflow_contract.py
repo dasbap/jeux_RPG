@@ -108,7 +108,7 @@ def validate_required_checks(checks_source):
     args = fetch_calls[0].args
     assert len(args) == 3 and all(
         isinstance(arg, ast.Name) and arg.id == expected
-        for arg, expected in zip(args, ("repository", "sha", "token"))
+        for arg, expected in zip(args, ("repository", "sha", "token"), strict=True)
     ), "Le dépôt, le SHA exact et le jeton doivent être transmis à fetch_checks."
     assert any(
         isinstance(node, ast.Call)
