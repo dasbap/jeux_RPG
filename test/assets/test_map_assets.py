@@ -564,7 +564,11 @@ def test_builder_saves_passage_type_and_event_condition():
             "access_event_id": "bridge_open",
         },
     )
-    gate = next(item for item in editor.maps["clearing"]["exits"] if item["position"] == [2, 10])
+    gate = next(
+        item
+        for item in editor.maps["clearing"]["exits"]
+        if item["position"] == [2, 10]
+    )
     assert gate["type"] == "stairs"
     assert gate["access"] == {"state": "event", "event_id": "bridge_open"}
     map_assets.validate(editor.maps)
