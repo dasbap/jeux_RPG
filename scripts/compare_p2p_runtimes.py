@@ -79,7 +79,9 @@ def compare_reports(scenario, native, pyodide):
         ("Python natif", native),
         ("Pyodide", pyodide),
     ):
-        outcomes = report.get("sample_outcomes") or report.get("sampleOutcomes")
+        outcomes = report.get("sample_outcomes")
+        if outcomes is None:
+            outcomes = report.get("sampleOutcomes")
         if outcomes is not None:
             if not isinstance(outcomes, dict):
                 raise ValueError(f"Compteurs invalides : {label}")
