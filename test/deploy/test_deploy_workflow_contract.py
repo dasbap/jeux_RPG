@@ -44,7 +44,7 @@ def validate_trigger(workflow):
     assert re.search(r"(?m)^  push:\n    branches:\n      - prod$", block), (
         "Le déclencheur push doit cibler uniquement prod."
     )
-    assert re.search(r"(?m)^  workflow_dispatch$", block), (
+    assert re.search(r"(?m)^  workflow_dispatch:$", block), (
         "Le déclencheur manuel workflow_dispatch doit être conservé."
     )
 
