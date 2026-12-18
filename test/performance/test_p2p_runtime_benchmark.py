@@ -1,7 +1,7 @@
 import json
+import multiprocessing
 import os
 import pathlib
-import multiprocessing
 import time
 import tracemalloc
 
@@ -309,7 +309,6 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path):
                     "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
                 }
             )
-        memory_current, memory_peak = tracemalloc.get_traced_memory()
         memory_current = max(memory_current_samples)
         memory_peak = max(memory_peak_samples)
         entity_count = sum(entity_counts[0].values())
@@ -438,6 +437,12 @@ def _crashing_tick_worker(connection):
     os._exit(17)
 
 
+def _error_tick_worker(connection):
+    connection.send(("ready",))
+    connection.send(("error", "ValueError", "tick failed"))
+    connection.close()
+
+
 def _run_isolated_test_worker(target, args, timeout_ms):
     context = multiprocessing.get_context("spawn")
     parent_connection, child_connection = context.Pipe(duplex=False)
@@ -491,9 +496,27 @@ def test_native_tick_child_normal_exit_is_reported():
     assert cpu_ms == 0
 
 
-def test_native_tick_child_abnormal_exit_is_not_hidden():
+def test_native_tick_exception_is_not_hidden():
+    with pytest.raises(RuntimeError, match="ValueError: tick failed"):
+        _run_isolated_test_worker(_error_tick_worker, (), 1000)
+
+
+def test_native_tick_parent_interruption_stops_child(monkeypatch):
+    from multiprocessing.connection import Connection
+
+    def interrupt_poll(self, timeout=None):
+        raise KeyboardInterrupt()
+
+    monkeypatch.setattr(Connection, "poll", interrupt_poll)
+    with pytest.raises(KeyboardInterrupt):
+        _run_isolated_test_worker(_blocking_tick_worker, (2,), 1000)
+    assert multiprocessing.active_children() == []
+
+
+def test_native_tick_forced_child_exit_is_reaped():
     with pytest.raises(ChildProcessError, match="sans résultat"):
         _run_isolated_test_worker(_crashing_tick_worker, (), 1000)
+    assert multiprocessing.active_children() == []
 
 
 @pytest.mark.performance
