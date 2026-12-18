@@ -116,9 +116,13 @@ def test_tutorial_unpack_clones_cached_blueprint_state(catalog):
 def _mutable_object_ids(value, found=None, visited=None):
     found = set() if found is None else found
     visited = set() if visited is None else visited
-    if value is None or isinstance(value, (str, bytes, int, float, bool, type, Enum)):
+    if (
+        value is None
+        or isinstance(value, (str, bytes, int, float, bool, type, Enum))
+        or callable(value)
+    ):
         return found
-    if callable(value) or id(value) in visited:
+    if id(value) in visited:
         return found
     visited.add(id(value))
     if isinstance(value, dict):
