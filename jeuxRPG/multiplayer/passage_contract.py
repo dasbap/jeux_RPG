@@ -24,9 +24,13 @@ def passage_type(passage, definition=None):
     if passage.get("destination") is None:
         return "boundary"
     position = passage.get("position", [])
-    if definition and len(position) == 2 and (
-        position[0] in (0, definition["width"] - 1)
-        or position[1] in (0, definition["height"] - 1)
+    if (
+        definition
+        and len(position) == 2
+        and (
+            position[0] in (0, definition["width"] - 1)
+            or position[1] in (0, definition["height"] - 1)
+        )
     ):
         return "boundary"
     return "physical"
@@ -61,9 +65,8 @@ def validate_exit(maps, source, passage):
         raise ValueError(f"{source} : état d’accès inconnu.")
     event_id = access.get("event_id")
     if state == "event":
-        if (
-            not isinstance(event_id, str)
-            or not re.fullmatch(r"[a-z0-9_:-]{1,100}", event_id)
+        if not isinstance(event_id, str) or not re.fullmatch(
+            r"[a-z0-9_:-]{1,100}", event_id
         ):
             raise ValueError(f"{source} : identifiant d’événement requis.")
     elif event_id is not None:
@@ -123,7 +126,6 @@ def access_message(party, passage):
         if not isinstance(flags, dict) or flags.get(access.get("event_id")) is not True:
             return "Cet événement n’a pas encore débloqué le passage."
     return None
-
 
 
 def route_contract(route):
