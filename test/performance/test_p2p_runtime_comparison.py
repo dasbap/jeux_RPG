@@ -253,7 +253,6 @@ def test_comparison_cli_keeps_json_when_budget_is_exceeded(tmp_path, scenario, r
     assert report["pyodide_sharedworker"]["tick_cpu_p95_ms"] == 102
 
 
-
 @pytest.mark.performance
 def test_comparison_cli_writes_partial_report_before_rejecting_incomplete_samples(
     tmp_path, scenario, reports
@@ -343,7 +342,6 @@ def test_comparison_cli_writes_null_statistics_when_no_samples_exist(
     assert report["performance_budget"]["met"] is False
 
 
-
 @pytest.mark.performance
 def test_comparison_cli_writes_diagnostic_when_a_source_report_is_missing(
     tmp_path, scenario, reports
@@ -385,7 +383,6 @@ def test_comparison_cli_writes_diagnostic_when_a_source_report_is_missing(
     assert "Rapport natif illisible" in report["error"]["message"]
 
 
-
 @pytest.mark.performance
 def test_runtime_comparison_rejects_reports_with_failed_tick_outcomes(
     scenario, reports
@@ -400,7 +397,6 @@ def test_runtime_comparison_rejects_reports_with_failed_tick_outcomes(
 
     with pytest.raises(ValueError, match="ticks échoués ou incomplets"):
         compare_reports(scenario, *reports)
-
 
 
 @pytest.mark.performance
