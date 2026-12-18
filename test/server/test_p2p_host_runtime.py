@@ -2085,6 +2085,321 @@ def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
         host.close()
 
 
+
+def _assert_p2p_mutation_failure_rolls_back_and_retries(
+    host,
+    client_id,
+    session_id,
+    request_id,
+    action,
+    params,
+    world_state_reader=None,
+):
+    player_id = host.db.execute(
+        "SELECT player_id FROM p2p_clients WHERE client_id=?",
+        (client_id,),
+    ).fetchone()["player_id"]
+    before_party = host.db.execute(
+        "SELECT data FROM tutorials WHERE session_id=?",
+        (session_id,),
+    ).fetchone()["data"]
+    before_session = tuple(
+        host.db.execute(
+            "SELECT state, revision FROM sessions WHERE id=?",
+            (session_id,),
+        ).fetchone()
+    )
+    before_events = host.db.execute(
+        "SELECT COUNT(*) FROM events WHERE session_id=?",
+        (session_id,),
+    ).fetchone()[0]
+    before_receipts = host.db.execute(
+        "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+        (player_id, request_id),
+    ).fetchone()[0]
+    before_world = world_state_reader() if world_state_reader else None
+
+    host.db.execute(
+        f"""
+        CREATE TRIGGER reject_p2p_mutation_event
+        BEFORE INSERT ON events
+        WHEN NEW.session_id = '{session_id}'
+        BEGIN
+            SELECT RAISE(ABORT, 'injected P2P mutation sync failure');
+        END
+        """
+    )
+    request = {
+        "type": "command",
+        "client_id": client_id,
+        "request_id": request_id,
+        "action": action,
+        "params": params,
+    }
+    failed = json.loads(host.handle(request))
+
+    assert failed["status"] == 503
+    assert failed["body"]["error"] == "host_storage_unavailable"
+    assert host.db.execute(
+        "SELECT data FROM tutorials WHERE session_id=?",
+        (session_id,),
+    ).fetchone()["data"] == before_party
+    assert tuple(
+        host.db.execute(
+            "SELECT state, revision FROM sessions WHERE id=?",
+            (session_id,),
+        ).fetchone()
+    ) == before_session
+    assert host.db.execute(
+        "SELECT COUNT(*) FROM events WHERE session_id=?",
+        (session_id,),
+    ).fetchone()[0] == before_events
+    assert host.db.execute(
+        "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+        (player_id, request_id),
+    ).fetchone()[0] == before_receipts
+    if world_state_reader:
+        assert world_state_reader() == before_world
+
+    host.db.execute("DROP TRIGGER reject_p2p_mutation_event")
+    retried = json.loads(host.handle(request))
+
+    assert retried["status"] == 200
+    assert retried["body"]["session"]["revision"] == before_session[1] + 1
+    assert host.db.execute(
+        "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+        (player_id, request_id),
+    ).fetchone()[0] == 1
+    assert host.db.execute(
+        "SELECT COUNT(*) FROM events WHERE session_id=?",
+        (session_id,),
+    ).fetchone()[0] == before_events + 1
+
+    replayed = json.loads(host.handle(request))
+    assert replayed == retried
+    assert host.db.execute(
+        "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+        (player_id, request_id),
+    ).fetchone()[0] == 1
+    assert host.db.execute(
+        "SELECT COUNT(*) FROM events WHERE session_id=?",
+        (session_id,),
+    ).fetchone()[0] == before_events + 1
+    return retried
+
+
+def test_p2p_movement_failure_rolls_back_state_and_keeps_other_session_independent():
+    host = P2PHostRuntime()
+    try:
+        first = host.register("atomic-move", "Déplacement atomique", "Knight", "c" * 64)
+        second = host.register("atomic-healthy", "Session saine", "Mage", "d" * 64)
+        failed_session = host.command(
+            "atomic-move", "atomic-move-tutorial", "tutorial", {}
+        )["session"]
+        healthy_session = host.command(
+            "atomic-healthy", "atomic-healthy-tutorial", "tutorial", {}
+        )["session"]
+        failed_id = failed_session["id"]
+        healthy_id = healthy_session["id"]
+
+        for client_id, player_id, session_id in (
+            ("atomic-move", first["player"]["id"], failed_id),
+            ("atomic-healthy", second["player"]["id"], healthy_id),
+        ):
+            party = json.loads(
+                host.db.execute(
+                    "SELECT data FROM tutorials WHERE session_id=?",
+                    (session_id,),
+                ).fetchone()["data"]
+            )
+            party.update(
+                step="travel",
+                position="rosee",
+                quest="completed",
+                visited=["clearing", "rosee", "lisiere"],
+            )
+            host.db.execute(
+                "UPDATE tutorials SET data=? WHERE session_id=?",
+                (json.dumps(party), session_id),
+            )
+
+        healthy_before = host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (healthy_id,),
+        ).fetchone()["data"]
+        healthy_revision = healthy_session["revision"]
+        retried = _assert_p2p_mutation_failure_rolls_back_and_retries(
+            host,
+            "atomic-move",
+            failed_id,
+            "atomic-move-fail",
+            "move",
+            {
+                "session_id": failed_id,
+                "revision": failed_session["revision"],
+                "destination": "brume",
+            },
+        )
+
+        assert retried["body"]["session"]["tutorial"]["moving"]
+        assert host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (healthy_id,),
+        ).fetchone()["data"] == healthy_before
+        assert host.state("atomic-healthy", healthy_id)["revision"] == healthy_revision
+
+        healthy_move = host.command(
+            "atomic-healthy",
+            "atomic-healthy-move",
+            "move",
+            {
+                "session_id": healthy_id,
+                "revision": healthy_revision,
+                "destination": "brume",
+            },
+        )
+        assert healthy_move["session"]["revision"] == healthy_revision + 1
+    finally:
+        host.close()
+
+
+def test_p2p_combat_failure_rolls_back_damage_events_and_revision():
+    host = P2PHostRuntime()
+    try:
+        registered = host.register(
+            "atomic-combat",
+            "Combat atomique",
+            "Knight",
+            "e" * 64,
+        )
+        created = host.command(
+            "atomic-combat", "atomic-combat-tutorial", "tutorial", {}
+        )["session"]
+        session_id = created["id"]
+        player_id = registered["player"]["id"]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        tutorial.spawn(
+            party,
+            host.service.clock.now(),
+            lambda: 0.0,
+            [],
+            origin="explore",
+        )
+        party["battle"]["players"][player_id].update(
+            position=[9, 5],
+            hidden=False,
+        )
+        party["mobs"][0]["position"] = [9, 4]
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        before_hp = party["mobs"][0]["stats"]["hp"]["current"]
+
+        retried = _assert_p2p_mutation_failure_rolls_back_and_retries(
+            host,
+            "atomic-combat",
+            session_id,
+            "atomic-combat-strike",
+            "strike",
+            {
+                "session_id": session_id,
+                "revision": created["revision"],
+                "target": "mob",
+            },
+        )
+
+        saved = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert saved["mobs"][0]["stats"]["hp"]["current"] < before_hp
+        assert retried["body"]["session"]["revision"] == created["revision"] + 1
+    finally:
+        host.close()
+
+
+def test_p2p_world_update_failure_rolls_back_world_player_and_revision():
+    host = P2PHostRuntime(clock=P2PClock(), living_world=True)
+    try:
+        registered = host.register(
+            "atomic-world",
+            "Monde atomique",
+            "Knight",
+            "f" * 64,
+        )
+        created = host.command(
+            "atomic-world", "atomic-world-tutorial", "tutorial", {}
+        )["session"]
+        session_id = created["id"]
+        player_id = registered["player"]["id"]
+        life = host.service.world_life
+        town_id = sorted(life.simulation.catalog["towns"])[0]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        party.update(
+            position=town_id,
+            battle=None,
+            mobs=[],
+            mob=None,
+            transit=None,
+            journey=[],
+            field_mode=False,
+        )
+        party.pop("field_map", None)
+        party["gold"][player_id] = 100
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        state = life.advance(1, 0)
+        state["towns"][town_id]["food"] = 0
+        state["towns"][town_id]["wood"] = 0
+        with host.service._transaction():
+            life.save(1, state)
+        before_gold = party["gold"][player_id]
+        before_world = lambda: life.load(1, 0)
+
+        retried = _assert_p2p_mutation_failure_rolls_back_and_retries(
+            host,
+            "atomic-world",
+            session_id,
+            "atomic-world-help",
+            "world_help",
+            {
+                "session_id": session_id,
+                "revision": created["revision"],
+                "town": town_id,
+                "kind": "supply",
+            },
+            world_state_reader=before_world,
+        )
+
+        saved_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        saved_world = life.load(1, 0)
+        assert saved_party["gold"][player_id] == before_gold - 10
+        assert saved_world["towns"][town_id]["food"] == 5
+        assert saved_world["towns"][town_id]["wood"] == 3
+        assert retried["body"]["session"]["revision"] == created["revision"] + 1
+    finally:
+        host.close()
+
 def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
     host = P2PHostRuntime()
     try:
