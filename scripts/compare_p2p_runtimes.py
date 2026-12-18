@@ -324,12 +324,12 @@ def _partial_samples(report, snake, camel):
     ]
 
 
-def _partial_outcomes(report, sample_count):
+def _partial_outcomes(report, sample_count, expected_count):
     counts = report.get("sample_outcomes") or report.get("sampleOutcomes") or {}
-    attempts = counts.get("attempts", report.get("attempted_tick_count", report.get("tick_count", sample_count)))
+    attempts = counts.get("attempts", report.get("attempted_tick_count", expected_count))
     successful = counts.get("successful", sample_count)
     failed = counts.get("failed", max(0, attempts - successful))
-    incomplete = counts.get("incomplete", 0)
+    incomplete = counts.get("incomplete", max(0, failed - counts.get("timeouts", 0)))
     timeouts = counts.get("timeouts", 0)
     values = (attempts, successful, failed, incomplete, timeouts)
     if any(type(value) is not int or value < 0 for value in values):
@@ -347,10 +347,11 @@ def incomplete_comparison_report(scenario, native, pyodide, error):
     native_cpu = _partial_samples(native, "tick_cpu_samples_ms", "tickCpuSamplesMs")
     pyodide_wall = _partial_samples(pyodide, "tickWallSamplesMs", "tickWallSamplesMs")
     pyodide_cpu = _partial_samples(pyodide, "tickCpuSamplesMs", "tickCpuSamplesMs")
-    native_count = max(len(native_wall), len(native_cpu))
-    pyodide_count = max(len(pyodide_wall), len(pyodide_cpu))
-    native_outcomes = _partial_outcomes(native, native_count)
-    pyodide_outcomes = _partial_outcomes(pyodide, pyodide_count)
+    native_count = min(len(native_wall), len(native_cpu))
+    pyodide_count = min(len(pyodide_wall), len(pyodide_cpu))
+    expected_count = scenario.get("tick_count", 0)
+    native_outcomes = _partial_outcomes(native, native_count, expected_count)
+    pyodide_outcomes = _partial_outcomes(pyodide, pyodide_count, expected_count)
     attempts = native_outcomes["attempts"] + pyodide_outcomes["attempts"]
     successful = native_outcomes["successful"] + pyodide_outcomes["successful"]
     failed = native_outcomes["failed"] + pyodide_outcomes["failed"]
