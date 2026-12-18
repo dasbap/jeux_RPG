@@ -506,6 +506,19 @@ def run(
         )
         telemetry_errors = []
         started = time.monotonic()
+        samples = [
+            {
+                "elapsed_seconds": 0.0,
+                "system_memory": {
+                    "ram_available_bytes": resources.ram_available_bytes,
+                    "vram_available_bytes": resources.vram_available_bytes,
+                },
+                "generator_process": {
+                    "rss_bytes": peak_process_rss,
+                    "vram_bytes": peak_process_vram,
+                },
+            }
+        ]
         exit_code = None
         try:
             while process.poll() is None:
@@ -517,31 +530,48 @@ def run(
                     exit_code = 124
                     break
                 time.sleep(sample_interval_seconds)
+                sample_ram = None
+                sample_vram = None
+                sample_rss = process_rss_bytes(process.pid)
+                sample_process_vram = None
                 try:
-                    minimum_ram = min(minimum_ram, available_ram_bytes())
-                    current_process_rss = process_rss_bytes(process.pid)
-                    if current_process_rss is not None:
-                        peak_process_rss = (
-                            current_process_rss
-                            if peak_process_rss is None
-                            else max(peak_process_rss, current_process_rss)
-                        )
-                    if minimum_vram is not None:
-                        minimum_vram = min(
-                            minimum_vram, available_vram_bytes(gpu_index)
-                        )
-                    if measure_vram:
-                        current_process_vram = process_vram_bytes(
-                            process.pid, gpu_index
-                        )
-                        if current_process_vram is not None:
-                            peak_process_vram = (
-                                current_process_vram
-                                if peak_process_vram is None
-                                else max(peak_process_vram, current_process_vram)
-                            )
+                    sample_ram = available_ram_bytes()
+                    minimum_ram = min(minimum_ram, sample_ram)
                 except ResourceCheckError as error:
                     telemetry_errors.append(str(error))
+                if sample_rss is not None:
+                    peak_process_rss = (
+                        sample_rss
+                        if peak_process_rss is None
+                        else max(peak_process_rss, sample_rss)
+                    )
+                if minimum_vram is not None:
+                    try:
+                        sample_vram = available_vram_bytes(gpu_index)
+                        minimum_vram = min(minimum_vram, sample_vram)
+                    except ResourceCheckError as error:
+                        telemetry_errors.append(str(error))
+                if measure_vram:
+                    sample_process_vram = process_vram_bytes(process.pid, gpu_index)
+                    if sample_process_vram is not None:
+                        peak_process_vram = (
+                            sample_process_vram
+                            if peak_process_vram is None
+                            else max(peak_process_vram, sample_process_vram)
+                        )
+                samples.append(
+                    {
+                        "elapsed_seconds": round(time.monotonic() - started, 3),
+                        "system_memory": {
+                            "ram_available_bytes": sample_ram,
+                            "vram_available_bytes": sample_vram,
+                        },
+                        "generator_process": {
+                            "rss_bytes": sample_rss,
+                            "vram_bytes": sample_process_vram,
+                        },
+                    }
+                )
             if exit_code is None:
                 exit_code = process.wait()
             return exit_code
@@ -556,6 +586,7 @@ def run(
                     "exit_code": exit_code,
                     "elapsed_seconds": round(time.monotonic() - started, 3),
                     "sample_interval_seconds": sample_interval_seconds,
+                    "samples": samples,
                     "generator_process": {
                         "pid": process.pid,
                         "peak_rss_bytes": peak_process_rss,
