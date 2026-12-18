@@ -1,6 +1,5 @@
 import json
 import math
-from copy import deepcopy
 from functools import lru_cache
 from heapq import heappop, heappush
 
@@ -428,10 +427,10 @@ def sync_summons(party, now):
                 name=invocation["name"],
                 hp=invocation["stats"]["hp"]["current"],
                 max_hp=invocation["stats"]["hp"]["max"],
-                stats=deepcopy(invocation["stats"]),
-                energies=deepcopy(invocation["energies"]),
-                effects=deepcopy(invocation["effects"]),
-                control_cost=deepcopy(
+                stats=clone_simulation_tree(invocation["stats"]),
+                energies=clone_simulation_tree(invocation["energies"]),
+                effects=clone_simulation_tree(invocation["effects"]),
+                control_cost=clone_simulation_tree(
                     CONTROL_RULES.get(
                         invocation["class_name"], {"energy": None, "per_second": 0}
                     )
@@ -972,8 +971,8 @@ def control(party, player, action, params, now, error):
     party["characters"] = {key: pack(c) for key, c in characters.items()}
     for key, unit in zip(ids, units, strict=True):
         old_route = unit["route"]
-        unit["order"] = {"type": order, "target": deepcopy(target)}
-        unit["route"] = deepcopy(routes.get(key, []))
+        unit["order"] = {"type": order, "target": clone_simulation_tree(target)}
+        unit["route"] = clone_simulation_tree(routes.get(key, []))
         if unit["route"]:
             duration = step_time(unit["position"], unit["route"][0], unit=unit)
             unit["next_move"] = now + (
@@ -1116,7 +1115,7 @@ def view(party, now, player=None):
     if party.get("environment", {}).get("enabled"):
         vision_cells(party)
     result = {
-        **deepcopy(battle),
+        **clone_simulation_tree(battle),
         "map": json.loads(json.dumps(preset, separators=(",", ":"))),
         "hostiles_alive": sum(mob_rules.is_hostile(mob) for mob in party["mobs"]),
         "exit": exit_cell(party),
@@ -1142,7 +1141,7 @@ def view(party, now, player=None):
         for light in lighting.sources(party, preset)
         if player is None or visible(party, player, light)
     ]
-    result["torches"] = deepcopy(lighting.states(party, preset))
+    result["torches"] = clone_simulation_tree(lighting.states(party, preset))
     result["map"]["lit_torches"] = [
         light["position"]
         for light in result["light_sources"]
@@ -1311,7 +1310,7 @@ def _battle_move(party, player, params, now, error, actor):
         if moving
         else MOVE_TIME
     )
-    unit["route"] = deepcopy(route)
+    unit["route"] = clone_simulation_tree(route)
     if moving and route:
         unit["next_move"] = (
             now
