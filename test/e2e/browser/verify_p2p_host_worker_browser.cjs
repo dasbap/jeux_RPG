@@ -8,6 +8,8 @@ const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/play
 
 const benchmarkScenario = JSON.parse(fs.readFileSync("test/performance/p2p_runtime_scenario.json", "utf8"));
 const [firstClient, secondClient] = benchmarkScenario.clients;
+let tickSamples = [];
+let tickAttempts = 0;
 
 function nearestRank(values, percentile) {
   if (!values.length || !Number.isFinite(percentile) || percentile <= 0 || percentile > 100) {
@@ -222,7 +224,11 @@ async function send(page, type, payload) {
     {messageType: type, messagePayload: payload},
   );
   process.stdout.write(`P2P browser: ${type} terminé en ${Date.now() - started} ms (HTTP ${result.status})${result.status >= 400 ? ` ${JSON.stringify(result.body || result.error)}` : ""}.\\n`);
-  if (result.status === 504) throw new Error(result.body.message);
+  if (result.status === 504) {
+    const error = new Error(result.body.message);
+    error.code = "timeout";
+    throw error;
+  }
   if (result.error) throw new Error(result.error);
   return result;
 }
@@ -299,8 +305,10 @@ async function send(page, type, payload) {
     assert.equal(secondView.body.revision, firstView.body.revision);
     assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
 
-    const tickSamples = [];
+    tickSamples = [];
+    tickAttempts = 0;
     for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
+      tickAttempts += 1;
       const measured = await send(firstPage, "benchmark_tick", {});
       assert.equal(measured.status, 200);
       tickSamples.push(measured.body);
@@ -510,5 +518,69 @@ async function send(page, type, payload) {
   }
 })().catch(error => {
   process.exitCode = 1;
+  const wallSamples = tickSamples.map(sample => sample.tickAndSyncMs);
+  const cpuSamples = tickSamples.map(sample => sample.tickCpuMs);
+  const failed = Math.max(0, tickAttempts - tickSamples.length);
+  const timedOut = error.code === "timeout" || /timeout|n'a pas répondu/i.test(String(error.message));
+  const summary = values => {
+    if (!values.length) {
+      return {
+        sample_count: 0, p50: null, p95: null, p99: null, mean: null,
+        median: null, population_stddev: null, population_variance: null,
+        min: null, max: null,
+      };
+    }
+    return summarizeSamples(values);
+  };
+  const partialReport = {
+    metadata: {
+      schema_version: 1,
+      generated_at_utc: new Date().toISOString(),
+      environment: {runtime: "browser", browser: browserName, node_version: process.version},
+      scenario: {
+        id: benchmarkScenario.scenario_id,
+        parameters: {
+          random_seed: benchmarkScenario.random_seed,
+          actions: benchmarkScenario.actions,
+          client_count: benchmarkScenario.clients.length,
+          tick_count: benchmarkScenario.tick_count,
+          tick_interval_ms: benchmarkScenario.tick_interval_ms,
+          measurement_timeout_ms: benchmarkScenario.measurement_timeout_ms,
+        },
+      },
+      sample_count: tickSamples.length,
+      percentile_method: "nearest-rank (one-based rank, ceil(n*p))",
+    },
+    sample_count: tickSamples.length,
+    sample_outcomes: {
+      attempts: tickAttempts,
+      successful: tickSamples.length,
+      failed,
+      incomplete: timedOut ? 0 : failed,
+      timeouts: timedOut ? failed : 0,
+      failure_rate: tickAttempts ? failed / tickAttempts : 0,
+    },
+    tickWallMetricsMs: summary(wallSamples),
+    tickCpuMetricsMs: summary(cpuSamples),
+    tickWallSamplesMs: wallSamples,
+    tickCpuSamplesMs: cpuSamples,
+    runtime: "pyodide-sharedworker",
+    browser: browserName,
+    scenarioId: benchmarkScenario.scenario_id,
+    actions: benchmarkScenario.actions,
+    randomSeed: benchmarkScenario.random_seed,
+    clientCount: benchmarkScenario.clients.length,
+    tickCount: tickSamples.length,
+    attemptedTickCount: tickAttempts,
+    comparison_valid: false,
+    error: {type: error.name || "Error", message: String(error.message || error), stack: String(error.stack || error)},
+    performanceBudget: {met: false, violations: ["benchmark_incomplete"]},
+  };
+  if (process.env.P2P_BENCHMARK_OUTPUT) {
+    fs.writeFileSync(
+      process.env.P2P_BENCHMARK_OUTPUT,
+      JSON.stringify(partialReport, null, 2) + "\n",
+    );
+  }
   process.stderr.write(String(error.stack || error) + "\n");
 });
