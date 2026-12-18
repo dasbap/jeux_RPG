@@ -444,8 +444,11 @@ def test_png_import_handles_partial_metadata_invalid_metadata_and_corrupt_files(
         root.destroy()
 
 
-def test_png_roundtrip_preserves_animation_without_descriptive_metadata(tmp_path):
+def test_png_roundtrip_preserves_animation_without_descriptive_metadata(
+    tmp_path, monkeypatch
+):
     import tkinter as tk
+    from tkinter import messagebox
 
     from PIL import Image
 
@@ -461,6 +464,13 @@ def test_png_roundtrip_preserves_animation_without_descriptive_metadata(tmp_path
         lambda before: None,
         visible=False,
     )
+    confirmations = []
+
+    def confirm_discard(title, message, parent):
+        confirmations.append((title, message, parent))
+        return True
+
+    monkeypatch.setattr(messagebox, "askyesno", confirm_discard)
     try:
         sprite = blank(size=16)
         sprite["frames"][0][0] = "1000000000000000"
@@ -478,6 +488,11 @@ def test_png_roundtrip_preserves_animation_without_descriptive_metadata(tmp_path
             assert exported.info["rpg_sprite_frame_ms"] == "320"
 
         maker.import_png(str(path))
+        assert len(confirmations) == 1
+        assert confirmations[0][:2] == (
+            "Dessin non appliqué",
+            "Abandonner les modifications de ce dessin ?",
+        )
         restored = maker.document.sprite
         assert len(restored["frames"]) == 2
         assert restored["frame_ms"] == 320
