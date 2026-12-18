@@ -9,17 +9,16 @@ def _is_atomic(value):
         or type(value) in (str, bytes, int, float, bool, complex)
         or isinstance(
             value,
-        (
-            Enum,
-            type,
-            types.FunctionType,
-            types.BuiltinFunctionType,
-            types.MethodType,
+            (
+                Enum,
+                type,
+                types.FunctionType,
+                types.BuiltinFunctionType,
+                types.MethodType,
                 types.BuiltinMethodType,
             ),
         )
     )
-
 
 def _clone_mapping(value, memo):
     cloned = {}
