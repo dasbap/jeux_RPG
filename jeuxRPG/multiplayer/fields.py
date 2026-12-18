@@ -1,4 +1,3 @@
-from copy import deepcopy
 
 from . import content, day_night, mob_rules, progression, tactics, world
 from .map_assets import configured
@@ -86,9 +85,9 @@ def enter(party, identifier, entry, now, pursuers=()):
     definition = MAPS[identifier]
     expire_corpses(party, now)
     companions = (
-        deepcopy(party.get("battle", {}).get("companions", {}))
+        clone_simulation_tree(party.get("battle", {}).get("companions", {}))
         if party.get("battle")
-        else deepcopy(party.get("linked_companions", {}))
+        else clone_simulation_tree(party.get("linked_companions", {}))
     )
     party["position"] = identifier
     party["field_map"] = identifier
@@ -152,7 +151,7 @@ def enter(party, identifier, entry, now, pursuers=()):
             mob.update(
                 position=position,
                 home=position[:],
-                patrol_route=deepcopy(config.get("patrol"))
+                patrol_route=clone_simulation_tree(config.get("patrol"))
                 or [
                     tactics.free_position(
                         definition, [position[0] + dx, position[1] + dy]
@@ -191,11 +190,11 @@ def enter(party, identifier, entry, now, pursuers=()):
                 next_move=now,
             )
             occupied.append(unit["position"])
-    party["linked_companions"] = deepcopy(companions)
+    party["linked_companions"] = clone_simulation_tree(companions)
     party["battle"]["combat_step"] = party["combat_step"]
     party["battle"].setdefault("arrivals", [])
     for enemy in pursuers:
-        enemy = deepcopy(enemy)
+        enemy = clone_simulation_tree(enemy)
         enemy.update(
             position=tactics.free_position(definition, entry, occupied),
             home=entry[:],
@@ -296,7 +295,7 @@ def transition(party, gate, player, now):
 
         travel_factor = fatigue.travel_factor(party)
         duration = gate["travel_minutes"] * 60 * travel_factor
-        party["linked_companions"] = deepcopy(battle.get("companions", {}))
+        party["linked_companions"] = clone_simulation_tree(battle.get("companions", {}))
         party.update(battle=None, mobs=[], mob=None, journey=[])
         party.pop("field_map", None)
         party["transit"] = {
@@ -316,7 +315,7 @@ def transition(party, gate, player, now):
     if destination:
         followers = []
         for mob in pursuers:
-            follower = deepcopy(mob)
+            follower = clone_simulation_tree(mob)
             route = tactics.path(definition, mob["position"], unit["position"])
             previous = mob["position"]
             duration = tactics.GOBLIN_MOVE_TIME
@@ -341,7 +340,7 @@ def transition(party, gate, player, now):
         if y == definition["height"] - 1
         else y,
     ]
-    party["linked_companions"] = deepcopy(battle.get("companions", {}))
+    party["linked_companions"] = clone_simulation_tree(battle.get("companions", {}))
     party.update(battle=None, mobs=[], mob=None)
     party.pop("field_map", None)
     party["position"] = definition.get("fast_travel_origin", party["position"])
@@ -556,11 +555,11 @@ def snapshot(party, now, mobs=None):
     battle = party["battle"]
     prefix = f"mob:{battle['started_at']}:"
     return {
-        "battle": deepcopy(battle),
-        "mobs": deepcopy(party["mobs"] if mobs is None else mobs),
+        "battle": clone_simulation_tree(battle),
+        "mobs": clone_simulation_tree(party["mobs"] if mobs is None else mobs),
         "saved_at": now,
         "hp_regen": {
-            key: deepcopy(value)
+            key: clone_simulation_tree(value)
             for key, value in party.get("hp_regen", {}).items()
             if key.startswith(prefix)
         },
@@ -610,7 +609,7 @@ def repop(
                 "allies": [],
                 "intent": "Patrouille",
                 "stunned_until": 0,
-                "patrol_route": deepcopy(config.get("patrol"))
+                "patrol_route": clone_simulation_tree(config.get("patrol"))
                 or [
                     tactics.free_position(
                         definition, [position[0] + dx, position[1] + dy]
@@ -721,7 +720,7 @@ def migrate_terrain(party, now=0):
             if party.get("field_map", "").startswith("cave_")
             else world.CURRENT[party["step"]]
         )
-        party["linked_companions"] = deepcopy(battle.get("companions", {}))
+        party["linked_companions"] = clone_simulation_tree(battle.get("companions", {}))
         party.update(
             position=destination,
             battle=None,
