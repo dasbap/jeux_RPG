@@ -168,7 +168,7 @@ const server = http.createServer((request, response) => {
 
 async function connect(page, origin, runtimeId) {
   await page.goto(origin);
-  await page.evaluate(({runtimeId, seed}) => {
+  await page.evaluate(({runtimeId, seed, timeoutMs}) => {
     const shared = new SharedWorker(
       `/p2p_host_worker.js?runtime=${runtimeId}`,
     );
@@ -195,10 +195,10 @@ async function connect(page, origin, runtimeId) {
             status: 504,
             body: {
               error: "worker_timeout",
-              message: `L'hôte P2P n'a pas répondu à la requête ${type} après ${benchmarkScenario.measurement_timeout_ms / 1000} secondes.`,
+              message: `L'hôte P2P n'a pas répondu à la requête ${type} après ${timeoutMs / 1000} secondes.`,
             },
           });
-        }, benchmarkScenario.measurement_timeout_ms);
+        }, timeoutMs);
         pending.set(id, {
           resolve: result => {
             clearTimeout(timeout);
@@ -208,7 +208,11 @@ async function connect(page, origin, runtimeId) {
         port.postMessage({id, type, payload});
       });
     };
-  }, {runtimeId, seed: benchmarkScenario.random_seed});
+  }, {
+    runtimeId,
+    seed: benchmarkScenario.random_seed,
+    timeoutMs: benchmarkScenario.measurement_timeout_ms,
+  });
 }
 
 async function send(page, type, payload) {
