@@ -93,7 +93,10 @@ def test_run_writes_resource_and_duration_report(monkeypatch, tmp_path):
     assert data["system_memory"]["vram_available_before_bytes"] is None
     assert data["generator_process"]["pid"] > 0
     assert data["generator_process"]["process_scope"] == "direct_child_only"
-    assert data["generator_process"]["descendants"]["measurement_status"] == "not_measured"
+    assert (
+        data["generator_process"]["descendants"]["measurement_status"]
+        == "not_measured"
+    )
     assert data["generator_process"]["vram_measurement_status"] == "not_requested"
     assert len(data["samples"]) >= 2
     assert data["samples"][0]["system_memory"]["ram_available_bytes"] == 8 * resources.GIB
@@ -228,6 +231,43 @@ def test_lock_timeout_rejects_non_positive_values(tmp_path):
         pass
 
 
+
+@pytest.mark.parametrize("stdout", ["1024\n", " 1024 \n"])
+def test_available_vram_converts_single_mib_value(monkeypatch, stdout):
+    class Result:
+        returncode = 0
+        stderr = ""
+
+    Result.stdout = stdout
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    assert resources.available_vram_bytes(0) == 1024 * 1024**2
+
+
+@pytest.mark.parametrize("stdout", ["N/A\n", "1024\n2048\n", "", "bad\n"])
+def test_available_vram_rejects_missing_or_ambiguous_values(monkeypatch, stdout):
+    class Result:
+        returncode = 0
+        stderr = ""
+
+    Result.stdout = stdout
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    with pytest.raises(resources.ResourceCheckError, match="Réponse nvidia-smi invalide"):
+        resources.available_vram_bytes(0)
+
+
+def test_available_vram_reports_command_failure(monkeypatch):
+    class Result:
+        returncode = 1
+        stdout = ""
+        stderr = "driver unavailable"
+
+    monkeypatch.setattr(resources.shutil, "which", lambda _name: "nvidia-smi")
+    monkeypatch.setattr(resources.subprocess, "run", lambda *args, **kwargs: Result())
+    with pytest.raises(resources.ResourceCheckError, match="driver unavailable"):
+        resources.available_vram_bytes(0)
+
 def test_process_vram_measurement_matches_exact_pid_and_converts_mib(monkeypatch):
     class Result:
         returncode = 0
@@ -304,7 +344,9 @@ def test_process_vram_measurement_returns_none_on_execution_errors(monkeypatch, 
     assert resources.process_vram_bytes(456, 0) is None
 
 
-def test_process_vram_measurement_returns_none_when_nvidia_smi_is_missing(monkeypatch):
+def test_process_vram_measurement_returns_none_when_nvidia_smi_is_missing(
+    monkeypatch,
+):
     monkeypatch.setattr(resources.shutil, "which", lambda _name: None)
     assert resources.process_vram_bytes(456, 0) is None
 
