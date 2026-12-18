@@ -190,11 +190,22 @@ blueprint.cache_clear = _clear_blueprints
 
 def unpack(data, master=None):
     if master is None:
-        character = _clone_blueprint(
-            _cached_blueprint(data["class_name"], data["level"])
-        )
-        character.user_id = data["id"]
-        character.name = data["name"]
+        character_type = CharacterMeta._classes.get(data["class_name"].lower())
+        if character_type is not None and issubclass(character_type, Invocation):
+            character = Character.create(
+                data["class_name"],
+                None,
+                name=data["name"],
+                level=data["level"],
+            )
+            Invocation.all_invocation.remove(character)
+            character.drop_xp = lambda killer: ""
+        else:
+            character = _clone_blueprint(
+                _cached_blueprint(data["class_name"], data["level"])
+            )
+            character.user_id = data["id"]
+            character.name = data["name"]
     else:
         character = Character.create(
             data["class_name"], master=master, name=data["name"]
