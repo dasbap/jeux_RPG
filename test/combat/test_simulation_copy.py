@@ -26,7 +26,9 @@ def _mutable_ids(value, seen=None):
 
 
 def _random_tree(randomizer, depth=0):
-    scalar = lambda: randomizer.choice((None, True, False, 0, 1, -3, 1.25, "rpg", ""))
+    def scalar():
+        return randomizer.choice((None, True, False, 0, 1, -3, 1.25, "rpg", ""))
+
     if depth >= 4:
         return scalar()
     kind = randomizer.randrange(7)
