@@ -83,10 +83,7 @@ def _random_tree(randomizer, depth=0):
     if kind == 4:
         return {randomizer.randrange(-5, 6) for _ in range(randomizer.randrange(5))}
     if kind == 5:
-        return frozenset(
-            randomizer.randrange(-5, 6)
-            for _ in range(randomizer.randrange(5))
-        )
+        return frozenset(randomizer.randrange(-5, 6) for _ in range(randomizer.randrange(5)))
     return {"mixed": [_random_tree(randomizer, depth + 1)], "flag": True}
 
 
