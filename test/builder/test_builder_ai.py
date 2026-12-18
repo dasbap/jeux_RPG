@@ -939,7 +939,7 @@ def test_provider_response_rejects_unexpected_call_shapes(message):
 
 
 def test_provider_response_rejects_excessive_nested_arguments():
-    arguments = "{\\"map_id\\": " + "[" * 2000 + "0" + "]" * 2000 + "}"
+    arguments = '{"map_id": ' + "[" * 2000 + "0" + "]" * 2000 + "}"
     response = {
         "choices": [
             {
