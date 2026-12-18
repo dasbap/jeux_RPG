@@ -181,16 +181,15 @@ class TrellisAdapter:
                 or not 0 <= progress <= 100
             ):
                 raise TrellisProtocolError("Progression TRELLIS invalide")
-            if state == "FAILED":
-                return TrellisStatus(
-                    ProviderState.ERROR, payload.get("message") or "La dernière génération a échoué", progress
-                )
             busy = payload.get("busy", state == "PROCESSING")
             if not isinstance(busy, bool):
                 raise TrellisProtocolError("Indicateur busy TRELLIS invalide")
+            detail = payload.get("message") or state
+            if state == "FAILED" and not busy and not detail:
+                detail = "La dernière génération a échoué"
             return TrellisStatus(
                 ProviderState.READY,
-                state,
+                detail,
                 float(progress) if progress is not None else None,
                 busy,
             )

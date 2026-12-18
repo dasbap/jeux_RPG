@@ -168,7 +168,7 @@ class TrellisBuilderTab:
         if selected:
             self.image_path.set(selected)
 
-    def _set_state(self, state, detail="", progress=None):
+    def _set_state(self, state, detail="", progress=None, busy=False):
         self.state_text.set(state)
         self.detail_text.set(detail)
         if progress is None:
@@ -177,9 +177,9 @@ class TrellisBuilderTab:
         else:
             self.progress_value.set(max(0, min(100, float(progress))))
             self.progress_text.set(f"{self.progress_value.get():.0f} %")
-        active = state == "Traitement"
-        self.generate_button.configure(state="disabled" if active else "normal")
-        self.cancel_button.configure(state="normal" if active else "disabled")
+        self.generate_button.configure(state="disabled" if busy else "normal")
+        self.check_button.configure(state="disabled" if busy else "normal")
+        self.cancel_button.configure(state="normal" if state == "Traitement" else "disabled")
         available = self.result is not None
         self.preview_button.configure(state="normal" if available else "disabled")
         self.save_button.configure(state="normal" if available else "disabled")
@@ -221,7 +221,7 @@ class TrellisBuilderTab:
                 self._set_state("Résultat", "Modèle GLB reçu et validé.", 100)
             elif kind == "cancelled":
                 self.result = None
-                self._set_state("Annulation", value)
+                self._set_state("Annulation", value, busy=False)
             elif kind == "error":
                 self.result = None
                 self._set_state("Erreur", value)
@@ -270,7 +270,7 @@ class TrellisBuilderTab:
         self.result = None
         self.cancel_event = threading.Event()
         self.monitor_done = threading.Event()
-        self._set_state("Traitement", "Envoi de l'image au serveur local…")
+        self._set_state("Traitement", "Envoi de l'image au serveur local…", busy=True)
 
         def monitor():
             while not self.monitor_done.wait(1):
@@ -300,7 +300,7 @@ class TrellisBuilderTab:
         if self.cancel_event is None or self.cancel_event.is_set():
             return
         self.cancel_event.set()
-        self._set_state("Annulation", "Demande d'interruption envoyée au serveur…")
+        self._set_state("Annulation", "Demande d'interruption envoyée au serveur…", busy=True)
         threading.Thread(target=self.adapter.interrupt, daemon=True).start()
 
     def preview(self):

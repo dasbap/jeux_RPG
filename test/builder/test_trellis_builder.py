@@ -70,8 +70,11 @@ def test_builder_exposes_trellis_tab_and_generation_states(tmp_path):
         assert tab.state_text.get() == "Résultat"
         tab._set_state("Erreur", "Réponse invalide")
         assert tab.state_text.get() == "Erreur"
-        tab._set_state("Annulation", "Génération annulée")
+        tab._set_state("Annulation", "Interruption demandée", busy=True)
+        assert tab.generate_button.instate(["disabled"])
+        tab._set_state("Annulation", "Génération annulée", busy=False)
         assert tab.state_text.get() == "Annulation"
+        assert tab.generate_button.instate(["!disabled"])
         tab.close()
     finally:
         root.destroy()

@@ -341,3 +341,21 @@ def test_http_timeout_has_a_distinct_timeout_error():
 
     with pytest.raises(TrellisTimeout):
         adapter._request("/status")
+
+
+def test_failed_previous_generation_does_not_mark_server_unavailable():
+    responses = iter(
+        [
+            Response(),
+            Response(
+                b'{"status":"FAILED","progress":0,"message":"previous run failed","busy":false}'
+            ),
+        ]
+    )
+    adapter = TrellisAdapter(config(), opener=lambda *args, **kwargs: next(responses))
+
+    status = adapter.status()
+
+    assert status.state == ProviderState.READY
+    assert status.busy is False
+    assert status.detail == "previous run failed"
