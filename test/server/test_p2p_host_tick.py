@@ -119,10 +119,14 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
             raise AssertionError("Le tick P2P ne doit pas appeler copy.copy.")
 
         for loaded_module in tuple(sys.modules.values()):
-            if getattr(loaded_module, "deepcopy", None) is original_deepcopy:
-                monkeypatch.setattr(loaded_module, "deepcopy", forbidden_deepcopy)
-            if getattr(loaded_module, "copy", None) is original_copy:
-                monkeypatch.setattr(loaded_module, "copy", forbidden_copy)
+            namespace = getattr(loaded_module, "__dict__", None)
+            if namespace is None:
+                continue
+            for name, value in tuple(namespace.items()):
+                if value is original_deepcopy:
+                    monkeypatch.setattr(loaded_module, name, forbidden_deepcopy)
+                elif value is original_copy:
+                    monkeypatch.setattr(loaded_module, name, forbidden_copy)
 
         monkeypatch.setattr(store_type, "load_state", count_load_state)
         monkeypatch.setattr(store_type, "_load_tutorial_snapshot", count_load_snapshot)
