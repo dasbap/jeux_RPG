@@ -656,6 +656,21 @@ def reachable_terrain(definition):
     return reachable
 
 
+_REACHABLE_TERRAIN_CACHE = {}
+_REACHABLE_TERRAIN_CACHE_LIMIT = 16
+
+
+def _cached_reachable_terrain(definition, signature):
+    reachable = _REACHABLE_TERRAIN_CACHE.get(signature)
+    if reachable is not None:
+        return reachable
+    reachable = reachable_terrain(definition)
+    if len(_REACHABLE_TERRAIN_CACHE) >= _REACHABLE_TERRAIN_CACHE_LIMIT:
+        del _REACHABLE_TERRAIN_CACHE[next(iter(_REACHABLE_TERRAIN_CACHE))]
+    _REACHABLE_TERRAIN_CACHE[signature] = reachable
+    return reachable
+
+
 def migrate_terrain(party, now=0):
     migrate_behavior(party, MAPS)
     if (
@@ -747,7 +762,7 @@ def migrate_terrain(party, now=0):
         )
     ):
         return
-    reachable = reachable_terrain(definition) if party.get("field_map") else set()
+    reachable = _cached_reachable_terrain(definition, signature) if party.get("field_map") else set()
     occupied = []
     for unit in [
         *battle["players"].values(),
