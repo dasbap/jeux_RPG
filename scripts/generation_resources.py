@@ -448,7 +448,9 @@ def generation_slot(
         handle.close()
 
 
-def _validate_run_request(command: Sequence[str], timeout_seconds: float | None) -> None:
+def _validate_run_request(
+    command: Sequence[str], timeout_seconds: float | None
+) -> None:
     if not command:
         raise ValueError("Une commande de génération est requise.")
     if timeout_seconds is not None and (
