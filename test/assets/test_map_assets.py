@@ -605,9 +605,7 @@ def test_boundary_type_and_bidirectionality_require_declared_topology():
             item for item in data["cave_2"]["exits"] if item["destination"] == "lisiere"
         )
     )
-    assert not any(
-        item["destination"] == "cave_2" for item in data["lisiere"]["exits"]
-    )
+    assert not any(item["destination"] == "cave_2" for item in data["lisiere"]["exits"])
     one_way["direction"] = "bidirectional"
     with pytest.raises(ValueError, match="retour"):
         passage_contract.validate_exit(data, "cave_2", one_way)
