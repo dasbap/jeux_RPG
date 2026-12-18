@@ -837,10 +837,20 @@ class GameService(AccountMixin, LivingWorldMixin):
             self._chat_sent[player["id"]] = now
             return self.chat_view(player, now, session_id, chat_connection)
 
-    def command(self, token, request_id, action, /, **params):
+    def command(self, token, request_id, action, params=None, /, **parameters):
+        if params is None:
+            params = parameters
+        elif parameters:
+            raise GameError("invalid_command", "Paramètres de commande ambigus.")
         return self._command(token, request_id, action, False, params)
 
-    def command_compact(self, token, request_id, action, params, *, compact=True):
+    def command_compact(
+        self, token, request_id, action, params=None, /, *, compact=True, **parameters
+    ):
+        if params is None:
+            params = parameters
+        elif parameters:
+            raise GameError("invalid_command", "Paramètres de commande ambigus.")
         return self._command(token, request_id, action, compact, params)
 
     def _command(self, token, request_id, action, compact, params):
