@@ -249,14 +249,20 @@ def test_blueprint_results_match_with_cache_disabled(catalog, monkeypatch):
     assert uncached == cached
 
 
-def test_blueprint_cache_is_bounded_lru(catalog):
+def test_blueprint_cache_uses_a_bounded_lru_policy(catalog):
     tutorial.blueprint.cache_clear()
-    for index in range(129):
+    tutorial.blueprint("sentinelle", 1)
+    tutorial.blueprint("sentinelle", 2)
+    least_recent = tutorial._blueprint_key("sentinelle", 2)
+    recently_used = tutorial._blueprint_key("sentinelle", 1)
+    tutorial.blueprint("sentinelle", 1)
+
+    for index in range(127):
         tutorial._store_blueprint(("cache-test", index, "version"), object())
 
     assert len(tutorial._BLUEPRINTS) == 128
-    assert ("cache-test", 0, "version") not in tutorial._BLUEPRINTS
-    assert ("cache-test", 128, "version") in tutorial._BLUEPRINTS
+    assert least_recent not in tutorial._BLUEPRINTS
+    assert recently_used in tutorial._BLUEPRINTS
     tutorial.blueprint.cache_clear()
 
 
