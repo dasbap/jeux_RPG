@@ -350,9 +350,18 @@ def test_repeated_invocation_snapshots_do_not_leak_global_registry(game):
         skill_name="Low Skull",
         target=player["player"]["id"],
     )
-    for _ in range(10):
+    for index in range(10):
         game.state(player["token"])
-    assert len(Invocation.all_invocation) == before
+        assert len(Invocation.all_invocation) == before, (
+            index,
+            [
+                (
+                    type(invocation).__name__,
+                    getattr(invocation.master, "name", repr(invocation.master)),
+                )
+                for invocation in Invocation.all_invocation
+            ],
+        )
 
 
 def test_skill_requires_energy_and_blocks_actor_spoofing(game):
