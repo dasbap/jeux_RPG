@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
   deploy:
     needs: quality
-    if: github.ref == 'refs/heads/prod'
+    if: false
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 20
