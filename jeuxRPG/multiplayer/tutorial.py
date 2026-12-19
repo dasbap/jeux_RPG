@@ -47,7 +47,7 @@ def resume_transit_clock(transit, now):
     transit["ready_at"] += delay
 
 
-def _blueprint_key(class_name, level):
+def _blueprint_context():
     from . import map_building
 
     source = map_building.source
@@ -60,15 +60,15 @@ def _blueprint_key(class_name, level):
             source_version = (source, None, None)
         else:
             source_version = (source, stat.st_mtime_ns, stat.st_size)
-    class_versions = tuple(sorted(CharacterMeta._classes.items()))
-    context = (
-        id(content.DATA),
-        id(map_building.MOBS),
-        class_versions,
-        source_version,
+    class_versions = tuple(
+        (name, id(actor_type))
+        for name, actor_type in sorted(CharacterMeta._classes.items())
     )
-    return class_name, level, context
+    return id(content.DATA), id(map_building.MOBS), class_versions, source_version
 
+
+def _blueprint_key(class_name, level):
+    return class_name, level
 
 def _store_blueprint(key, character):
     with _BLUEPRINT_LOCK:
@@ -96,7 +96,7 @@ def _cached_blueprint(class_name, level):
         return _build_blueprint(class_name, level)
 
     key = _blueprint_key(class_name, level)
-    context = key[2]
+    context = _blueprint_context()
     with _BLUEPRINT_LOCK:
         if context != _BLUEPRINT_CONTEXT:
             if _BLUEPRINT_CONTEXT is not None:

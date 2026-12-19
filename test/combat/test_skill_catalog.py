@@ -285,7 +285,6 @@ def test_blueprint_cache_key_tracks_class_tables_and_map_source(catalog, monkeyp
     tutorial.blueprint.cache_clear()
     first = tutorial.blueprint("sentinelle", 3)
     first_hp = first.hp.value
-    initial_size = len(tutorial._BLUEPRINTS)
 
     catalog["classes"][0]["stats"]["hp"]["growth"] = 10
     skill_catalog.install(catalog, map_building.MOBS)
@@ -296,7 +295,6 @@ def test_blueprint_cache_key_tracks_class_tables_and_map_source(catalog, monkeyp
 
     monkeypatch.setattr(map_building, "source", "/tmp/rpg-maps-a.json")
     tutorial.blueprint("sentinelle", 3)
-    first_source_size = len(tutorial._BLUEPRINTS)
     monkeypatch.setattr(map_building, "source", "/tmp/rpg-maps-b.json")
     tutorial.blueprint("sentinelle", 3)
 
