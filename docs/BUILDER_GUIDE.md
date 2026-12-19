@@ -1,6 +1,6 @@
 # Guide complet du builder de cartes RPG
 
-Version : alpha 0.11.0a5.
+Version du paquet contrôlée dans `pyproject.toml` le 19 décembre 2026 : `0.11.0a25`.
 
 Le builder est un éditeur de bureau indépendant du jeu. Il permet de modifier les cartes fixes, leur décor, les spawners de créatures, les passages et les PNJ. Les modifications sont enregistrées dans un fichier JSON choisi par l’utilisateur, puis chargées par le serveur à son démarrage.
 
@@ -9,7 +9,7 @@ Le builder est un éditeur de bureau indépendant du jeu. Il permet de modifier 
 Depuis le dossier du dépôt, dans PowerShell :
 
 ```powershell
-git pull origin secure-multiplayer-poc
+git pull --ff-only
 python -m pip install --upgrade .
 python map_editor.py
 ```
