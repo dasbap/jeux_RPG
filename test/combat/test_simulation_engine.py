@@ -99,7 +99,6 @@ def _wide_party(player_id, class_name):
         alerted=False,
         last_known=None,
         windup_until=None,
-        previous_distance=None,
         search_until=None,
         known_dead=[],
         state="chase",
