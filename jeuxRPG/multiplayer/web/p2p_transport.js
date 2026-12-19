@@ -30,6 +30,26 @@
     return true;
   }
 
+  function validateSequenceMap(value) {
+    const result = {reliable: 0, transient: 0};
+    if (value === undefined || value === null) return result;
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new TypeError("État de séquence P2P invalide.");
+    }
+    if (Object.keys(value).some(key => !Object.hasOwn(result, key))) {
+      throw new TypeError("État de séquence P2P invalide.");
+    }
+    for (const key of Object.keys(result)) {
+      const sequence = value[key] === undefined ? 0 : value[key];
+      if (!Number.isSafeInteger(sequence) || sequence < 0) {
+        throw new TypeError("État de séquence P2P invalide.");
+      }
+      result[key] = sequence;
+    }
+    return result;
+  }
+
+
   globalThis.createRpgPeerTransport = async function ({
     token,
     sessionId,
@@ -40,6 +60,7 @@
     onMessage = null,
     onState = null,
     onError = null,
+    sequenceState = null,
   }) {
     if (![token, sessionId, peerId].every(value => typeof value === "string" && value.length > 0)) {
       throw new TypeError("Identifiants P2P manquants.");
@@ -70,11 +91,20 @@
       if (!response.ok) throw new Error(body.message || body.error || "Erreur de signalisation.");
       return body;
     };
+    if (
+      sequenceState !== null &&
+      (!sequenceState ||
+        typeof sequenceState !== "object" ||
+        Array.isArray(sequenceState) ||
+        Object.keys(sequenceState).some(key => !["send", "receive"].includes(key)))
+    ) {
+      throw new TypeError("État de séquence P2P invalide.");
+    }
+    const sendSequences = validateSequenceMap(sequenceState?.send);
+    const receiveSequences = validateSequenceMap(sequenceState?.receive);
     const pc = new RTCPeerConnection({iceServers, iceTransportPolicy});
     const channels = {reliable: null, transient: null};
     const pendingCandidates = [];
-    const sendSequences = {reliable: 0, transient: 0};
-    const receiveSequences = {reliable: 0, transient: 0};
     let closed = false;
     let pollTimer = null;
     let polling = false;
@@ -258,6 +288,12 @@
       },
       sendReliable: (payload, metadata) => send("reliable", payload, metadata),
       sendTransient: (payload, metadata) => send("transient", payload, metadata),
+      getSequenceState() {
+        return {
+          send: {...sendSequences},
+          receive: {...receiveSequences},
+        };
+      },
       setClock({
         epoch: nextEpoch = epoch,
         tick: nextTick = tick,

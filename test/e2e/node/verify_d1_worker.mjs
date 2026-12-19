@@ -7,8 +7,8 @@ import worker from "../../../cloudflare/d1-worker.mjs";
 
 const db = new DatabaseSync(":memory:");
 db.exec("PRAGMA foreign_keys=ON");
-db.exec("CREATE TABLE schema_version(id INTEGER PRIMARY KEY,version INTEGER NOT NULL); INSERT INTO schema_version VALUES(1,3)");
-for (const name of ["0001_initial", "0002_receipt_expiry", "0003_guilds"]) {
+db.exec("CREATE TABLE schema_version(id INTEGER PRIMARY KEY,version INTEGER NOT NULL); INSERT INTO schema_version VALUES(1,5)");
+for (const name of ["0001_initial", "0002_receipt_expiry", "0003_guilds", "0004_simulation_events", "0005_p2p_signals"]) {
   db.exec(readFileSync(new URL(`../../../jeuxRPG/multiplayer/migrations/${name}.sql`, import.meta.url), "utf8"));
 }
 db.exec(readFileSync(new URL("../../../cloudflare/0004_fence_guard.sql", import.meta.url), "utf8"));
@@ -88,6 +88,7 @@ try {
   assert.equal((await oldEngine.json()).error, "stale_runtime_fence");
   const runtime = await (await request({operation:"runtime_snapshot"})).json();
   assert(Array.isArray(runtime.data.chat) && Array.isArray(runtime.data.request_limits));
+  assert(Array.isArray(runtime.data.p2p_signals));
   const commands = [70,80].map(hp=>request({operation:"commit_runtime",fence:24,changes:[
     {table:"players",key:["alice"],row:{...player,hp}},
   ]}));

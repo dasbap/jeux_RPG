@@ -1189,3 +1189,103 @@ def test_authoritative_tick_uses_one_clock_sample_for_all_sessions(game, monkeyp
     assert len(clock_samples) == 1
     assert len(tick_times) == 2
     assert tick_times == [clock_samples[0], clock_samples[0]]
+
+
+def test_http_p2p_signaling_authenticates_and_enforces_session_membership(
+    http_server, game
+):
+    first_token, second_token, session = duel(game)
+    first_id = game._authenticate(first_token)["id"]
+    second_id = game._authenticate(second_token)["id"]
+    outsider_token = player(game, "Charlie")
+    outsider_id = game._authenticate(outsider_token)["id"]
+    offer = {
+        "type": "offer",
+        "description": {"type": "offer", "sdp": "v=0\\r\\n"},
+    }
+
+    assert (
+        request(
+            http_server,
+            "/api/p2p/signal/send",
+            {
+                "session_id": session["id"],
+                "to_player_id": second_id,
+                "message": offer,
+            },
+        )[0]
+        == 401
+    )
+
+    assert request(
+        http_server,
+        "/api/p2p/signal/send",
+        {
+            "session_id": session["id"],
+            "to_player_id": second_id,
+            "message": offer,
+        },
+        token=first_token,
+    ) == (202, {"queued": True})
+
+    status, delivered = request(
+        http_server,
+        "/api/p2p/signal/poll",
+        {"session_id": session["id"]},
+        token=second_token,
+    )
+    assert status == 200
+    assert delivered == {
+        "messages": [
+            {
+                "session_id": session["id"],
+                "from_player_id": first_id,
+                "message": offer,
+            }
+        ]
+    }
+    assert request(
+        http_server,
+        "/api/p2p/signal/poll",
+        {"session_id": session["id"]},
+        token=second_token,
+    ) == (200, {"messages": []})
+
+    assert (
+        request(
+            http_server,
+            "/api/p2p/signal/send",
+            {
+                "session_id": session["id"],
+                "to_player_id": outsider_id,
+                "message": offer,
+            },
+            token=first_token,
+        )[0]
+        == 404
+    )
+    assert (
+        request(
+            http_server,
+            "/api/p2p/signal/poll",
+            {"session_id": session["id"]},
+            token=outsider_token,
+        )[0]
+        == 404
+    )
+    assert (
+        request(
+            http_server,
+            "/api/p2p/signal/send",
+            {
+                "session_id": session["id"],
+                "to_player_id": second_id,
+                "message": {
+                    "type": "offer",
+                    "description": {"type": "answer", "sdp": "v=0\\r\\n"},
+                },
+            },
+            token=first_token,
+        )[0]
+        == 400
+    )

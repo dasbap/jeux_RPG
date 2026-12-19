@@ -58,6 +58,7 @@ jobs:
           P2P_TURN_URL: turn:127.0.0.1:3478?transport=udp
           P2P_TURN_USERNAME: rpg-ci
           P2P_TURN_CREDENTIAL: rpg-ci-secret
+          P2P_TRANSPORT_METRICS_OUTPUT: p2p-transport-metrics.json
         run: node test/e2e/browser/verify_p2p_transport_browser.cjs
       - name: Diagnostiquer le relais TURN
         if: always()
@@ -90,6 +91,7 @@ jobs:
             p2p-native-benchmark.json
             p2p-pyodide-benchmark.json
             p2p-runtime-comparison.json
+            p2p-transport-metrics.json
             path-comparison.json
             test/load/ci_smoke.json
             phase0-benchmark.json
