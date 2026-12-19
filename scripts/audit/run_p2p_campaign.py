@@ -32,28 +32,83 @@ PYTEST_TARGETS = [
     "test/audit/test_manual_p2p_validation.py",
 ]
 COMMANDS = [
-    ("P2P-PYTEST-SUITE", "Python P2P, temps réel, persistance, sécurité, benchmarks et registre manuel", [sys.executable, "-m", "pytest", "-q", "-rs", *PYTEST_TARGETS], {}),
-    ("P2P-NODE-TRANSPORT", "Harness Node du transport P2P", ["node", "test/e2e/node/verify_p2p_transport.cjs"], {}),
-    ("P2P-NODE-HOST", "Harness Node de l'hôte P2P", ["node", "test/e2e/node/verify_p2p_host_worker.cjs"], {}),
-    ("P2P-BROWSER-TRANSPORT", "Transport WebRTC direct et TURN dans Chromium", ["node", "test/e2e/browser/verify_p2p_transport_browser.cjs"], {}),
-    ("P2P-BROWSER-CHROMIUM", "Runtime P2P dans Chromium", ["node", "test/e2e/browser/verify_p2p_host_worker_browser.cjs"], {"PLAYWRIGHT_BROWSER": "chromium"}),
-    ("P2P-BROWSER-FIREFOX", "Runtime P2P dans Firefox", ["node", "test/e2e/browser/verify_p2p_host_worker_browser.cjs"], {"PLAYWRIGHT_BROWSER": "firefox"}),
-    ("P2P-BROWSER-WEBKIT", "Runtime P2P dans WebKit", ["node", "test/e2e/browser/verify_p2p_host_worker_browser.cjs"], {"PLAYWRIGHT_BROWSER": "webkit"}),
+    (
+        "P2P-PYTEST-SUITE",
+        "Python P2P, temps réel, persistance, sécurité, benchmarks et registre manuel",
+        [sys.executable, "-m", "pytest", "-q", "-rs", *PYTEST_TARGETS],
+        {},
+    ),
+    (
+        "P2P-NODE-TRANSPORT",
+        "Harness Node du transport P2P",
+        ["node", "test/e2e/node/verify_p2p_transport.cjs"],
+        {},
+    ),
+    (
+        "P2P-NODE-HOST",
+        "Harness Node de l'hôte P2P",
+        ["node", "test/e2e/node/verify_p2p_host_worker.cjs"],
+        {},
+    ),
+    (
+        "P2P-BROWSER-TRANSPORT",
+        "Transport WebRTC direct et TURN dans Chromium",
+        ["node", "test/e2e/browser/verify_p2p_transport_browser.cjs"],
+        {},
+    ),
+    (
+        "P2P-BROWSER-CHROMIUM",
+        "Runtime P2P dans Chromium",
+        ["node", "test/e2e/browser/verify_p2p_host_worker_browser.cjs"],
+        {"PLAYWRIGHT_BROWSER": "chromium"},
+    ),
+    (
+        "P2P-BROWSER-FIREFOX",
+        "Runtime P2P dans Firefox",
+        ["node", "test/e2e/browser/verify_p2p_host_worker_browser.cjs"],
+        {"PLAYWRIGHT_BROWSER": "firefox"},
+    ),
+    (
+        "P2P-BROWSER-WEBKIT",
+        "Runtime P2P dans WebKit",
+        ["node", "test/e2e/browser/verify_p2p_host_worker_browser.cjs"],
+        {"PLAYWRIGHT_BROWSER": "webkit"},
+    ),
 ]
 MANUAL_CASES = [
-    ("P2P-TRANSPORT-LOSS", "Panne réseau physique et reconnexion entre machines indépendantes"),
+    (
+        "P2P-TRANSPORT-LOSS",
+        "Panne réseau physique et reconnexion entre machines indépendantes",
+    ),
     ("P2P-TURN-OUTAGE", "Panne réelle du relais TURN après preuve du chemin relayé"),
-    ("P2P-LEADER-FENCING", "Partition réseau, élection concurrente et fencing d'un ancien hôte"),
-    ("P2P-HOST-CRASH", "Crash brutal d'un processus hôte réel et reprise par un autre pair"),
-    ("P2P-REPLICATION", "Réplication distribuée, journal confirmé et déduplication après transfert d'hôte"),
-    ("P2P-SNAPSHOT-RECOVERY", "Restauration distribuée après snapshot corrompu, obsolète ou désordonné"),
+    (
+        "P2P-LEADER-FENCING",
+        "Partition réseau, élection concurrente et fencing d'un ancien hôte",
+    ),
+    (
+        "P2P-HOST-CRASH",
+        "Crash brutal d'un processus hôte réel et reprise par un autre pair",
+    ),
+    (
+        "P2P-REPLICATION",
+        "Réplication distribuée, journal confirmé et déduplication après transfert d'hôte",
+    ),
+    (
+        "P2P-SNAPSHOT-RECOVERY",
+        "Restauration distribuée après snapshot corrompu, obsolète ou désordonné",
+    ),
     ("P2P-QUOTA", "Quota navigateur physiquement atteint, éviction et mode privé"),
     ("P2P-BROWSER", "Essais sur profils et machines physiques indépendants"),
-    ("P2P-SERVER-RECONCILIATION", "Réconciliation métier P2P vers runtime serveur réel"),
+    (
+        "P2P-SERVER-RECONCILIATION",
+        "Réconciliation métier P2P vers runtime serveur réel",
+    ),
 ]
 
 
-def run_case(case_id: str, scope: str, command: list[str], extra_env: dict[str, str]) -> dict:
+def run_case(
+    case_id: str, scope: str, command: list[str], extra_env: dict[str, str]
+) -> dict:
     env = os.environ.copy()
     env.update(extra_env)
     started = time.monotonic()
