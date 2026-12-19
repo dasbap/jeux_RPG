@@ -42,19 +42,31 @@ def heading_anchors(markdown: str) -> set[str]:
     """Build the GitHub-style heading and explicit HTML anchor set."""
     anchors = set()
     counts: dict[str, int] = {}
-    for line in strip_code(markdown).splitlines():
+    fence_char = None
+    fence_size = 0
+    for line in markdown.splitlines():
+        fence = FENCE.match(line)
+        if fence:
+            marker = fence.group(1)
+            if fence_char is None:
+                fence_char, fence_size = marker[0], len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_size:
+                fence_char, fence_size = None, 0
+            continue
+        if fence_char is not None:
+            continue
         explicit = HTML_ID.search(line)
         if explicit:
             anchors.add(explicit.group(1))
         match = HEADING.match(line)
         if not match:
             continue
-        heading = re.sub(r"!?(?:\[([^\]]*)\])\([^)]*\)", r"\1", match.group(2))
+        heading = re.sub(r"!?(?:\\[([^\\]]*)\\])\\([^)]*\\)", r"\\1", match.group(2))
         heading = re.sub(r"<[^>]+>", "", heading)
-        heading = re.sub(r"[\x60*_~]", "", heading).strip().lower()
+        heading = re.sub(r"[\\x60*_~]", "", heading).strip().lower()
         heading = unicodedata.normalize("NFC", heading)
-        slug = re.sub(r"[^\w -]", "", heading, flags=re.UNICODE)
-        slug = re.sub(r"\s+", "-", slug.strip())
+        slug = re.sub(r"[^\\w -]", "", heading, flags=re.UNICODE)
+        slug = re.sub(r"\\s+", "-", slug.strip())
         occurrence = counts.get(slug, 0)
         counts[slug] = occurrence + 1
         anchors.add(slug if occurrence == 0 else f"{slug}-{occurrence}")
