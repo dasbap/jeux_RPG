@@ -20,7 +20,6 @@ def test_blueprint_cache_reuses_a_blueprint_and_reports_hits():
     assert info["misses"] == 1
     assert info["invalidations"] == 0
     assert info["builds"] == 1
-    assert info["build_time_ns"] > 0
     assert info["currsize"] == 1
     assert info["maxsize"] == 128
     cache_memory_bytes = tutorial.blueprint.cache_metrics(include_memory=True)[
@@ -68,7 +67,6 @@ def test_blueprint_cache_clear_resets_entries_and_counters():
     assert info["misses"] == 0
     assert info["invalidations"] == 0
     assert info["builds"] == 0
-    assert info["build_time_ns"] == 0
     assert info["currsize"] == 0
     assert info["maxsize"] == 128
 

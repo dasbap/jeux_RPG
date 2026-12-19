@@ -2,7 +2,6 @@ import json
 import os
 import sys
 import threading
-import time
 from collections import OrderedDict
 from pathlib import Path
 
@@ -41,7 +40,6 @@ _BLUEPRINT_STATS = {
     "misses": 0,
     "invalidations": 0,
     "builds": 0,
-    "build_time_ns": 0,
 }
 STEPS = {
     key: (value["name"], value["description"])
@@ -88,7 +86,6 @@ def _store_blueprint(key, character):
 
 
 def _build_blueprint(class_name, level):
-    started = time.perf_counter_ns()
     character = progression.configure(
         Character.create(class_name, "blueprint", "Modèle")
     )
@@ -98,7 +95,6 @@ def _build_blueprint(class_name, level):
         )
     with _BLUEPRINT_LOCK:
         _BLUEPRINT_STATS["builds"] += 1
-        _BLUEPRINT_STATS["build_time_ns"] += time.perf_counter_ns() - started
     return character
 
 

@@ -587,7 +587,7 @@ jobs:
               + f"- A0 (15 %) : {'atteint' if gain >= 0.15 else 'non atteint'}\n"
               + f"- Cache : hits={cache.get('hits')}, misses={cache.get('misses')}, "
               + f"invalidations={cache.get('invalidations')}, builds={cache.get('builds')}\n"
-              + f"- Temps de construction cumulé : {cache.get('build_time_ns')} ns\n"
+              + f"- Constructions de blueprints : {cache.get('builds')}\n"
               + f"- Mémoire estimée du cache : {cache.get('estimated_memory_bytes')} octets\n"
           )
           Path("p2p-clone-cache-comparison.md").write_text(markdown, encoding="utf-8")
