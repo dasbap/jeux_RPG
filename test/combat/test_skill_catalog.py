@@ -260,7 +260,7 @@ def test_blueprint_clone_matches_deepcopy_and_isolates_character_graph(catalog):
     )
 
     model.hp.current_value -= 1
-    model.skills[skill_name].effects[effect_name].value += 1
+    model.skills[skill_name].effects[effect_name].value += 2
     assert cloned.hp.current_value == expected.hp.current_value - 1
     assert (
         cloned.skills[skill_name].effects[effect_name].value
