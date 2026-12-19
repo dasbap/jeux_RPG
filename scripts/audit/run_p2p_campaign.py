@@ -147,14 +147,24 @@ def render_markdown(payload: dict) -> str:
         f"| {item['id']} | {item['scope']} | {item['status']} | {item['returncode']} | {item['duration_seconds']} |"
         for item in payload["automated"]
     )
-    lines.extend(["", "## Scénarios terrain", "", "| ID | Périmètre | Statut |", "| --- | --- | --- |"])
+    lines.extend(
+        [
+            "",
+            "## Scénarios terrain",
+            "",
+            "| ID | Périmètre | Statut |",
+            "| --- | --- | --- |",
+        ]
+    )
     lines.extend(
         f"| {item['id']} | {item['scope']} | {item['status']} |"
         for item in payload["manual"]
     )
     lines.extend(["", "## Intégrité du manifeste", ""])
     if payload["integrity"]["complete"]:
-        lines.append("Toutes les suites attendues ont été exécutées exactement une fois.")
+        lines.append(
+            "Toutes les suites attendues ont été exécutées exactement une fois."
+        )
     else:
         lines.append(
             f"Suites absentes ou dupliquées : {payload['integrity']['missing_or_duplicate_ids']}"
