@@ -172,6 +172,55 @@ def _mutable_object_ids(value, found=None, visited=None):
     return found
 
 
+def _assert_clone_equivalent(left, right, seen=None):
+    if left is right:
+        return
+    if type(left) in (str, bytes, int, float, bool, complex, type) or isinstance(
+        left, Enum
+    ):
+        assert left == right
+        return
+    seen = set() if seen is None else seen
+    pair = (id(left), id(right))
+    if pair in seen:
+        return
+    seen.add(pair)
+    if isinstance(left, dict):
+        assert left.keys() == right.keys()
+        for key in left:
+            _assert_clone_equivalent(left[key], right[key], seen)
+        return
+    if isinstance(left, (list, tuple)):
+        assert len(left) == len(right)
+        for left_item, right_item in zip(left, right, strict=True):
+            _assert_clone_equivalent(left_item, right_item, seen)
+        return
+    if isinstance(left, (set, frozenset)):
+        assert left == right
+        return
+    left_attributes = getattr(left, "__dict__", None)
+    right_attributes = getattr(right, "__dict__", None)
+    if left_attributes is not None or right_attributes is not None:
+        assert left_attributes is not None and right_attributes is not None
+        _assert_clone_equivalent(left_attributes, right_attributes, seen)
+        return
+    slots = []
+    for cls in type(left).__mro__:
+        declared = cls.__dict__.get("__slots__", ())
+        if isinstance(declared, str):
+            declared = (declared,)
+        slots.extend(declared)
+    if slots:
+        for name in slots:
+            if name not in ("__dict__", "__weakref__") and hasattr(left, name):
+                assert hasattr(right, name)
+                _assert_clone_equivalent(
+                    getattr(left, name), getattr(right, name), seen
+                )
+        return
+    assert left == right
+
+
 def test_blueprint_clone_matches_deepcopy_and_isolates_character_graph(catalog):
     model = tutorial._cached_blueprint("sentinelle", 3)
     cloned = tutorial._clone_blueprint(model)
@@ -179,13 +228,7 @@ def test_blueprint_clone_matches_deepcopy_and_isolates_character_graph(catalog):
 
     assert tutorial.pack(cloned) == tutorial.pack(expected)
     assert _mutable_object_ids(cloned).isdisjoint(_mutable_object_ids(model))
-    assert {
-        **cloned.class_table,
-        "advantage": vars(cloned.class_table["advantage"]),
-    } == {
-        **expected.class_table,
-        "advantage": vars(expected.class_table["advantage"]),
-    }
+    _assert_clone_equivalent(cloned.class_table, expected.class_table)
     assert cloned.combat_profile == expected.combat_profile
     assert cloned.status == expected.status
     assert cloned.class_table is not model.class_table
