@@ -35,6 +35,8 @@ jobs:
           cache: pip
       - name: Install test dependencies
         run: python -m pip install -e ".[test]"
+      - name: Check audit scripts syntax
+        run: python -m py_compile scripts/audit/run_p2p_campaign.py scripts/audit/manual_p2p_validation.py
       - name: Run P2P campaign
         run: python scripts/audit/run_p2p_campaign.py
       - name: Upload audit reports
