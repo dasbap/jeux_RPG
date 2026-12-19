@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import datetime, timezone
+import hashlib
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,12 +22,33 @@ CASES = {
 }
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 def load(path: Path) -> dict:
     if not path.exists():
         raise SystemExit(f"Aucun registre trouvé : {path}. Lancez d'abord la commande init.")
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise SystemExit(f"Registre illisible ou malformé : {error}") from error
+    if not isinstance(data, dict) or data.get("issue") != 125 or not isinstance(data.get("cases"), dict):
+        raise SystemExit("Registre invalide : structure racine incorrecte.")
+    if set(data["cases"]) != set(CASES):
+        raise SystemExit("Registre invalide : liste de scénarios incomplète ou inattendue.")
+    for case_id, expected in CASES.items():
+        case = data["cases"][case_id]
+        if not isinstance(case, dict) or any(key not in case for key in ("title", "steps", "acceptance", "status", "evidence")):
+            raise SystemExit(f"Registre invalide : scénario {case_id} malformé.")
+        if case["title"] != expected["title"] or case["steps"] != expected["steps"] or case["acceptance"] != expected["acceptance"]:
+            raise SystemExit(f"Registre invalide : définition de {case_id} modifiée.")
+        if case["status"] not in STATUSES or not isinstance(case["evidence"], list):
+            raise SystemExit(f"Registre invalide : statut ou preuves incorrects pour {case_id}.")
+        confirmed = case.get("confirmed", [])
+        if not isinstance(confirmed, list) or any(type(index) is not int or index < 1 or index > len(case["acceptance"]) for index in confirmed):
+            raise SystemExit(f"Registre invalide : critères confirmés incorrects pour {case_id}.")
+        if case["status"] == "PASS" and (not case["evidence"] or set(confirmed) != set(range(1, len(case["acceptance"]) + 1))):
+            raise SystemExit(f"Registre invalide : PASS sans preuves et critères confirmés pour {case_id}.")
+    return data
 
 def save(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -63,7 +85,7 @@ def main() -> int:
     record.add_argument("--notes", default="")
     record.add_argument("--environment", required=True)
     record.add_argument("--validated-by", required=True)
-    report = sub.add_parser("report")
+    sub.add_parser("report")
     args = parser.parse_args()
     if args.action == "init":
         if args.file.exists():
@@ -82,12 +104,22 @@ def main() -> int:
         case = data["cases"][args.case]
         required = list(range(1, len(case["acceptance"]) + 1))
         if args.status == "PASS" and not args.evidence:
-            raise SystemExit("PASS exige au moins une référence --evidence.")
+            raise SystemExit("PASS exige au moins un fichier de preuve existant.")
+        if args.status == "PASS" and sorted(set(args.confirm)) != required:
+            raise SystemExit(f"PASS exige la confirmation de chaque critère : {required}")
+        if not args.environment.strip() or not args.validated_by.strip():
+            raise SystemExit("--environment et --validated-by doivent être renseignés.")
+        evidence = []
+        for reference in args.evidence:
+            evidence_path = Path(reference).expanduser().resolve()
+            if not evidence_path.is_file():
+                raise SystemExit(f"Preuve absente ou non exploitable : {reference}")
+            evidence.append({"reference": str(evidence_path), "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest()})
         if args.status == "PASS" and sorted(set(args.confirm)) != required:
             raise SystemExit(f"PASS exige --confirm pour chaque critère : {required}")
         if any(index not in required for index in args.confirm):
             raise SystemExit(f"Critère invalide. Indices autorisés : {required}")
-        case.update({"status": args.status, "evidence": args.evidence, "confirmed": sorted(set(args.confirm)), "notes": args.notes, "validated_by": args.validated_by, "validated_at": now()})
+        case.update({"status": args.status, "evidence": evidence, "confirmed": sorted(set(args.confirm)), "notes": args.notes, "validated_by": args.validated_by, "validated_at": now()})
         data["environment"] = args.environment
         data["updated_at"] = now()
         save(args.file, data)
