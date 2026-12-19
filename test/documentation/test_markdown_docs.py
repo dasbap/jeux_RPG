@@ -44,7 +44,13 @@ def test_reference_style_link_target_is_checked(tmp_path):
 
 def test_code_blocks_are_ignored():
     fence = chr(96) * 3
-    markdown = "Example:\n\n" + fence + "md\n[bad](missing.md)\n" + fence + "\n\n[good](guide.md)\n"
+    markdown = (
+        "Example:\\n\\n"
+        + fence
+        + "md\\n[bad](missing.md)\\n"
+        + fence
+        + "\\n\\n[good](guide.md)\\n"
+    )
     clean = strip_code(markdown)
     assert "[bad]" not in clean
     assert "[good]" in clean
@@ -63,7 +69,16 @@ def test_every_python_package_has_a_readme():
 def test_documentation_index_lists_every_markdown_file():
     root = Path(__file__).resolve().parents[2]
     index = (root / "docs" / "INDEX.md").read_text(encoding="utf-8")
-    ignored = {".git", ".venv", "venv", "node_modules", ".ui-test", ".solo-test", "dist", "build"}
+    ignored = {
+        ".git",
+        ".venv",
+        "venv",
+        "node_modules",
+        ".ui-test",
+        ".solo-test",
+        "dist",
+        "build",
+    }
     missing = [
         path.relative_to(root).as_posix()
         for path in root.rglob("*.md")
@@ -77,8 +92,6 @@ def test_documentation_index_lists_every_markdown_file():
 def test_all_repository_markdown_links_and_anchors_resolve():
     root = Path(__file__).resolve().parents[2]
     failures = [
-        error
-        for path in collect_markdown(root)
-        for error in check_file(path, root)
+        error for path in collect_markdown(root) for error in check_file(path, root)
     ]
     assert not failures, "\n".join(failures)
