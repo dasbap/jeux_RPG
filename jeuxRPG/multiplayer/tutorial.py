@@ -191,7 +191,6 @@ def _clone_blueprint(model):
     character.invocations = InvocationPocket(character)
     character._init_status_stats()
     character._init_navigation()
-    progression.configure(character)
     return character
 
 
