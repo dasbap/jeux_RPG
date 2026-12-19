@@ -1,9 +1,53 @@
+import math
 from copy import deepcopy
 
 from .map_assets import validate
 from .map_building import map_level, zone_of
 
 CORE = {"clearing", "rosee", "lisiere", "hunt", "forest", "cave_1", "brume"}
+
+
+def snap_to_grid(value, cell_size=1):
+    if (
+        type(value) not in (int, float)
+        or type(cell_size) not in (int, float)
+        or cell_size <= 0
+    ):
+        raise ValueError("Coordonnée ou taille de case invalide.")
+    return round(value / cell_size) * cell_size
+
+
+def draw_grid(canvas, scale, bounds):
+    if not hasattr(canvas, "create_line") or scale <= 0:
+        return
+    left, top, right, bottom = bounds
+    step = 1 if scale >= 16 else 10
+    start_x = math.floor(left / step) * step
+    start_y = math.floor(top / step) * step
+    end_x = math.ceil(right / step) * step
+    end_y = math.ceil(bottom / step) * step
+    for x in range(start_x, end_x + 1, step):
+        major = x % 10 == 0
+        canvas.create_line(
+            x * scale,
+            top * scale,
+            x * scale,
+            bottom * scale,
+            fill="#405166" if major else "#263544",
+            width=1,
+            tags=("grid",),
+        )
+    for y in range(start_y, end_y + 1, step):
+        major = y % 10 == 0
+        canvas.create_line(
+            left * scale,
+            y * scale,
+            right * scale,
+            y * scale,
+            fill="#405166" if major else "#263544",
+            width=1,
+            tags=("grid",),
+        )
 
 
 def positions(maps):
@@ -210,8 +254,8 @@ class AssemblyWindow:
         frame.pack(fill="both", expand=True)
         self.canvas = tk.Canvas(frame, background="#101721")
         self.canvas.grid(row=0, column=0, sticky="nsew")
-        xs = ttk.Scrollbar(frame, orient="horizontal", command=self.canvas.xview)
-        ys = ttk.Scrollbar(frame, orient="vertical", command=self.canvas.yview)
+        xs = ttk.Scrollbar(frame, orient="horizontal", command=self.scroll_x)
+        ys = ttk.Scrollbar(frame, orient="vertical", command=self.scroll_y)
         xs.grid(row=1, column=0, sticky="ew")
         ys.grid(row=0, column=1, sticky="ns")
         frame.rowconfigure(0, weight=1)
@@ -227,9 +271,8 @@ class AssemblyWindow:
         self.canvas.bind("<Button-4>", lambda e: self.zoom(1, e))
         self.canvas.bind("<Button-5>", lambda e: self.zoom(-1, e))
         self.canvas.bind("<Button-2>", lambda e: self.canvas.scan_mark(e.x, e.y))
-        self.canvas.bind(
-            "<B2-Motion>", lambda e: self.canvas.scan_dragto(e.x, e.y, gain=1)
-        )
+        self.canvas.bind("<B2-Motion>", self.pan)
+        self.canvas.bind("<Configure>", self.viewport_changed)
         self.window.bind("<Escape>", lambda e: self.cancel_connect())
         self.draw()
 
@@ -242,6 +285,11 @@ class AssemblyWindow:
         self.selection.set(self.selected)
         self.canvas.delete("all")
         layout = positions(self.editor.maps)
+        from .map_viewport import assembly_bounds
+
+        self.bounds = assembly_bounds(
+            self.editor.maps, layout, getattr(self, "bounds", None)
+        )
         self.offset = [0, 0]
         for key, data in self.editor.maps.items():
             x, y = layout[key]
@@ -334,14 +382,51 @@ class AssemblyWindow:
                 width=2,
                 arrow="both" if route.get("bidirectional", True) else "last",
             )
-        from .map_viewport import assembly_bounds
-
-        self.bounds = assembly_bounds(
-            self.editor.maps, layout, getattr(self, "bounds", None)
-        )
         self.canvas.configure(
             scrollregion=tuple(value * self.scale for value in self.bounds)
         )
+        self.redraw_grid()
+
+    def _visible_grid_bounds(self):
+        canvas = self.canvas
+        if not all(
+            hasattr(canvas, name)
+            for name in ("canvasx", "canvasy", "winfo_width", "winfo_height")
+        ):
+            return self.bounds
+        left = canvas.canvasx(0) / self.scale
+        top = canvas.canvasy(0) / self.scale
+        right = canvas.canvasx(canvas.winfo_width()) / self.scale
+        bottom = canvas.canvasy(canvas.winfo_height()) / self.scale
+        return (
+            max(self.bounds[0], left),
+            max(self.bounds[1], top),
+            min(self.bounds[2], right),
+            min(self.bounds[3], bottom),
+        )
+
+    def redraw_grid(self):
+        if not self.bounds:
+            return
+        self.canvas.delete("grid")
+        draw_grid(self.canvas, self.scale, self._visible_grid_bounds())
+        if hasattr(self.canvas, "tag_lower"):
+            self.canvas.tag_lower("grid")
+
+    def pan(self, event):
+        self.canvas.scan_dragto(event.x, event.y, gain=1)
+        self.redraw_grid()
+
+    def scroll_x(self, *args):
+        self.canvas.xview(*args)
+        self.redraw_grid()
+
+    def scroll_y(self, *args):
+        self.canvas.yview(*args)
+        self.redraw_grid()
+
+    def viewport_changed(self, event=None):
+        self.redraw_grid()
 
     def press(self, event):
         items = self.canvas.find_overlapping(
@@ -352,8 +437,15 @@ class AssemblyWindow:
         )
         if not items:
             return
-        tags = self.canvas.gettags(items[-1])
-        key = next((tag[4:] for tag in tags if tag.startswith("map:")), None)
+        key = next(
+            (
+                tag[4:]
+                for item in reversed(items)
+                for tag in self.canvas.gettags(item)
+                if tag.startswith("map:")
+            ),
+            None,
+        )
         if key:
             if getattr(self, "link_source", None):
                 if key != self.link_source:
@@ -381,8 +473,8 @@ class AssemblyWindow:
             remembered = True
         if remembered:
             self.editor.maps[self.selected]["world_origin"] = [
-                origin[0] + dx,
-                origin[1] + dy,
+                snap_to_grid(origin[0] + dx),
+                snap_to_grid(origin[1] + dy),
             ]
             self.dragging = (x, y, origin, remembered)
             tag = "map:" + self.selected
@@ -410,6 +502,7 @@ class AssemblyWindow:
             self.draw,
             event.x if event else None,
             event.y if event else None,
+            self.redraw_grid,
         )
 
     def edit(self, event=None):

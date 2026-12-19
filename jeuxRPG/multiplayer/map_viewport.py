@@ -1,4 +1,4 @@
-def zoom_canvas(canvas, old_scale, new_scale, draw, x=None, y=None):
+def zoom_canvas(canvas, old_scale, new_scale, draw, x=None, y=None, redraw_grid=None):
     x = canvas.winfo_width() / 2 if x is None else x
     y = canvas.winfo_height() / 2 if y is None else y
     world_x, world_y = canvas.canvasx(x) / old_scale, canvas.canvasy(y) / old_scale
@@ -6,6 +6,8 @@ def zoom_canvas(canvas, old_scale, new_scale, draw, x=None, y=None):
     left, top, right, bottom = map(float, canvas.cget("scrollregion").split())
     canvas.xview_moveto((world_x * new_scale - x - left) / max(1, right - left))
     canvas.yview_moveto((world_y * new_scale - y - top) / max(1, bottom - top))
+    if redraw_grid is not None:
+        redraw_grid()
 
 
 def assembly_bounds(maps, layout, previous=None):

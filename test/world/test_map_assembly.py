@@ -4,7 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from jeuxRPG.multiplayer.map_assembly import align, merge, positions
+from jeuxRPG.multiplayer.map_assembly import (
+    align,
+    draw_grid,
+    merge,
+    positions,
+    snap_to_grid,
+)
 from jeuxRPG.multiplayer.map_assets import validate
 
 
@@ -185,6 +191,33 @@ def test_drag_snap_saves_one_undo_snapshot_and_keeps_local_data():
     assert window.last_dx == window.last_dy == 0
 
 
+def test_press_selects_map_under_overlapping_connection_line():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    items = [17, 23]
+    tags = {17: ("map:assembly_a",), 23: ()}
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.editor = SimpleNamespace(maps=data)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: x,
+        canvasy=lambda y: y,
+        find_overlapping=lambda *coords: items,
+        gettags=lambda item: tags[item],
+    )
+    window.link_source = None
+    window.selected = "assembly_b"
+    window.dragging = None
+    window.info = SimpleNamespace(set=lambda value: None)
+
+    window.press(SimpleNamespace(x=12, y=12))
+
+    assert window.selected == "assembly_a"
+    assert window.dragging == (12, 12, [10, 10], False)
+
+
 def test_merge_preserves_implicit_spawner_level():
     data = maps()
     data["assembly_b"].update(level=8, spawns=[[3, 3]])
@@ -232,3 +265,259 @@ def test_assembly_draw_uses_map_biome(biome, ground, cover):
     window.draw()
     assert [rectangle["fill"] for rectangle in rectangles] == [ground, cover]
     assert rectangles[0]["outline"] == "#ffdc83"
+
+
+def test_world_grid_is_visible_at_cell_resolution_and_snapping_is_integer():
+    from types import SimpleNamespace
+
+    lines = []
+    canvas = SimpleNamespace(
+        create_line=lambda *args, **kwargs: lines.append((args, kwargs))
+    )
+    draw_grid(canvas, 16, (0, 0, 2, 2))
+    assert len(lines) == 6
+    assert all(value % 16 == 0 for args, _ in lines for value in args)
+    assert snap_to_grid(12.6) == 13
+    assert snap_to_grid(-12.6) == -13
+
+
+def test_grid_major_lines_repeat_every_ten_cells_across_negative_coordinates():
+    from types import SimpleNamespace
+
+    lines = []
+    canvas = SimpleNamespace(
+        create_line=lambda *args, **kwargs: lines.append((args, kwargs))
+    )
+    draw_grid(canvas, 16, (-10, -10, 10, 10))
+    vertical_major = [
+        args[0] / 16
+        for args, kwargs in lines
+        if args[0] == args[2] and kwargs["fill"] == "#405166"
+    ]
+    horizontal_major = [
+        args[1] / 16
+        for args, kwargs in lines
+        if args[1] == args[3] and kwargs["fill"] == "#405166"
+    ]
+    assert vertical_major == [-10, 0, 10]
+    assert horizontal_major == [-10, 0, 10]
+
+
+def test_drag_from_negative_origin_keeps_saved_and_displayed_positions_on_cells():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    data["assembly_a"]["world_origin"] = [-10, -20]
+    moves = []
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.editor = SimpleNamespace(maps=data, remember=lambda: None)
+    window.selected = "assembly_a"
+    window.scale = 8
+    window.dragging = (0, 0, [-10, -20], False)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: x,
+        canvasy=lambda y: y,
+        move=lambda *args: moves.append(args),
+    )
+    window.drag(SimpleNamespace(x=-17, y=-25))
+    assert data["assembly_a"]["world_origin"] == [-12, -23]
+    assert moves == [("map:assembly_a", -16, -24)]
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [[100000, -100000], [-100000, 100000], [1000000, -1000000]],
+)
+def test_drag_snap_preserves_large_positive_and_negative_world_coordinates(origin):
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    data["assembly_a"]["world_origin"] = list(origin)
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.editor = SimpleNamespace(maps=data, remember=lambda: None)
+    window.selected = "assembly_a"
+    window.scale = 8
+    window.dragging = (0, 0, list(origin), False)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: x,
+        canvasy=lambda y: y,
+        move=lambda *args: None,
+    )
+    window.drag(SimpleNamespace(x=16, y=16))
+    assert data["assembly_a"]["world_origin"] == [origin[0] + 2, origin[1] + 2]
+
+
+def test_visible_grid_bounds_are_clipped_to_the_canvas_viewport():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.scale = 16
+    window.bounds = (-10000, -10000, 10000, 10000)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: 3200 + x,
+        canvasy=lambda y: -1600 + y,
+        winfo_width=lambda: 800,
+        winfo_height=lambda: 800,
+    )
+    assert window._visible_grid_bounds() == (200, -100, 250, -50)
+
+
+def test_grid_redraw_cost_depends_on_viewport_not_total_assembly_extent():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow, draw_grid
+
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.scale = 16
+    window.bounds = (-1000000, -1000000, 1000000, 1000000)
+    window.canvas = SimpleNamespace(
+        canvasx=lambda x: 3200 + x,
+        canvasy=lambda y: -1600 + y,
+        winfo_width=lambda: 800,
+        winfo_height=lambda: 800,
+    )
+    lines = []
+    canvas = SimpleNamespace(
+        create_line=lambda *args, **kwargs: lines.append((args, kwargs))
+    )
+    draw_grid(canvas, window.scale, window._visible_grid_bounds())
+    assert len(lines) == 102
+    assert all(
+        -1000000 <= coordinate / window.scale <= 1000000
+        for args, _ in lines
+        for coordinate in args
+    )
+
+
+def test_pan_redraws_grid_for_the_new_visible_world_region():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    offset = {"x": 3200, "y": -1600}
+    calls = []
+    canvas = SimpleNamespace(
+        scan_dragto=lambda x, y, gain: (
+            offset.update(x=4800, y=0),
+            calls.append("pan"),
+        ),
+        canvasx=lambda x: offset["x"] + x,
+        canvasy=lambda y: offset["y"] + y,
+        winfo_width=lambda: 800,
+        winfo_height=lambda: 800,
+        delete=lambda tag: calls.append(("delete", tag)),
+        create_line=lambda *args, **kwargs: calls.append(("line", args, kwargs)),
+        tag_lower=lambda tag: calls.append(("lower", tag)),
+    )
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.canvas = canvas
+    window.scale = 16
+    window.bounds = (-10000, -10000, 10000, 10000)
+    window.pan(SimpleNamespace(x=10, y=20))
+    assert calls[0] == "pan"
+    assert calls[1] == ("delete", "grid")
+    assert calls[-1] == ("lower", "grid")
+    first_line = next(
+        call for call in calls if isinstance(call, tuple) and call[0] == "line"
+    )
+    assert first_line[1][0] == 300 * 16
+
+
+def test_horizontal_scrollbar_redraws_grid_for_the_new_visible_world_region():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    before = deepcopy(data)
+    offset = {"x": 3200, "y": -1600}
+    calls = []
+
+    def xview(*args):
+        calls.append(("xview", args))
+        offset["x"] = 4800
+
+    canvas = SimpleNamespace(
+        xview=xview,
+        yview=lambda *args: calls.append(("yview", args)),
+        canvasx=lambda x: offset["x"] + x,
+        canvasy=lambda y: offset["y"] + y,
+        winfo_width=lambda: 800,
+        winfo_height=lambda: 800,
+        delete=lambda tag: calls.append(("delete", tag)),
+        create_line=lambda *args, **kwargs: calls.append(("line", args, kwargs)),
+        tag_lower=lambda tag: calls.append(("lower", tag)),
+    )
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.canvas = canvas
+    window.scale = 16
+    window.bounds = (-10000, -10000, 10000, 10000)
+    window.editor = SimpleNamespace(maps=data)
+
+    window.scroll_x("moveto", 0.515)
+
+    assert calls[0] == ("xview", ("moveto", 0.515))
+    assert not any(call[0] == "yview" for call in calls)
+    assert calls[1] == ("delete", "grid")
+    assert calls[-1] == ("lower", "grid")
+    lines = [call[1] for call in calls if call[0] == "line"]
+    assert len(lines) == 102
+    assert min(args[0] for args in lines) == 300 * 16
+    assert max(args[0] for args in lines) == 350 * 16
+    assert min(args[1] for args in lines) == -100 * 16
+    assert max(args[1] for args in lines) == -50 * 16
+    assert window._visible_grid_bounds() == (300, -100, 350, -50)
+    assert window.bounds == (-10000, -10000, 10000, 10000)
+    assert data == before
+
+
+def test_resize_redraws_grid_for_recalculated_viewport_without_moving_maps():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    before = deepcopy(data)
+    size = {"width": 800, "height": 800}
+    calls = []
+    canvas = SimpleNamespace(
+        canvasx=lambda x: 3200 + x,
+        canvasy=lambda y: -1600 + y,
+        winfo_width=lambda: size["width"],
+        winfo_height=lambda: size["height"],
+        delete=lambda tag: calls.append(("delete", tag)),
+        create_line=lambda *args, **kwargs: calls.append(("line", args, kwargs)),
+        tag_lower=lambda tag: calls.append(("lower", tag)),
+    )
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.canvas = canvas
+    window.scale = 16
+    window.bounds = (-10000, -10000, 10000, 10000)
+    window.editor = SimpleNamespace(maps=data)
+    assert window._visible_grid_bounds() == (200, -100, 250, -50)
+
+    size.update(width=1600, height=1200)
+    calls.clear()
+    window.viewport_changed(SimpleNamespace(width=1600, height=1200))
+
+    assert window._visible_grid_bounds() == (200, -100, 300, -25)
+    assert calls[0] == ("delete", "grid")
+    assert calls[-1] == ("lower", "grid")
+    lines = [call[1] for call in calls if call[0] == "line"]
+    assert len(lines) == 101 + 76
+    assert (min(args[0] for args in lines), max(args[0] for args in lines)) == (
+        200 * 16,
+        300 * 16,
+    )
+    assert (min(args[1] for args in lines), max(args[1] for args in lines)) == (
+        -100 * 16,
+        -25 * 16,
+    )
+    assert window.bounds == (-10000, -10000, 10000, 10000)
+    assert data == before

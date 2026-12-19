@@ -73,6 +73,16 @@ def connect_maps(
         and minutes <= 0
     ):
         raise ValueError("Un trajet demande une durée positive.")
+    if mode in ("passage", "trajet"):
+        from .map_assembly import positions
+
+        layout = positions(maps)
+        source_x, source_y = layout[source]
+        destination_x, destination_y = layout[destination]
+        if source_x != destination_x and source_y != destination_y:
+            raise ValueError(
+                "Les points d'accroche manuels exigent deux cartes sur le même axe horizontal ou vertical. Déplacez une carte ou utilisez un relais."
+            )
     if mode == "rapide":
         from .map_building import zone_of
 
