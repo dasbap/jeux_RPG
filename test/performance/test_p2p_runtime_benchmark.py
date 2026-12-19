@@ -52,6 +52,7 @@ def _native_tick_worker(
 ):
     host = None
     try:
+        from jeuxRPG.multiplayer import tutorial
         from jeuxRPG.multiplayer.p2p_host import P2PHostRuntime
 
         clock = _ManualBenchmarkClock(initial_game_time)
@@ -113,6 +114,12 @@ def _native_tick_worker(
                     "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
                 }
                 tick_index += 1
+                cache_metrics = getattr(tutorial.blueprint, "cache_metrics", None)
+                diagnostics["blueprint_cache"] = (
+                    cache_metrics(include_memory=tick_index == SCENARIO["tick_count"])
+                    if cache_metrics is not None
+                    else None
+                )
                 if tick_index in (1, 10, 50, 100):
                     diagnostics["state_sha256"] = _simulation_snapshot_digest(
                         host, [{"session_id": session_id} for session_id in session_ids]
@@ -1006,6 +1013,7 @@ def test_native_p2p_runtime_benchmark(record_property, tmp_path, monkeypatch):
             "entity_counts": entity_counts[0],
             "session_count": session_count,
             "simulation_diagnostics": simulation_diagnostics[0],
+            "blueprint_cache": simulation_diagnostics[-1]["blueprint_cache"],
             "initial_revision": initial_revision,
             "scenario_id": scenario["scenario_id"],
             "actions": SCENARIO["actions"],

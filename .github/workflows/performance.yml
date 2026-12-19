@@ -13,7 +13,7 @@ jobs:
   benchmark-baseline:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -69,6 +69,7 @@ jobs:
                   "memory_peak_bytes": report["python_memory_peak_bytes"],
                   "state_sha256": report["simulation_state_sha256"],
                   "intermediate_state_sha256": report["intermediate_state_sha256"],
+                  "blueprint_cache": report.get("blueprint_cache"),
               })
 
           ordered = sorted(samples)
@@ -108,12 +109,68 @@ jobs:
       - run: npm install --prefix .ui-test playwright@1.56.1
       - run: npm install --prefix .solo-test pyodide@314.0.7
       - run: .ui-test/node_modules/.bin/playwright install --with-deps chromium
-      - name: Mesurer les latences de commandes et de benchmark_seed_rng sur Pyodide
-        env:
-          P2P_BENCHMARK_CLIENT_COUNT: 8
-          P2P_BENCHMARK_OUTPUT: p2p-pyodide-baseline.json
-          P2P_PROFILE_COMMAND_STATE: "1"
-        run: node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+      - name: Répéter cinq fois le benchmark Pyodide de référence
+        run: |
+          status=0
+          for iteration in 1 2 3 4 5; do
+            if P2P_BENCHMARK_CLIENT_COUNT=8 P2P_BENCHMARK_OUTPUT="p2p-pyodide-baseline-${iteration}.json" P2P_PROFILE_COMMAND_STATE=1 node test/e2e/browser/verify_p2p_host_worker_browser.cjs; then
+              :
+            else
+              status=1
+            fi
+          done
+          cp p2p-pyodide-baseline-5.json p2p-pyodide-baseline.json
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          reports = [
+              json.loads(Path(f"p2p-pyodide-baseline-{index}.json").read_text(encoding="utf-8"))
+              for index in range(1, 6)
+          ]
+
+          def percentile(values, ratio):
+              ordered = sorted(values)
+              return ordered[max(0, math.ceil(len(ordered) * ratio) - 1)]
+
+          cpu = [value for report in reports for value in report["tickCpuSamplesMs"]]
+          wall = [value for report in reports for value in report["tickWallSamplesMs"]]
+          summary = {
+              "runs": [
+                  {
+                      "iteration": index,
+                      "tick_cpu_p50_ms": report["tickCpuMetricsMs"]["p50"],
+                      "tick_cpu_p95_ms": report["tickCpuMetricsMs"]["p95"],
+                      "tick_wall_p95_ms": report["tickWallMetricsMs"]["p95"],
+                      "python_memory_peak_bytes": report["pythonMemoryPeakBytes"],
+                      "register_latency_ms": report["registerLatencyMs"],
+                      "create_latency_ms": report["createLatencyMs"],
+                      "resume_latency_ms": report["resumeLatencyMs"],
+                  }
+                  for index, report in enumerate(reports, 1)
+              ],
+              "aggregate": {
+                  "sample_count": len(cpu),
+                  "tick_cpu_p50_ms": percentile(cpu, 0.50),
+                  "tick_cpu_p95_ms": percentile(cpu, 0.95),
+                  "tick_wall_p50_ms": percentile(wall, 0.50),
+                  "tick_wall_p95_ms": percentile(wall, 0.95),
+                  "python_memory_peak_bytes_max": max(
+                      report["pythonMemoryPeakBytes"] for report in reports
+                  ),
+                  "diagnostics_identical": len({
+                      json.dumps(report.get("simulationDiagnostics"), sort_keys=True)
+                      for report in reports
+                  }) == 1,
+              },
+          }
+          Path("p2p-pyodide-baseline-repeat-summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          PY
+          exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -122,11 +179,13 @@ jobs:
             performance-baseline-*.xml
             p2p-native-baseline-*.json
             p2p-pyodide-baseline.json
+            p2p-pyodide-baseline-*.json
+            p2p-pyodide-baseline-repeat-summary.json
             p2p-native-baseline-repeat-summary.json
             baseline-*.exit
   benchmark:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -222,14 +281,139 @@ jobs:
           )
           PY
           exit "$status"
-      - name: Benchmark Pyodide dans le SharedWorker
+      - name: Répéter cinq fois le benchmark Pyodide optimisé
         id: pyodide
         continue-on-error: true
-        env:
-          P2P_BENCHMARK_CLIENT_COUNT: 8
-          P2P_BENCHMARK_OUTPUT: p2p-pyodide-benchmark.json
-          P2P_PROFILE_COMMAND_STATE: "1"
-        run: node test/e2e/browser/verify_p2p_host_worker_browser.cjs
+        run: |
+          status=0
+          for iteration in 1 2 3 4 5; do
+            if P2P_BENCHMARK_CLIENT_COUNT=8 P2P_BENCHMARK_OUTPUT="p2p-pyodide-benchmark-${iteration}.json" P2P_PROFILE_COMMAND_STATE=1 node test/e2e/browser/verify_p2p_host_worker_browser.cjs; then
+              :
+            else
+              status=1
+            fi
+          done
+          cp p2p-pyodide-benchmark-5.json p2p-pyodide-benchmark.json
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          reports = [
+              json.loads(Path(f"p2p-pyodide-benchmark-{index}.json").read_text(encoding="utf-8"))
+              for index in range(1, 6)
+          ]
+
+          def percentile(values, ratio):
+              ordered = sorted(values)
+              return ordered[max(0, math.ceil(len(ordered) * ratio) - 1)]
+
+          cpu = [value for report in reports for value in report["tickCpuSamplesMs"]]
+          wall = [value for report in reports for value in report["tickWallSamplesMs"]]
+          summary = {
+              "runs": [
+                  {
+                      "iteration": index,
+                      "tick_cpu_p50_ms": report["tickCpuMetricsMs"]["p50"],
+                      "tick_cpu_p95_ms": report["tickCpuMetricsMs"]["p95"],
+                      "tick_wall_p95_ms": report["tickWallMetricsMs"]["p95"],
+                      "python_memory_peak_bytes": report["pythonMemoryPeakBytes"],
+                      "register_latency_ms": report["registerLatencyMs"],
+                      "create_latency_ms": report["createLatencyMs"],
+                      "resume_latency_ms": report["resumeLatencyMs"],
+                  }
+                  for index, report in enumerate(reports, 1)
+              ],
+              "aggregate": {
+                  "sample_count": len(cpu),
+                  "tick_cpu_p50_ms": percentile(cpu, 0.50),
+                  "tick_cpu_p95_ms": percentile(cpu, 0.95),
+                  "tick_wall_p50_ms": percentile(wall, 0.50),
+                  "tick_wall_p95_ms": percentile(wall, 0.95),
+                  "python_memory_peak_bytes_max": max(
+                      report["pythonMemoryPeakBytes"] for report in reports
+                  ),
+                  "diagnostics_identical": len({
+                      json.dumps(report.get("simulationDiagnostics"), sort_keys=True)
+                      for report in reports
+                  }) == 1,
+              },
+          }
+          Path("p2p-pyodide-repeat-summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          PY
+          exit "$status"
+      - name: Répéter cinq fois le benchmark natif sans cache de blueprints
+        id: native-no-cache
+        continue-on-error: true
+        run: |
+          status=0
+          for iteration in 1 2 3 4 5; do
+            if P2P_DISABLE_BLUEPRINT_CACHE=1 P2P_BENCHMARK_CLIENT_COUNT=8 P2P_BENCHMARK_OUTPUT="p2p-native-no-cache-benchmark-${iteration}.json" python -m pytest test/performance/test_p2p_runtime_benchmark.py::test_native_p2p_runtime_benchmark --junitxml=performance-no-cache.xml -o junit_family=legacy; then
+              :
+            else
+              status=1
+            fi
+            cp performance-no-cache.xml "performance-no-cache-${iteration}.xml" || status=1
+          done
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          reports = [
+              json.loads(Path(f"p2p-native-no-cache-benchmark-{index}.json").read_text(encoding="utf-8"))
+              for index in range(1, 6)
+          ]
+
+          def percentile(values, ratio):
+              ordered = sorted(values)
+              return ordered[max(0, math.ceil(len(ordered) * ratio) - 1)]
+
+          cpu = [value for report in reports for value in report["tick_cpu_samples_ms"]]
+          summary = {
+              "runs": [
+                  {
+                      "iteration": index,
+                      "tick_cpu_p50_ms": report["tick_cpu_metrics_ms"]["p50"],
+                      "tick_cpu_p95_ms": report["tick_cpu_metrics_ms"]["p95"],
+                      "python_memory_peak_bytes": report["python_memory_peak_bytes"],
+                      "register_latency_ms": report["register_latency_ms"],
+                      "create_latency_ms": report["create_latency_ms"],
+                      "resume_latency_ms": report["resume_latency_ms"],
+                      "state_sha256": report["simulation_state_sha256"],
+                      "intermediate_state_sha256": report["intermediate_state_sha256"],
+                      "blueprint_cache": report.get("blueprint_cache"),
+                  }
+                  for index, report in enumerate(reports, 1)
+              ],
+              "aggregate": {
+                  "sample_count": len(cpu),
+                  "tick_cpu_p50_ms": percentile(cpu, 0.50),
+                  "tick_cpu_p95_ms": percentile(cpu, 0.95),
+                  "memory_peak_bytes_max": max(
+                      report["python_memory_peak_bytes"] for report in reports
+                  ),
+                  "state_hashes_identical": len({
+                      report["simulation_state_sha256"] for report in reports
+                  }) == 1,
+                  "intermediate_hashes_identical": all(
+                      len({
+                          report["intermediate_state_sha256"][tick]
+                          for report in reports
+                      }) == 1
+                      for tick in ("1", "10", "50", "100")
+                  ),
+              },
+          }
+          Path("p2p-native-no-cache-repeat-summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          PY
+          exit "$status"
       - name: Démarrer un relais TURN local pour les tests
         run: |
           sudo apt-get update
@@ -280,11 +464,16 @@ jobs:
           path: |
             performance.xml
             performance-*.xml
+            performance-no-cache-*.xml
             p2p-native-benchmark.json
             p2p-native-benchmark-*.json
+            p2p-native-no-cache-benchmark-*.json
+            p2p-native-no-cache-repeat-summary.json
             p2p-native-repeat-summary.json
             p2p-native-tracemalloc-diagnostic.json
             p2p-pyodide-benchmark.json
+            p2p-pyodide-benchmark-*.json
+            p2p-pyodide-repeat-summary.json
             p2p-runtime-comparison.json
             path-comparison.json
             test/load/ci_smoke.json
@@ -309,6 +498,108 @@ jobs:
             --baseline baseline/p2p-native-baseline-repeat-summary.json \
             --optimized optimized/p2p-native-repeat-summary.json \
             --output p2p-hash-equivalence.md
+      - name: Comparer référence, clonage ciblé sans cache et avec cache
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          baseline = json.loads(
+              Path("baseline/p2p-native-baseline-repeat-summary.json").read_text(encoding="utf-8")
+          )
+          cached = json.loads(
+              Path("optimized/p2p-native-repeat-summary.json").read_text(encoding="utf-8")
+          )
+          uncached = json.loads(
+              Path("optimized/p2p-native-no-cache-repeat-summary.json").read_text(encoding="utf-8")
+          )
+          variants = {
+              "reference": baseline,
+              "targeted_without_cache": uncached,
+              "targeted_with_cache": cached,
+          }
+          for name, report in variants.items():
+              if report["aggregate"]["sample_count"] != 500:
+                  raise SystemExit(f"{name}: 500 échantillons attendus.")
+              if not report["aggregate"]["state_hashes_identical"]:
+                  raise SystemExit(f"{name}: hashes d'état non déterministes.")
+              if not report["aggregate"]["intermediate_hashes_identical"]:
+                  raise SystemExit(f"{name}: hashes intermédiaires non déterministes.")
+
+          all_final_hashes = {
+              run["state_sha256"]
+              for report in variants.values()
+              for run in report["runs"]
+          }
+          all_intermediate_hashes = {
+              (tick, run["intermediate_state_sha256"][tick])
+              for report in variants.values()
+              for run in report["runs"]
+              for tick in ("1", "10", "50", "100")
+          }
+          if len(all_final_hashes) != 1 or len(all_intermediate_hashes) != 4:
+              raise SystemExit("Les variantes ne sont pas fonctionnellement équivalentes.")
+
+          before = baseline["aggregate"]["tick_cpu_p95_ms"]
+          without_cache = uncached["aggregate"]["tick_cpu_p95_ms"]
+          with_cache = cached["aggregate"]["tick_cpu_p95_ms"]
+          gain = 1 - with_cache / before
+          cache_gain = 1 - with_cache / without_cache
+          report = {
+              "scenario": "8 clients, 4 sessions, 100 ticks, cinq répétitions",
+              "variants": {
+                  name: {
+                      "p50_ms": value["aggregate"]["tick_cpu_p50_ms"],
+                      "p95_ms": value["aggregate"]["tick_cpu_p95_ms"],
+                      "memory_peak_bytes_max": value["aggregate"]["memory_peak_bytes_max"],
+                      "runs": value["runs"],
+                  }
+                  for name, value in variants.items()
+              },
+              "p95_gain_vs_reference": gain,
+              "p95_gain_from_cache_vs_no_cache": cache_gain,
+              "a0_required_gain": 0.15,
+              "a0_met": gain >= 0.15,
+              "cache_has_measured_cpu_benefit": cache_gain > 0,
+              "functional_hashes_identical": True,
+          }
+          Path("p2p-clone-cache-comparison.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          rows = []
+          for name, value in variants.items():
+              aggregate = value["aggregate"]
+              rows.append(
+                  f"| {name} | {aggregate['tick_cpu_p50_ms']:.4f} | "
+                  f"{aggregate['tick_cpu_p95_ms']:.4f} | "
+                  f"{aggregate['memory_peak_bytes_max']} |"
+              )
+          cache = cached["runs"][-1].get("blueprint_cache") or {}
+          markdown = (
+              "# Comparaison clonage / cache P2P\n\n"
+              "| Variante | P50 CPU (ms) | P95 CPU (ms) | Pic mémoire Python (octets) |\n"
+              "|---|---:|---:|---:|\n"
+              + "\n".join(rows)
+              + "\n\n"
+              + f"- Gain P95 vs référence : {gain:.2%}\n"
+              + f"- Gain P95 du cache vs sans cache : {cache_gain:.2%}\n"
+              + f"- A0 (15 %) : {'atteint' if gain >= 0.15 else 'non atteint'}\n"
+              + f"- Cache : hits={cache.get('hits')}, misses={cache.get('misses')}, "
+              + f"invalidations={cache.get('invalidations')}, builds={cache.get('builds')}\n"
+              + f"- Constructions de blueprints : {cache.get('builds')}\n"
+              + f"- Mémoire estimée du cache : {cache.get('estimated_memory_bytes')} octets\n"
+          )
+          Path("p2p-clone-cache-comparison.md").write_text(markdown, encoding="utf-8")
+          if not report["a0_met"]:
+              raise SystemExit(
+                  f"A0 non atteint : gain P95 {gain:.2%}, minimum 15%."
+              )
+          if not report["cache_has_measured_cpu_benefit"]:
+              raise SystemExit(
+                  "Le cache n'apporte aucun gain P95 mesuré face au clonage sans cache."
+              )
+          PY
       - name: Comparer les latences de commandes sur Pyodide
         run: |
           python - <<'PY'
@@ -354,9 +645,40 @@ jobs:
           )
           Path("p2p-command-latency-comparison.md").write_text(report, encoding="utf-8")
           PY
+      - name: Synthétiser les cinq répétitions Pyodide
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          baseline = json.loads(
+              Path("baseline/p2p-pyodide-baseline-repeat-summary.json").read_text(encoding="utf-8")
+          )["aggregate"]
+          optimized = json.loads(
+              Path("optimized/p2p-pyodide-repeat-summary.json").read_text(encoding="utf-8")
+          )["aggregate"]
+          rows = []
+          for label, metrics in (("Référence", baseline), ("HEAD", optimized)):
+              rows.append(
+                  f"| {label} | {metrics['tick_cpu_p50_ms']:.4f} | "
+                  f"{metrics['tick_cpu_p95_ms']:.4f} | "
+                  f"{metrics['tick_wall_p95_ms']:.4f} | "
+                  f"{metrics['python_memory_peak_bytes_max']} |"
+              )
+          gain = 1 - optimized["tick_cpu_p95_ms"] / baseline["tick_cpu_p95_ms"]
+          report = (
+              "# Comparaison Pyodide — cinq répétitions\n\n"
+              "| Variante | P50 CPU (ms) | P95 CPU (ms) | P95 wall (ms) | Pic mémoire Python (octets) |\n"
+              "|---|---:|---:|---:|---:|\n"
+              + "\n".join(rows)
+              + f"\n\nGain P95 CPU vs référence : {gain:.2%}.\n"
+          )
+          Path("p2p-pyodide-repeat-comparison.md").write_text(report, encoding="utf-8")
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: p2p-hash-equivalence
           path: |
             p2p-hash-equivalence.md
+            p2p-clone-cache-comparison.json
             p2p-command-latency-comparison.md
