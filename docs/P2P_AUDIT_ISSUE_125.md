@@ -40,3 +40,40 @@ Ces statuts ne sont pas des échecs de tests : ils indiquent l'absence de preuve
 3. Vérifier l'absence de double application après retry ou changement d'hôte.
 4. Vérifier l'état durable après redémarrage du processus, pas uniquement après fermeture propre.
 5. Ne pas convertir MANUAL_REQUIRED en PASS sur la seule base d'un test simulé.
+
+## Validation manuelle guidée
+
+Le script `scripts/audit/manual_p2p_validation.py` fournit une procédure par scénario et collecte les preuves sans simuler les conditions réseau ou navigateur.
+
+Initialiser le registre :
+
+    python scripts/audit/manual_p2p_validation.py init
+
+Lister les scénarios :
+
+    python scripts/audit/manual_p2p_validation.py list
+
+Pour chaque scénario, exécuter les étapes et critères affichés dans le registre JSON, puis enregistrer le résultat. Exemple :
+
+    python scripts/audit/manual_p2p_validation.py record --case P2P-TRANSPORT-LOSS --status PASS --evidence artifacts/p2p-audit/webrtc-loss/logs.txt --evidence https://example.invalid/evidence --environment "Windows 11; Chrome version; deux profils indépendants" --validated-by "Nom ou identifiant opérateur" --notes "Coupure réseau contrôlée, reconnexion observée"
+
+Les valeurs de `--evidence` sont des références fournies par l'opérateur (chemins de fichiers ou URL). Le script ne vérifie pas leur contenu ni leur authenticité. Il impose au minimum une référence pour enregistrer PASS.
+
+Statuts autorisés : `PASS`, `FAIL`, `BLOCKED`, `NOT_RUN`. `BLOCKED` indique que la procédure n'a pas pu être menée à terme. Un scénario ne peut pas être considéré comme validé si son statut est `NOT_RUN` ou `BLOCKED`.
+
+Générer le rapport Markdown :
+
+    python scripts/audit/manual_p2p_validation.py report
+
+Le registre est conservé dans `artifacts/p2p-audit/manual-evidence.json` et le rapport dans `artifacts/p2p-audit/manual-evidence.md`. Ces artefacts doivent être joints à la PR ou à l'issue avec les captures et journaux originaux. Ne pas déposer de secrets, jetons ICE privés, identifiants de compte ou données personnelles dans les preuves.
+
+### Précautions de validation
+
+- TURN : confirmer explicitement que le candidat ICE sélectionné est relayé avant de provoquer la panne ; une simple panne réseau ne prouve pas un scénario TURN.
+- Fencing : relever l'epoch et démontrer le rejet d'une mutation émise par l'ancien hôte.
+- Crash : arrêter brutalement le processus ; une fermeture propre ne valide pas ce scénario.
+- Réplication : corréler les commandes par identifiant et séquence sur plusieurs pairs, avant et après transfert.
+- Snapshot : conserver les fixtures invalides et comparer l'état actif avant/après restauration.
+- Quota : provoquer une vraie erreur de stockage dans un profil de test ; une exception mockée n'est pas une preuve.
+- Navigateurs : utiliser des contextes réellement indépendants et noter les versions exactes ; jsdom ne suffit pas.
+- Réconciliation : corréler les journaux client et serveur et vérifier les effets métier, y compris les retries.
