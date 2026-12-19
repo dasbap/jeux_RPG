@@ -290,7 +290,7 @@ python main.py
 
 Les trois secteurs initiaux sont `clearing`, `clearing_trail` et `clearing_road`. Leurs quatre colonnes communes sont identiques ; les passages permettent d’avancer et de revenir. Seul le dernier secteur rejoint les chemins rapides. Les champs `world_origin` et `overlap_columns` gardent la référence du chevauchement. Le builder conserve ces champs, mais ne synchronise pas automatiquement les modifications des bords communs : reporter le terrain dans les deux cartes concernées.
 
-Consulter le [dossier des cartes](../maps/README.md) et la [vue d’ensemble](STARTING_MAPS.svg).
+Consulter le [dossier des cartes](../jeuxRPG/maps/README.md) et la [vue d’ensemble](STARTING_MAPS.svg).
 
 
 ## 14. Zones et héritage des niveaux
