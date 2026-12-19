@@ -50,8 +50,7 @@ def heading_anchors(markdown: str) -> set[str]:
         heading = re.sub(r"!?(?:\[([^\]]*)\])\([^)]*\)", r"\1", match.group(2))
         heading = re.sub(r"<[^>]+>", "", heading)
         heading = re.sub(r"[\x60*_~]", "", heading).strip().lower()
-        heading = unicodedata.normalize("NFKD", heading)
-        heading = "".join(char for char in heading if not unicodedata.combining(char))
+        heading = unicodedata.normalize("NFC", heading)
         slug = re.sub(r"[^\w -]", "", heading, flags=re.UNICODE)
         slug = re.sub(r"\s+", "-", slug.strip())
         occurrence = counts.get(slug, 0)
@@ -75,6 +74,8 @@ def markdown_targets(markdown: str):
         yield match.start(), _target_value(match.group(1))
     for match in HTML_TARGET.finditer(clean):
         yield match.start(), match.group(1).strip()
+    for match in REFERENCE.finditer(clean):
+        yield match.start(), _target_value(match.group(2))
 
 
 def check_file(path: Path, root: Path) -> list[str]:
