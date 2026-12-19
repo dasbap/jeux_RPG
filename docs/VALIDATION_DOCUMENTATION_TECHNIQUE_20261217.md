@@ -157,3 +157,41 @@ L'écart avec le relevé précédent de 171 correspond à l'intégration de la d
 L'inventaire des 172 chemins est exhaustif au sens de l'arbre Git, mais la revue sémantique complète de chacun des 172 fichiers, la vérification de chaque URL externe et de chaque référence à une issue/PR, ainsi que l'élimination de tous les doublons conceptuels ne sont pas certifiées. Les procédures Blender, build Docker multi-plateforme, déploiement Vercel, sauvegarde/restauration D1 et transfert avec compte de recette nécessitent leurs environnements, secrets ou données dédiés ; elles ne sont pas exécutées ici. Aucun déploiement ni changement de données de production n'a été lancé.
 
 Les anciennes sections ci-dessus restent des traces datées de leurs HEAD respectifs. Le présent relevé les complète et ne transforme pas leurs résultats historiques en résultats du HEAD courant.
+
+
+## Contrôle documentaire complémentaire — 19 décembre 2026
+
+**Révision de départ contrôlée :** `4a3f0526d69418dfdbda7e6ea4973f9f2966af15`  
+**Arbre Git :** 1 341 entrées, non tronqué. **172 fichiers Markdown** : 7 à la racine, 52 sous `.agents/`, 106 sous `docs/` et 7 dans les autres répertoires.
+
+### Liens locaux et références GitHub
+
+Les contenus des 172 Markdown ont été récupérés depuis leurs blobs Git et passés dans un contrôle des liens Markdown relatifs. Les blocs de code et le code inline ont été exclus pour ne pas interpréter les exemples comme des liens actifs.
+
+Corrections effectuées dans cette passe :
+
+- `docs/BUILDER_GUIDE.md` : le lien du catalogue de cartes pointe maintenant vers `jeuxRPG/maps/README.md`.
+- `jeuxRPG/maps/README.md` : le lien vers le guide du Builder pointe maintenant vers `docs/BUILDER_GUIDE.md`.
+- `docs/ORACLE_MIGRATION.md` et `docs/ORACLE_OPERATIONS.md` : les liens vers les deux exemples de secrets supprimés avec `deploy/oracle` ont été remplacés par des avis d'archive.
+- `docs/audit-20261128/RECHECK_NORMALISATION.md` : la référence au skill absent `rpg-normalisation` a été remplacée par une explication historique et un lien vers le skill documentaire actuellement versionné.
+- `docs/audit-20261009/DEPLOYMENT_SETUP.md` : l'URI `skill://` non navigable a été décrite comme une compétence externe à l'arbre Git.
+
+Les références GitHub relevées dans les documents ont été vérifiées par lecture des ressources correspondantes : les PR historiques citées existent, et les issues P2P citées existent. Les états ouverts/fermés restent ceux observés lors du contrôle, pas des statuts figés dans les archives.
+
+Un test de régression `test_all_markdown_local_links_resolve` a été ajouté à `test/docs/test_documentation_contracts.py`. Il contrôle les chemins locaux de tous les Markdown suivis, ignore les blocs et spans de code, refuse les chemins sortant du dépôt et sera exécuté par la CI du HEAD final.
+
+### Contradictions de procédures corrigées
+
+La confrontation de `docs/VERCEL.md` avec les workflows et le script de contrôle a révélé trois affirmations obsolètes :
+
+- Le workflow Preview ne se déclenche pas sur chaque PR : `.github/workflows/vercel-preview.yml` déclare uniquement `workflow_dispatch`.
+- Le workflow de production présent sur `master` déclare uniquement `workflow_dispatch` ; une fusion de `master` vers `prod` ne le lance pas automatiquement.
+- Le contrôle de publication attend neuf contextes, dont les trois versions Python, et non « huit contrôles et d1-worker ».
+
+La documentation a été corrigée. La PR #171, encore en Draft au contrôle du 19 décembre, propose de restaurer le déclencheur `push` sur `prod`. L'issue #172 reste ouverte, car le test contrôlé du déclenchement et la vérification des paramètres externes Vercel ne sont pas démontrés. Le présent audit ne lance aucun workflow de production, déploiement ou promotion.
+
+### Limites
+
+Ce contrôle vérifie les destinations locales des liens Markdown et l'existence des références GitHub relevées ; il ne valide pas le contenu de chaque URL externe ni tous les fragments d'ancre. Les commandes historiques Oracle ne sont pas rejouées : le kit a été supprimé et la procédure est explicitement archivée. Les déploiements Vercel, secrets, données D1 et comptes de recette ne sont pas modifiés.
+
+La revue sémantique complète de chaque affirmation dans les 172 fichiers, la vérification exhaustive des URL externes, des fragments d'ancre, des signatures/imports et le rejeu de toutes les procédures dépendant d'environnements restent à faire. Le présent rapport ne déclare donc pas l'audit exhaustif terminé.
