@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 36f2edead8d4956279c93893790890ba0d206eb1
+          ref: 20f483892c4b70ef8262dd42c069f4cfcd08a512
           fetch-depth: 0
       - name: Utiliser le harnais de mesure courant sur le code de référence
         env:
@@ -76,7 +76,7 @@ jobs:
               return values[max(0, math.ceil(len(values) * p / 100) - 1)]
 
           summary = {
-              "baseline_commit": "36f2edead8d4956279c93893790890ba0d206eb1",
+              "baseline_commit": "20f483892c4b70ef8262dd42c069f4cfcd08a512",
               "runs": reports,
               "aggregate": {
                   "sample_count": len(ordered),
