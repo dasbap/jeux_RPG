@@ -7,7 +7,13 @@ Ce répertoire contient la documentation fonctionnelle et technique de `jeux_RPG
 - Les audits et inventaires datés sont des instantanés : leur date et leur périmètre doivent être lus avant de les considérer comme l'état actuel.
 - Les documents liés à une migration ou à une PR ne prouvent pas à eux seuls qu'une fonctionnalité est livrée. Vérifier le code, les tests et les exécutions CI correspondants.
 
-Le README racine sert de point d'entrée général ; ce répertoire approfondit les sujets techniques.
+Le [README racine](../README.md) sert de point d'entrée général ; ce répertoire approfondit les sujets techniques. L'[index documentaire complet](INDEX.md) recense tous les fichiers Markdown suivis dans le dépôt, y compris les rapports historiques et les instructions d'agents.
+
+## Références principales
+
+- [Index documentaire complet](INDEX.md) : inventaire des documents suivis dans le dépôt.
+- [Architecture actuelle](ARCHITECTURE.md) : modes d'exécution, persistance, capacité et limites.
+- [État documentaire](ETAT_DOCUMENTATION.md) : périmètre et traçabilité des audits, à actualiser avec le SHA courant.
 
 ## Guides d'utilisation
 
