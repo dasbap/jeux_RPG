@@ -14,7 +14,7 @@ Ce répertoire rassemble les classes qui représentent les concepts du jeu : per
 
 Les classes de ce répertoire décrivent le domaine. Les règles d'exécution, la persistance et les services réseau sont gérés dans d'autres sous-packages.
 
-- [Confrontations et rencontres](<escape>_event/confrontation/README.md</escape>)
+- [Confrontations et rencontres](_event/confrontation/README.md)
 - [Métiers et PNJ](place/jobs/README.md)
 - [Modèles de classes et statistiques](res/character/README.md)
 - [Équipes et alliances](res/team/README.md)
