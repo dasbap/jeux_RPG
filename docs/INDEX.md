@@ -1,17 +1,23 @@
 # Index documentaire complet
 
-Cet index recense les **204 fichiers Markdown suivis dans Git** sur la branche `master` au commit de référence `38b54e8` (19 décembre 2026). Il est destiné à servir de point d'entrée ; il ne certifie pas à lui seul l'exactitude de chaque document.
+Cet index recense les **217 fichiers Markdown** suivis dans Git sur la branche `docs/complete-documentation-20261219`. Il s'agit d'un inventaire des fichiers, pas d'une certification de l'exactitude de chaque affirmation.
 
-## Lire la documentation
+## Parcours conseillé
 
-- Commencer par le [README du projet](../README.md), puis [l'architecture actuelle](ARCHITECTURE.md).
-- Les documents de conception et d'exploitation actuels sont dans les guides principaux de `docs/`.
-- Les dossiers `docs/audit-*`, `docs/*-2026*` et les rapports de test sont des instantanés historiques : respecter le SHA et la date inscrits dans chaque rapport.
-- Les instructions sous `.agents/skills/` décrivent les procédures des agents, pas nécessairement des fonctionnalités livrées.
-- Les README de packages décrivent l'organisation du code ; les docstrings restent la référence locale pour les contrats Python.
-- Les ressources de `projects/` peuvent être des sources de production non embarquées. Voir [le guide des ressources](RESOURCES.md).
+1. [README du projet](../README.md) pour l'installation et les premiers points d'entrée.
+2. [Architecture actuelle](ARCHITECTURE.md) pour les modes d'exécution, le stockage et les limites.
+3. [Guides d'utilisation](README.md) pour le Builder, les outils et le client.
+4. [État documentaire](ETAT_DOCUMENTATION.md) pour les règles de preuve et les limites des audits historiques.
 
-## Inventaire
+## Règles de lecture
+
+- Les rapports d'audit et de test datés sont des instantanés ; leur SHA, leur date et leur périmètre restent attachés aux résultats.
+- Les instructions sous `.agents/skills/` décrivent les procédures des agents et ne prouvent pas qu'une fonctionnalité est livrée.
+- Les README de packages décrivent l'organisation du code ; les docstrings et tests restent les références locales des contrats.
+- Les sources sous `projects/` ne sont pas nécessairement embarquées. Voir [RESOURCES.md](../RESOURCES.md).
+- Une commande documentée n'est pas considérée comme exécutée tant qu'une preuve d'exécution dans l'environnement correspondant n'est pas disponible.
+
+## Inventaire complet
 
 ### Instructions et skills agents
 
@@ -135,6 +141,7 @@ Cet index recense les **204 fichiers Markdown suivis dans Git** sur la branche `
 - [`docs/HARVEST_AND_RESPAWN.md`](../docs/HARVEST_AND_RESPAWN.md)
 - [`docs/HISTOIRE_IMPLEMENTATION.md`](../docs/HISTOIRE_IMPLEMENTATION.md)
 - [`docs/IMAGE_TO_3D.md`](../docs/IMAGE_TO_3D.md)
+- [`docs/INDEX.md`](../docs/INDEX.md)
 - [`docs/INTERFACE_BUILDER.md`](../docs/INTERFACE_BUILDER.md)
 - [`docs/JOURNAL_INTERFACE.md`](../docs/JOURNAL_INTERFACE.md)
 - [`docs/JOUR_NUIT.md`](../docs/JOUR_NUIT.md)
@@ -231,15 +238,27 @@ Cet index recense les **204 fichiers Markdown suivis dans Git** sur la branche `
 - [`jeuxRPG/_balance/README.md`](../jeuxRPG/_balance/README.md)
 - [`jeuxRPG/_class/README.md`](../jeuxRPG/_class/README.md)
 - [`jeuxRPG/_class/_event/README.md`](../jeuxRPG/_class/_event/README.md)
+- [`jeuxRPG/_class/_event/confrontation/README.md`](../jeuxRPG/_class/_event/confrontation/README.md)
+- [`jeuxRPG/_class/_event/confrontation/encounter/README.md`](../jeuxRPG/_class/_event/confrontation/encounter/README.md)
 - [`jeuxRPG/_class/mixins/README.md`](../jeuxRPG/_class/mixins/README.md)
+- [`jeuxRPG/_class/mob/README.md`](../jeuxRPG/_class/mob/README.md)
 - [`jeuxRPG/_class/place/README.md`](../jeuxRPG/_class/place/README.md)
+- [`jeuxRPG/_class/place/jobs/README.md`](../jeuxRPG/_class/place/jobs/README.md)
 - [`jeuxRPG/_class/res/README.md`](../jeuxRPG/_class/res/README.md)
+- [`jeuxRPG/_class/res/character/README.md`](../jeuxRPG/_class/res/character/README.md)
+- [`jeuxRPG/_class/res/character/invocation/README.md`](../jeuxRPG/_class/res/character/invocation/README.md)
+- [`jeuxRPG/_class/res/resource_type/README.md`](../jeuxRPG/_class/res/resource_type/README.md)
+- [`jeuxRPG/_class/res/team/README.md`](../jeuxRPG/_class/res/team/README.md)
 - [`jeuxRPG/_class/skills/README.md`](../jeuxRPG/_class/skills/README.md)
+- [`jeuxRPG/_class/stats/README.md`](../jeuxRPG/_class/stats/README.md)
 - [`jeuxRPG/_class/sub_character/README.md`](../jeuxRPG/_class/sub_character/README.md)
+- [`jeuxRPG/_class/sub_character/invocations/README.md`](../jeuxRPG/_class/sub_character/invocations/README.md)
 - [`jeuxRPG/_core/README.md`](../jeuxRPG/_core/README.md)
 - [`jeuxRPG/_core/factory/README.md`](../jeuxRPG/_core/factory/README.md)
 - [`jeuxRPG/_core/save/README.md`](../jeuxRPG/_core/save/README.md)
+- [`jeuxRPG/_function/Character/README.md`](../jeuxRPG/_function/Character/README.md)
 - [`jeuxRPG/_function/README.md`](../jeuxRPG/_function/README.md)
+- [`jeuxRPG/_function/skill/README.md`](../jeuxRPG/_function/skill/README.md)
 - [`jeuxRPG/adventure/README.md`](../jeuxRPG/adventure/README.md)
 - [`jeuxRPG/game_engine/README.md`](../jeuxRPG/game_engine/README.md)
 - [`jeuxRPG/i18n/README.md`](../jeuxRPG/i18n/README.md)
@@ -262,13 +281,13 @@ Cet index recense les **204 fichiers Markdown suivis dans Git** sur la branche `
 
 - [`test/README.md`](../test/README.md)
 
-## Contrôles documentaires
+## Contrôles automatisés
 
-Le contrôle local des liens relatifs, ancres Markdown et références est disponible avec :
+Depuis la racine du dépôt :
 
 ```bash
 python scripts/check_markdown_docs.py
 python -m pytest test/documentation -q
 ```
 
-Le vérificateur n'effectue pas de requêtes HTTP vers les liens externes et ne juge pas la véracité sémantique d'une affirmation. Les commandes d'installation, de lancement et de déploiement doivent être exécutées dans l'environnement correspondant avant d'être annoncées comme validées.
+Le vérificateur contrôle les liens locaux, les ancres Markdown, les cibles HTML locales et les références Markdown définies. Il ne vérifie pas la disponibilité HTTP des liens externes et ne peut pas valider le sens métier d'une phrase.
