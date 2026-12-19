@@ -1,3 +1,4 @@
+import hashlib
 import json
 import threading
 from collections import OrderedDict
@@ -57,18 +58,31 @@ def _blueprint_key(class_name, level):
             source_version = (source, None, None)
         else:
             source_version = (source, stat.st_mtime_ns, stat.st_size)
-    class_versions = tuple(
-        (name, id(value)) for name, value in sorted(CharacterMeta._classes.items())
-    )
+    class_versions = tuple(sorted(CharacterMeta._classes.items()))
+    catalog_fingerprint = hashlib.sha256(
+        json.dumps(
+            content.DATA,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            default=repr,
+        ).encode("utf-8")
+    ).hexdigest()
+    mobs_fingerprint = hashlib.sha256(
+        json.dumps(
+            map_building.MOBS,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            default=repr,
+        ).encode("utf-8")
+    ).hexdigest()
     return (
         class_name,
         level,
-        id(content.DATA),
-        id(content.DATA.get("classes")),
-        id(content.DATA.get("skills")),
-        id(content.DATA.get("gameplay")),
+        catalog_fingerprint,
         class_versions,
-        id(map_building.MOBS),
+        mobs_fingerprint,
         source_version,
     )
 
