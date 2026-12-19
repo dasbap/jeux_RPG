@@ -69,10 +69,7 @@ aucun jeton D1/DuckDNS et aucune commande de création d'une VM payante.
 
 ## Secrets et activation de la préproduction
 
-Copier [l'exemple du moteur](../deploy/oracle/.env.example) en
-`/etc/jeux-rpg/runtime.env`, appartenant à root, permissions `0600`. Renseigner
-le jeton du **Worker fictif** et un secret administrateur indépendant. Garder
-`RPG_DEPLOYMENT_STAGE=preview` et `RPG_RUNTIME_REALMS=1`.
+L'ancien fichier `deploy/oracle/.env.example` a été supprimé avec le kit Oracle le 14 novembre 2026. Cette procédure est archivée et ne doit plus être exécutée.
 
 Systemd lit ce fichier et transmet les variables au processus. Il ne faut pas
 placer ces secrets dans cloud-init, dans une URL publique ou dans le frontend.
@@ -103,10 +100,7 @@ sont utilisables. Il relaie aussi les WebSockets et conserve l'hôte demandé.
 
 ## DuckDNS depuis le contrôleur externe
 
-Copier [l'exemple du contrôleur](../deploy/oracle/controller.env.example) dans
-un coffre ou fichier privé **hors de la VM**. Le moteur Python n'a pas besoin
-du jeton DuckDNS. Après création ou reconstruction, le contrôleur doit lire
-l'IP publique effective dans Oracle puis exécuter :
+L'ancien fichier `deploy/oracle/controller.env.example` a été supprimé avec le kit Oracle le 14 novembre 2026. Cette procédure de contrôleur est archivée et ne doit plus être exécutée.
 
 ```sh
 python -m scripts.update_oracle_dns --env-file CHEMIN_PRIVE --ipv4 IP_PUBLIQUE_ORACLE
