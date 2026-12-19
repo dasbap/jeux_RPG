@@ -24,8 +24,7 @@ def test_blueprint_cache_reuses_a_blueprint_and_reports_hits():
     assert info["currsize"] == 1
     assert info["maxsize"] == 128
     assert (
-        tutorial.blueprint.cache_info(include_memory=True)["estimated_memory_bytes"]
-        > 0
+        tutorial.blueprint.cache_info(include_memory=True)["estimated_memory_bytes"] > 0
     )
 
 
