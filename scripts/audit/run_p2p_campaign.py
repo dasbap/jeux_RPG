@@ -234,6 +234,7 @@ def render_markdown(payload: dict) -> str:
                 f"Commande : {' '.join(item['command'])}",
                 f"Code retour : {item['returncode']}",
                 f"Durée : {item['duration_seconds']} s",
+                f"Environnement additionnel : {item['environment']}",
                 "",
                 "SORTIE DE LA SUITE",
                 item["output"].rstrip(),
