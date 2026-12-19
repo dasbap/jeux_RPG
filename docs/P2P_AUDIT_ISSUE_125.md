@@ -1,30 +1,55 @@
 # Campagne P2P transversale — issue #125
 
+## Résultat final de la campagne automatisée
+
+HEAD validé : 5055b7804c7158f250730afcf694fca10345b1e1
+
+Run GitHub Actions : 50502516621 — conclusion success.
+
+- 7 suites automatisées sur 7 : PASS.
+- 18 modules pytest exécutés, 274 tests réussis, 1 avertissement de dépréciation Starlette/httpx.
+- Deux harness Node : PASS.
+- Transport WebRTC direct et TURN : PASS.
+- Moteurs Playwright Chromium, Firefox et WebKit : PASS.
+- Manifeste : complet, chaque suite exécutée exactement une fois.
+- Rapport JSON et rapport Markdown publiés dans l'artefact p2p-audit-report.
+
+Durées relevées : pytest 47,272 s ; Node transport 0,026 s ; Node host 33,875 s ; WebRTC direct/TURN 3,597 s ; Chromium 32,215 s ; Firefox 35,747 s ; WebKit 40,344 s.
+
+## Diagnostic de l'échec initial et correction
+
+Le run initial 50499024748 présentait huit erreurs Ruff et un échec WebRTC/TURN. La campagne ne disposait pas d'un serveur TURN fonctionnel.
+
+Après provisionnement de coturn, le run 50501413070 collectait bien un candidat relay, mais aucune paire ICE n'était sélectionnée. La comparaison avec le workflow de performance qui validait déjà le relais a identifié l'option manquante --allow-loopback-peers : les pairs de test communiquent via loopback et coturn rejetait ce trafic relayé.
+
+L'option a été ajoutée au serveur TURN de la campagne. Le run 50502057981 a alors obtenu 7/7 PASS. Le runner a ensuite été renforcé avec une limite de 180 secondes par suite, un code retour 124 sur timeout et des marqueurs START/END par suite. Le run final 50502516621 sur le HEAD indiqué ci-dessus confirme à nouveau 7/7 PASS.
+
 ## Périmètre automatisé
 
-Le runner déclare 18 modules pytest : les 17 modules P2P initiaux et le nouveau module de tests du registre manuel. Sept suites agrégées sont exécutées : pytest, deux harness Node, le transport WebRTC direct/TURN et trois moteurs Playwright (Chromium, Firefox, WebKit).
+Le manifeste du runner contient 18 modules pytest : les 17 modules P2P initiaux et le nouveau module de tests du registre manuel. Sept suites agrégées sont exécutées : pytest, deux harness Node, le transport WebRTC direct/TURN et trois moteurs Playwright (Chromium, Firefox, WebKit).
 
-Les rapports JSON et Markdown sont générés dans artifacts/p2p-audit/. Chaque suite conserve sa commande, son code retour, sa durée, son environnement et sa sortie. Le JSON contient le manifeste attendu et un contrôle d'intégrité : une suite manquante, dupliquée ou inattendue rend la campagne non valide. La campagne retourne un code non nul si une suite échoue ou si le manifeste est incomplet.
+Les rapports JSON et Markdown sont générés dans artifacts/p2p-audit/. Chaque suite conserve sa commande, son code retour, sa durée, son environnement et sa sortie complète. Le JSON contient le manifeste attendu et un contrôle d'intégrité : une suite manquante, dupliquée ou inattendue rend la campagne non valide. Le processus retourne un code non nul si une suite échoue ou si le manifeste est incomplet.
 
 ## Configuration TURN
 
-Le workflow installe coturn, le démarre sur 127.0.0.1:3478 avec un compte dédié à la CI et attend que le port soit disponible. Le test WebRTC direct reste exécuté, puis le scénario TURN impose iceTransportPolicy=relay et vérifie les statistiques ICE pour confirmer qu'une paire sélectionnée ou nominée utilise un candidat relay. Un simple serveur TCP ouvert ne suffit donc pas à valider le scénario.
+Le workflow installe coturn, arrête le service système éventuel, puis démarre un serveur local authentifié sur 127.0.0.1:3478 avec allow-loopback-peers. Il attend que le port soit disponible. Le test TURN impose le transport relayé et vérifie une paire ICE sélectionnée/nominée avec un candidat relay ; l'ouverture du port seule ne constitue pas une validation.
 
 ## Registre de validation manuelle
 
-Le script manual_p2p_validation.py expose init, list, record et report. Il refuse les registres absents, illisibles, malformés ou dont la structure/scénarios ne correspondent plus au manifeste.
+Le script manual_p2p_validation.py expose init, list, record et report. Le chargement contrôle la structure et les définitions de scénarios. Un statut PASS exige tous les critères confirmés, un validateur, un environnement, un horodatage et au moins un fichier de preuve existant. Les preuves sont enregistrées avec leur chemin résolu et leur empreinte SHA-256, qui est revérifiée au chargement. Un registre absent, illisible, malformé ou incohérent est refusé.
 
-Un statut PASS exige tous les critères confirmés, un validateur, un environnement et au moins un fichier de preuve réellement présent. Chaque preuve est enregistrée avec son chemin résolu et son empreinte SHA-256. Les scénarios ne sont pas cochés automatiquement par la campagne CI.
+Exemples :
 
-## Résultat de la première exécution corrigée
+    python scripts/audit/manual_p2p_validation.py init
+    python scripts/audit/manual_p2p_validation.py list
+    python scripts/audit/manual_p2p_validation.py record --case P2P-TRANSPORT-LOSS --status PASS --environment "lab physique" --validated-by "Nom" --evidence artifacts/preuves/transport.mp4 --confirm 1 --confirm 2 --confirm 3
+    python scripts/audit/manual_p2p_validation.py report
 
-Run GitHub Actions 50501413070, HEAD ff8f287dd5a9462dd43edd24c0ff2175a00b1612 : 6 suites sur 7 PASS. Les 18 modules pytest ont produit 274 tests réussis ; les deux harness Node et les trois moteurs Chromium, Firefox et WebKit ont réussi. L'intégrité du manifeste était complète.
-
-Le seul échec concernait le scénario TURN : un candidat relay UDP était collecté, mais aucune paire ICE n'était sélectionnée et la connexion passait à failed/disconnected. La comparaison avec le workflow de performance déjà fonctionnel a identifié l'option coturn manquante --allow-loopback-peers. Cette option est maintenant ajoutée au serveur TURN de la campagne ; une nouvelle exécution complète est requise pour valider la correction.
+Ne pas utiliser PASS pour une preuve simulée, un mock, une injection d'erreur ou un test Playwright qui ne démontre pas le scénario physique.
 
 ## Limites terrain restantes
 
-Les neuf scénarios suivants restent MANUAL_REQUIRED tant que les essais physiques et leurs preuves ne sont pas collectés :
+Les neuf scénarios suivants restent MANUAL_REQUIRED tant que les essais physiques et leurs preuves ne sont pas collectés et enregistrés :
 
 - P2P-TRANSPORT-LOSS : perte réseau physique et reconnexion entre machines indépendantes.
 - P2P-TURN-OUTAGE : panne du relais après preuve du chemin relayé et observation de la récupération.
@@ -44,4 +69,4 @@ Les simulations Playwright, harness Node, mocks et erreurs injectées restent de
 - FAIL : exécution terminée avec code non nul ou critère terrain échoué.
 - MANUAL_REQUIRED : scénario terrain non encore prouvé.
 
-La campagne ne clôt pas l'issue #125 et ne valide pas à elle seule tous les critères des phases 3 à 6. L'issue reste ouverte et la PR reste Draft tant que les scénarios terrain et les conditions de revue ne sont pas satisfaits.
+La campagne automatisée est verte, mais les neuf scénarios terrain restent à valider. Elle ne clôt pas l'issue #125 et ne suffit pas à elle seule à valider tous les critères des phases 3 à 6. La PR reste Draft tant que les validations terrain et les conditions de revue ne sont pas satisfaites.
