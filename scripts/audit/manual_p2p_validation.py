@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_FILE = ROOT / "artifacts" / "p2p-audit" / "manual-evidence.json"
+STATUSES = ("PASS", "FAIL", "BLOCKED", "NOT_RUN")
+CASES = {
+    "P2P-TRANSPORT-LOSS": {"title": "Perte et reprise du transport WebRTC", "steps": ["Ouvrir deux pairs dans deux navigateurs ou profils indépendants et établir une session P2P.", "Lancer une commande identifiable et relever son identifiant et son état avant coupure.", "Couper le réseau d'un pair ou interrompre le canal DataChannel sans fermer proprement l'application.", "Rétablir le réseau puis observer la reconnexion et l'état de la commande."], "acceptance": ["La session détecte la perte sans annoncer une livraison confirmée à tort.", "La reconnexion ne réapplique pas deux fois la commande.", "Les deux pairs convergent vers le même état ou signalent explicitement une récupération impossible."], "evidence": ["Enregistrement horodaté des événements WebRTC/ICE/DataChannel.", "Identifiant de commande et états avant/après coupure.", "Captures des deux pairs et comparaison de l'état final."]},
+    "P2P-TURN-OUTAGE": {"title": "Indisponibilité TURN et récupération", "steps": ["Confirmer d'abord une session dont la connexion utilise réellement un relais TURN.", "Bloquer ou arrêter le serveur TURN de test sans arrêter les pairs.", "Observer les états ICE, les erreurs et la stratégie de reprise.", "Rétablir TURN ou autoriser un chemin direct, puis vérifier la reprise."], "acceptance": ["Le test prouve que le chemin initial était relayé.", "La panne TURN est détectée et n'est pas présentée comme une connexion saine.", "La session récupère via un chemin autorisé ou échoue proprement sans corruption."], "evidence": ["iceCandidatePairStats ou équivalent montrant relay avant panne.", "Logs ICE/TURN pendant et après panne.", "État final des pairs et des commandes en attente."]},
+    "P2P-LEADER-FENCING": {"title": "Partition réseau, epoch et fencing de l'ancien hôte", "steps": ["Démarrer au moins trois pairs et relever le pair hôte ainsi que l'epoch initial.", "Isoler l'ancien hôte d'une partie du groupe tout en laissant les autres pairs communiquer.", "Déclencher l'élection ou la procédure de reprise prévue par le protocole.", "Depuis l'ancien hôte isolé, tenter une mutation avec l'epoch précédent.", "Rétablir la connectivité et comparer les états."], "acceptance": ["Un seul hôte/epoch est accepté par les pairs qui communiquent.", "L'ancien hôte est fenced et sa mutation obsolète est rejetée.", "La reconnexion ne crée ni double mutation ni divergence silencieuse."], "evidence": ["Logs horodatés d'élection, epoch et bail.", "Requête obsolète et réponse de rejet.", "État final comparé sur tous les pairs."]},
+    "P2P-HOST-CRASH": {"title": "Crash brutal de l'hôte et reprise", "steps": ["Démarrer une session avec au moins deux pairs et relever l'état durable initial.", "Déclencher une mutation/tick identifiable.", "Terminer brutalement le processus de l'hôte sans fermeture propre au milieu du scénario.", "Laisser les autres pairs appliquer la procédure de détection et de reprise.", "Redémarrer l'ancien hôte comme pair et comparer les états."], "acceptance": ["La reprise ne dépend pas d'un hook de fermeture propre.", "Les mutations confirmées sont conservées et les mutations incertaines sont traitées selon la politique documentée.", "Aucune commande n'est appliquée deux fois et les pairs convergent."], "evidence": ["Horodatage et méthode d'arrêt brutal du processus.", "Journal avant crash et après reprise.", "État durable comparé avant/après redémarrage."]},
+    "P2P-REPLICATION": {"title": "Réplication, ordre et déduplication après transfert", "steps": ["Démarrer plusieurs pairs et générer une suite de commandes avec identifiants uniques et séquences connues.", "Vérifier quelles commandes sont confirmées et répliquées sur chaque pair.", "Transférer ou faire reprendre le rôle d'hôte selon le protocole.", "Renvoyer volontairement un identifiant déjà traité.", "Comparer les journaux et l'état métier final."], "acceptance": ["Les commandes confirmées survivent au transfert.", "L'ordre garanti par le protocole est respecté.", "Une commande répétée avec le même identifiant n'est pas appliquée une seconde fois."], "evidence": ["Journaux de commandes/acks par pair.", "Séquences et identifiants avant/après transfert.", "État métier final et résultat du retry dupliqué."]},
+    "P2P-SNAPSHOT-RECOVERY": {"title": "Snapshots corrompus, obsolètes et désordonnés", "steps": ["Créer un snapshot de référence et noter version, epoch et séquence.", "Préparer séparément des copies corrompue, obsolète, incompatible et hors ordre.", "Présenter chaque fixture au mécanisme de restauration dans un environnement isolé.", "Contrôler le rejet, le fallback ou la restauration selon le contrat documenté."], "acceptance": ["Chaque snapshot invalide est rejeté ou traité par un fallback documenté.", "Un snapshot invalide ne modifie pas partiellement l'état actif.", "La version et la séquence restaurées sont cohérentes."], "evidence": ["Hashes et métadonnées des fixtures.", "Logs de validation/restauration.", "Dump d'état avant/après chaque essai."]},
+    "P2P-QUOTA": {"title": "Quota et stockage navigateur réel", "steps": ["Utiliser un profil navigateur de test et relever navigateur/version/OS et espace disponible.", "Remplir progressivement le stockage jusqu'à déclencher une vraie erreur quota, sans mock ni injection.", "Répéter dans un profil privé si le navigateur le permet.", "Tester fermeture/réouverture, éviction ou effacement selon le cas."], "acceptance": ["L'erreur réelle est détectée et remontée proprement.", "Aucune confirmation de persistance n'est émise pour des données non écrites.", "L'état précédent reste cohérent ou une récupération explicite est proposée."], "evidence": ["Logs de l'exception DOMException et de son nom.", "Version navigateur, mode, stockage estimé et capacité observée.", "État de l'application avant/après redémarrage."]},
+    "P2P-BROWSER": {"title": "Parcours P2P dans de vrais navigateurs", "steps": ["Lancer deux navigateurs ou deux machines distinctes, sans jsdom.", "Établir la session et relever les identifiants des pairs.", "Exécuter des déplacements et mutations concurrentes, puis une reconnexion.", "Comparer les états et les journaux côté chaque navigateur."], "acceptance": ["Les deux clients utilisent de vrais moteurs navigateur et des contextes indépendants.", "Les actions concurrentes respectent l'isolation et l'ordre attendu.", "La reconnexion converge sans perte silencieuse ni double application."], "evidence": ["Navigateur/version/OS et identifiants de session.", "Captures des deux clients et traces console/réseau.", "Journal de commandes et état final comparé."]},
+    "P2P-SERVER-RECONCILIATION": {"title": "Réconciliation P2P vers runtime serveur", "steps": ["Créer un état initial connu côté runtime serveur.", "Exécuter un ensemble de mutations P2P et relever leurs identifiants/versions.", "Déclencher la synchronisation ou réconciliation vers le runtime serveur.", "Répéter l'envoi d'une mutation déjà reçue puis vérifier les effets métier."], "acceptance": ["Les mutations autorisées sont réconciliées selon une règle déterministe.", "Les conflits sont résolus ou exposés explicitement.", "Le retry ne double pas les effets métier et l'état serveur est cohérent."], "evidence": ["Journal P2P et journal serveur corrélés par identifiant.", "Règles de conflit et résultat de réconciliation.", "État serveur final et preuve d'absence de doublon."]},
+}
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+def load(path: Path) -> dict:
+    if not path.exists():
+        raise SystemExit(f"Aucun registre trouvé : {path}. Lancez d'abord la commande init.")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+def save(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+def render(path: Path, data: dict) -> Path:
+    lines = ["# Preuves de validation manuelle P2P — issue #125", "", f"Dernière mise à jour : {data['updated_at']}", "", f"Environnement de campagne : {data.get('environment', 'non renseigné')}", "", "| ID | Scénario | Statut | Preuves |", "| --- | --- | --- | --- |"]
+    for case_id, case in data["cases"].items():
+        lines.append(f"| {case_id} | {case['title']} | {case['status']} | {len(case['evidence'])} |")
+    lines.extend(["", "## Détails", ""])
+    for case_id, case in data["cases"].items():
+        lines.extend([f"### {case_id} — {case['title']}", "", f"**Statut :** {case['status']}", "", "**Procédure exécutée**"])
+        lines.extend(f"- {step}" for step in case["steps"])
+        lines.extend(["", "**Critères d'acceptation**"])
+        lines.extend(f"- [ ] {item}" for item in case["acceptance"])
+        lines.extend(["", "**Preuves**"])
+        lines.extend(f"- {item}" for item in case["evidence"] or ["Aucune preuve enregistrée"])
+        lines.extend(["", f"**Notes :** {case.get('notes') or 'Aucune'}", "", f"**Validé par :** {case.get('validated_by') or 'Non renseigné'}", "", f"**Date :** {case.get('validated_at') or 'Non renseignée'}", ""])
+    target = path.with_suffix(".md")
+    target.write_text("\n".join(lines), encoding="utf-8")
+    return target
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Collecte les preuves des scénarios P2P à validation manuelle.")
+    parser.add_argument("--file", type=Path, default=DEFAULT_FILE)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("init")
+    sub.add_parser("list")
+    record = sub.add_parser("record")
+    record.add_argument("--case", required=True, choices=CASES)
+    record.add_argument("--status", required=True, choices=("PASS", "FAIL", "BLOCKED", "NOT_RUN"))
+    record.add_argument("--evidence", action="append", default=[])
+    record.add_argument("--notes", default="")
+    record.add_argument("--environment", required=True)
+    record.add_argument("--validated-by", required=True)
+    report = sub.add_parser("report")
+    args = parser.parse_args()
+    if args.action == "init":
+        if args.file.exists():
+            raise SystemExit(f"Le registre existe déjà : {args.file}")
+        cases = {case_id: {"title": item["title"], "steps": item["steps"], "acceptance": item["acceptance"], "status": "NOT_RUN", "evidence": [], "notes": "", "validated_by": "", "validated_at": None} for case_id, item in CASES.items()}
+        data = {"issue": 125, "created_at": now(), "updated_at": now(), "environment": "", "cases": cases}
+        save(args.file, data)
+        print(f"Registre créé : {args.file}")
+        return 0
+    data = load(args.file)
+    if args.action == "list":
+        for case_id, case in data["cases"].items():
+            print(f"{case_id}\t{case['status']}\t{case['title']}")
+        return 0
+    if args.action == "record":
+        if args.status == "PASS" and not args.evidence:
+            raise SystemExit("PASS exige au moins une référence --evidence.")
+        case = data["cases"][args.case]
+        case.update({"status": args.status, "evidence": args.evidence, "notes": args.notes, "validated_by": args.validated_by, "validated_at": now()})
+        data["environment"] = args.environment
+        data["updated_at"] = now()
+        save(args.file, data)
+        print(f"{args.case}: {args.status}")
+        print(render(args.file, data))
+        return 0
+    if args.action == "report":
+        print(render(args.file, data))
+        return 0
+    return 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())
