@@ -92,6 +92,9 @@ def test_tampered_registry_and_invalid_pass_are_rejected(tmp_path: Path) -> None
 
     data = json.loads(registry.read_text(encoding="utf-8"))
     data["cases"]["P2P-TRANSPORT-LOSS"]["status"] = "PASS"
+    data["environment"] = "lab"
+    data["cases"]["P2P-TRANSPORT-LOSS"]["validated_by"] = "tester"
+    data["cases"]["P2P-TRANSPORT-LOSS"]["validated_at"] = "2026-12-19T00:00:00+00:00"
     registry.write_text(json.dumps(data), encoding="utf-8")
 
     result = run_cli(*base, "list")
