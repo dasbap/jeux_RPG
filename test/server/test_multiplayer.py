@@ -764,8 +764,7 @@ def test_prepared_views_remain_private_and_invalidate_on_action(game):
         alice,
         uuid.uuid4().hex,
         "explore",
-        session_id=state["id"],
-        revision=state["revision"],
+        {"session_id": state["id"], "revision": state["revision"]},
     )
     assert game.state(alice, prepared=True)["session"]["tutorial"]["battle"] is not None
 
@@ -1026,11 +1025,10 @@ def test_compact_confirmation_skips_rendering_and_keeps_action_validation(
         raise AssertionError("Confirmation must not render the entire state")
 
     monkeypatch.setattr(tutorial, "view", forbidden)
-    result = game.command(
+    result = game.command_compact(
         token,
         uuid.uuid4().hex,
         "explore",
-        _compact=True,
         session_id=state["id"],
         revision=state["revision"],
     )
@@ -1040,14 +1038,15 @@ def test_compact_confirmation_skips_rendering_and_keeps_action_validation(
     latest = game.state(token)["session"]
     assert latest["tutorial"]["battle"]
     with pytest.raises(GameError) as failure:
-        game.command(
+        game.command_compact(
             token,
             uuid.uuid4().hex,
             "travel",
-            _compact=True,
-            session_id=latest["id"],
-            revision=latest["revision"],
-            destination="rosee",
+            {
+                "session_id": latest["id"],
+                "revision": latest["revision"],
+                "destination": "rosee",
+            },
         )
     assert failure.value.code == "in_combat"
 

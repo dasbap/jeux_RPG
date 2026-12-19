@@ -1,5 +1,5 @@
+import copy
 import math
-from copy import deepcopy
 
 from . import progression
 
@@ -12,7 +12,7 @@ def native_skill(ability):
     return (
         skill_from_data(ability["skill_data"])
         if ability.get("skill_data")
-        else deepcopy(builtins()[ability["native"]])
+        else copy.copy(builtins()[ability["native"]])
     )
 
 

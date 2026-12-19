@@ -87,10 +87,19 @@ class DeterministicRules:
         return ["tick applied"]
 
 
-def test_engine_injects_rules_and_keeps_input_state_isolated():
+def test_engine_injects_rules_and_keeps_input_state_isolated(monkeypatch):
     original = {"party": {"counter": 0}, "metadata": {"owner": "host"}}
     state = SimulationState("isolated-session", 2, 2, 4.0, original)
     engine = SimulationEngine(DeterministicRules())
+
+    def forbidden_deepcopy(*args, **kwargs):
+        raise AssertionError("SimulationEngine ne doit pas appeler deepcopy.")
+
+    monkeypatch.setattr(
+        "jeuxRPG.multiplayer.simulation_engine.deepcopy",
+        forbidden_deepcopy,
+        raising=False,
+    )
 
     transition = engine.advance(
         state,
@@ -100,6 +109,9 @@ def test_engine_injects_rules_and_keeps_input_state_isolated():
     assert original == {"party": {"counter": 0}, "metadata": {"owner": "host"}}
     assert transition.state.data["party"]["counter"] == 1
     assert transition.state.data["metadata"] == {"owner": "host"}
+    assert transition.state.data["metadata"] is not original["metadata"]
+    transition.state.data["metadata"]["owner"] = "client"
+    assert original["metadata"]["owner"] == "host"
     assert transition.messages == ("tick applied",)
 
 

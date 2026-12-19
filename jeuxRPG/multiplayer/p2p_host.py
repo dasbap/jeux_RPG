@@ -1,11 +1,17 @@
 import hmac
 import json
 import secrets
-import sqlite3
 import time
 
 from .local_state import PresenceRegistry
+from .p2p_host_persistence import (
+    P2PHostPersistencePort,
+    SQLiteDatabaseError,
+    SQLiteP2PHostStore,
+    open_p2p_host_database,
+)
 from .service import GameError, GameService, digest
+from .simulation_persistence import SQLiteSimulationStore
 
 RESUME_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
 
@@ -18,18 +24,12 @@ class P2PHostRuntime:
         living_world=False,
         simulation_rules=None,
         random_source=None,
+        client_store: P2PHostPersistencePort | None = None,
     ):
-        self.db = sqlite3.connect(
-            database_path,
-            isolation_level=None,
-            check_same_thread=False,
-        )
-        self.db.row_factory = sqlite3.Row
-        self.db.execute("PRAGMA foreign_keys=ON")
-        self.db.execute("PRAGMA journal_mode=DELETE")
-        self.db.execute("PRAGMA synchronous=FULL")
+        self.db = open_p2p_host_database(database_path)
         self.service = GameService(
             connection=self.db,
+            simulation_store=SQLiteSimulationStore(self.db, strict_validation=True),
             clock=clock,
             log_directory="-",
             presence_registry=PresenceRegistry(),
@@ -37,18 +37,11 @@ class P2PHostRuntime:
             simulation_rules=simulation_rules,
             random_source=random_source,
         )
-        self.db.execute(
-            """
-            CREATE TABLE IF NOT EXISTS p2p_clients (
-                client_id TEXT PRIMARY KEY,
-                player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
-                resume_token_hash TEXT NOT NULL,
-                expires_at REAL NOT NULL,
-                revoked INTEGER NOT NULL DEFAULT 0,
-                created_at REAL NOT NULL
-            )
-            """
+        self.service.simulation_store.ensure_schema()
+        self.client_store = (
+            client_store if client_store is not None else SQLiteP2PHostStore(self.db)
         )
+        self.client_store.ensure_schema()
         self.clients = {}
         self.closed = False
 
@@ -61,30 +54,38 @@ class P2PHostRuntime:
         )
 
     def _token(self, client_id):
-        client = self.clients.get(client_id)
-        if client is None:
-            raise GameError("unauthorized", "Client local non enregistré.", 401)
-        return client["token"]
+        with self.service._lock:
+            cached = self.clients.get(client_id)
+            if cached is None:
+                raise GameError("unauthorized", "Client local non enregistré.", 401)
+            client = self.client_store.find(client_id)
+            if (
+                client is None
+                or client["revoked"]
+                or client["expires_at"] <= time.time()
+            ):
+                self.clients.pop(client_id, None)
+                raise GameError("unauthorized", "Client local révoqué ou expiré.", 401)
+            return cached["token"]
 
     @staticmethod
     def _sanitize_projection(value):
-        if not isinstance(value, dict):
-            return value
-        tutorial = value.get("tutorial")
-        if isinstance(tutorial, dict):
-            for key in (
-                "bank_permission",
-                "bank_accounts",
-                "bank_permissions",
-                "_simulation_rng",
-                "npc_notes",
-                "social_memory",
-            ):
-                tutorial.pop(key, None)
-        for key in ("session", "state"):
-            nested = value.get(key)
-            if isinstance(nested, dict):
-                P2PHostRuntime._sanitize_projection(nested)
+        private_fields = {
+            "bank_permission",
+            "bank_accounts",
+            "bank_permissions",
+            "_simulation_rng",
+            "npc_notes",
+            "social_memory",
+        }
+        if isinstance(value, dict):
+            return {
+                key: P2PHostRuntime._sanitize_projection(nested)
+                for key, nested in value.items()
+                if key not in private_fields
+            }
+        if isinstance(value, list):
+            return [P2PHostRuntime._sanitize_projection(nested) for nested in value]
         return value
 
     def register(self, client_id, name, class_name, resume_token):
@@ -94,26 +95,17 @@ class P2PHostRuntime:
             raise GameError("invalid_client", "Jeton de reprise local invalide.")
         now = time.time()
         with self.service._transaction():
-            if self.db.execute(
-                "SELECT 1 FROM p2p_clients WHERE client_id=?", (client_id,)
-            ).fetchone():
+            if self.client_store.find(client_id) is not None:
                 raise GameError(
                     "invalid_client", "Identifiant de client local déjà utilisé."
                 )
             result = self.service.register(name, class_name)
-            self.db.execute(
-                """
-                INSERT INTO p2p_clients
-                    (client_id, player_id, resume_token_hash, expires_at, created_at)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    client_id,
-                    result["player"]["id"],
-                    digest(resume_token),
-                    now + RESUME_TOKEN_TTL_SECONDS,
-                    now,
-                ),
+            self.client_store.create(
+                client_id,
+                result["player"]["id"],
+                digest(resume_token),
+                now + RESUME_TOKEN_TTL_SECONDS,
+                now,
             )
         self.clients[client_id] = {"token": result["token"]}
         return {"player": result["player"]}
@@ -136,13 +128,7 @@ class P2PHostRuntime:
         now = time.time()
         internal_token = secrets.token_urlsafe(32)
         with self.service._transaction():
-            client = self.db.execute(
-                """
-                SELECT player_id, resume_token_hash, expires_at, revoked
-                FROM p2p_clients WHERE client_id=?
-                """,
-                (client_id,),
-            ).fetchone()
+            client = self.client_store.find(client_id)
             if (
                 client is None
                 or client["revoked"]
@@ -154,26 +140,21 @@ class P2PHostRuntime:
                 raise GameError(
                     "unauthorized", "Jeton de reprise invalide ou expiré.", 401
                 )
-            updated = self.db.execute(
-                "UPDATE players SET token_hash=? WHERE id=?",
-                (digest(internal_token), client["player_id"]),
-            )
-            if updated.rowcount != 1:
+            if not self.client_store.update_player_token(
+                client["player_id"], digest(internal_token)
+            ):
                 raise GameError(
                     "unauthorized", "Identité de reprise indisponible.", 401
                 )
-            self.db.execute(
-                """
-                UPDATE p2p_clients
-                SET resume_token_hash=?, expires_at=?, revoked=0
-                WHERE client_id=?
-                """,
-                (
-                    digest(next_resume_token),
-                    now + RESUME_TOKEN_TTL_SECONDS,
-                    client_id,
-                ),
-            )
+            if not self.client_store.rotate(
+                client_id,
+                client["resume_token_hash"],
+                digest(next_resume_token),
+                now + RESUME_TOKEN_TTL_SECONDS,
+            ):
+                raise GameError(
+                    "unauthorized", "Identité de reprise indisponible.", 401
+                )
             state = self.service.state(internal_token, session_id=session_id)
         self.clients[client_id] = {"token": internal_token}
         return {
@@ -183,19 +164,10 @@ class P2PHostRuntime:
 
     def revoke(self, client_id):
         with self.service._transaction():
-            client = self.db.execute(
-                "SELECT player_id FROM p2p_clients WHERE client_id=?",
-                (client_id,),
-            ).fetchone()
-            if client is not None:
-                self.db.execute(
-                    "UPDATE players SET token_hash=? WHERE id=?",
-                    (digest(secrets.token_urlsafe(32)), client["player_id"]),
-                )
-                self.db.execute(
-                    "UPDATE p2p_clients SET revoked=1 WHERE client_id=?",
-                    (client_id,),
-                )
+            self.client_store.revoke(
+                client_id,
+                digest(secrets.token_urlsafe(32)),
+            )
         self.clients.pop(client_id, None)
 
     def command(self, client_id, request_id, action, params):
@@ -208,22 +180,31 @@ class P2PHostRuntime:
                 "Les permissions et opérations bancaires exigent le runtime serveur.",
                 403,
             )
-        result = self.service.command(token, request_id, action, **params)
+        try:
+            result = self.service.command(token, request_id, action, **params)
+        except GameError as error:
+            if error.code == "unauthorized":
+                with self.service._lock:
+                    self.clients.pop(client_id, None)
+            raise
         return self._sanitize_projection(result)
 
     def state(self, client_id, session_id=None):
         token = self._token(client_id)
-        result = self.service.state(token, session_id=session_id)
+        try:
+            result = self.service.state(token, session_id=session_id)
+        except GameError as error:
+            if error.code == "unauthorized":
+                with self.service._lock:
+                    self.clients.pop(client_id, None)
+            raise
         return self._sanitize_projection(result)
 
     def tick(self):
         with self.service._lock:
             if self.closed:
                 raise GameError("host_closed", "L'hôte local est fermé.", 503)
-            active = self.db.execute(
-                "SELECT 1 FROM sessions WHERE state IN ('lobby', 'running') LIMIT 1"
-            ).fetchone()
-            if active is None:
+            if not self.service.simulation_store.has_active_sessions():
                 return False
             self.service.tick(prepare_views=False)
         return True
@@ -271,7 +252,7 @@ class P2PHostRuntime:
                 "status": error.status,
                 "body": {"error": error.code, "message": str(error)},
             }
-        except (sqlite3.DatabaseError, json.JSONDecodeError):
+        except (SQLiteDatabaseError, json.JSONDecodeError, ValueError):
             response = {
                 "status": 503,
                 "body": {

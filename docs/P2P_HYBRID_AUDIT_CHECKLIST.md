@@ -696,3 +696,95 @@ Ratios Pyodide / natif : p95 mural 0,733 ; p95 CPU 0,969 ; mémoire Python 1,385
 **Décision de phase 2 :** retenir Pyodide dans le SharedWorker comme runtime hôte candidat pour le client navigateur. Dans ce scénario actif, ses ticks restent sous la cadence de 200 ms et son CPU p95 est proche du natif ; le surcoût principal est le démarrage/reprise à froid d'environ 5,8–6,1 s. Le runtime serveur reste disponible comme solution de repli. Aucun déploiement ni activation en production n'est autorisé par cette décision.
 
 **Limites :** mesure de performance effectuée sur Chromium et un scénario de deux clients ; elle ne constitue pas un benchmark multi-échelle par nombre d'entités ni un test de charge de production. `navigator.storage.persist()` a renvoyé `false` sur ce runner ; la politique de rétention/quota navigateur doit être traitée avant toute activation réelle.
+
+
+## O.12 Validation finale du durcissement P2P et benchmark v3 — 16 décembre 2026
+
+**HEAD :** `b436dbcd92a4172b4cf447f18e13641a874c55e2`. **CI :** 30/30 check-runs réussis. Workflow tests moteur/POC : Python 3.11/3.12/3.13, shards serveur/persistance/combat/monde et autres domaines, UI core/persistance/combat/monde/P2P, Builder Windows et vérification. Lint, installation et performance également verts.
+
+- `test_projection_sanitizes_private_fields_at_every_nested_level` vérifie le filtrage des champs privés à tous les niveaux et la non-mutation de la projection source.
+- `test_p2p_host_transport_keeps_npc_notebooks_private_between_players` valide l'isolation des notes PNJ de deux joueurs via le protocole JSON de l'hôte.
+- Le benchmark v3 utilise le scénario identique `p2p-two-clients-field-simulation-12-manual-ticks-v3` pour Python natif et Pyodide/SharedWorker : deux clients, une session, cinq entités, douze ticks et révisions 4 → 16.
+- Artefact `performance`, workflow Performance du moteur, run `49651493543` : p95 CPU/tick 47,35 ms natif et 25,50 ms Pyodide ; p95 mural/tick 48,32 ms natif et 29,80 ms Pyodide ; pics mémoire Python 833 105 et 511 484 octets ; tas WebAssembly 37 748 736 octets.
+- Le comparateur confirme `same_scenario: true` et les budgets définis dans le rapport sont respectés. Les horloges CPU sont différentes (`thread_time` contre `process_time`) : les ratios CPU sont indicatifs.
+- Le démarrage et la reprise navigateur mesurés (2 036,12 ms et 1 983,24 ms) sont plus lents que le natif (28,27 ms et 16,66 ms), mais restent sous le budget de 8 s.
+- Le benchmark synthétique Phase 0 mesure 1/4/16/40 joueurs et 1/4/20/51 entités. Il n'inclut ni clients réseau ni base distante ; il ne valide pas les performances de production ou de D1/Turso.
+
+**Statut :** les contrôles de code et le comparatif de scénario sont validés sur ce SHA. Cela ne clôt pas la Phase 2 : restent notamment l'évaluation de charge à plus grande échelle, les garanties de persistance navigateur (le rapport précédent indiquait `storagePersistenceGranted: false`), la validation de toutes les frontières de reprise et la décision d'architecture documentée pour le déploiement. Aucun transport WebRTC/ICE/DataChannel n'est démarré par cette validation.
+
+
+## O.13 Validation finale sur le HEAD 70fc3be — 17 décembre 2026
+
+**HEAD contrôlé :** `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931` sur `rpg/p2p-phase2-hardening`. Cette section remplace les états de validation antérieurs des sections O.12 et précédentes pour ce HEAD.
+
+### CI complète
+
+Les cinq workflows Actions sont terminés avec succès sur ce SHA :
+- [Lint et syntaxe](https://github.com/dasbap/jeux_RPG/actions/runs/50061376408)
+- [Installation et lancement](https://github.com/dasbap/jeux_RPG/actions/runs/50061376414)
+- [Client Windows](https://github.com/dasbap/jeux_RPG/actions/runs/50061376661)
+- [Tests du moteur et du POC](https://github.com/dasbap/jeux_RPG/actions/runs/50061376290)
+- [Performance du moteur](https://github.com/dasbap/jeux_RPG/actions/runs/50061376453)
+
+L'artefact `performance` du run 50061376453 contient les six rapports natif/Pyodide et les trois comparaisons validées.
+
+### Comparaison multi-échelle
+
+Scénarios Chromium avec 2, 4 et 8 clients, soit respectivement 1, 2 et 4 sessions, 5, 10 et 20 entités. Chaque comparaison indique `same_scenario: true`, 12 ticks et une révision 4 → 16.
+
+| Clients | Sessions / entités | p95 CPU/session natif | p95 CPU/session Pyodide | p95 mural Pyodide |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 1 / 5 | 17,75 ms | 24,80 ms | 30,30 ms |
+| 4 | 2 / 10 | 11,57 ms | 21,20 ms | 48,40 ms |
+| 8 | 4 / 20 | 5,88 ms | 18,85 ms | 80,20 ms |
+
+Les trois cas restent sous le budget de 100 ms CPU par session et par tick, 256 MiB de mémoire Python et 256 MiB de tas WebAssembly. Le tas WebAssembly observé est de 37 748 736 octets. Démarrage et reprise Pyodide restent autour de 2,0 à 2,12 secondes. Les horloges CPU diffèrent (`thread_time` en natif, `process_time` dans Pyodide) : les valeurs CPU vérifient les budgets séparément et ne doivent pas être interprétées comme une comparaison absolue de vitesse.
+
+Le smoke test HTTP de ce run couvre 10 utilisateurs locaux, 50 requêtes d'état et 10 déplacements, sans erreur ; p95 HTTP 169,60 ms pour une cible de 500 ms. Il ne constitue pas un test de charge distribué.
+
+### Contrôles fonctionnels confirmés dans le code et les tests
+
+- Le tick autoritaire est distinct de `prepare_views`; le test de projection vérifie que la vue reçoit une copie et ne modifie ni le candidat autoritaire ni l'état persisté.
+- Le test de transport JSON vérifie, pour deux joueurs membres de la même session, que chacun reçoit son propre carnet PNJ et ne reçoit ni les noms ni les secrets de l'autre.
+- `tutorial.view` exclut `npc_notes` de la projection et construit `npc_notebook` avec l'identité du joueur courant. Le runtime hôte filtre également récursivement les champs privés des réponses.
+- Les snapshots de simulation sont marqués `backend_only` ; ils ne constituent pas un format de snapshot pair.
+- Les tests couvrent fermeture des ports/pages, redémarrage du SharedWorker, reprise et rotation de jetons, réutilisation refusée, révocation inter-hôtes, rollback d'inscription/reprise/révocation, échec de synchronisation, quota simulé et restauration après indisponibilité simulée.
+- Aucun test n'a été ignoré, désactivé ou rendu non bloquant dans les changements de cette campagne.
+
+### Limites qui restent explicitement ouvertes
+
+Le runner ne prouve pas l'épuisement physique du quota IndexedDB, l'éviction effective, le mode privé, l'effacement des données du site ni Safari natif macOS/iOS. Les erreurs de quota et d'indisponibilité sont injectées ; WebKit CI n'est pas Safari natif. Ces essais exigent des appareils et navigateurs réels.
+
+La matrice de panne réseau multi-phase (partition, double autorité, perte DataChannel/TURN, ancien hôte, réplication et réconciliation) reste suivie dans #125 et les phases 3 à 6. Les scénarios non testés ne sont pas cochés.
+
+**Décision :** les critères techniques de sortie de Phase 2 sont validés sur le HEAD `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931` par le code, les tests ciblés, les benchmarks et les cinq workflows CI. La Phase 2 peut être considérée terminée dans le périmètre du prototype. #125 reste ouverte pour les essais terrain et les scénarios transversaux. Cette validation n'autorise ni merge, ni activation en production, ni déploiement.
+
+## O.14 Atomicité des mutations du runtime hôte P2P — 18 décembre 2026
+
+### Frontière transactionnelle vérifiée
+
+Les commandes du runtime hôte passent par `GameService.command()`, qui ouvre une unité de travail SQLite autour de l'exécution métier, de l'ajout des événements et de l'enregistrement du reçu idempotent. Les adaptateurs de simulation et du monde vivant utilisent des transactions imbriquées via des savepoints ; elles restent incluses dans la transaction de commande.
+
+Les tests ci-dessous injectent une erreur SQLite avec un trigger `BEFORE INSERT ON events`. Pour le déplacement et le combat, le trigger est déclenché après l'appel à `SQLiteSimulationStore.save_state()`. Pour le monde vivant, il intervient après l'écriture du nouvel état de ville et de l'aventure. La transaction extérieure doit alors annuler l'ensemble avant que le runtime réponde.
+
+### Preuves automatisées
+
+| Scénario | Test | Invariants vérifiés |
+| --- | --- | --- |
+| Déplacement / itinéraire | `test_p2p_movement_failure_rolls_back_state_and_keeps_other_session_independent` | JSON de l'aventure identique après échec, état et révision de session inchangés, aucun événement ni reçu partiel ; une autre session reste intacte et peut encore se déplacer. |
+| Combat / dégâts | `test_p2p_combat_failure_rolls_back_damage_events_and_revision` | PV du monstre, aventure, révision, événements et reçu restaurés après l'échec. |
+| Mise à jour du monde vivant | `test_p2p_world_update_failure_rolls_back_world_player_and_revision` | État persistant de la ville, or du joueur, aventure, révision, événements et reçu restaurés ensemble. |
+
+Le helper `_assert_p2p_mutation_failure_rolls_back_and_retries` contrôle les lignes SQLite avant/après l'échec. Le runtime renvoie HTTP 503 `host_storage_unavailable`, sans reçu ni événement partiel. Après retrait du trigger, la même commande et le même identifiant de requête réussissent ; son rejeu renvoie le reçu initial sans ajouter de deuxième événement ni de deuxième reçu.
+
+La preuve de reprise est donc une reprise après échec avant commit, suivie d'un rejeu idempotent après commit. Elle ne prétend pas simuler un accusé perdu après un commit physique déjà effectué.
+
+### Limites et distinction des scénarios
+
+- L'injection par trigger vérifie l'atomicité SQLite de la commande et des adaptateurs concernés. Elle ne simule pas une panne physique du disque, une coupure d'alimentation pendant le commit, ni une défaillance matérielle du système de fichiers.
+- Les erreurs de `FS.syncfs`, le quota IDBFS/IndexedDB, l'interruption d'accusé et le redémarrage du SharedWorker sont couverts séparément par `test/e2e/node/verify_p2p_host_worker.cjs` et la campagne `docs/P2P_BROWSER_FAILURE_CAMPAIGN.md`. Ces tests injectés ne prouvent pas une saturation physique ou une éviction réelle.
+- Les tests ciblent les chemins `move`, `strike` et `world_help`. Ils ne démontrent pas le rollback de chaque action de combat, d'économie, de progression ou de banque.
+- Les transactions SQLite locales ne constituent pas une transaction distribuée entre plusieurs bases distantes.
+- La réplication pair-à-pair, l'élection d'hôte, le failover et les partitions réseau restent hors de cette Phase 2 et sont suivis dans les issues des phases suivantes.
+
+Aucun code métier ni mode solo n'est modifié par ces tests. Aucun transport WebRTC/DataChannel/TURN, mécanisme d'autorité distribuée ou test spécifique Safari/macOS/iOS n'est ajouté.

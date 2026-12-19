@@ -104,8 +104,8 @@ class DirectCommands:
         self.service = service
 
     def execute(self, token, request_id, action, params, compact=False):
-        return self.service.command(
-            token, request_id, action, _compact=compact, **params
+        return self.service.command_compact(
+            token, request_id, action, params, compact=compact
         )
 
 

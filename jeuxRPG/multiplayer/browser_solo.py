@@ -4,7 +4,7 @@ import time
 from urllib.parse import urlsplit
 
 from .catalogue import catalogue
-from .command_journal import compact_solo_receipts, prune_receipts
+from .command_journal_persistence import SQLiteCommandJournalStore
 from .local_state import PresenceRegistry
 from .schema import initialize as initialize_schema
 from .service import GameError, GameService
@@ -20,6 +20,7 @@ class SoloGame:
             ":memory:", isolation_level=None, check_same_thread=False
         )
         self.db.row_factory = sqlite3.Row
+        self.command_journal_store = SQLiteCommandJournalStore(self.db)
         try:
             self._initialize(saved)
         except BaseException:
@@ -52,6 +53,7 @@ class SoloGame:
             presence_registry=PresenceRegistry(),
             living_world=True,
             compact_receipts=True,
+            command_journal_store=self.command_journal_store,
             allow_unlisted_world_catalog=True,
         )
         self.db.execute(
@@ -242,8 +244,8 @@ class SoloGame:
         return pages * page_size
 
     def _compact(self):
-        prune_receipts(self.db, time.time())
-        compact_solo_receipts(self.db)
+        self.command_journal_store.prune_expired(time.time())
+        self.command_journal_store.compact_solo_receipts()
         free = self.db.execute("PRAGMA freelist_count").fetchone()[0]
         pages = self.db.execute("PRAGMA page_count").fetchone()[0]
         if free and (

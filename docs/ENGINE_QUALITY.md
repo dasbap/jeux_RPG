@@ -108,7 +108,7 @@ Le test enregistre le nombre total de rounds, les durées cumulées de combat/cr
 **Mesure instrumentée du commit `8f7c380f941084738d09a95e898d8612632a9908` — workflow Performance du moteur, exécution `50068516176` :** 100 combats en 0,401 s, 224 rounds, dont 0,199 s dans `_encounter` (auto-craft inclus), 0,124 s cumulés dans `auto_craft` et 0,102 s dans `save`. La durée totale est sous le budget strict de 10 s. La mesure instrumentée ne reproduit donc pas l’incident de 112,895 s observé sur le workflow de #130 ; le nouveau passage de ce workflow est nécessaire pour déterminer si cet écart provenait d’une surcharge ponctuelle du runner. Les durées de sous-opérations se recouvrent et ne doivent pas être additionnées.
 
 
-**Rapport du workflow Performance de la PR #161 — 17 décembre 2026**  
+**Rapport du workflow Performance de la PR #161 — 17 décembre 2026**
 HEAD mesuré : `7954f3ca06e6654ba3ee241af35f3dc771123d22`, exécution `50088234412`. L'artefact `performance` contient `performance.xml` et `test/load/ci_smoke.json`. Le XML annonce 5 tests, 0 erreur, 0 échec et 0 test ignoré.
 
 | Opération (100 échantillons) | p50 | p95 | p99 |

@@ -98,7 +98,77 @@ class TickContext:
 
 
 class PersistencePort(Protocol):
+    def find_invited_session(
+        self, invite_hash: str, scope: str
+    ) -> Mapping[str, object] | None: ...
+
+    def count_session_members(self, session_id: str) -> int: ...
+
+    def has_tutorial(self, session_id: str) -> bool: ...
+
+    def find_session_member(
+        self, session_id: str, player_id: str
+    ) -> Mapping[str, object] | None: ...
+
+    def find_session_opponent(
+        self, session_id: str, player_id: str
+    ) -> Mapping[str, object] | None: ...
+
+    def count_sessions(self) -> int: ...
+
+    def create_session(
+        self,
+        session_id: str,
+        scope: str,
+        owner: str,
+        invite_hash: str,
+        deadline: float,
+        created_at: float,
+    ) -> None: ...
+
+    def add_session_member(self, session_id: str, player_id: str, hp: int) -> None: ...
+
+    def increment_session_revision(self, session_id: str) -> None: ...
+
+    def start_session(self, session_id: str, deadline: float) -> None: ...
+
+    def finish_session(
+        self, session_id: str, winner: str | None, *, increment_revision: bool = True
+    ) -> None: ...
+
+    def update_member_hp(self, session_id: str, player_id: str, hp: int) -> None: ...
+
+    def update_member_ready_at(
+        self, session_id: str, player_id: str, ready_at: float
+    ) -> None: ...
+
+    def list_session_players(
+        self, session_id: str
+    ) -> Sequence[Mapping[str, object]]: ...
+
+    def create_tutorial(self, session_id: str, party: Mapping[str, object]) -> None: ...
+
+    def find_active_session(self, player_id: str) -> Mapping[str, object] | None: ...
+
+    def find_member_session(
+        self, session_id: str, scope: str, player_id: str
+    ) -> Mapping[str, object] | None: ...
+
+    def find_latest_member_session(
+        self, player_id: str
+    ) -> Mapping[str, object] | None: ...
+
+    def list_session_members(
+        self, session_id: str
+    ) -> Sequence[Mapping[str, object]]: ...
+
+    def list_session_events(
+        self, session_id: str
+    ) -> Sequence[Mapping[str, object]]: ...
+
     def expire_sessions(self, game_time: float) -> Sequence[str]: ...
+
+    def has_active_sessions(self) -> bool: ...
 
     def load_clock_metadata(self) -> Mapping[str, object]: ...
 
@@ -118,10 +188,16 @@ class PersistencePort(Protocol):
         self, session_id: str, game_time: float | None = None
     ) -> SimulationState | None: ...
 
-    def save_state(self, state: SimulationState) -> SimulationState: ...
+    def save_state(
+        self, state: SimulationState, *, validate: bool = True
+    ) -> SimulationState: ...
 
     def save_transition(
-        self, state: SimulationState, messages: Sequence[str]
+        self,
+        state: SimulationState,
+        messages: Sequence[str],
+        *,
+        validate: bool = True,
     ) -> SimulationState: ...
 
     def append_events(self, session_id: str, events: Sequence[Event]) -> None: ...
@@ -129,6 +205,18 @@ class PersistencePort(Protocol):
     def append_message_event(
         self, session_id: str, game_time: float, message: str
     ) -> Event: ...
+
+    def load_latest_tutorial_for_player(
+        self, player_id: str
+    ) -> Mapping[str, object] | None: ...
+
+    def save_tutorial_pair(
+        self,
+        source_session_id: str,
+        source_party: Mapping[str, object],
+        target_session_id: str,
+        target_party: Mapping[str, object],
+    ) -> None: ...
 
     def load_tutorial_data(self, session_id: str) -> Mapping[str, object] | None: ...
 

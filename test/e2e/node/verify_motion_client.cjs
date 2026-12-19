@@ -184,6 +184,15 @@ test("jittery snapshots cannot pull a walking model backwards each packet",async
 
 test("compact movement acknowledgements update fog without rewinding the player", async () => {
   const s = setup();
+  s.adventure.players = [s.me];
+  let sceneUpdates = 0, fullRenders = 0;
+  s.context.renderRpgScene3D = (adventure, me) => {
+    assert.equal(adventure, s.context.session.tutorial);
+    assert.equal(me.id, "hero");
+    sceneUpdates++;
+    return true;
+  };
+  s.context.renderGame = () => { fullRenders++; };
   s.adventure.battle.explored = [[4, 4]];
   s.motion.set([1, 0]);
   s.setTime(116);
@@ -194,6 +203,8 @@ test("compact movement acknowledgements update fog without rewinding the player"
   });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(s.context.session.tutorial.battle.explored.length, 2);
+  assert.equal(sceneUpdates, 1, "Fog updates refresh the existing 3D scene in place");
+  assert.equal(fullRenders, 0, "Fog updates must not rebuild the whole game UI");
   assert.deepEqual(Array.from(s.frame()), Array.from(position));
   const delayed = JSON.parse(JSON.stringify(s.context.session));
   delayed.revision = 2;
@@ -241,4 +252,29 @@ test("directional prediction combines fatigue, running and load", () => {
       assert(Math.abs(s.frame()[0] - (4 + 0.016 * 2.5 * fatigue * load)) < 1e-7);
     }
   }
+});
+
+
+test("full movement snapshots refresh fog in place without rebuilding the game UI", async () => {
+  const s = setup();
+  s.adventure.players = [s.me];
+  let sceneUpdates = 0, fullRenders = 0;
+  s.context.renderRpgScene3D = (adventure, me) => {
+    assert.equal(adventure, s.context.session.tutorial);
+    assert.equal(me.id, "hero");
+    sceneUpdates++;
+    return true;
+  };
+  s.context.renderGame = () => { fullRenders++; };
+  s.motion.set([1, 0]);
+  const next = JSON.parse(JSON.stringify(s.context.session));
+  next.revision = 3;
+  next.tutorial.battle.explored = [[4, 4], [5, 4]];
+  next.tutorial.battle.visible_cells = [[5, 4]];
+  s.resolves[0]({session: next});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.context.session.revision, 3);
+  assert.deepEqual(Array.from(s.context.session.tutorial.battle.visible_cells[0]), [5, 4]);
+  assert.equal(sceneUpdates, 1, "Full movement snapshots update the existing 3D scene");
+  assert.equal(fullRenders, 0, "Continuous movement must not rebuild the full game UI");
 });

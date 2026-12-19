@@ -11,6 +11,13 @@ from jeuxRPG.multiplayer.service import GameError
 def test_p2p_host_owns_tick_scheduling_and_skips_idle_sessions(monkeypatch):
     host = P2PHostRuntime()
     calls = []
+    active_checks = []
+    has_active_sessions = host.service.simulation_store.has_active_sessions
+    monkeypatch.setattr(
+        host.service.simulation_store,
+        "has_active_sessions",
+        lambda: active_checks.append(has_active_sessions()) or active_checks[-1],
+    )
     monkeypatch.setattr(host.service, "tick", lambda **kwargs: calls.append(kwargs))
     try:
         assert host.tick() is False
@@ -38,10 +45,92 @@ def test_p2p_host_owns_tick_scheduling_and_skips_idle_sessions(monkeypatch):
         )
         assert started["session"]["state"] == "running"
         assert host.tick() is True
+        assert active_checks == [False, True, True]
         assert calls == [
             {"prepare_views": False},
             {"prepare_views": False},
         ]
+    finally:
+        host.close()
+
+
+def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
+    import copy
+    import sys
+
+    from jeuxRPG.multiplayer import simulation_persistence
+
+    host = P2PHostRuntime()
+    try:
+        clients = (
+            ("tick-count-a1", "tick-count-a2"),
+            ("tick-count-b1", "tick-count-b2"),
+        )
+        sessions = []
+        for index, pair in enumerate(clients):
+            first, second = pair
+            host.register(first, f"Joueur {first}", "Knight", f"{index + 1:064x}")
+            host.register(second, f"Joueur {second}", "Mage", f"{index + 3:064x}")
+            created = host.command(first, f"tick-count-create-{index}", "create", {})
+            joined = host.command(
+                second,
+                f"tick-count-join-{index}",
+                "join",
+                {"invite": created["invite"]},
+            )
+            session_id = joined["session"]["id"]
+            started = host.command(
+                first,
+                f"tick-count-tutorial-{index}",
+                "tutorial",
+                {"field_mode": True},
+            )
+            assert started["session"]["state"] == "running"
+            sessions.append(session_id)
+
+        store_type = type(host.service.simulation_store)
+        original_load_state = store_type.load_state
+        original_load_snapshot = store_type._load_tutorial_snapshot
+        original_validate = simulation_persistence._validate_tutorial_data
+
+        load_counts = {}
+        snapshot_counts = {}
+        validation_count = {"value": 0}
+
+        def count_load_state(store, session_id, game_time=None):
+            load_counts[session_id] = load_counts.get(session_id, 0) + 1
+            return original_load_state(store, session_id, game_time=game_time)
+
+        def count_load_snapshot(store, session_id, raw, format_version):
+            snapshot_counts[session_id] = snapshot_counts.get(session_id, 0) + 1
+            return original_load_snapshot(store, session_id, raw, format_version)
+
+        def count_validation(party):
+            validation_count["value"] += 1
+            return original_validate(party)
+
+        def forbidden_deepcopy(*args, **kwargs):
+            raise AssertionError("Le tick P2P ne doit pas appeler deepcopy.")
+
+        original_deepcopy = copy.deepcopy
+        for loaded_module in tuple(sys.modules.values()):
+            if getattr(loaded_module, "deepcopy", None) is original_deepcopy:
+                monkeypatch.setattr(loaded_module, "deepcopy", forbidden_deepcopy)
+
+        monkeypatch.setattr(store_type, "load_state", count_load_state)
+        monkeypatch.setattr(store_type, "_load_tutorial_snapshot", count_load_snapshot)
+        monkeypatch.setattr(
+            simulation_persistence, "_validate_tutorial_data", count_validation
+        )
+
+        for _ in range(3):
+            load_counts.clear()
+            snapshot_counts.clear()
+            validation_count["value"] = 0
+            assert host.tick() is True
+            assert load_counts == dict.fromkeys(sessions, 1)
+            assert snapshot_counts == dict.fromkeys(sessions, 1)
+            assert validation_count["value"] == len(sessions)
     finally:
         host.close()
 
@@ -193,3 +282,48 @@ def test_p2p_host_uses_portable_journal_with_full_synchronous_durability(tmp_pat
         assert host.db.execute("PRAGMA synchronous").fetchone()[0] == 2
     finally:
         host.close()
+
+
+def test_projection_sanitizes_private_fields_at_every_nested_level():
+    projection = {
+        "tutorial": {
+            "bank_permission": ["withdraw"],
+            "characters": {
+                "first": {
+                    "npc_notes": {"guard": "secret"},
+                    "social_memory": {"merchant": "secret"},
+                }
+            },
+            "battle": [
+                {"_simulation_rng": {"state": 42}},
+                {"bank_accounts": [{"balance": 500}]},
+                {"bank_permissions": {"vault": True}},
+            ],
+        },
+        "state": {
+            "session": {
+                "players": [
+                    {
+                        "tutorial": {
+                            "npc_notes": {"smith": "private"},
+                            "public_progress": 3,
+                        }
+                    }
+                ]
+            }
+        },
+        "public": {"name": "Alice"},
+    }
+
+    original = deepcopy(projection)
+    sanitized = P2PHostRuntime._sanitize_projection(projection)
+
+    assert projection == original
+    assert sanitized["tutorial"] == {
+        "characters": {"first": {}},
+        "battle": [{}, {}, {}],
+    }
+    assert sanitized["state"]["session"]["players"] == [
+        {"tutorial": {"public_progress": 3}}
+    ]
+    assert sanitized["public"] == {"name": "Alice"}

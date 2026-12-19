@@ -1,7 +1,8 @@
 """Continuous movement, with server-timed speed validation of client positions."""
 
 import math
-from copy import deepcopy
+
+from .simulation_copy import clone_simulation_tree
 
 RADIUS = 0.22
 HEARTBEAT = 1.2  # game seconds; expired input never moves a disconnected player
@@ -132,7 +133,7 @@ def command(party, player, action, params, now, error):
         motion_axis=direction,
         motion_until=now + HEARTBEAT,
         motion_at=now,
-        route=deepcopy(route),
+        route=clone_simulation_tree(route),
         motion_speed=current_speed(unit, now),
     )
     party["battle"]["continuous_agents"] = True
@@ -195,7 +196,7 @@ def report_position(unit, preset, actor, position, now, error, sequence=None):
     solids = obstacles(preset)
     if not fits(preset, position, solids):
         raise error("invalid_position", "Déplacement bloqué par le terrain.", 409)
-    trial = deepcopy(unit)
+    trial = clone_simulation_tree(unit)
     position_budget(trial, now)
     distance = math.dist(unit["position"], position)
     if distance > trial["position_budget"] + 1e-7:

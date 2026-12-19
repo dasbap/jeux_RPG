@@ -8,11 +8,11 @@ import hashlib
 import heapq
 import json
 import math
-from copy import deepcopy
 
 from . import progression
 from .living_world_catalog import fingerprint
 from .living_world_persistence import WorldPersistencePort
+from .simulation_copy import clone_simulation_tree
 
 
 def roll(seed, identity, upper):
@@ -38,7 +38,7 @@ def record(state, at, identity, kind, town, message, limit):
 
 class WorldSimulation:
     def __init__(self, catalog):
-        self.catalog = deepcopy(catalog)
+        self.catalog = clone_simulation_tree(catalog)
         self.identity = fingerprint(catalog)
         self.rules = catalog["rules"]
         if any(type(value) is not int or value <= 0 for value in self.rules.values()):
@@ -170,7 +170,7 @@ class WorldSimulation:
         listed = state.get("catalog") in self.catalog.get("previous_catalogs", [])
         if state.get("version") != 1 or not (listed or allow_unlisted):
             self.validate(state)
-        updated = deepcopy(state)
+        updated = clone_simulation_tree(state)
         fresh = self.create(state["time"], state["realm"])
         self._merge_catalog_towns(updated, fresh, allow_additions=allow_unlisted)
         updated["catalog"] = self.identity
@@ -235,7 +235,7 @@ class WorldSimulation:
         needs_adventurer = not reporter and not has_adventurer_event
         if not missing_bards and not needs_adventurer:
             return state
-        updated = deepcopy(state)
+        updated = clone_simulation_tree(state)
         at = updated["time"] + self.rules["merchant_stay"]
         for town in missing_bards:
             schedule(updated, at, "bard_tell", town, 0)
@@ -260,18 +260,29 @@ class WorldSimulation:
         original = state
         state = self._repair_patrols(state)
         state = self._ensure_news_relays(state)
+        from . import fields
         from .guard_patrols import settle_offscreen
 
+        world_now = target / self.catalog["speed"]
         for key, group in state["patrols"].items():
-            if group.get("squad"):
-                updated_group = deepcopy(group)
-                if settle_offscreen(updated_group, target / self.catalog["speed"]):
-                    if state is original:
-                        state = deepcopy(state)
-                    state["patrols"][key] = updated_group
+            squad = group.get("squad")
+            if not squad or squad.get("lease_until", 0) > world_now:
+                continue
+            updated_group = clone_simulation_tree(group)
+            definition = self.catalog["maps"].get(group["map"], {})
+            preset = fields.MAPS.get(group["map"])
+            if settle_offscreen(
+                updated_group,
+                world_now,
+                definition.get("route"),
+                preset,
+            ):
+                if state is original:
+                    state = clone_simulation_tree(state)
+                state["patrols"][key] = updated_group
         if not state["queue"] or state["queue"][0][0] > target:
             return state, 0
-        updated = deepcopy(state)
+        updated = clone_simulation_tree(state)
         heapq.heapify(updated["queue"])
         processed = 0
         while (
@@ -298,7 +309,7 @@ class WorldSimulation:
         ]
         if not invalid:
             return state
-        updated = deepcopy(state)
+        updated = clone_simulation_tree(state)
         for key in invalid:
             group = updated["patrols"][key]
             allowed = [
@@ -543,7 +554,7 @@ class WorldSimulation:
         )
         towns = []
         for key, data in sorted(state["towns"].items()):
-            town = {**self.catalog["towns"][key], **deepcopy(data)}
+            town = {**self.catalog["towns"][key], **clone_simulation_tree(data)}
             town.pop("goods")
             town["status"] = (
                 data["raid"]["phase"]
@@ -567,7 +578,7 @@ class WorldSimulation:
             {
                 "id": key,
                 **{
-                    name: deepcopy(value)
+                    name: clone_simulation_tree(value)
                     for name, value in group.items()
                     if name != "squad"
                 },
@@ -587,7 +598,7 @@ class WorldSimulation:
             "merchant": merchant,
             "patrols": patrols,
             "nearby": nearby,
-            "events": deepcopy(state["events"][-12:]),
+            "events": clone_simulation_tree(state["events"][-12:]),
             "local_news": world_news.local_reports(state, town_id, 12)
             if town_id in state["towns"]
             else [],
@@ -810,6 +821,17 @@ class LivingWorld:
     def save(self, realm, state):
         raw = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False)
         self.store.save(realm, raw)
+        if (
+            state.get("version") == 1
+            and state.get("catalog") == self.simulation.identity
+        ):
+            self.cache[realm] = (raw, state)
+        else:
+            self.cache.pop(realm, None)
+
+    def current(self, realm, now):
+        cached = self.cache.get(realm)
+        return cached[1] if cached is not None else self.load(realm, now)
 
     def advance(self, realm, now):
         state = self.load(realm, now)

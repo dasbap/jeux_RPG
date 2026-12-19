@@ -1,9 +1,10 @@
+import copy
 import json
-from copy import deepcopy
-from functools import lru_cache
+from collections import OrderedDict
 
 from jeuxRPG._class.character import Character
 from jeuxRPG._class.res.character.alteration import alteration
+from jeuxRPG._class.res.character.invocation.invocation_pocket import InvocationPocket
 from jeuxRPG._class.res.character.stats import basic_stat
 from jeuxRPG._class.res.classType import SkillType
 from jeuxRPG._class.sub_character.invocations.invocation import Invocation
@@ -23,13 +24,28 @@ from . import (
     tactics,
     world,
 )
+from .simulation_copy import clone_simulation_tree
 
 TRAVEL_RULES = content.DATA["gameplay"]["rules"]["travel"]
 TRAVEL_ENCOUNTER_CHANCE = TRAVEL_RULES["encounter_chance"]
+_BLUEPRINTS = OrderedDict()
 STEPS = {
     key: (value["name"], value["description"])
     for key, value in content.DATA["gameplay"]["story"].items()
 }
+
+
+def resume_transit_clock(transit, now):
+    delay = now - transit.pop("paused_at")
+    transit["started_at"] += delay
+    transit["ready_at"] += delay
+
+
+def _store_blueprint(key, character):
+    _BLUEPRINTS[key] = character
+    _BLUEPRINTS.move_to_end(key)
+    if len(_BLUEPRINTS) > 128:
+        _BLUEPRINTS.popitem(last=False)
 
 
 def create_character(player):
@@ -38,6 +54,11 @@ def create_character(player):
     actor = progression.configure(
         Character.create(player["class_name"], player["id"], player["name"])
     )
+    key = (actor.char_class, actor.level)
+    if key not in _BLUEPRINTS:
+        _store_blueprint(key, _clone_blueprint(actor))
+    else:
+        _BLUEPRINTS.move_to_end(key)
     if fatigue.settings():
         for energy in actor.energie:
             if type(energy).__name__ == "Foie":
@@ -65,7 +86,7 @@ def pack(character):
                 )
     return {
         **(
-            {"religion": deepcopy(character._religion)}
+            {"religion": clone_simulation_tree(character._religion)}
             if getattr(character, "_religion", None)
             else {}
         ),
@@ -100,22 +121,59 @@ def pack(character):
     }
 
 
-@lru_cache(maxsize=128)
-def blueprint(class_name, level):
-    character = progression.configure(
-        Character.create(class_name, "blueprint", "Modèle")
-    )
-    if level > 1:
-        character.gain_exp(
-            sum(progression.required(value) for value in range(1, level))
-        )
+def _clone_skill(skill):
+    cloned = copy.copy(skill)
+    for name, value in skill.__dict__.items():
+        if isinstance(value, (dict, list, tuple, set, frozenset)):
+            setattr(cloned, name, clone_simulation_tree(value))
+    return cloned
+
+
+def _clone_blueprint(model):
+    character = copy.copy(model)
+    for name in ("hp", "force", "endurance", "intelligence", "sagesse"):
+        setattr(character, name, copy.copy(getattr(model, name)))
+    character.class_table = clone_simulation_tree(model.class_table)
+    character.class_table["class_skills_dict"] = {
+        level: {name: _clone_skill(skill) for name, skill in skills.items()}
+        for level, skills in model.class_table["class_skills_dict"].items()
+    }
+    character.combat_profile = clone_simulation_tree(model.combat_profile)
+    character.energie = [copy.copy(energy) for energy in model.energie]
+    character.skills = {
+        name: _clone_skill(skill) for name, skill in model.skills.items()
+    }
+    character.status = clone_simulation_tree(model.status)
+    character.invocations = InvocationPocket(character)
+    character._init_status_stats()
+    character._init_navigation()
+    progression.configure(character)
     return character
+
+
+def blueprint(class_name, level):
+    key = (class_name, level)
+    if key not in _BLUEPRINTS:
+        character = progression.configure(
+            Character.create(class_name, "blueprint", "Modèle")
+        )
+        if level > 1:
+            character.gain_exp(
+                sum(progression.required(value) for value in range(1, level))
+            )
+        _store_blueprint(key, character)
+    else:
+        _BLUEPRINTS.move_to_end(key)
+    return _BLUEPRINTS[key]
+
+
+blueprint.cache_clear = _BLUEPRINTS.clear
 
 
 def unpack(data, master=None):
     if master is None:
         model = blueprint(data["class_name"], data["level"])
-        character = deepcopy(model, {id(model.class_table): model.class_table})
+        character = _clone_blueprint(model)
         character.user_id = data["id"]
         character.name = data["name"]
     else:
@@ -127,7 +185,7 @@ def unpack(data, master=None):
     character.user_id = data["id"]
     character.level = data["level"]
     character.exp = data["exp"]
-    character._religion = deepcopy(data.get("religion", {}))
+    character._religion = clone_simulation_tree(data.get("religion", {}))
     for key, value in data["stats"].items():
         stat = getattr(character, key)
         stat.value = value["max"]
@@ -250,7 +308,7 @@ def status_view(party, key, effects, now):
     next_tick = party.get("effect_at", {}).get(key, now + interval)
     return [
         {
-            **deepcopy(effect),
+            **clone_simulation_tree(effect),
             "remaining_seconds": max(
                 0,
                 (next_tick - now + max(0, effect["duration"] - 1) * interval)
@@ -426,7 +484,7 @@ def _players_view(party, result, now, viewer):
                             party, i.user_id, pack(i)["effects"], now
                         ),
                         "energies": pack(i)["energies"],
-                        "control_cost": deepcopy(
+                        "control_cost": clone_simulation_tree(
                             tactics.CONTROL_RULES.get(
                                 i.char_class, {"energy": None, "per_second": 0}
                             )
@@ -607,7 +665,7 @@ def view(party, me, now, traveller=None):
 
     cartography.project_exits(party, me, result["battle"])
     result["mobs"] = [
-        deepcopy(m) for m in party["mobs"] if tactics.visible(party, me, m)
+        clone_simulation_tree(m) for m in party["mobs"] if tactics.visible(party, me, m)
     ]
     for enemy in result["mobs"]:
         enemy["effects"] = status_view(
@@ -1052,9 +1110,7 @@ def continue_journey(party, now, random, messages):
                     spawn(party, now, random, messages)
             return
         if transit.get("paused_at") is not None:
-            delay = now - transit.pop("paused_at")
-            transit["started_at"] += delay
-            transit["ready_at"] += delay
+            resume_transit_clock(transit, now)
         if transit["remaining"] <= 0:
             arrive(party, transit["destination"], messages)
             party["transit"] = None
@@ -1389,6 +1445,10 @@ def execute(party, player_id, action, params, now, error, random):
             return inns.command(party, player_id, params, now, error)
         if action == "stop_move":
             return [], False
+        if action in ("equip", "unequip"):
+            return forge.change_equipment(
+                party, player_id, action, params.get("recipe"), error
+            )
         raise error(
             "in_inn", "Quittez l’auberge avant de reprendre vos activités.", 409
         )
@@ -1579,7 +1639,7 @@ def advance(party, now, random):
         and not party.get("battle")
         and not party.get("transit")
     ):
-        transit = deepcopy(meeting["transit"])
+        transit = clone_simulation_tree(meeting["transit"])
         delay = now - transit["paused_at"]
         transit["paused_at"] = now
         transit["started_at"] += delay

@@ -4,6 +4,7 @@ from copy import deepcopy
 
 import pytest
 
+from jeuxRPG.multiplayer import living_world as living_world_module
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
 from jeuxRPG.multiplayer.living_world_catalog import DEFAULT_RULES, build_catalog
 from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
@@ -16,6 +17,23 @@ def no_network(monkeypatch):
 
     monkeypatch.setattr(socket, "create_connection", blocked)
     monkeypatch.setattr(socket.socket, "connect", blocked)
+
+
+def test_world_tick_uses_tree_cloning_without_deepcopy(monkeypatch, catalog):
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+
+    def forbidden_deepcopy(*args, **kwargs):
+        raise AssertionError("Le tick du monde vivant ne doit pas appeler deepcopy.")
+
+    monkeypatch.setattr(
+        living_world_module, "deepcopy", forbidden_deepcopy, raising=False
+    )
+    updated, count = simulation.advance(state, 20)
+
+    assert count > 0
+    assert state["processed"] == 0
+    assert updated["processed"] == count
 
 
 def test_month_offline_has_bounded_calendar_and_resumable_work():
@@ -34,6 +52,29 @@ def test_month_offline_has_bounded_calendar_and_resumable_work():
     assert batches > 1
     assert state["processed"] > 1000
     assert simulation.advance(json.loads(json.dumps(state)), target)[1] == 0
+
+
+def test_saved_world_state_is_immediately_available_from_cache(catalog):
+    class Store:
+        def __init__(self):
+            self.raw = None
+
+        def load(self, realm):
+            return self.raw
+
+        def save(self, realm, raw):
+            self.raw = raw
+
+    store = Store()
+    world = LivingWorld(catalog, store=store)
+    state = world.advance(1, 0)
+    updated = deepcopy(state)
+    updated["events"].append(
+        {"id": "cache-check", "at": 0, "kind": "test", "town": "a", "message": "test"}
+    )
+    world.save(1, updated)
+    assert world.current(1, 0) is updated
+    assert json.loads(store.raw) == updated
 
 
 def test_town_stalls_never_occupy_an_exit_tile():
@@ -801,3 +842,26 @@ def test_living_world_uses_an_injected_persistence_port():
 
     restored = LivingWorld(catalog, store=store)
     assert restored.load(1, 0) == state
+
+
+def test_active_guard_leases_skip_offscreen_copy_and_settlement(catalog, monkeypatch):
+    from jeuxRPG.multiplayer import guard_patrols
+
+    simulation = WorldSimulation(catalog)
+    state = simulation.create(0)
+    group = next(
+        group for group in state["patrols"].values() if group["kind"] == "guards"
+    )
+    group["squad"] = {"mode": "combat", "lease_until": 100}
+
+    def unexpected_settlement(*args, **kwargs):
+        raise AssertionError(
+            "Une patrouille réservée ne doit pas être copiée ni réglée"
+        )
+
+    monkeypatch.setattr(guard_patrols, "settle_offscreen", unexpected_settlement)
+
+    advanced, processed = simulation.advance(state, 1)
+
+    assert advanced is state
+    assert processed == 0

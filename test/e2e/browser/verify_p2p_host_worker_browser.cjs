@@ -8,8 +8,32 @@ const {chromium, firefox, webkit} = require("../../../.ui-test/node_modules/play
 
 const benchmarkScenario = JSON.parse(fs.readFileSync("test/performance/p2p_runtime_scenario.json", "utf8"));
 const [firstClient, secondClient] = benchmarkScenario.clients;
+const requestedClientCount = Number(process.env.P2P_BENCHMARK_CLIENT_COUNT || 2);
+benchmarkScenario.scenario_id = requestedClientCount === benchmarkScenario.clients.length
+  ? benchmarkScenario.scenario_id
+  : `p2p-${requestedClientCount}-clients-field-simulation-100-manual-ticks-v4`;
+if (!Number.isInteger(requestedClientCount) || requestedClientCount < 2 || requestedClientCount % 2) throw new Error("P2P_BENCHMARK_CLIENT_COUNT must be an even number >= 2.");
+const benchmarkClients = Array.from({length: requestedClientCount}, (_, index) => ({
+  ...benchmarkScenario.clients[index % benchmarkScenario.clients.length],
+  client_id: `benchmark-client-${index + 1}`,
+  name: `Client benchmark ${index + 1}`,
+  resume_token: (index + 1).toString(16).padStart(64, "0"),
+  next_resume_token: (index + 101).toString(16).padStart(64, "0"),
+}));
+const extraPages = [];
+const extraSessions = [];
 let tickSamples = [];
 let tickAttempts = 0;
+const latencySamples = {
+  register: [],
+  command: [],
+  state: [],
+  resume: [],
+  benchmark_seed_rng: [],
+};
+const commandLatencySamplesByAction = {};
+const statePhaseSamples = [];
+let stateProfileCumulative = null;
 
 function nearestRank(values, percentile) {
   if (!values.length || !Number.isFinite(percentile) || percentile <= 0 || percentile > 100) {
@@ -62,7 +86,11 @@ if (!browserType) throw new Error("Navigateur Playwright non pris en charge.");
 const workerSource = fs.readFileSync(
   "jeuxRPG/multiplayer/web/p2p_host_worker.js",
   "utf8",
-)
+).replace(/\r\n/g, "\n")
+  .replace(
+    "host = P2PHostRuntime(database_path='/p2p-data/host.sqlite3', living_world=True)",
+    "class _P2PBenchmarkClock:\\n    def __init__(self, value=1700000000.0): self.value = value\\n    def now(self): return self.value\\n    def advance(self, seconds): self.value += seconds\\np2p_benchmark_clock = _P2PBenchmarkClock()\\nhost = P2PHostRuntime(clock=p2p_benchmark_clock, database_path='/p2p-data/host.sqlite3', living_world=True)",
+  )
   .replace(
     "  startTicker(python);\n  return python;",
     "  return python;",
@@ -88,18 +116,49 @@ const workerSource = fs.readFileSync(
     if (persistenceDegraded)`,
     `    const python = await runtime();
     if (message.type === "benchmark_seed_rng") {
-      python.globals.set("p2p_benchmark_client_id", clientId);
       python.globals.set("p2p_benchmark_session_id", payload.session_id);
       python.globals.set("p2p_benchmark_rng_seed", payload.random_seed);
-      python.runPython("party = host.service.simulation_store.load_tutorial_data(p2p_benchmark_session_id); party['_simulation_rng'] = {'version': 1, 'algorithm': 'splitmix64', 'state': int(p2p_benchmark_rng_seed)}; expected_revision = host.state(p2p_benchmark_client_id, p2p_benchmark_session_id)['revision']; host.service.simulation_store.save_tutorial_data(p2p_benchmark_session_id, party, expected_revision=expected_revision)");
+      python.runPython("state = host.service.simulation_store.load_state(p2p_benchmark_session_id)\\nif state is None: raise RuntimeError('La session du benchmark est introuvable.')\\nstate.data['party']['_simulation_rng'] = {'version': 1, 'algorithm': 'splitmix64', 'state': int(p2p_benchmark_rng_seed)}\\nsaved_state = host.service.simulation_store.save_state(state)");
       await synchronize(python);
-      const revision = Number(python.runPython("host.state(p2p_benchmark_client_id, p2p_benchmark_session_id).get('revision')"));
+      const revision = Number(python.runPython("saved_state.revision"));
       port.postMessage({id, result: {status: 200, body: {revision}}});
+      return;
+    }
+    if (message.type === "benchmark_profile_state") {
+      python.globals.set("p2p_profile_client_id", clientId);
+      python.globals.set("p2p_profile_session_id", payload.session_id);
+      python.runPython("import json, time\\ntry:\\n import cProfile, io, pstats\\n __p2p_state_profiler = cProfile.Profile()\\nexcept ImportError:\\n __p2p_state_profiler = None\\n__p2p_profile_total_started = time.perf_counter()\\n__p2p_profile_token_started = time.perf_counter()\\n__p2p_profile_token = host._token(p2p_profile_client_id)\\n__p2p_profile_token_ms = (time.perf_counter() - __p2p_profile_token_started) * 1000\\n__p2p_profile_state_started = time.perf_counter()\\nif __p2p_state_profiler is not None: __p2p_state_profiler.enable()\\n__p2p_profile_raw_state = host.service.state(__p2p_profile_token, session_id=p2p_profile_session_id)\\nif __p2p_state_profiler is not None: __p2p_state_profiler.disable()\\n__p2p_profile_service_state_ms = (time.perf_counter() - __p2p_profile_state_started) * 1000\\n__p2p_profile_sanitize_started = time.perf_counter()\\n__p2p_profile_public_state = host._sanitize_projection(__p2p_profile_raw_state)\\n__p2p_profile_sanitize_ms = (time.perf_counter() - __p2p_profile_sanitize_started) * 1000\\n__p2p_profile_stream = io.StringIO() if __p2p_state_profiler is not None else None\\nif __p2p_state_profiler is not None: pstats.Stats(__p2p_state_profiler, stream=__p2p_profile_stream).strip_dirs().sort_stats('cumulative').print_stats(20)\\np2p_state_profile = {'token_ms': __p2p_profile_token_ms, 'service_state_ms': __p2p_profile_service_state_ms, 'sanitize_ms': __p2p_profile_sanitize_ms, 'total_ms': (time.perf_counter() - __p2p_profile_total_started) * 1000, 'cprofile_cumulative': __p2p_profile_stream.getvalue() if __p2p_profile_stream is not None else None}");
+      const profile = JSON.parse(String(python.runPython("json.dumps(p2p_state_profile)")));
+      port.postMessage({id, result: {status: 200, body: profile}});
+      return;
+    }
+    if (message.type === "benchmark_checkpoint") {
+      python.runPython("import sqlite3\\np2p_benchmark_clients = dict(host.clients)\\np2p_benchmark_initial_clock = p2p_benchmark_clock.value\\np2p_benchmark_memory_db = sqlite3.connect('/p2p-data/host-memory.sqlite3')\\nhost.db.backup(p2p_benchmark_memory_db)\\np2p_benchmark_memory_db.close()");
+      await synchronize(python);
+      port.postMessage({id, result: {status: 200, body: {checkpointed: true}}});
+      return;
+    }
+    if (message.type === "benchmark_memory_restart") {
+      python.runPython("host.close()\\np2p_benchmark_clock = _P2PBenchmarkClock(p2p_benchmark_initial_clock)\\nhost = P2PHostRuntime(clock=p2p_benchmark_clock, database_path='/p2p-data/host-memory.sqlite3', living_world=True)\\nhost.clients = p2p_benchmark_clients\\nimport tracemalloc\\ntracemalloc.start()");
+      await synchronize(python);
+      port.postMessage({id, result: {status: 200, body: {restarted: true}}});
+      return;
+    }
+    if (message.type === "benchmark_stop_memory") {
+      python.runPython("import tracemalloc\\nif tracemalloc.is_tracing(): tracemalloc.stop()");
+      port.postMessage({id, result: {status: 200, body: {stopped: true}}});
+      return;
+    }
+    if (message.type === "benchmark_state_digest") {
+      const digest = String(python.runPython("import hashlib, json\\np2p_benchmark_snapshots = {session_id: host.service.simulation_store.load_tutorial_data(session_id) for session_id in sorted(host.service.simulation_store.list_running_sessions())}\\nhashlib.sha256(json.dumps(p2p_benchmark_snapshots, allow_nan=False, separators=(',', ':'), sort_keys=True).encode('utf-8')).hexdigest()"));
+      port.postMessage({id, result: {status: 200, body: {sha256: digest}}});
       return;
     }
     if (message.type === "benchmark_tick") {
       const tickStarted = performance.now();
-      python.runPython("import time, tracemalloc\\nif not tracemalloc.is_tracing(): tracemalloc.start()\\n__p2p_tick_cpu_started = time.process_time()\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\n__p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()");
+      python.globals.set("p2p_benchmark_trace_memory", Boolean(payload.trace_memory));
+      python.globals.set("p2p_benchmark_tick_interval_seconds", Number(payload.tick_interval_ms) / 1000);
+      python.runPython("import time, tracemalloc\\nif p2p_benchmark_trace_memory and not tracemalloc.is_tracing(): tracemalloc.start()\\nif not p2p_benchmark_trace_memory and tracemalloc.is_tracing(): tracemalloc.stop()\\n__p2p_tick_cpu_started = time.process_time()\\np2p_benchmark_clock.advance(p2p_benchmark_tick_interval_seconds)\\n__p2p_tick_advanced = host.tick()\\n__p2p_tick_cpu_ms = (time.process_time() - __p2p_tick_cpu_started) * 1000\\nif tracemalloc.is_tracing(): __p2p_tick_memory_current, __p2p_tick_memory_peak = tracemalloc.get_traced_memory()\\nelse: __p2p_tick_memory_current, __p2p_tick_memory_peak = 0, 0");
       const advanced = Boolean(python.runPython("__p2p_tick_advanced"));
       if (!advanced) {
         port.postMessage({id, result: {status: 409, body: {error: "tick_not_advanced"}}});
@@ -223,7 +282,16 @@ async function send(page, type, payload) {
     ({messageType, messagePayload}) => window.p2pSend(messageType, messagePayload),
     {messageType: type, messagePayload: payload},
   );
-  process.stdout.write(`P2P browser: ${type} terminé en ${Date.now() - started} ms (HTTP ${result.status})${result.status >= 400 ? ` ${JSON.stringify(result.body || result.error)}` : ""}.\\n`);
+  const elapsedMs = Date.now() - started;
+  if (type === "benchmark_profile_state" && result.status === 200) {
+    stateProfileCumulative = result.body.cprofile_cumulative || null;
+  }
+  if (latencySamples[type]) latencySamples[type].push(elapsedMs);
+  if (type === "command") {
+    const action = payload.action || "unknown";
+    (commandLatencySamplesByAction[action] ||= []).push(elapsedMs);
+  }
+  process.stdout.write(`P2P browser: ${type} terminé en ${elapsedMs} ms (HTTP ${result.status})${result.status >= 400 ? ` ${JSON.stringify(result.body || result.error)}` : ""}.\\n`);
   if (result.status === 504) {
     const error = new Error(result.body.message);
     error.code = "timeout";
@@ -234,6 +302,9 @@ async function send(page, type, payload) {
 }
 
 (async () => {
+  benchmarkScenario.scenario_id = requestedClientCount === benchmarkScenario.clients.length
+    ? benchmarkScenario.scenario_id
+    : `p2p-${requestedClientCount}-clients-field-simulation-100-manual-ticks-v4`;
   assert.deepEqual(benchmarkScenario.actions, [
     "create:first",
     "join:second",
@@ -303,26 +374,97 @@ async function send(page, type, payload) {
     assert.equal(secondView.status, 200);
     assert.equal(firstView.body.revision, started.body.session.revision + 1);
     assert.equal(secondView.body.revision, firstView.body.revision);
+    if (process.env.P2P_PROFILE_COMMAND_STATE === "1") {
+      for (let index = 0; index < 5; index += 1) {
+        const profiled = await send(firstPage, "benchmark_profile_state", {session_id: sessionId});
+        assert.equal(profiled.status, 200);
+        statePhaseSamples.push(profiled.body);
+      }
+    }
+
+    const additionalPairs = [];
+    for (let index = 2; index < benchmarkClients.length; index += 2) {
+      const leader = benchmarkClients[index];
+      const member = benchmarkClients[index + 1];
+      const leaderPage = await context.newPage();
+      const memberPage = await context.newPage();
+      extraPages.push(leaderPage, memberPage);
+      await connect(leaderPage, origin, "shared");
+      await connect(memberPage, origin, "shared");
+      const leaderRegistration = await send(leaderPage, "register", {
+        client_id: leader.client_id, name: leader.name, class_name: leader.class_name,
+      });
+      const memberRegistration = await send(memberPage, "register", {
+        client_id: member.client_id, name: member.name, class_name: member.class_name,
+      });
+      assert.equal(leaderRegistration.status, 200);
+      assert.equal(memberRegistration.status, 200);
+      const extraCreated = await send(leaderPage, "command", {
+        request_id: `browser-p2p-create-${index}`, action: "create", params: {},
+      });
+      assert.equal(extraCreated.status, 200);
+      const extraSessionId = extraCreated.body.session.id;
+      const extraJoined = await send(memberPage, "command", {
+        request_id: `browser-p2p-join-${index}`, action: "join",
+        params: {invite: extraCreated.body.invite},
+      });
+      assert.equal(extraJoined.status, 200);
+      const extraStarted = await send(leaderPage, "command", {
+        request_id: `browser-p2p-tutorial-${index}`, action: "tutorial",
+        params: {field_mode: true},
+      });
+      assert.equal(extraStarted.status, 200);
+      const extraSeeded = await send(leaderPage, "benchmark_seed_rng", {
+        session_id: extraSessionId, random_seed: benchmarkScenario.random_seed,
+      });
+      assert.equal(extraSeeded.status, 200);
+      additionalPairs.push({leader, member, leaderPage, memberPage, sessionId: extraSessionId,
+        leaderToken: leaderRegistration.body.resume_token,
+        memberToken: memberRegistration.body.resume_token});
+    }
+    extraSessions.push(...additionalPairs);
     assert(firstView.body.events.some(event => event.message.includes("Bienvenue dans la clairière")));
+    const checkpointed = await send(firstPage, "benchmark_checkpoint", {});
+    assert.equal(checkpointed.status, 200);
 
     tickSamples = [];
     tickAttempts = 0;
     for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
       tickAttempts += 1;
-      const measured = await send(firstPage, "benchmark_tick", {});
+      const measured = await send(firstPage, "benchmark_tick", {trace_memory: false, tick_interval_ms: benchmarkScenario.tick_interval_ms});
       assert.equal(measured.status, 200);
       tickSamples.push(measured.body);
       if (index + 1 < benchmarkScenario.tick_count) {
         await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
       }
     }
+    const timingDigestResult = await send(firstPage, "benchmark_state_digest", {});
+    assert.equal(timingDigestResult.status, 200);
+    const memoryRestarted = await send(firstPage, "benchmark_memory_restart", {});
+    assert.equal(memoryRestarted.status, 200);
+    const memorySamples = [];
+    for (let index = 0; index < benchmarkScenario.tick_count; index += 1) {
+      const measured = await send(firstPage, "benchmark_tick", {trace_memory: true, tick_interval_ms: benchmarkScenario.tick_interval_ms});
+      assert.equal(measured.status, 200);
+      memorySamples.push(measured.body);
+      if (index + 1 < benchmarkScenario.tick_count) {
+        await new Promise(resolve => setTimeout(resolve, benchmarkScenario.tick_interval_ms));
+      }
+    }
+    const memoryDigestResult = await send(firstPage, "benchmark_state_digest", {});
+    assert.equal(memoryDigestResult.status, 200);
+    assert.equal(memoryDigestResult.body.sha256, timingDigestResult.body.sha256, "Les passes Pyodide avec et sans tracemalloc doivent produire le même état.");
+    const memoryStopped = await send(firstPage, "benchmark_stop_memory", {});
+    assert.equal(memoryStopped.status, 200);
     const tickWallTimes = tickSamples.map(sample => sample.tickAndSyncMs);
     const tickCpuTimes = tickSamples.map(sample => sample.tickCpuMs);
+    assert.equal(tickSamples[0].sessionCount, benchmarkClients.length / 2);
     const tickWallMetrics = summarizeSamples(tickWallTimes);
     const tickCpuMetrics = summarizeSamples(tickCpuTimes);
-    const tickMemoryCurrentBytes = Math.max(...tickSamples.map(sample => sample.memoryCurrentBytes));
-    const tickMemoryPeakBytes = Math.max(...tickSamples.map(sample => sample.memoryPeakBytes));
-    const tickWasmHeapBytes = Math.max(...tickSamples.map(sample => sample.wasmHeapBytes));
+    assert.equal(memorySamples.length, benchmarkScenario.tick_count);
+    const tickMemoryCurrentBytes = Math.max(...memorySamples.map(sample => sample.memoryCurrentBytes));
+    const tickMemoryPeakBytes = Math.max(...memorySamples.map(sample => sample.memoryPeakBytes));
+    const tickWasmHeapBytes = Math.max(...memorySamples.map(sample => sample.wasmHeapBytes));
     assert(tickWasmHeapBytes > 0, "La taille du tas WebAssembly Pyodide doit être mesurable.");
     assert(tickWasmHeapBytes < 512 * 1024 * 1024, "Le tas WebAssembly dépasse 512 Mio.");
     assert(tickMemoryCurrentBytes > 0 && tickMemoryPeakBytes >= tickMemoryCurrentBytes, "La mémoire Python du runtime Pyodide doit être mesurable.");
@@ -338,6 +480,10 @@ async function send(page, type, payload) {
       firstView.body.revision + benchmarkScenario.tick_count,
     );
     const secondResumeToken = registeredSecond.body.resume_token;
+    for (const extraPage of extraPages) {
+      await extraPage.evaluate(() => window.p2pPort.close());
+      await extraPage.close();
+    }
     await firstPage.evaluate(() => window.p2pPort.close());
     await secondPage.evaluate(() => window.p2pPort.close());
     await firstPage.close();
@@ -375,6 +521,27 @@ async function send(page, type, payload) {
     assert(firstRestoredView.body.revision >= resumedFirst.body.state.revision);
     assert(secondRestoredView.body.revision >= resumedSecond.body.state.revision);
     assert(secondRestoredView.body.revision >= firstRestoredView.body.revision);
+    for (const pair of extraSessions) {
+      const leaderPage = await context.newPage();
+      const memberPage = await context.newPage();
+      await connect(leaderPage, origin, "restarted");
+      await connect(memberPage, origin, "restarted");
+      const resumedLeader = await send(leaderPage, "resume", {
+        client_id: pair.leader.client_id, resume_token: pair.leaderToken,
+        session_id: pair.sessionId,
+      });
+      const resumedMember = await send(memberPage, "resume", {
+        client_id: pair.member.client_id, resume_token: pair.memberToken,
+        session_id: pair.sessionId,
+      });
+      assert.equal(resumedLeader.status, 200);
+      assert.equal(resumedMember.status, 200);
+      const leaderState = await send(leaderPage, "state", {session_id: pair.sessionId});
+      const memberState = await send(memberPage, "state", {session_id: pair.sessionId});
+      assert.equal(leaderState.body.revision, memberState.body.revision);
+      await leaderPage.close();
+      await memberPage.close();
+    }
 
     process.stdout.write("P2P browser: validation du stockage navigateur.\\n");
     const storage = await restartedPage.evaluate(async () => {
@@ -433,7 +600,7 @@ async function send(page, type, payload) {
           parameters: {
             random_seed: benchmarkScenario.random_seed,
             actions: benchmarkScenario.actions,
-            client_count: benchmarkScenario.clients.length,
+          client_count: requestedClientCount,
             tick_count: benchmarkScenario.tick_count,
             tick_interval_ms: benchmarkScenario.tick_interval_ms,
             measurement_timeout_ms: benchmarkScenario.measurement_timeout_ms,
@@ -480,7 +647,7 @@ async function send(page, type, payload) {
       browser: browserName,
       scenarioId: benchmarkScenario.scenario_id,
       actions: benchmarkScenario.actions,
-      clientCount: 2,
+      clientCount: benchmarkClients.length,
       tickCount: tickSamples.length,
       tickIntervalMs: benchmarkScenario.tick_interval_ms,
       initialRevision: firstView.body.revision,
@@ -488,6 +655,21 @@ async function send(page, type, payload) {
       registerLatencyMs: Number(registerLatencyMs.toFixed(2)),
       createLatencyMs: Number(createLatencyMs.toFixed(2)),
       resumeLatencyMs: Number(resumeLatencyMs.toFixed(2)),
+      latencyMetricsMs: Object.fromEntries(
+        Object.entries(latencySamples).map(([name, values]) => [name, summarizeSamples(values)]),
+      ),
+      commandLatencyByActionMs: Object.fromEntries(
+        Object.entries(commandLatencySamplesByAction).map(([name, values]) => [name, summarizeSamples(values)]),
+      ),
+      statePhaseMetricsMs: statePhaseSamples.length
+        ? Object.fromEntries(
+          ["token_ms", "service_state_ms", "sanitize_ms", "total_ms"].map(name => [
+            name,
+            summarizeSamples(statePhaseSamples.map(sample => sample[name])),
+          ]),
+        )
+        : null,
+      stateProfileCumulative,
       tickWallSamplesMs: tickSamples.map(sample => Number(sample.tickAndSyncMs.toFixed(4))),
       tickCpuSamplesMs: tickSamples.map(sample => Number(sample.tickCpuMs.toFixed(4))),
       cpuClock: "process_time",
@@ -543,7 +725,7 @@ async function send(page, type, payload) {
         parameters: {
           random_seed: benchmarkScenario.random_seed,
           actions: benchmarkScenario.actions,
-          client_count: benchmarkScenario.clients.length,
+            client_count: requestedClientCount,
           tick_count: benchmarkScenario.tick_count,
           tick_interval_ms: benchmarkScenario.tick_interval_ms,
           measurement_timeout_ms: benchmarkScenario.measurement_timeout_ms,
@@ -570,7 +752,7 @@ async function send(page, type, payload) {
     scenarioId: benchmarkScenario.scenario_id,
     actions: benchmarkScenario.actions,
     randomSeed: benchmarkScenario.random_seed,
-    clientCount: benchmarkScenario.clients.length,
+    clientCount: requestedClientCount,
     tickCount: tickSamples.length,
     attemptedTickCount: tickAttempts,
     comparison_valid: false,

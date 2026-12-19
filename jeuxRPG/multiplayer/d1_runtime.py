@@ -104,6 +104,14 @@ class D1Coordinator:
                 task = asyncio.create_task(asyncio.to_thread(self.transaction, message))
                 try:
                     result = await asyncio.shield(task)
+                    if (
+                        message.get("method") == "POST"
+                        and message.get("path") == "/api/commands"
+                        and result["status"] < 300
+                    ):
+                        from .realtime import _notify_state_subscribers
+
+                        _notify_state_subscribers(self)
                     trips = str(2 * (attempt + 1))
                     result["headers"]["X-RPG-D1-Trips"] = trips
                     result["headers"]["Server-Timing"] = (

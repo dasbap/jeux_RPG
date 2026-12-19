@@ -1,0 +1,200 @@
+{
+  "limits": {
+    "create_ms": 200,
+    "python_memory_bytes": 268435456,
+    "startup_ms": 8000,
+    "tick_cpu_ms": 100,
+    "wasm_heap_bytes": 268435456
+  },
+  "metadata": {
+    "environment": {
+      "cpu_count": 16,
+      "machine": "AMD64",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+      "python_build": [
+        "main",
+        "Oct 27 2026 01:09:10"
+      ],
+      "python_implementation": "CPython",
+      "python_version": "3.14.10",
+      "release": "11",
+      "system": "Windows"
+    },
+    "generated_at_utc": "2026-12-18T14:32:12.460671+00:00",
+    "percentile_method": "nearest-rank (one-based rank, ceil(n*p))",
+    "sample_count": 200,
+    "scenario": {
+      "id": "p2p-4-clients-field-simulation-100-manual-ticks-v4",
+      "parameters": {
+        "actions": [
+          "create:first",
+          "join:second",
+          "tutorial:first:field_mode=true"
+        ],
+        "client_count": 4,
+        "random_seed": 20261213,
+        "scenario_id": "p2p-4-clients-field-simulation-100-manual-ticks-v4",
+        "tick_count": 100,
+        "tick_interval_ms": 200
+      }
+    },
+    "schema_version": 1
+  },
+  "native_python": {
+    "cpu_clock": "thread_time",
+    "create_latency_ms": 16.23,
+    "entity_count": 10,
+    "final_revision": 104,
+    "initial_revision": 4,
+    "python_memory_peak_bytes": 2934066,
+    "register_latency_ms": 272.46,
+    "resume_latency_ms": 147.7,
+    "session_count": 2,
+    "tick_cpu_metrics_ms": {
+      "max": 93.75,
+      "mean": 56.25,
+      "median": 62.5,
+      "min": 15.625,
+      "p50": 62.5,
+      "p95": 78.125,
+      "p99": 93.75,
+      "population_stddev": 13.441133229754104,
+      "population_variance": 180.6640625,
+      "sample_count": 100
+    },
+    "tick_cpu_p95_ms": 78.125,
+    "tick_cpu_p95_per_entity_ms": 7.8125,
+    "tick_cpu_p95_per_session_ms": 39.0625,
+    "tick_wall_metrics_ms": {
+      "max": 272.19139999942854,
+      "mean": 86.44868199986377,
+      "median": 81.41025000077207,
+      "min": 63.3799999995972,
+      "p50": 81.13679999951273,
+      "p95": 114.0159999995376,
+      "p99": 144.4324999974924,
+      "population_stddev": 22.51345863784078,
+      "population_variance": 506.8558198377676,
+      "sample_count": 100
+    },
+    "tick_wall_p95_ms": 114.016
+  },
+  "performance_budget": {
+    "met": true,
+    "results": {
+      "native_create_latency_ms": {
+        "limit": 200,
+        "met": true,
+        "value": 16.23
+      },
+      "native_python_memory_peak_bytes": {
+        "limit": 268435456,
+        "met": true,
+        "value": 2934066
+      },
+      "native_register_latency_ms": {
+        "limit": 8000,
+        "met": true,
+        "value": 272.46
+      },
+      "native_resume_latency_ms": {
+        "limit": 8000,
+        "met": true,
+        "value": 147.7
+      },
+      "native_tick_cpu_p95_ms": {
+        "limit": 100,
+        "met": true,
+        "value": 78.125
+      },
+      "pyodide_create_latency_ms": {
+        "limit": 200,
+        "met": true,
+        "value": 6.95
+      },
+      "pyodide_python_memory_peak_bytes": {
+        "limit": 268435456,
+        "met": true,
+        "value": 1443813
+      },
+      "pyodide_register_latency_ms": {
+        "limit": 8000,
+        "met": true,
+        "value": 4906.99
+      },
+      "pyodide_resume_latency_ms": {
+        "limit": 8000,
+        "met": true,
+        "value": 1836.78
+      },
+      "pyodide_tick_cpu_p95_ms": {
+        "limit": 100,
+        "met": true,
+        "value": 52.6
+      },
+      "wasm_heap_bytes": {
+        "limit": 268435456,
+        "met": true,
+        "value": 37748736
+      }
+    },
+    "violations": []
+  },
+  "pyodide_over_native": {
+    "python_memory_peak_ratio": 0.4921,
+    "tick_cpu_p95_ratio": 0.6733,
+    "tick_wall_p95_ratio": 0.4912
+  },
+  "pyodide_sharedworker": {
+    "browser": "chromium",
+    "cpu_clock": "process_time",
+    "create_latency_ms": 6.95,
+    "entity_count": 10,
+    "final_revision": 104,
+    "initial_revision": 4,
+    "python_memory_peak_bytes": 1443813,
+    "register_latency_ms": 4906.99,
+    "resume_latency_ms": 1836.78,
+    "session_count": 2,
+    "tick_cpu_metrics_ms": {
+      "max": 124.7,
+      "mean": 44.175,
+      "median": 42.1,
+      "min": 37.3,
+      "p50": 42.1,
+      "p95": 52.6,
+      "p99": 69.5,
+      "population_stddev": 9.573310555915336,
+      "population_variance": 91.64827500000001,
+      "sample_count": 100
+    },
+    "tick_cpu_p95_ms": 52.6,
+    "tick_cpu_p95_per_entity_ms": 5.26,
+    "tick_cpu_p95_per_session_ms": 26.3,
+    "tick_wall_metrics_ms": {
+      "max": 180.3,
+      "mean": 48.68,
+      "median": 46.2,
+      "min": 40.6,
+      "p50": 46.2,
+      "p95": 56,
+      "p99": 75.6,
+      "population_stddev": 14.29297030011607,
+      "population_variance": 204.28900000000002,
+      "sample_count": 100
+    },
+    "tick_wall_p95_ms": 56,
+    "wasm_heap_bytes": 37748736
+  },
+  "same_scenario": true,
+  "sample_count": 200,
+  "sample_outcomes": {
+    "attempts": 200,
+    "failed": 0,
+    "failure_rate": 0.0,
+    "incomplete": 0,
+    "successful": 200,
+    "timeouts": 0
+  }
+}

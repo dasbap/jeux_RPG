@@ -421,6 +421,43 @@ def test_existing_save_migrates_entities_off_new_water_and_clears_old_routes():
     assert data["battle"]["players"]["p"]["route"] == []
 
 
+def test_terrain_migration_reuses_reachable_cells_for_identical_signature(monkeypatch):
+    monkeypatch.setattr(fields, "_REACHABLE_TERRAIN_CACHE", {})
+    data = party()
+    data["battle"].pop("terrain_signature", None)
+    expected = deepcopy(data)
+    fields.migrate_terrain(expected, 1)
+    fields._REACHABLE_TERRAIN_CACHE.clear()
+
+    calls = 0
+    original = fields.reachable_terrain
+
+    def counted(definition):
+        nonlocal calls
+        calls += 1
+        return original(definition)
+
+    monkeypatch.setattr(fields, "reachable_terrain", counted)
+    actual = deepcopy(data)
+    fields.migrate_terrain(actual, 1)
+    repeated = deepcopy(data)
+    fields.migrate_terrain(repeated, 1)
+
+    assert actual == expected
+    assert repeated == expected
+    assert calls == 1
+
+
+def test_reachable_terrain_cache_is_bounded(monkeypatch):
+    monkeypatch.setattr(fields, "_REACHABLE_TERRAIN_CACHE", {})
+    monkeypatch.setattr(fields, "reachable_terrain", lambda definition: set())
+
+    for index in range(fields._REACHABLE_TERRAIN_CACHE_LIMIT + 1):
+        fields._cached_reachable_terrain({}, str(index))
+
+    assert len(fields._REACHABLE_TERRAIN_CACHE) == fields._REACHABLE_TERRAIN_CACHE_LIMIT
+
+
 def test_three_starting_maps_overlap_with_identical_terrain_and_decorations():
     for first, second in (
         ("clearing", "clearing_trail"),

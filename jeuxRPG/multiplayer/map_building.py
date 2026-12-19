@@ -1,10 +1,10 @@
 import os
-from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
 
 from .map_assets import read_catalog
 from .mob_rules import drop_rules, resolve, validate_mobs
+from .simulation_copy import clone_simulation_tree
 
 source = os.environ.get("RPG_MAPS_FILE")
 catalog_directory = (
@@ -66,10 +66,10 @@ def spawners(definition):
             "mob_id": "goblin",
             "level": None,
             "count": 1,
-            **deepcopy(custom.get(tuple(position), {})),
+            **clone_simulation_tree(custom.get(tuple(position), {})),
         }
         for _ in range(config.get("count", 1)):
-            result.append(deepcopy(config))
+            result.append(clone_simulation_tree(config))
     return result
 
 
@@ -86,7 +86,7 @@ def create_mob(maps, identifier, config, index, first=False):
     abilities = [
         mob_ability(available[item["skill_id"]], item)
         if "skill_id" in item
-        else deepcopy(item)
+        else clone_simulation_tree(item)
         for item in definition.get("abilities", [])
     ]
     actor = Character.create(
@@ -136,12 +136,14 @@ def create_mob(maps, identifier, config, index, first=False):
         )
         if "damage_growth" in definition
         else definition["damage"] + (level - 1) // 2,
-        "loot": deepcopy(definition.get("loot", {})),
+        "loot": clone_simulation_tree(definition.get("loot", {})),
         "drops": drop_rules(definition, tutorial.forge.RARE_DROPS),
         "abilities": [
-            deepcopy(ability) for ability in abilities if ability["level"] <= level
+            clone_simulation_tree(ability)
+            for ability in abilities
+            if ability["level"] <= level
         ],
-        "phases": deepcopy(definition.get("phases", [])),
+        "phases": clone_simulation_tree(definition.get("phases", [])),
         "phase_index": 0,
         "phase_base_hp": actor.hp.value,
         "phase_base_damage": round(
@@ -243,7 +245,7 @@ def sync_overlap(maps, identifier):
             if tuple(item["position"]) not in common
         ] + [
             {
-                **deepcopy(item),
+                **clone_simulation_tree(item),
                 "position": [
                     item["position"][0] + sx - tx,
                     item["position"][1] + sy - ty,
@@ -258,7 +260,7 @@ def sync_overlap(maps, identifier):
             if tuple(item["position"]) not in common
         ] + [
             {
-                **deepcopy(item),
+                **clone_simulation_tree(item),
                 "position": [
                     item["position"][0] + sx - tx,
                     item["position"][1] + sy - ty,
@@ -314,7 +316,7 @@ def linked_sector(maps, source_id, identifier, direction, overlap=4):
     w, h = source["width"], source["height"]
     if not 1 <= overlap < min(w, h) - 1:
         raise ValueError("Le chevauchement doit laisser deux cases libres.")
-    candidate = deepcopy(maps)
+    candidate = clone_simulation_tree(maps)
     source = candidate[source_id]
     sx, sy = source.setdefault("world_origin", [0, 0])
     dx, dy = {

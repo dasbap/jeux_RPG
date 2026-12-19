@@ -1,8 +1,8 @@
-from copy import deepcopy
 from dataclasses import dataclass
 from typing import Protocol
 
 from .simulation_contracts import Command, SimulationState, TickContext
+from .simulation_copy import clone_simulation_tree
 
 
 class SimulationRules(Protocol):
@@ -42,16 +42,22 @@ class SimulationEngine:
 
     def _runtime(self, state, context):
         self._validate_time(state, context)
-        return deepcopy(self._party(state)), self._rules()
+        return clone_simulation_tree(self._party(state)), self._rules()
 
     @staticmethod
     def _transition(state, context, party, messages, tick):
+        data = {
+            key: clone_simulation_tree(value)
+            for key, value in state.data.items()
+            if key != "party"
+        }
+        data["party"] = party
         next_state = SimulationState(
             session_id=state.session_id,
             revision=state.revision,
             tick=tick,
             game_time=context.game_time,
-            data={**deepcopy(dict(state.data)), "party": party},
+            data=data,
         )
         return SimulationTransition(next_state, tuple(messages))
 
@@ -80,7 +86,7 @@ class SimulationEngine:
         if context.tick != state.tick + 1:
             raise ValueError("Le tick de simulation doit progresser de un")
         self._validate_time(state, context)
-        party = deepcopy(self._party(state))
+        party = clone_simulation_tree(self._party(state))
         tutorial = self._rules()
         messages = tutorial.advance(party, context.game_time, context.random_source)
         return self._transition(state, context, party, messages, context.tick)

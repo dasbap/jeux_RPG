@@ -1,10 +1,19 @@
 import json
+import random
 from copy import deepcopy
 
 import pytest
 import test_day_night
 
-from jeuxRPG.multiplayer import content, fatigue, fields, inns, progression
+from jeuxRPG.multiplayer import (
+    content,
+    fatigue,
+    fields,
+    forge,
+    inns,
+    progression,
+    tutorial,
+)
 from jeuxRPG.multiplayer.service import GameError
 
 scene = test_day_night.scene
@@ -147,6 +156,27 @@ def test_free_rest_is_available_only_during_a_paid_or_discounted_stay(
 def test_inn_recovery_rates_are_five_times_normal():
     rules = fatigue.DEFAULT_RULES
     assert fatigue.rates("inn", rules) == (75, 50, 10)
+
+
+def test_equipment_can_be_changed_during_an_inn_stay(stay):
+    data, _ = stay
+    data.setdefault("stored_equipment", {})["p"] = {"veste": forge.piece("veste")}
+    tutorial.execute(
+        data, "p", "equip", {"recipe": "veste"}, 0, GameError, random.Random(0)
+    )
+    assert any(item["recipe"] == "veste" for item in data["equipment"]["p"].values())
+    data.setdefault("fatigue", {}).setdefault("p", {})["mode"] = "inn"
+    tutorial.execute(
+        data, "p", "unequip", {"recipe": "veste"}, 1, GameError, random.Random(0)
+    )
+    assert not any(
+        item["recipe"] == "veste" for item in data["equipment"]["p"].values()
+    )
+    assert data["stored_equipment"]["p"]["veste"]["recipe"] == "veste"
+    tutorial.execute(
+        data, "p", "equip", {"recipe": "veste"}, 2, GameError, random.Random(0)
+    )
+    assert any(item["recipe"] == "veste" for item in data["equipment"]["p"].values())
 
 
 @pytest.mark.parametrize("authorized,budget", [(True, 15), (False, 15), (True, 14)])

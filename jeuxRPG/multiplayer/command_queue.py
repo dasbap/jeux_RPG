@@ -50,12 +50,12 @@ class CommandQueue:
                     for task in tasks:
                         try:
                             results.append(
-                                self.service.command(
+                                self.service.command_compact(
                                     task[0],
                                     task[1],
                                     task[2],
-                                    _compact=task[6],
-                                    **task[3],
+                                    task[3],
+                                    compact=task[6],
                                 )
                             )
                         except GameError as error:

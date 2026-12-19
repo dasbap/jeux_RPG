@@ -4,7 +4,7 @@ The world owns the squad; an adventure borrows it for a simulation step. Players
 cannot duplicate the soldiers by opening another session or refreshing a view.
 """
 
-from copy import deepcopy
+from .simulation_copy import clone_simulation_tree
 
 SIZE = 3
 MAX_HP = 45
@@ -26,7 +26,8 @@ def create(identifier, definition, preset, now):
     from . import progression, tactics, tutorial
 
     route = definition["route"]
-    rally = route[len(route) // 2]
+    route_index = len(route) // 2
+    rally = route[route_index]
     members = {}
     occupied = []
     for index in range(SIZE):
@@ -62,8 +63,9 @@ def create(identifier, definition, preset, now):
         "next_step": now,
         "next_heal": now,
         "fallback_at": now + OFFSCREEN_RECOVERY,
-        "route_index": 0,
+        "route_index": route_index,
         "direction": 1,
+        "patrol_route_initialized": True,
         "rally": list(rally),
         "origin": list(rally),
         "members": members,
@@ -71,26 +73,44 @@ def create(identifier, definition, preset, now):
 
 
 def _reset(squad, now):
+    from . import progression
+
     for member in squad["members"].values():
         member["character"]["stats"]["hp"]["current"] = health(member)["max"]
         member["character"]["effects"] = []
         member.update(
-            position=member["home"][:], route=[], next_attack=now + 3, next_move=now
+            position=member["home"][:],
+            route=[],
+            aim=None,
+            next_attack=now + 3 * progression.RATIO,
+            next_move=now,
         )
     squad.update(mode="patrol", owner=None, lease_until=0, next_step=now, target=None)
 
 
-def settle_offscreen(group, now):
-    """Bounded deterministic recovery in an unobserved zone; never replay hits."""
+def settle_offscreen(group, now, route=None, preset=None):
+    """Advance an unobserved patrol without replaying combat or player actions."""
     squad = group.get("squad")
-    if (
-        not squad
-        or squad["mode"] == "patrol"
-        or squad.get("lease_until", 0) > now
-        or squad.get("fallback_at", now + 1) > now
-    ):
+    if not squad or squad.get("lease_until", 0) > now:
         return False
-    _reset(squad, now)
+    if squad["mode"] != "patrol":
+        if squad.get("fallback_at", now + 1) > now:
+            return False
+        _reset(squad, now)
+        return True
+    if not route or not preset or squad.get("next_step", now) > now:
+        return False
+    from . import day_night, lighting, tutorial
+
+    squad.update(owner=None, lease_until=0, next_step=now + STEP)
+    party = {"battle": {"torches": squad.setdefault("torches", {})}}
+    day_night.sync(party, now)
+    lighting.states(party, preset)
+    actors = {
+        key: tutorial.unpack(member["character"])
+        for key, member in squad["members"].items()
+    }
+    _patrol(squad, {"route": route}, actors, preset, now, party)
     return True
 
 
@@ -259,11 +279,19 @@ def _guard_kill(party, mob, players, now, random, messages):
     tutorial.sync_mobs(party)
 
 
+def _resume_patrol(squad, actors, now):
+    squad.update(mode="patrol", target=None)
+    for key, member in squad["members"].items():
+        member["aim"] = None
+        if actors[key].is_alive():
+            member["next_move"] = min(member.get("next_move", now), now)
+
+
 def _fight(party, squad, actors, players, enemies, preset, now, random, messages):
-    from . import tactics, tutorial
+    from . import progression, tactics, tutorial
 
     if not enemies:
-        squad.update(mode="patrol", target=None)
+        _resume_patrol(squad, actors, now)
         return
     if squad["mode"] != "combat":
         leader = next(
@@ -310,7 +338,8 @@ def _fight(party, squad, actors, players, enemies, preset, now, random, messages
                 amount=before - enemy.hp.current_value,
             )
             tactics.damaged(party, target, key, now)
-            member["next_attack"] = now + (4.5 if archer else 3)
+            cooldown = 4.5 if archer else 3
+            member["next_attack"] = now + cooldown * progression.RATIO
             messages.append(
                 f"{actor.name} attaque {target['name']} : {max(0, before - enemy.hp.current_value)} dégâts."
             )
@@ -318,6 +347,8 @@ def _fight(party, squad, actors, players, enemies, preset, now, random, messages
                 _guard_kill(party, target, players, now, random, messages)
         else:
             _move(member, target["position"], squad, actors, preset, now)
+    if not _visible_hostiles(party, squad, preset, actors):
+        _resume_patrol(squad, actors, now)
 
 
 def _withdraw(squad, actors, enemies, preset, now, messages):
@@ -454,32 +485,40 @@ def finish(party, squad, actors, now, messages):
         member["effect_at"] = party.get("effect_at", {}).pop(key, member["effect_at"])
 
 
-def attach(service, party, session_id, now):
+def attach(
+    world_life, runtime_presence, party, session_id, now, *, world_advanced=False
+):
     """Claim one shared patrol; another adventure may observe but never double-tick it."""
-    from . import fields
+    from . import fields, tactics
 
-    life = service.world_life
+    life = world_life
     map_id = party.get("field_map")
     if life is None or not map_id or not party.get("battle"):
         return None
     first = next(iter(party["characters"]), None)
-    realm = service.runtime_presence.get(first, {}).get("realm", 1)
-    state = deepcopy(life.advance(realm, now))
+    realm = runtime_presence.get(first, {}).get("realm", 1)
+    source_state = (
+        life.current(realm, now) if world_advanced else life.advance(realm, now)
+    )
     simulation = life.simulation
-    if simulation.catching_up(state, now * life.speed):
+    if simulation.catching_up(source_state, now * life.speed):
         return None
     group_key = next(
         (
             key
-            for key, group in sorted(state["patrols"].items())
+            for key, group in sorted(source_state["patrols"].items())
             if group["kind"] == "guards" and group["map"] == map_id
         ),
         None,
     )
     if not group_key:
         return None
-    before = deepcopy(state)
-    group = state["patrols"][group_key]
+    source_group = source_state["patrols"][group_key]
+    state = dict(source_state)
+    state["patrols"] = dict(source_state["patrols"])
+    group = clone_simulation_tree(source_group)
+    state["patrols"][group_key] = group
+    before = source_group
     squad = (
         group.setdefault(
             "squad",
@@ -497,6 +536,15 @@ def attach(service, party, session_id, now):
     settlement = simulation.catalog["maps"][map_id].get("settlement", map_id)
     raid = state["towns"].get(settlement, {}).get("raid")
     squad["defending_raid"] = bool(raid and raid["phase"] == "siege")
+    route = simulation.catalog["maps"][map_id]["route"]
+    if not squad.get("patrol_route_initialized"):
+        leader = next(iter(squad["members"].values()))
+        squad["route_index"] = min(
+            range(len(route)),
+            key=lambda index: tactics.distance(leader["position"], route[index]),
+        )
+        squad["direction"] = 1
+        squad["patrol_route_initialized"] = True
     for index, member in enumerate(squad["members"].values()):
         member.setdefault("role", "archer" if index == 1 else "knight")
     _repair_positions(squad, fields.MAPS[map_id])
@@ -527,7 +575,7 @@ def _repair_positions(squad, preset):
         occupied.append(member["position"])
 
 
-def commit(service, party, context, session_id, now):
+def commit(world_life, party, context, session_id, now):
     if context is None:
         return
     squad = context["squad"]
@@ -547,7 +595,7 @@ def commit(service, party, context, session_id, now):
             if squad["mode"] != "down"
             else squad["fallback_at"]
         )
-    if context["state"] != context["before"]:
+    if context["squad"] != context["before"]:
         if squad["mode"] != "patrol":
             party["autosave_checkpoint"] = party.get("autosave_checkpoint", 0) + 1
-        service.world_life.save(context["realm"], context["state"])
+        world_life.save(context["realm"], context["state"])

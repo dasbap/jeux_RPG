@@ -138,7 +138,7 @@ def test_host_runtime_migrates_historical_file_backed_database(tmp_path):
 
     host = P2PHostRuntime(database_path=str(database_path))
     try:
-        assert schema.current_version(host.db) == 4
+        assert schema.current_version(host.db) == 5
         player = host.db.execute(
             "SELECT name, class_name, hp, damage FROM players WHERE id=?",
             ("legacy-player",),
@@ -235,6 +235,37 @@ def test_resume_rejects_expired_and_revoked_tokens():
 
 def test_resume_token_expiry_is_bounded():
     assert RESUME_TOKEN_TTL_SECONDS == 30 * 24 * 60 * 60
+
+
+def test_host_rejects_untrusted_incoming_command_parameters():
+    host = P2PHostRuntime()
+    try:
+        host.register("invalid-command-client", "Client invalide", "Knight", "6" * 64)
+        session_count = host.service.simulation_store.count_sessions()
+        for request_id, params in (
+            ("invalid-command-01", []),
+            ("invalid-command-02", {"unexpected": "forged-value"}),
+            ("invalid-command-03", {"token": "forged-token"}),
+            ("invalid-command-04", {"request_id": "forged-request"}),
+            ("invalid-command-05", {"action": "create"}),
+            ("invalid-command-06", {"_compact": True}),
+        ):
+            response = json.loads(
+                host.handle(
+                    {
+                        "type": "command",
+                        "client_id": "invalid-command-client",
+                        "request_id": request_id,
+                        "action": "tutorial",
+                        "params": params,
+                    }
+                )
+            )
+            assert response["status"] == 400
+            assert response["body"]["error"] == "invalid_command"
+        assert host.service.simulation_store.count_sessions() == session_count
+    finally:
+        host.close()
 
 
 def test_resume_rejects_malformed_or_unchanged_rotation_token():
@@ -1408,6 +1439,67 @@ def test_corrupt_file_backed_host_database_is_rejected_without_reset(tmp_path):
     assert database_path.read_bytes() == original
 
 
+def test_token_precheck_avoids_duplicate_player_lookup_without_bypassing_auth(
+    monkeypatch,
+):
+    host = P2PHostRuntime()
+    try:
+        host.register("token-cache-client", "Client authentifié", "Knight", "a" * 64)
+        internal_token = host.clients["token-cache-client"]["token"]
+        player_lookups = 0
+        find_player = host.service.player_store.find_player_by_id
+
+        def counted_player_lookup(player_id):
+            nonlocal player_lookups
+            player_lookups += 1
+            return find_player(player_id)
+
+        monkeypatch.setattr(
+            host.service.player_store, "find_player_by_id", counted_player_lookup
+        )
+
+        assert host._token("token-cache-client") == internal_token
+        assert player_lookups == 0
+
+        player_id = host.client_store.find("token-cache-client")["player_id"]
+        host.db.execute(
+            "UPDATE players SET token_hash=? WHERE id=?",
+            (digest("rotated-internal-token"), player_id),
+        )
+
+        with pytest.raises(GameError) as rejected:
+            host.state("token-cache-client")
+
+        assert rejected.value.code == "unauthorized"
+        assert "token-cache-client" not in host.clients
+        assert player_lookups == 0
+    finally:
+        host.close()
+
+
+def test_token_precheck_still_rejects_expired_and_revoked_clients():
+    host = P2PHostRuntime()
+    try:
+        host.register("expired-token-client", "Client expiré", "Knight", "b" * 64)
+        host.db.execute(
+            "UPDATE p2p_clients SET expires_at=? WHERE client_id=?",
+            (time.time() - 1, "expired-token-client"),
+        )
+
+        with pytest.raises(GameError) as expired:
+            host.state("expired-token-client")
+        assert expired.value.code == "unauthorized"
+
+        host.register("revoked-token-client", "Client révoqué", "Knight", "c" * 64)
+        host.revoke("revoked-token-client")
+
+        with pytest.raises(GameError) as revoked:
+            host.state("revoked-token-client")
+        assert revoked.value.code == "unauthorized"
+    finally:
+        host.close()
+
+
 def test_revoke_invalidates_internal_runtime_authentication():
     host = P2PHostRuntime()
     try:
@@ -2085,6 +2177,347 @@ def test_p2p_storage_failure_rolls_back_command_and_allows_idempotent_retry():
         host.close()
 
 
+def _assert_p2p_mutation_failure_rolls_back_and_retries(
+    host,
+    client_id,
+    session_id,
+    request_id,
+    action,
+    params,
+    world_state_reader=None,
+):
+    player_id = host.db.execute(
+        "SELECT player_id FROM p2p_clients WHERE client_id=?",
+        (client_id,),
+    ).fetchone()["player_id"]
+    before_party = host.db.execute(
+        "SELECT data FROM tutorials WHERE session_id=?",
+        (session_id,),
+    ).fetchone()["data"]
+    before_session = tuple(
+        host.db.execute(
+            "SELECT state, revision FROM sessions WHERE id=?",
+            (session_id,),
+        ).fetchone()
+    )
+    before_events = host.db.execute(
+        "SELECT COUNT(*) FROM events WHERE session_id=?",
+        (session_id,),
+    ).fetchone()[0]
+    before_receipts = host.db.execute(
+        "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+        (player_id, request_id),
+    ).fetchone()[0]
+    before_world = world_state_reader() if world_state_reader else None
+
+    host.db.execute(
+        f"""
+        CREATE TRIGGER reject_p2p_mutation_event
+        BEFORE INSERT ON events
+        WHEN NEW.session_id = '{session_id}'
+        BEGIN
+            SELECT RAISE(ABORT, 'injected P2P mutation sync failure');
+        END
+        """
+    )
+    request = {
+        "type": "command",
+        "client_id": client_id,
+        "request_id": request_id,
+        "action": action,
+        "params": params,
+    }
+    failed = json.loads(host.handle(request))
+
+    assert failed["status"] == 503
+    assert failed["body"]["error"] == "host_storage_unavailable"
+    assert (
+        host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        == before_party
+    )
+    assert (
+        tuple(
+            host.db.execute(
+                "SELECT state, revision FROM sessions WHERE id=?",
+                (session_id,),
+            ).fetchone()
+        )
+        == before_session
+    )
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        == before_events
+    )
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+            (player_id, request_id),
+        ).fetchone()[0]
+        == before_receipts
+    )
+    if world_state_reader:
+        assert world_state_reader() == before_world
+
+    host.db.execute("DROP TRIGGER reject_p2p_mutation_event")
+    retried = json.loads(host.handle(request))
+
+    assert retried["status"] == 200
+    assert retried["body"]["session"]["revision"] == before_session[1] + 1
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+            (player_id, request_id),
+        ).fetchone()[0]
+        == 1
+    )
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        == before_events + 1
+    )
+
+    replayed = json.loads(host.handle(request))
+    assert replayed == retried
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM receipts WHERE player_id=? AND request_id=?",
+            (player_id, request_id),
+        ).fetchone()[0]
+        == 1
+    )
+    assert (
+        host.db.execute(
+            "SELECT COUNT(*) FROM events WHERE session_id=?",
+            (session_id,),
+        ).fetchone()[0]
+        == before_events + 1
+    )
+    return retried
+
+
+def test_p2p_movement_failure_rolls_back_state_and_keeps_other_session_independent():
+    host = P2PHostRuntime()
+    try:
+        host.register("atomic-move", "Déplacement atomique", "Knight", "c" * 64)
+        host.register("atomic-healthy", "Session saine", "Mage", "d" * 64)
+        failed_session = host.command(
+            "atomic-move", "atomic-move-tutorial", "tutorial", {}
+        )["session"]
+        healthy_session = host.command(
+            "atomic-healthy", "atomic-healthy-tutorial", "tutorial", {}
+        )["session"]
+        failed_id = failed_session["id"]
+        healthy_id = healthy_session["id"]
+
+        for session_id in (failed_id, healthy_id):
+            party = json.loads(
+                host.db.execute(
+                    "SELECT data FROM tutorials WHERE session_id=?",
+                    (session_id,),
+                ).fetchone()["data"]
+            )
+            party.update(
+                step="travel",
+                position="rosee",
+                quest="completed",
+                visited=["clearing", "rosee", "lisiere"],
+            )
+            host.db.execute(
+                "UPDATE tutorials SET data=? WHERE session_id=?",
+                (json.dumps(party), session_id),
+            )
+
+        healthy_before = host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (healthy_id,),
+        ).fetchone()["data"]
+        healthy_revision = healthy_session["revision"]
+        retried = _assert_p2p_mutation_failure_rolls_back_and_retries(
+            host,
+            "atomic-move",
+            failed_id,
+            "atomic-move-fail",
+            "move",
+            {
+                "session_id": failed_id,
+                "revision": failed_session["revision"],
+                "destination": "brume",
+            },
+        )
+
+        assert retried["body"]["session"]["tutorial"]["moving"]
+        assert (
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (healthy_id,),
+            ).fetchone()["data"]
+            == healthy_before
+        )
+        assert host.state("atomic-healthy", healthy_id)["revision"] == healthy_revision
+
+        healthy_move = host.command(
+            "atomic-healthy",
+            "atomic-healthy-move",
+            "move",
+            {
+                "session_id": healthy_id,
+                "revision": healthy_revision,
+                "destination": "brume",
+            },
+        )
+        assert healthy_move["session"]["revision"] == healthy_revision + 1
+    finally:
+        host.close()
+
+
+def test_p2p_combat_failure_rolls_back_damage_events_and_revision():
+    host = P2PHostRuntime()
+    try:
+        registered = host.register(
+            "atomic-combat",
+            "Combat atomique",
+            "Knight",
+            "e" * 64,
+        )
+        created = host.command(
+            "atomic-combat", "atomic-combat-tutorial", "tutorial", {}
+        )["session"]
+        session_id = created["id"]
+        player_id = registered["player"]["id"]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        tutorial.spawn(
+            party,
+            host.service.clock.now(),
+            lambda: 0.0,
+            [],
+            origin="explore",
+        )
+        party["battle"]["players"][player_id].update(
+            position=[9, 5],
+            hidden=False,
+        )
+        party["mobs"][0]["position"] = [9, 4]
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        before_hp = party["mobs"][0]["stats"]["hp"]["current"]
+
+        retried = _assert_p2p_mutation_failure_rolls_back_and_retries(
+            host,
+            "atomic-combat",
+            session_id,
+            "atomic-combat-strike",
+            "strike",
+            {
+                "session_id": session_id,
+                "revision": created["revision"],
+                "target": "mob",
+            },
+        )
+
+        saved = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        assert saved["mobs"][0]["stats"]["hp"]["current"] < before_hp
+        assert retried["body"]["session"]["revision"] == created["revision"] + 1
+    finally:
+        host.close()
+
+
+def test_p2p_world_update_failure_rolls_back_world_player_and_revision():
+    host = P2PHostRuntime(clock=P2PClock(), living_world=True)
+    try:
+        registered = host.register(
+            "atomic-world",
+            "Monde atomique",
+            "Knight",
+            "f" * 64,
+        )
+        created = host.command("atomic-world", "atomic-world-tutorial", "tutorial", {})[
+            "session"
+        ]
+        session_id = created["id"]
+        player_id = registered["player"]["id"]
+        life = host.service.world_life
+        town_id = sorted(life.simulation.catalog["towns"])[0]
+        party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        party.update(
+            position=town_id,
+            battle=None,
+            mobs=[],
+            mob=None,
+            transit=None,
+            journey=[],
+            field_mode=False,
+        )
+        party.pop("field_map", None)
+        party["gold"][player_id] = 100
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (json.dumps(party), session_id),
+        )
+        state = life.advance(1, 0)
+        state["towns"][town_id]["food"] = 0
+        state["towns"][town_id]["wood"] = 0
+        with host.service._transaction():
+            life.save(1, state)
+        before_gold = party["gold"][player_id]
+
+        def world_state():
+            return life.load(1, 0)
+
+        retried = _assert_p2p_mutation_failure_rolls_back_and_retries(
+            host,
+            "atomic-world",
+            session_id,
+            "atomic-world-help",
+            "world_help",
+            {
+                "session_id": session_id,
+                "revision": created["revision"],
+                "town": town_id,
+                "kind": "supply",
+            },
+            world_state_reader=world_state,
+        )
+
+        saved_party = json.loads(
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+        )
+        saved_world = life.load(1, 0)
+        assert saved_party["gold"][player_id] == before_gold - 10
+        assert saved_world["towns"][town_id]["food"] == 5
+        assert saved_world["towns"][town_id]["wood"] == 3
+        assert retried["body"]["session"]["revision"] == created["revision"] + 1
+    finally:
+        host.close()
+
+
 def test_p2p_state_projects_only_the_requesting_players_private_npc_notebook():
     host = P2PHostRuntime()
     try:
@@ -2333,3 +2766,99 @@ def test_bard_and_adventurer_reports_filter_private_quest_news():
     assert identifiers == {"barde-public", "aventurier-public"}
     assert all(item["message"] == "Nouvelle publique" for item in news)
     assert npc_notes.view(party, "player-two")["news"] == []
+
+
+def test_resume_rejects_corrupt_snapshot_and_rolls_back_token_rotation():
+    host = P2PHostRuntime()
+    try:
+        registered = host.register(
+            "corrupt-snapshot-client",
+            "Client snapshot corrompu",
+            "Knight",
+            "d" * 64,
+        )
+        created = host.command(
+            "corrupt-snapshot-client",
+            "corrupt-snapshot-tutorial",
+            "tutorial",
+            {"field_mode": True},
+        )
+        session_id = created["session"]["id"]
+        player_id = registered["player"]["id"]
+        original_client = host.client_store.find("corrupt-snapshot-client")
+        original_player = host.service.player_store.find_player_by_id(player_id)
+        original_snapshot = host.db.execute(
+            "SELECT data FROM tutorials WHERE session_id=?",
+            (session_id,),
+        ).fetchone()["data"]
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            ("{invalid snapshot", session_id),
+        )
+
+        response = json.loads(
+            host.handle(
+                {
+                    "type": "resume",
+                    "client_id": "corrupt-snapshot-client",
+                    "resume_token": "d" * 64,
+                    "next_resume_token": "e" * 64,
+                    "session_id": session_id,
+                }
+            )
+        )
+
+        assert response["status"] == 503
+        assert response["body"]["error"] == "host_storage_unavailable"
+        restored_client = host.client_store.find("corrupt-snapshot-client")
+        restored_player = host.service.player_store.find_player_by_id(player_id)
+        assert (
+            restored_client["resume_token_hash"] == original_client["resume_token_hash"]
+        )
+        assert restored_client["revoked"] == original_client["revoked"]
+        assert restored_player["token_hash"] == original_player["token_hash"]
+        assert (
+            host.db.execute(
+                "SELECT data FROM tutorials WHERE session_id=?",
+                (session_id,),
+            ).fetchone()["data"]
+            == "{invalid snapshot"
+        )
+
+        host.db.execute(
+            "UPDATE tutorials SET data=? WHERE session_id=?",
+            (original_snapshot, session_id),
+        )
+        recovered = json.loads(
+            host.handle(
+                {
+                    "type": "resume",
+                    "client_id": "corrupt-snapshot-client",
+                    "resume_token": "d" * 64,
+                    "next_resume_token": "f" * 64,
+                    "session_id": session_id,
+                }
+            )
+        )
+        assert recovered["status"] == 200
+        assert (
+            host.client_store.find("corrupt-snapshot-client")["resume_token_hash"]
+            != original_client["resume_token_hash"]
+        )
+    finally:
+        host.close()
+
+
+def test_p2p_host_initializes_version_sidecar_without_changing_tutorial_schema():
+    host = P2PHostRuntime()
+    try:
+        columns = {
+            row["name"] for row in host.db.execute("PRAGMA table_info(tutorials)")
+        }
+        assert columns == {"session_id", "data"}
+        sidecar = host.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='p2p_tutorial_versions'"
+        ).fetchone()
+        assert sidecar is not None
+    finally:
+        host.close()

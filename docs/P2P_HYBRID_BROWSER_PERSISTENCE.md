@@ -1,7 +1,7 @@
 # Étude — persistance navigateur du runtime P2P
 
-État : prototype IDBFS et reprise durable implémentés ; CI complète verte sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`.  
-Date : 7 décembre 2026  
+État : prototype IDBFS et reprise durable implémentés ; validation CI actuelle documentée dans la section du 17 décembre 2026.  
+Date de création : 7 décembre 2026  
 Runtime : Pyodide 314.0.7 dans un SharedWorker ; SQLite Python fichier-backed sous `/p2p-data/host.sqlite3`.
 
 ## Constat
@@ -112,3 +112,75 @@ Il ne reste que les validations complémentaires : campagne complète sur le HEA
 ## Validation CI — 10 décembre 2026
 
 La CI complète est verte sur le HEAD `2d9b3abcc7f334645e77f5c233d3ce7715ad9001`. Le test Node/Pyodide interrompt une transaction IndexedDB pendant `syncfs`, vérifie le refus de la mutation, restaure le stockage dans un nouveau runtime et confirme que la reprise idempotente ne crée qu'une seule session. Un test SQLite fichier-backed part d'une base historique en version 1 et vérifie la migration jusqu'à la version 4 avec conservation des données. Ces scénarios ne démontrent ni une saturation réelle du quota ni Safari natif.
+
+
+## État vérifié sur la branche P2P — 16 décembre 2026
+
+Le workflow `Tests du moteur et du POC` du HEAD `a4e58265f48e446ec4fa7db0f77adc31c07ba5a2` a exécuté avec succès la suite UI `p2p`, qui lance les scénarios Node/Pyodide et le parcours navigateur sous Chromium, Firefox et WebKit. Le workflow `Performance du moteur` a également réussi le benchmark Pyodide/SharedWorker et la comparaison avec le runtime Python natif.
+
+Cette validation confirme le comportement automatisé sur les navigateurs de CI ; elle ne transforme pas les simulations en preuve d'une conservation garantie des données sur un appareil réel.
+
+### Limite explicite sur la persistance du navigateur
+
+Le test relève `navigator.storage.persisted()` et `navigator.storage.estimate()`, mais ne demande pas l'octroi de persistance avec `navigator.storage.persist()`. Le rapport du benchmark observé indique `storagePersistenceGranted: false`. Le runtime ne doit donc pas présenter IDBFS comme protégé contre l'éviction du navigateur.
+
+L'appel à `StorageManager.persist()` doit être conçu comme une demande explicite depuis le contexte de page, avec une explication à l'utilisateur et un résultat observable ; il ne doit pas être ajouté automatiquement au démarrage du SharedWorker ni être traité comme une garantie universelle. Il faut encore décider du parcours produit et vérifier le comportement dans les navigateurs cibles.
+
+Restent non démontrés : saturation réelle du quota, éviction effective, effacement des données du site, mode privé, coupure physique arbitraire pendant une synchronisation, et Safari natif sur macOS/iOS. IDBFS reste donc un prototype persistant soumis aux politiques du navigateur, pas une sauvegarde durable garantie.
+
+
+## Demande explicite de protection du stockage — 16 décembre 2026
+
+Le menu Options expose maintenant une action utilisateur « Demander la protection du stockage ». L'action appelle `navigator.storage.persist()` directement depuis le clic, puis lit `persisted()` et `estimate()`. Le résultat distingue API indisponible, autorisation refusée et autorisation accordée ; l'interface ne présente pas l'autorisation comme une sauvegarde et recommande toujours l'export régulier.
+
+Le test Node `test/e2e/node/verify_browser_storage.cjs` couvre l'octroi, le refus, l'absence d'API et les informations de quota. Il est ajouté à la suite UI de la CI.
+
+**Limite :** l'octroi réel dépend du navigateur, de l'origine et de sa politique. Il ne peut pas être forcé par un test automatisé sans simuler l'API ; le résultat réel doit être vérifié après clic dans chaque navigateur cible. L'autorisation ne protège pas contre l'effacement volontaire des données du site, la panne matérielle ou la corruption.
+
+
+## État actuel — 17 décembre 2026
+
+La demande explicite de protection navigateur décrite ci-dessus est désormais implémentée dans Options. Les sections antérieures qui indiquent que `navigator.storage.persist()` n'est pas encore demandé décrivent l'état historique du 16 décembre avant ce changement ; elles sont remplacées par cette section.
+
+### Validation de référence
+
+Le workflow « Performance du moteur », run [50056909480](https://github.com/dasbap/jeux_RPG/actions/runs/50056909480), a terminé avec succès les comparaisons Python natif / Pyodide SharedWorker pour 2, 4 et 8 clients. Chaque comparaison valide 12 ticks, la même graine et les mêmes actions, les mêmes comptes de sessions/entités et la révision 4 → 16. Le p95 CPU Pyodide par session est respectivement de 19,2 ms, 20,5 ms et 18,45 ms, sous le budget de 100 ms/session/tick. Les reprises après redémarrage du worker et la restauration des révisions sont vérifiées pour les clients du scénario.
+
+Le workflow « Tests du moteur et du POC » du HEAD code `f4177304601517ab0f4d6159193d07d914d5e947` passe les scénarios P2P sur Chromium, Firefox et WebKit, ainsi que les tests Node/Pyodide. Le test de stockage navigateur couvre explicitement l'octroi, le refus, l'absence d'API et les informations de quota. Le test de panne injectée couvre `QuotaExceededError` et le refus des mutations suivantes en état dégradé.
+
+### Résultat de persistance du runner
+
+Le rapport Chromium de CI indique `storagePersistenceGranted: false`. Cela signifie que le navigateur n'a pas accordé la protection contre l'éviction dans cet environnement. L'application doit donc conserver le message de refus et recommander l'export ; elle ne doit pas présenter IDBFS comme une sauvegarde durable garantie.
+
+### Limites terrain non couvertes par la clôture du prototype
+
+L'épuisement réel du quota, l'éviction effective, le mode privé, l'effacement volontaire des données du site, une coupure physique arbitraire pendant une synchronisation et Safari natif macOS/iOS exigent un environnement réel. WebKit sous Linux et les API simulées ne sont pas une preuve de ces comportements. Le runtime serveur reste le chemin de repli ; aucun déploiement ni activation en production n'est autorisé par cette validation.
+
+
+## Validation sur le HEAD final de la PR #131 — 17 décembre 2026
+
+**HEAD :** `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931`. **Workflow Performance :** [run 50061376453](https://github.com/dasbap/jeux_RPG/actions/runs/50061376453), artefact `performance`.
+
+Les cinq workflows du HEAD sont verts : Lint, Installation, Client Windows, Tests moteur/POC et Performance. Les rapports natif/Pyodide couvrent 2, 4 et 8 clients, avec 1, 2 et 4 sessions, 5, 10 et 20 entités, 12 ticks et révisions 4 → 16. Le p95 CPU Pyodide par session est de 24,80 / 21,20 / 18,85 ms ; le p95 mural est de 30,30 / 48,40 / 80,20 ms. Tous respectent le budget de 100 ms CPU par session/tick. Les horloges CPU natives et Pyodide étant différentes, les comparaisons CPU restent indicatives.
+
+Les tests automatisés couvrent la fermeture des ports/pages, la reprise après redémarrage du SharedWorker, la rotation et la réutilisation refusée des jetons, les échecs de synchronisation, le quota injecté et l'indisponibilité de restauration simulée. La restauration depuis un nouveau runtime confirme que l'inscription refusée n'a pas été persistée.
+
+**Limites terrain :** aucun test n'a provoqué une saturation physique du quota IndexedDB ni une éviction réelle. Le mode privé, l'effacement des données du site et Safari natif macOS/iOS restent à vérifier sur appareils réels. WebKit CI ne vaut pas validation Safari. La demande de persistance navigateur peut être refusée ; l'export et le runtime serveur restent nécessaires comme solutions de repli.
+
+Les validations du HEAD `f417730` mentionnées plus haut sont historiques ; cette section est la référence pour `70fc3be05b2bb13778fa69f25a8bcd51c9cb5931`. Aucun déploiement ni activation en production n'a été effectué.
+
+
+## Validation des restaurations P2P — 17 décembre 2026
+
+Le schéma SQLite commun reste en version 4. La table `tutorials` reste inchangée ; le runtime P2P initialise séparément la table latérale `p2p_tutorial_versions` et la table de clients `p2p_clients`. Le format de snapshot courant est la version 1. Les lignes historiques non versionnées sont traitées comme version 0 : elles ne sont promues en version 1 qu'après validation complète, dans une transaction qui ne réécrit pas le JSON. Les versions inconnues, les données mal formées, les champs fondamentaux manquants et les valeurs numériques non finies sont refusés sans écrasement.
+
+La validation stricte est activée uniquement dans `P2PHostRuntime`. Le `SQLiteSimulationStore` du `GameService` ordinaire conserve le mode historique par défaut afin de ne pas modifier la restauration du mode solo.
+
+Les enregistrements de reprise P2P sont contrôlés à la lecture. Une corruption entraîne une réponse `503 host_storage_unavailable`. Le chargement du snapshot et la rotation du jeton de reprise restent dans la même transaction : un refus de restauration annule la rotation et conserve les données originales.
+
+La spécification et les limites sont détaillées dans [P2P_PERSISTED_RESTORE_VALIDATION.md](P2P_PERSISTED_RESTORE_VALIDATION.md). Les tests automatisés prouvent les refus et les rollbacks SQLite ; ils ne fournissent pas de mécanisme de réparation des données déjà corrompues. Une copie de sauvegarde préalable reste nécessaire pour toute intervention manuelle.
+
+
+## Versionnement isolé des snapshots P2P — 17 décembre 2026
+
+Le versionnement des snapshots est stocké dans la table latérale `p2p_tutorial_versions`, initialisée par `SQLiteSimulationStore.ensure_schema()`. La table historique `tutorials` reste strictement inchangée : les imports/exports de sauvegardes solo qui utilisent son schéma à deux colonnes conservent leur compatibilité. Le chemin `GameService` ordinaire ne crée ni ne consulte la table latérale ; seul `P2PHostRuntime` active la validation stricte.

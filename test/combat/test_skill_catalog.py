@@ -67,6 +67,49 @@ def test_human_class_has_level_stats_energies_and_reused_skills(catalog):
     assert "Stab" not in tutorial.blueprint("sentinelle", 1).skills
 
 
+def test_native_mob_skills_have_independent_cooldowns():
+    native_name = next(iter(skill_catalog.builtins()))
+    ability = {"native": native_name}
+    first = mob_abilities.native_skill(ability)
+    second = mob_abilities.native_skill(ability)
+
+    first.current_cooldown = 5
+
+    assert first is not second
+    assert second.current_cooldown == 0
+    assert first.effects is second.effects
+
+
+def test_tutorial_unpack_clones_cached_blueprint_state(catalog):
+    party = tutorial.new_party(
+        [
+            {"id": "blueprint-first", "name": "Premier", "class_name": "sentinelle"},
+            {"id": "blueprint-second", "name": "Second", "class_name": "sentinelle"},
+        ]
+    )
+    tutorial.migrate(party, 0)
+    first = tutorial.unpack(party["characters"]["blueprint-first"])
+    second = tutorial.unpack(party["characters"]["blueprint-second"])
+    skill_name = next(iter(first.skills))
+
+    first.hp.current_value -= 1
+    first.skills[skill_name].current_cooldown = 7
+
+    assert first.hp is not second.hp
+    assert first.skills[skill_name] is not second.skills[skill_name]
+    assert second.hp.current_value == second.hp.value
+    assert second.skills[skill_name].current_cooldown == 0
+    assert first.class_table is not second.class_table
+    class_skill_name = next(iter(first.class_table["class_skills_dict"]["level 1"]))
+    first_class_skill = first.class_table["class_skills_dict"]["level 1"][
+        class_skill_name
+    ]
+    second_class_skill = second.class_table["class_skills_dict"]["level 1"][
+        class_skill_name
+    ]
+    assert first_class_skill is not second_class_skill
+
+
 def test_zero_range_excludes_other_entities_even_on_same_cell(catalog):
     p = tutorial.new_party(
         [

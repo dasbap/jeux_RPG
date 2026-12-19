@@ -3,6 +3,25 @@
 function updateSaveTools() {
   const options = $("options-view");
   if (!options) return;
+  let storageTools = $("browser-storage-tools");
+  if (!storageTools) {
+    storageTools = document.createElement("section");
+    storageTools.id = "browser-storage-tools";
+    const title = document.createElement("h4");
+    title.textContent = "Protection des sauvegardes navigateur";
+    const help = document.createElement("p");
+    help.textContent = "Demandez au navigateur de protéger les données de ce site contre l’éviction automatique. Cela ne remplace pas une sauvegarde exportée et le navigateur peut refuser.";
+    const status = document.createElement("p");
+    status.id = "browser-storage-status";
+    status.setAttribute("role", "status");
+    const button = document.createElement("button");
+    button.id = "browser-storage-request";
+    button.type = "button";
+    button.textContent = "Demander la protection du stockage";
+    button.addEventListener("click", requestBrowserStorage);
+    storageTools.append(title, help, status, button);
+    options.append(storageTools);
+  }
   let tools = $("online-save-tools");
   if (!tools) {
     tools = document.createElement("section"); tools.id = "online-save-tools";
@@ -31,6 +50,31 @@ function updateSaveTools() {
   tools.hidden = gameMode !== "online";
   $("online-export").disabled = gameMode !== "online" || busy || !token || !selected;
   $("online-save-character").textContent = selected ? `Personnage : ${selected.name}` : "Choisissez un personnage en ligne pour le télécharger.";
+}
+
+
+async function requestBrowserStorage() {
+  const button = $("browser-storage-request");
+  const status = $("browser-storage-status");
+  if (!button || !status || typeof globalThis.requestRpgStoragePersistence !== "function") return;
+  button.disabled = true;
+  status.textContent = "Demande de protection en cours…";
+  try {
+    const result = await globalThis.requestRpgStoragePersistence();
+    if (!result.supported) {
+      status.textContent = "Ce navigateur ne propose pas l’API de protection du stockage.";
+      return;
+    }
+    const usage = result.usage === null ? "inconnue" : (result.usage / 1048576).toFixed(1) + " Mio";
+    const quota = result.quota === null ? "inconnu" : (result.quota / 1048576).toFixed(1) + " Mio";
+    status.textContent = result.persisted
+      ? "Protection accordée. Utilisation : " + usage + " sur " + quota + "."
+      : "Protection refusée ou non accordée. Utilisation : " + usage + " sur " + quota + ". Exportez régulièrement vos sauvegardes.";
+  } catch (error) {
+    status.textContent = "Impossible de demander la protection : " + error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function downloadSaveFile(bytes, filename) {

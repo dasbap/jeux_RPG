@@ -1,10 +1,10 @@
 import math
 import re
-from copy import deepcopy
 
 from jeuxRPG._class.res.character.class_models import MODELS
 
 from .content import DATA
+from .simulation_copy import clone_simulation_tree
 
 RANKS = ("SSS", "SS", "S", "AA", "A", "B", "C", "D", "E")
 
@@ -28,7 +28,7 @@ def resolve(mobs, identifier, visited=None):
     if identifier not in mobs or identifier in visited:
         raise ValueError("Sous-espèce : parent inconnu ou cycle.")
     visited.add(identifier)
-    item = deepcopy(mobs[identifier])
+    item = clone_simulation_tree(mobs[identifier])
     parent = item.get("parent")
     if parent:
         base = resolve(mobs, parent, visited)
@@ -217,7 +217,7 @@ def validate_mobs(mobs, classes=None, xp_classes=None):
                 )
         _validate_mob_rewards(item)
         _validate_mob_abilities(item)
-    return deepcopy(mobs)
+    return clone_simulation_tree(mobs)
 
 
 def level_factor(mob_level, player_level, gameplay=None):
@@ -260,7 +260,7 @@ def experience(mob, player_level, base, models=None, gameplay=None):
 
 def drop_rules(definition, legacy_rare):
     if "drops" in definition:
-        return deepcopy(definition["drops"])
+        return clone_simulation_tree(definition["drops"])
     return [
         {
             "item": item,

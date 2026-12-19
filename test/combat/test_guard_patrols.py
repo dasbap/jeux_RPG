@@ -7,7 +7,14 @@ from test_living_world_service import Clock, game, party_of, prepare  # noqa: F4
 from test_single_runtime import d1  # noqa: F401
 from test_tactics import party
 
-from jeuxRPG.multiplayer import fields, guard_patrols, tactics
+from jeuxRPG.multiplayer import (
+    fields,
+    guard_patrols,
+    living_world_catalog,
+    progression,
+    tactics,
+    tutorial,
+)
 
 
 @pytest.fixture
@@ -50,6 +57,70 @@ def arena(monkeypatch):
     mob["stats"]["endurance"] = {"max": 0, "current": 0}
     data["battle"]["guard_patrol"] = squad
     return data, squad, preset
+
+
+def test_guard_patrol_attachment_clones_state_without_deepcopy(monkeypatch):
+    class Simulation:
+        catalog = {"maps": {"test_map": {"route": [[1, 1], [2, 1]]}}}
+
+        def catching_up(self, state, game_time):
+            return False
+
+    source_squad = {
+        "mode": "patrol",
+        "owner": None,
+        "lease_until": 0,
+        "patrol_route_initialized": True,
+        "members": {
+            "guard-1": {
+                "id": "guard-1",
+                "position": [1, 1],
+                "home": [1, 1],
+            }
+        },
+    }
+    source_group = {
+        "kind": "guards",
+        "map": "test_map",
+        "squad": source_squad,
+    }
+    source_state = {"patrols": {"guards:test": source_group}, "towns": {}}
+
+    class World:
+        speed = 1
+        simulation = Simulation()
+
+        def current(self, realm, now):
+            return source_state
+
+    def forbidden_deepcopy(*args, **kwargs):
+        raise AssertionError("Le tick des patrouilles ne doit pas appeler deepcopy.")
+
+    monkeypatch.setattr(guard_patrols, "deepcopy", forbidden_deepcopy, raising=False)
+    monkeypatch.setattr(guard_patrols, "_repair_positions", lambda squad, preset: None)
+    monkeypatch.setattr(fields, "MAPS", {"test_map": {}})
+
+    party = {
+        "field_map": "test_map",
+        "characters": {"player-1": {}},
+        "battle": {"active": True},
+        "mobs": [],
+    }
+    context = guard_patrols.attach(
+        World(),
+        {"player-1": {"realm": 1}},
+        party,
+        "session-1",
+        10,
+        world_advanced=True,
+    )
+
+    assert context is not None
+    assert context["squad"] is not source_squad
+    assert context["state"] is not source_state
+    assert source_squad["owner"] is None
+    assert context["squad"]["owner"] == "session-1"
+    assert party["battle"]["guard_patrol"] is context["squad"]
 
 
 def test_guards_attack_nearby_hostiles_without_player_orders(arena):
@@ -198,12 +269,46 @@ def test_another_session_cannot_double_tick_an_engaged_patrol(game):  # noqa: F8
     _, session, town = town_party(game)
     data = party_of(game, session)
     with game._transaction():
-        first = guard_patrols.attach(game, data, session["id"], 0)
+        first = guard_patrols.attach(
+            game.world_life, game.runtime_presence, data, session["id"], 0
+        )
         first["squad"]["mode"] = "combat"
-        guard_patrols.commit(game, data, first, session["id"], 0)
+        guard_patrols.commit(game.world_life, data, first, session["id"], 0)
     _, other, _ = town_party(game, "Bob")
     with game._transaction():
-        assert guard_patrols.attach(game, party_of(game, other), other["id"], 0) is None
+        assert (
+            guard_patrols.attach(
+                game.world_life,
+                game.runtime_presence,
+                party_of(game, other),
+                other["id"],
+                0,
+            )
+            is None
+        )
+
+
+def test_attach_reuses_world_already_advanced_for_tick(game, monkeypatch):  # noqa: F811
+    _, session, _ = town_party(game)
+    game.tick()
+    data = party_of(game, session)
+    world = game.world_life
+    monkeypatch.setattr(
+        world,
+        "advance",
+        lambda *args: pytest.fail("Le monde ne doit pas être avancé une seconde fois."),
+    )
+    with game._transaction():
+        context = guard_patrols.attach(
+            world,
+            game.runtime_presence,
+            data,
+            session["id"],
+            0,
+            world_advanced=True,
+        )
+        assert context is not None
+        guard_patrols.commit(world, data, context, session["id"], 0)
 
 
 def test_offscreen_recovery_is_bounded_and_idempotent(arena):
@@ -217,6 +322,37 @@ def test_offscreen_recovery_is_bounded_and_idempotent(arena):
     assert guard_patrols.settle_offscreen(group, 180)
     assert first["character"]["stats"]["hp"]["current"] == 45
     assert not guard_patrols.settle_offscreen(group, 180)
+
+
+def test_offscreen_patrols_move_and_light_torches_without_a_tactical_session(
+    arena, monkeypatch
+):
+    _, squad, preset = arena
+    route = [[8, 10], [9, 10], [10, 10], [11, 10], [12, 10], [13, 10]]
+    preset["decorations"] = [{"kind": "torch", "position": [12, 10]}]
+    for index, member in enumerate(squad["members"].values()):
+        member["position"] = [8, 10 + index]
+        member["home"] = member["position"][:]
+        member["next_move"] = 0
+    squad.update(route_index=2, direction=1, next_step=0, owner=None, lease_until=0)
+    group = {"map": "guard_arena", "squad": squad}
+    before = {key: member["position"][:] for key, member in squad["members"].items()}
+    from jeuxRPG.multiplayer.content import DATA
+
+    cycle = 86400
+    monkeypatch.setitem(DATA["world"], "day_cycle_real_seconds", cycle)
+    now = cycle * 9 / 24 * progression.RATIO
+
+    for step in range(1, 45):
+        guard_patrols.settle_offscreen(
+            group, now + step * guard_patrols.STEP, route, preset
+        )
+
+    assert any(
+        member["position"] != before[key] for key, member in squad["members"].items()
+    )
+    assert squad["torches"]["12,10"]["lit"]
+    assert squad["torches"]["12,10"]["by"] in squad["members"]
 
 
 @pytest.mark.parametrize("raid", [False, True])
@@ -296,9 +432,11 @@ def test_only_active_raid_in_the_patrol_village_disables_retreat(game, phase, ex
         state["towns"][town]["raid"] = {"phase": phase} if phase else None
         game.world_life.save(1, state)
         data = party_of(game, session)
-        context = guard_patrols.attach(game, data, session["id"], 0)
+        context = guard_patrols.attach(
+            game.world_life, game.runtime_presence, data, session["id"], 0
+        )
         assert context["squad"]["defending_raid"] is expected
-        guard_patrols.commit(game, data, context, session["id"], 0)
+        guard_patrols.commit(game.world_life, data, context, session["id"], 0)
 
 
 def test_guards_and_adventure_checkpoint_use_the_same_durable_batch(d1):  # noqa: F811
@@ -389,3 +527,70 @@ def test_guard_patrol_tick_replays_from_checkpoint():
             resumed.close()
 
     assert outcomes[0] == outcomes[1]
+
+
+def test_guard_attack_cooldown_uses_the_shared_game_time_scale(arena):
+    data, squad, _ = arena
+    archer = next(
+        member for member in squad["members"].values() if member["role"] == "archer"
+    )
+
+    tactics.advance(data, 0, lambda: 0.5)
+
+    assert archer["next_attack"] == pytest.approx(4.5 * progression.RATIO)
+
+
+def test_guards_resume_patrol_and_move_after_the_last_hostile_dies(arena):
+    data, squad, _ = arena
+    data["mobs"][0]["stats"]["hp"]["current"] = 1
+    before = {key: member["position"][:] for key, member in squad["members"].items()}
+
+    tactics.advance(data, 0, lambda: 0.5)
+
+    assert not data["mobs"]
+    assert squad["mode"] == "patrol"
+    assert squad.get("target") is None
+    assert all(member.get("aim") is None for member in squad["members"].values())
+    assert any(
+        member["position"] != before[key] for key, member in squad["members"].items()
+    )
+
+
+def test_rosee_guards_start_patrolling_from_their_rally_point():
+    route = living_world_catalog.build_catalog()["maps"]["rosee"]["route"]
+    preset = fields.MAPS["rosee"]
+    squad = guard_patrols.create(
+        "guards:rosee", {"name": "Rosée", "route": route}, preset, 0
+    )
+    actors = {
+        key: tutorial.unpack(member["character"])
+        for key, member in squad["members"].items()
+    }
+    before = {key: member["position"][:] for key, member in squad["members"].items()}
+
+    assert squad["route_index"] == len(route) // 2
+    assert squad["rally"] == route[squad["route_index"]]
+
+    guard_patrols._patrol(squad, {"route": route}, actors, preset, 0)
+
+    assert squad["route_index"] == len(route) // 2 + 1
+    assert any(
+        member["position"] != before[key] for key, member in squad["members"].items()
+    )
+
+
+def test_attach_and_commit_do_not_mutate_the_cached_world_state(game):  # noqa: F811
+    _, session, town = town_party(game)
+    source = game.world_life.advance(1, 0)
+    before = deepcopy(source)
+    data = party_of(game, session)
+
+    with game._transaction():
+        context = guard_patrols.attach(
+            game.world_life, game.runtime_presence, data, session["id"], 0
+        )
+        assert context is not None
+        context["squad"]["mode"] = "combat"
+        guard_patrols.commit(game.world_life, data, context, session["id"], 0)
+
+    assert source == before

@@ -421,6 +421,37 @@ def test_save_failure_keeps_changes_for_retry(monkeypatch):
     asyncio.run(run())
 
 
+def test_state_subscribers_are_notified_after_authoritative_commands():
+    store = RuntimeStore(ENV)
+    player = store.request(
+        message("/api/register", {"name": "Alice", "class_name": "Knight"})
+    )["body"]
+    coordinator = Coordinator(ENV, store=store)
+    updates = asyncio.Queue(maxsize=1)
+    coordinator.state_subscribers.add(updates)
+
+    async def run():
+        try:
+            result = await coordinator.rpc(
+                message(
+                    "/api/commands",
+                    {
+                        "request_id": uuid.uuid4().hex,
+                        "action": "tutorial",
+                        "params": {},
+                    },
+                    player["token"],
+                )
+            )
+            assert result["status"] == 200
+            assert updates.get_nowait() is True
+        finally:
+            coordinator.state_subscribers.discard(updates)
+            await coordinator.close()
+
+    asyncio.run(run())
+
+
 def test_websocket_rpc_push_and_origin_protection():
     store = RuntimeStore(ENV)
     coordinator = Coordinator(ENV, store=store)
