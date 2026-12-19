@@ -1,5 +1,7 @@
 # Bascule D1 de production — 6 novembre 2026
 
+> Archive de la bascule et des vérifications effectuées les 6 et 13 novembre 2026. Les déploiements, healthchecks et paramètres décrits ci-dessous sont des observations historiques liées à leurs dates et SHA ; ils ne prouvent pas qu'un déploiement Vercel est encore actif le 19 décembre 2026. L'inventaire actuel des déploiements n'a pas été vérifié dans ce document.
+
 ## État
 
 **Bascule terminée et vérifiée.** Le site public
