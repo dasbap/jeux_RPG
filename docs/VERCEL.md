@@ -1,6 +1,6 @@
 # Déploiement Vercel et stockage Cloudflare D1
 
-> État de configuration contrôlé le 19 décembre 2026 sur `master` (`85531c9a57bccf1b15f22f3b782904a3bb2697b6`). Ce document décrit les workflows versionnés, pas l'inventaire des déploiements actifs ni les paramètres externes du projet Vercel. Ceux-ci doivent être contrôlés séparément ; l'absence ou la présence d'un déploiement ne se déduit pas du contenu du dépôt.
+> État contrôlé le 19 décembre 2026. La configuration des workflows est lue sur `master` (`85531c9a57bccf1b15f22f3b782904a3bb2697b6`). L'inventaire Vercel a aussi été consulté en lecture seule : 5 déploiements `production` en état `READY`, 1 `production` en état `BLOCKED` et au moins 100 déploiements Preview `READY` (pagination restante). Le domaine `jeux-rpg.vercel.app` est attaché au déploiement `dpl_BypY3cva1QR94o7e8D7sjo1VBKSP`, construit depuis `master` au SHA `7da66370ae9d0211c014efb072a8bd1f8c81bf3d`. Le projet n'est donc pas dans un état sans déploiement actif. Aucun déploiement, alias, journal ou paramètre d'environnement n'a été modifié pendant cet audit.
 
 Le projet cible est `dasbaps-projects/jeux-rpg`. `fleet-test` ne doit pas être modifié.
 
