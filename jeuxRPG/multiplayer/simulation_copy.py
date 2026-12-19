@@ -86,6 +86,27 @@ def _clone_object(value, memo):
 
 
 def _clone(value, memo):
+    value_type = type(value)
+    if value_type is dict:
+        identity = id(value)
+        if identity in memo:
+            return memo[identity]
+        return _clone_mapping(value, memo)
+    if value_type is list:
+        identity = id(value)
+        if identity in memo:
+            return memo[identity]
+        return _clone_list(value, memo)
+    if value_type is set:
+        identity = id(value)
+        if identity in memo:
+            return memo[identity]
+        return _clone_set(value, memo)
+    if value_type is tuple or value_type is frozenset:
+        identity = id(value)
+        if identity in memo:
+            return memo[identity]
+        return _clone_immutable_container(value, memo)
     if _is_atomic(value):
         return value
     identity = id(value)

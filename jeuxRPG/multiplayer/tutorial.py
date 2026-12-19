@@ -1,5 +1,3 @@
-import hashlib
-import json
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -33,6 +31,8 @@ TRAVEL_ENCOUNTER_CHANCE = TRAVEL_RULES["encounter_chance"]
 _BLUEPRINTS = OrderedDict()
 _BLUEPRINT_LOCK = threading.RLock()
 _BLUEPRINT_LIMIT = 128
+_BLUEPRINT_CONTEXT = None
+_BLUEPRINT_STATS = {"hits": 0, "misses": 0, "invalidations": 0, "builds": 0}
 STEPS = {
     key: (value["name"], value["description"])
     for key, value in content.DATA["gameplay"]["story"].items()
@@ -59,33 +59,13 @@ def _blueprint_key(class_name, level):
         else:
             source_version = (source, stat.st_mtime_ns, stat.st_size)
     class_versions = tuple(sorted(CharacterMeta._classes.items()))
-    catalog_fingerprint = hashlib.sha256(
-        json.dumps(
-            content.DATA,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-            default=repr,
-        ).encode("utf-8")
-    ).hexdigest()
-    mobs_fingerprint = hashlib.sha256(
-        json.dumps(
-            map_building.MOBS,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-            default=repr,
-        ).encode("utf-8")
-    ).hexdigest()
-    return (
-        class_name,
-        level,
-        catalog_fingerprint,
+    context = (
+        id(content.DATA),
+        id(map_building.MOBS),
         class_versions,
-        mobs_fingerprint,
         source_version,
     )
-
+    return class_name, level, context
 
 def _store_blueprint(key, character):
     with _BLUEPRINT_LOCK:
@@ -96,25 +76,50 @@ def _store_blueprint(key, character):
 
 
 def _cached_blueprint(class_name, level):
-    key = _blueprint_key(class_name, level)
-    with _BLUEPRINT_LOCK:
-        if key not in _BLUEPRINTS:
-            character = progression.configure(
-                Character.create(class_name, "blueprint", "Modèle")
-            )
-            if level > 1:
-                character.gain_exp(
-                    sum(progression.required(value) for value in range(1, level))
-                )
-            _store_blueprint(key, character)
-        else:
-            _BLUEPRINTS.move_to_end(key)
-        return _BLUEPRINTS[key]
+    global _BLUEPRINT_CONTEXT
 
+    key = _blueprint_key(class_name, level)
+    context = key[2]
+    with _BLUEPRINT_LOCK:
+        if context != _BLUEPRINT_CONTEXT:
+            if _BLUEPRINT_CONTEXT is not None:
+                _BLUEPRINT_STATS["invalidations"] += 1
+            _BLUEPRINTS.clear()
+            _BLUEPRINT_CONTEXT = context
+        character = _BLUEPRINTS.get(key)
+        if character is not None:
+            _BLUEPRINT_STATS["hits"] += 1
+            _BLUEPRINTS.move_to_end(key)
+            return character
+        _BLUEPRINT_STATS["misses"] += 1
+        character = progression.configure(
+            Character.create(class_name, "blueprint", "Modèle")
+        )
+        if level > 1:
+            character.gain_exp(
+                sum(progression.required(value) for value in range(1, level))
+            )
+        _BLUEPRINT_STATS["builds"] += 1
+        _store_blueprint(key, character)
+        return character
 
 def _clear_blueprints():
+    global _BLUEPRINT_CONTEXT
+
     with _BLUEPRINT_LOCK:
         _BLUEPRINTS.clear()
+        _BLUEPRINT_CONTEXT = None
+        for key in _BLUEPRINT_STATS:
+            _BLUEPRINT_STATS[key] = 0
+
+
+def _blueprint_cache_info():
+    with _BLUEPRINT_LOCK:
+        return {
+            **_BLUEPRINT_STATS,
+            "currsize": len(_BLUEPRINTS),
+            "maxsize": _BLUEPRINT_LIMIT,
+        }
 
 
 def create_character(player):
@@ -199,6 +204,7 @@ def blueprint(class_name, level):
 
 
 blueprint.cache_clear = _clear_blueprints
+blueprint.cache_info = _blueprint_cache_info
 
 
 def unpack(data, master=None):
