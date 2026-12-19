@@ -61,3 +61,26 @@ def test_code_blocks_are_ignored():
     clean = strip_code(markdown)
     assert "[bad]" not in clean
     assert "[good]" in clean
+
+
+def test_every_python_package_has_a_readme():
+    root = Path(__file__).resolve().parents[2] / "jeuxRPG"
+    missing = [
+        path.parent.relative_to(root.parent) / "README.md"
+        for path in root.rglob("__init__.py")
+        if not (path.parent / "README.md").is_file()
+    ]
+    assert not missing, "Packages Python sans README : " + ", ".join(map(str, missing))
+
+
+def test_documentation_index_lists_every_markdown_file():
+    root = Path(__file__).resolve().parents[2]
+    index = (root / "docs" / "INDEX.md").read_text(encoding="utf-8")
+    missing = [
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*.md")
+        if path.relative_to(root).as_posix() != "docs/INDEX.md"
+        and path.relative_to(root).as_posix() not in index
+        and not any(part in {".git", ".venv", "venv", "node_modules", ".ui-test", ".solo-test", "dist", "build"} for part in path.relative_to(root).parts)
+    ]
+    assert not missing, "Documents absents de l'index : " + ", ".join(missing)
