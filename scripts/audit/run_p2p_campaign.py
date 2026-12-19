@@ -145,7 +145,7 @@ def run_case(
             "command": command,
             "environment": extra_env,
             "duration_seconds": round(time.monotonic() - started, 3),
-            "output": f"Suite interrompue après 180 secondes.\\n{output}",
+            "output": f"Suite interrompue après 180 secondes.\n{output}",
         }
     except OSError as error:
         return {
