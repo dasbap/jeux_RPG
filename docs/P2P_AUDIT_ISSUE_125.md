@@ -1,37 +1,41 @@
 # Campagne P2P transversale — issue #125
 
-## Exécution complète
+## Périmètre automatisé
 
-Depuis la racine du dépôt :
+Le runner déclare 18 modules pytest : les 17 modules P2P initiaux et le nouveau module de tests du registre manuel. Sept suites agrégées sont exécutées : pytest, deux harness Node, le transport WebRTC direct/TURN et trois moteurs Playwright (Chromium, Firefox, WebKit).
 
-    python -m pip install -c constraints.txt '.[test]'
-    npm install --prefix .ui-test jsdom@26.1.0 playwright@1.56.1 axe-core@4.10.3
-    .ui-test/node_modules/.bin/playwright install chromium firefox webkit
-    python scripts/audit/run_p2p_campaign.py
+Les rapports JSON et Markdown sont générés dans artifacts/p2p-audit/. Chaque suite conserve sa commande, son code retour, sa durée, son environnement et sa sortie. Le JSON contient le manifeste attendu et un contrôle d'intégrité : une suite manquante, dupliquée ou inattendue rend la campagne non valide. La campagne retourne un code non nul si une suite échoue ou si le manifeste est incomplet.
 
-Le runner exécute :
-- tous les modules pytest P2P, temps réel, persistance, sécurité et benchmarks listés dans le manifeste ;
-- les harness Node de transport et d'hôte P2P ;
-- le test navigateur de transport WebRTC ;
-- le runtime P2P SharedWorker dans Chromium, Firefox et WebKit via Playwright.
+## Configuration TURN
 
-Les rapports JSON et Markdown sont écrits dans artifacts/p2p-audit/. Chaque suite est rapportée séparément avec sa commande, son code retour et sa sortie. Une suite absente ou en échec produit FAIL ; aucune suite non exécutée ne peut être marquée PASS.
+Le workflow installe coturn, le démarre sur 127.0.0.1:3478 avec un compte dédié à la CI et attend que le port soit disponible. Le test WebRTC direct reste exécuté, puis le scénario TURN impose iceTransportPolicy=relay et vérifie les statistiques ICE pour confirmer qu'une paire sélectionnée ou nominée utilise un candidat relay. Un simple serveur TCP ouvert ne suffit donc pas à valider le scénario.
+
+## Registre de validation manuelle
+
+Le script manual_p2p_validation.py expose init, list, record et report. Il refuse les registres absents, illisibles, malformés ou dont la structure/scénarios ne correspondent plus au manifeste.
+
+Un statut PASS exige tous les critères confirmés, un validateur, un environnement et au moins un fichier de preuve réellement présent. Chaque preuve est enregistrée avec son chemin résolu et son empreinte SHA-256. Les scénarios ne sont pas cochés automatiquement par la campagne CI.
 
 ## Limites terrain restantes
 
-La CI automatise les tests disponibles dans le dépôt. Elle ne remplace pas :
-- une panne TURN réellement provoquée après preuve que le chemin actif est relayé ;
-- une partition réseau entre machines indépendantes et la preuve de fencing d'un ancien hôte ;
-- un crash brutal d'un processus ou d'une machine hôte avec reprise par un autre pair ;
-- l'épuisement physique du quota, l'éviction effective et les profils privés ;
-- les essais sur machines et profils navigateur réels indépendants.
+Les neuf scénarios suivants restent MANUAL_REQUIRED tant que les essais physiques et leurs preuves ne sont pas collectés :
 
-Ces cas restent MANUAL_REQUIRED. Les mocks, injections d'erreur, tests Node et navigateurs Playwright ne doivent pas être présentés comme des pannes physiques.
+- P2P-TRANSPORT-LOSS : perte réseau physique et reconnexion entre machines indépendantes.
+- P2P-TURN-OUTAGE : panne du relais après preuve du chemin relayé et observation de la récupération.
+- P2P-LEADER-FENCING : partition réseau réelle, élection et rejet de l'ancien hôte.
+- P2P-HOST-CRASH : crash brutal de processus ou machine et reprise par un autre pair.
+- P2P-REPLICATION : réplication et déduplication sur plusieurs pairs réels après transfert.
+- P2P-SNAPSHOT-RECOVERY : restauration vérifiée sur des snapshots invalides et cohérents.
+- P2P-QUOTA : quota de stockage navigateur réellement atteint et comportement après redémarrage.
+- P2P-BROWSER : essais sur machines et profils physiques indépendants.
+- P2P-SERVER-RECONCILIATION : réconciliation métier vers un runtime serveur réel.
 
-## Statuts
+Les simulations Playwright, harness Node, mocks et erreurs injectées restent des validations automatisées, pas des preuves de pannes physiques.
 
-- PASS : suite automatisée exécutée et terminée avec code retour 0.
-- FAIL : suite automatisée exécutée et terminée avec code retour non nul.
-- MANUAL_REQUIRED : essai terrain non démontré par les tests automatisés disponibles.
+## Statuts et décision
 
-La campagne est bloquante si une suite automatisée échoue. Elle ne valide pas à elle seule tous les critères de l'issue #125. L'issue reste ouverte tant que les scénarios terrain et les critères des phases 3 à 6 ne disposent pas de preuves vérifiées.
+- PASS : suite automatisée réellement exécutée avec code retour 0, ou scénario terrain dont toutes les conditions de preuve ont été satisfaites.
+- FAIL : exécution terminée avec code non nul ou critère terrain échoué.
+- MANUAL_REQUIRED : scénario terrain non encore prouvé.
+
+La campagne ne clôt pas l'issue #125 et ne valide pas à elle seule tous les critères des phases 3 à 6. L'issue reste ouverte et la PR reste Draft tant que les scénarios terrain et les conditions de revue ne sont pas satisfaits.
