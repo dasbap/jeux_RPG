@@ -13,3 +13,10 @@ Ce répertoire rassemble les classes qui représentent les concepts du jeu : per
 - `_event/` regroupe les événements et rencontres de combat.
 
 Les classes de ce répertoire décrivent le domaine. Les règles d'exécution, la persistance et les services réseau sont gérés dans d'autres sous-packages.
+
+- [Confrontations et rencontres](_event/confrontation/README.md)
+- [Métiers et PNJ](place/jobs/README.md)
+- [Modèles de classes et statistiques](res/character/README.md)
+- [Équipes et alliances](res/team/README.md)
+- [Invocations](sub_character/invocations/README.md)
+- [Types d'état](stats/README.md)

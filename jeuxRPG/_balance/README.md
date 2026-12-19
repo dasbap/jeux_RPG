@@ -7,8 +7,8 @@ This folder centralizes data-driven tuning for classes and skills (heroic-fantas
 
 ## Files
 - loader.py: functions to apply overrides to in-memory class tables and skill objects.
-- samples/classes_override.json: example class overrides (base stats, advantages, etc.).
-- samples/skills_override.json: example skill overrides (cost, cooldown, effects values/durations).
+- [samples/](samples/README.md): exemples d'overrides de classes et de compétences.
+- [sets/](sets/README.md): ensembles versionnés appliqués par la configuration runtime.
 - simulator.py: run class-vs-class simulations and compute metrics.
 - run_simulation.py: CLI entry to run the full matrix and write a JSON report.
 
