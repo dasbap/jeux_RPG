@@ -187,6 +187,8 @@ def load(path: Path) -> dict:
                 f"Registre invalide : critères confirmés incorrects pour {case_id}."
             )
         if case["status"] == "PASS":
+            if not data.get("environment") or not case.get("validated_by") or not case.get("validated_at"):
+                raise SystemExit(f"Registre invalide : métadonnées de validation absentes pour {case_id}.")
             required_confirmations = set(range(1, len(case["acceptance"]) + 1))
             if not case["evidence"] or set(confirmed) != required_confirmations:
                 raise SystemExit(
