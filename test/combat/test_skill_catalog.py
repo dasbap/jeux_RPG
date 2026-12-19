@@ -1,4 +1,8 @@
+import types
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from dataclasses import is_dataclass
+from enum import Enum
 
 import pytest
 from test_controller import project
@@ -108,6 +112,243 @@ def test_tutorial_unpack_clones_cached_blueprint_state(catalog):
         class_skill_name
     ]
     assert first_class_skill is not second_class_skill
+
+
+def _mutable_object_ids(value, found=None, visited=None):
+    found = set() if found is None else found
+    visited = set() if visited is None else visited
+    if value is None or isinstance(
+        value,
+        (
+            str,
+            bytes,
+            int,
+            float,
+            bool,
+            type,
+            Enum,
+            types.FunctionType,
+            types.BuiltinFunctionType,
+            types.MethodType,
+            types.BuiltinMethodType,
+        ),
+    ):
+        return found
+    if id(value) in visited:
+        return found
+    visited.add(id(value))
+    if isinstance(value, dict):
+        found.add(id(value))
+        for key, nested in value.items():
+            _mutable_object_ids(key, found, visited)
+            _mutable_object_ids(nested, found, visited)
+        return found
+    if isinstance(value, (list, set)):
+        found.add(id(value))
+        for nested in value:
+            _mutable_object_ids(nested, found, visited)
+        return found
+    if isinstance(value, (tuple, frozenset)):
+        for nested in value:
+            _mutable_object_ids(nested, found, visited)
+        return found
+    parameters = getattr(type(value), "__dataclass_params__", None)
+    if is_dataclass(value) and parameters and parameters.frozen:
+        return found
+    attributes = getattr(value, "__dict__", None)
+    if attributes is not None:
+        found.add(id(value))
+        for nested in attributes.values():
+            _mutable_object_ids(nested, found, visited)
+        return found
+    slots = getattr(type(value), "__slots__", ())
+    if isinstance(slots, str):
+        slots = (slots,)
+    if slots:
+        found.add(id(value))
+        for name in slots:
+            if name not in ("__dict__", "__weakref__") and hasattr(value, name):
+                _mutable_object_ids(getattr(value, name), found, visited)
+    return found
+
+
+def _assert_clone_equivalent(left, right, seen=None):
+    if left is right:
+        return
+    if type(left) in (str, bytes, int, float, bool, complex, type) or isinstance(
+        left, Enum
+    ):
+        assert left == right
+        return
+    seen = set() if seen is None else seen
+    pair = (id(left), id(right))
+    if pair in seen:
+        return
+    seen.add(pair)
+    if isinstance(left, dict):
+        assert left.keys() == right.keys()
+        for key in left:
+            _assert_clone_equivalent(left[key], right[key], seen)
+        return
+    if isinstance(left, (list, tuple)):
+        assert len(left) == len(right)
+        for left_item, right_item in zip(left, right, strict=True):
+            _assert_clone_equivalent(left_item, right_item, seen)
+        return
+    if isinstance(left, (set, frozenset)):
+        assert left == right
+        return
+    left_attributes = getattr(left, "__dict__", None)
+    right_attributes = getattr(right, "__dict__", None)
+    if left_attributes is not None or right_attributes is not None:
+        assert left_attributes is not None and right_attributes is not None
+        _assert_clone_equivalent(left_attributes, right_attributes, seen)
+        return
+    slots = []
+    for cls in type(left).__mro__:
+        declared = cls.__dict__.get("__slots__", ())
+        if isinstance(declared, str):
+            declared = (declared,)
+        slots.extend(declared)
+    if slots:
+        for name in slots:
+            if name not in ("__dict__", "__weakref__") and hasattr(left, name):
+                assert hasattr(right, name)
+                _assert_clone_equivalent(
+                    getattr(left, name), getattr(right, name), seen
+                )
+        return
+    assert left == right
+
+
+def test_blueprint_clone_matches_deepcopy_and_isolates_character_graph(catalog):
+    model = tutorial._cached_blueprint("sentinelle", 3)
+    cloned = tutorial._clone_blueprint(model)
+    expected = deepcopy(model)
+
+    assert tutorial.pack(cloned) == tutorial.pack(expected)
+    assert _mutable_object_ids(cloned).isdisjoint(_mutable_object_ids(model))
+    _assert_clone_equivalent(cloned.class_table, expected.class_table)
+    assert cloned.combat_profile == expected.combat_profile
+    assert cloned.status == expected.status
+    assert cloned.class_table is not model.class_table
+    assert cloned.combat_profile is not model.combat_profile
+    assert cloned.status is not model.status
+    assert cloned.energie is not model.energie
+    assert all(
+        left is not right
+        for left, right in zip(cloned.energie, model.energie, strict=True)
+    )
+    for name in ("hp", "force", "endurance", "intelligence", "sagesse"):
+        assert getattr(cloned, name) is not getattr(model, name)
+    for name, skill in cloned.skills.items():
+        source = model.skills[name]
+        assert skill is not source
+        assert skill.effects is not source.effects
+    for level, skills in cloned.class_table["class_skills_dict"].items():
+        for name, skill in skills.items():
+            assert skill is not model.class_table["class_skills_dict"][level][name]
+
+    cloned.hp.current_value -= 1
+    skill_name = next(iter(cloned.skills))
+    effect_name = next(iter(cloned.skills[skill_name].effects))
+    cloned.skills[skill_name].effects[effect_name].value += 1
+    assert model.hp.current_value == model.hp.value
+    assert (
+        model.skills[skill_name].effects[effect_name].value
+        != cloned.skills[skill_name].effects[effect_name].value
+    )
+
+    model.hp.current_value -= 1
+    model.skills[skill_name].effects[effect_name].value += 2
+    assert cloned.hp.current_value == expected.hp.current_value - 1
+    assert (
+        cloned.skills[skill_name].effects[effect_name].value
+        != model.skills[skill_name].effects[effect_name].value
+    )
+
+
+def test_blueprint_results_are_isolated_and_cache_is_deterministic(catalog):
+    first = tutorial.blueprint("sentinelle", 3)
+    expected = tutorial.pack(first)
+    first.hp.current_value = 1
+    first.skills[next(iter(first.skills))].current_cooldown = 9
+
+    second = tutorial.blueprint("sentinelle", 3)
+
+    assert second.hp.current_value == second.hp.value
+    assert all(skill.current_cooldown == 0 for skill in second.skills.values())
+    assert tutorial.pack(second) == expected
+
+
+def test_blueprint_cache_key_tracks_class_tables_and_map_source(catalog, monkeypatch):
+    tutorial.blueprint.cache_clear()
+    first = tutorial.blueprint("sentinelle", 3)
+    first_hp = first.hp.value
+    initial_size = len(tutorial._BLUEPRINTS)
+
+    catalog["classes"][0]["stats"]["hp"]["growth"] = 10
+    skill_catalog.install(catalog, map_building.MOBS)
+    second = tutorial.blueprint("sentinelle", 3)
+
+    assert second.hp.value != first_hp
+    assert len(tutorial._BLUEPRINTS) == initial_size + 1
+
+    monkeypatch.setattr(map_building, "source", "/tmp/rpg-maps-a.json")
+    tutorial.blueprint("sentinelle", 3)
+    first_source_size = len(tutorial._BLUEPRINTS)
+    monkeypatch.setattr(map_building, "source", "/tmp/rpg-maps-b.json")
+    tutorial.blueprint("sentinelle", 3)
+
+    assert len(tutorial._BLUEPRINTS) == first_source_size + 1
+
+
+def test_blueprint_results_match_with_cache_disabled(catalog, monkeypatch):
+    cached = tutorial.pack(tutorial.blueprint("sentinelle", 3))
+
+    def build_without_cache(class_name, level):
+        actor = progression.configure(
+            Character.create(class_name, "blueprint", "Modèle")
+        )
+        if level > 1:
+            actor.gain_exp(
+                sum(progression.required(value) for value in range(1, level))
+            )
+        return actor
+
+    monkeypatch.setattr(tutorial, "_cached_blueprint", build_without_cache)
+    uncached = tutorial.pack(tutorial.blueprint("sentinelle", 3))
+
+    assert uncached == cached
+
+
+def test_blueprint_cache_uses_a_bounded_lru_policy(catalog):
+    tutorial.blueprint.cache_clear()
+    tutorial.blueprint("sentinelle", 1)
+    tutorial.blueprint("sentinelle", 2)
+    least_recent = tutorial._blueprint_key("sentinelle", 2)
+    recently_used = tutorial._blueprint_key("sentinelle", 1)
+    tutorial.blueprint("sentinelle", 1)
+
+    for index in range(127):
+        tutorial._store_blueprint(("cache-test", index, "version"), object())
+
+    assert len(tutorial._BLUEPRINTS) == 128
+    assert least_recent not in tutorial._BLUEPRINTS
+    assert recently_used in tutorial._BLUEPRINTS
+    tutorial.blueprint.cache_clear()
+
+
+def test_blueprint_cache_is_safe_for_concurrent_reads(catalog):
+    tutorial.blueprint.cache_clear()
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        actors = list(
+            executor.map(lambda _: tutorial.blueprint("sentinelle", 3), range(24))
+        )
+
+    assert len({id(actor) for actor in actors}) == len(actors)
+    assert all(tutorial.pack(actor) == tutorial.pack(actors[0]) for actor in actors)
+    assert len(tutorial._BLUEPRINTS) == 1
 
 
 def test_zero_range_excludes_other_entities_even_on_same_cell(catalog):

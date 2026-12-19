@@ -1,10 +1,11 @@
+import copy
 import json
 import socket
+import sys
 from copy import deepcopy
 
 import pytest
 
-from jeuxRPG.multiplayer import living_world as living_world_module
 from jeuxRPG.multiplayer.living_world import LivingWorld, WorldSimulation
 from jeuxRPG.multiplayer.living_world_catalog import DEFAULT_RULES, build_catalog
 from jeuxRPG.multiplayer.living_world_persistence import SQLiteWorldStore
@@ -26,10 +27,23 @@ def test_world_tick_uses_tree_cloning_without_deepcopy(monkeypatch, catalog):
     def forbidden_deepcopy(*args, **kwargs):
         raise AssertionError("Le tick du monde vivant ne doit pas appeler deepcopy.")
 
-    monkeypatch.setattr(
-        living_world_module, "deepcopy", forbidden_deepcopy, raising=False
-    )
-    updated, count = simulation.advance(state, 20)
+    def forbidden_copy(*args, **kwargs):
+        raise AssertionError("Le tick du monde vivant ne doit pas appeler copy.copy.")
+
+    original_deepcopy = copy.deepcopy
+    original_copy = copy.copy
+    with monkeypatch.context() as tick_patch:
+        for loaded_module in tuple(sys.modules.values()):
+            namespace = getattr(loaded_module, "__dict__", None)
+            if namespace is None:
+                continue
+            for name, value in tuple(namespace.items()):
+                if value is original_deepcopy:
+                    tick_patch.setattr(loaded_module, name, forbidden_deepcopy)
+                elif value is original_copy:
+                    tick_patch.setattr(loaded_module, name, forbidden_copy)
+
+        updated, count = simulation.advance(state, 20)
 
     assert count > 0
     assert state["processed"] == 0

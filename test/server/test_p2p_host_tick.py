@@ -113,9 +113,10 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
             raise AssertionError("Le tick P2P ne doit pas appeler deepcopy.")
 
         original_deepcopy = copy.deepcopy
-        for loaded_module in tuple(sys.modules.values()):
-            if getattr(loaded_module, "deepcopy", None) is original_deepcopy:
-                monkeypatch.setattr(loaded_module, "deepcopy", forbidden_deepcopy)
+        original_copy = copy.copy
+
+        def forbidden_copy(*args, **kwargs):
+            raise AssertionError("Le tick P2P ne doit pas appeler copy.copy.")
 
         monkeypatch.setattr(store_type, "load_state", count_load_state)
         monkeypatch.setattr(store_type, "_load_tutorial_snapshot", count_load_snapshot)
@@ -123,14 +124,25 @@ def test_p2p_tick_loads_and_validates_once_per_session(monkeypatch):
             simulation_persistence, "_validate_tutorial_data", count_validation
         )
 
-        for _ in range(3):
-            load_counts.clear()
-            snapshot_counts.clear()
-            validation_count["value"] = 0
-            assert host.tick() is True
-            assert load_counts == dict.fromkeys(sessions, 1)
-            assert snapshot_counts == dict.fromkeys(sessions, 1)
-            assert validation_count["value"] == len(sessions)
+        with monkeypatch.context() as tick_patch:
+            for loaded_module in tuple(sys.modules.values()):
+                namespace = getattr(loaded_module, "__dict__", None)
+                if namespace is None:
+                    continue
+                for name, value in tuple(namespace.items()):
+                    if value is original_deepcopy:
+                        tick_patch.setattr(loaded_module, name, forbidden_deepcopy)
+                    elif value is original_copy:
+                        tick_patch.setattr(loaded_module, name, forbidden_copy)
+
+            for _ in range(3):
+                load_counts.clear()
+                snapshot_counts.clear()
+                validation_count["value"] = 0
+                assert host.tick() is True
+                assert load_counts == dict.fromkeys(sessions, 1)
+                assert snapshot_counts == dict.fromkeys(sessions, 1)
+                assert validation_count["value"] == len(sessions)
     finally:
         host.close()
 
