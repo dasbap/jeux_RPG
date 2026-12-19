@@ -1,6 +1,6 @@
 # Index documentaire complet
 
-Cet index recense les **218 fichiers Markdown** suivis dans Git sur la branche `docs/complete-documentation-20261219`. Il s'agit d'un inventaire des fichiers, pas d'une certification de l'exactitude de chaque affirmation.
+Cet index recense les **222 fichiers Markdown** suivis dans Git sur la branche `docs/complete-documentation-20261219`. Il s'agit d'un inventaire des fichiers, pas d'une certification de l'exactitude de chaque affirmation.
 
 ## Parcours conseillé
 
@@ -97,6 +97,7 @@ Cet index recense les **218 fichiers Markdown** suivis dans Git sur la branche `
 - [`cloudflare/README.md`](../cloudflare/README.md)
 - [`deploy/README.md`](../deploy/README.md)
 - [`desktop/README.md`](../desktop/README.md)
+- [`desktop/test/README.md`](../desktop/test/README.md)
 - [`scripts/README.md`](../scripts/README.md)
 
 ### Guides et références techniques
@@ -237,6 +238,8 @@ Cet index recense les **218 fichiers Markdown** suivis dans Git sur la branche `
 
 - [`jeuxRPG/README.md`](../jeuxRPG/README.md)
 - [`jeuxRPG/_balance/README.md`](../jeuxRPG/_balance/README.md)
+- [`jeuxRPG/_balance/samples/README.md`](../jeuxRPG/_balance/samples/README.md)
+- [`jeuxRPG/_balance/sets/README.md`](../jeuxRPG/_balance/sets/README.md)
 - [`jeuxRPG/_class/README.md`](../jeuxRPG/_class/README.md)
 - [`jeuxRPG/_class/_event/README.md`](../jeuxRPG/_class/_event/README.md)
 - [`jeuxRPG/_class/_event/confrontation/README.md`](../jeuxRPG/_class/_event/confrontation/README.md)
@@ -275,6 +278,7 @@ Cet index recense les **218 fichiers Markdown** suivis dans Git sur la branche `
 - [`projects/README.md`](../projects/README.md)
 - [`projects/audio/README.md`](../projects/audio/README.md)
 - [`projects/audio/foley/README.md`](../projects/audio/foley/README.md)
+- [`projects/authored/README.md`](../projects/authored/README.md)
 - [`projects/ui/README.md`](../projects/ui/README.md)
 - [`projects/ui/journal/README.md`](../projects/ui/journal/README.md)
 
