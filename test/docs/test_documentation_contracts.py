@@ -127,9 +127,9 @@ def test_all_markdown_local_links_resolve():
                 try:
                     resolved.relative_to(ROOT.resolve())
                 except ValueError:
-                broken.append(
-                    f"{relative}:{line_number}: link escapes repository: {target}"
-                )
+                    broken.append(
+                        f"{relative}:{line_number}: link escapes repository: {target}"
+                    )
                     continue
                 if not resolved.exists():
                     broken.append(f"{relative}:{line_number}: missing target: {target}")
