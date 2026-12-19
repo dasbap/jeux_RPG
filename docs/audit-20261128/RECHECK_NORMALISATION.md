@@ -7,9 +7,7 @@ présentation et la navigation, mais ne réalise pas les modèles métier manqua
 Ce recheck est un audit : aucun code du jeu, catalogue ni sauvegarde réelle n’a
 été modifié pendant ce contrôle. Aucun build, export Builder ou déploiement.
 
-Le skill appliqué est
-[`rpg-normalisation`](../../agents-skills/rpg-normalisation/SKILL.md), avec ses
-quatre références. L’examen commence par menus, dialogues, puis inventaire.
+Le skill `rpg-normalisation` utilisé lors de cet audit historique n'est pas présent dans l'arbre actuel du dépôt. Les règles de maintenance documentaire actuellement versionnées sont décrites dans le skill [`game-docs`](../../.agents/skills/game-docs/SKILL.md). L’examen commence par menus, dialogues, puis inventaire.
 Les [preuves actuelles](preuves/recheck-normalisation.json) complètent le
 [rapport initial](RAPPORT.md) ; elles ne le remplacent pas rétroactivement.
 

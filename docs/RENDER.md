@@ -1,6 +1,8 @@
 # Recette Render Free
 
-Oracle est abandonné faute de capacité. Northflank n'a reçu aucun secret du projet.
+> Instantané historique observé le 14 novembre 2026. La présence de cette recette et de son ancienne URL ne certifie pas qu'un service Render est encore actif aujourd'hui. Vérifier le tableau de bord Render avant toute utilisation ou suppression de ressource.
+
+Oracle est abandonné faute de capacité. Northflank n'a reçu aucun secret du projet. Les instructions d'installation ci-dessous sont un relevé de la recette de novembre ; vérifier que la branche et les ressources externes existent encore avant toute exécution.
 La recette choisie utilise un seul moteur Python sur Render Free et le D1 fictif
 existant. Vercel et les données de production restent inchangés.
 

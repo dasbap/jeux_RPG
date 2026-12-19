@@ -28,7 +28,7 @@ Depuis la racine du projet :
 ```
 
 Le script refuse une sortie déjà existante. Il compare exactement les lignes
-des joueurs, personnages, paramètres et aventures avant d'écrire la copie.
+des joueurs, personnages, paramètres et tutoriels avant d'écrire la copie.
 Il n'écrit pas dans le profil de l'application.
 
 La copie examinée passe à 1 208 320 octets, avec trois personnages et leurs

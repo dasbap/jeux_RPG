@@ -1,6 +1,6 @@
 # Guide complet du builder de cartes RPG
 
-Version : alpha 0.11.0a5.
+Version du paquet contrôlée dans `pyproject.toml` le 19 décembre 2026 : `0.11.0a25`.
 
 Le builder est un éditeur de bureau indépendant du jeu. Il permet de modifier les cartes fixes, leur décor, les spawners de créatures, les passages et les PNJ. Les modifications sont enregistrées dans un fichier JSON choisi par l’utilisateur, puis chargées par le serveur à son démarrage.
 
@@ -9,7 +9,7 @@ Le builder est un éditeur de bureau indépendant du jeu. Il permet de modifier 
 Depuis le dossier du dépôt, dans PowerShell :
 
 ```powershell
-git pull origin secure-multiplayer-poc
+git pull --ff-only
 python -m pip install --upgrade .
 python map_editor.py
 ```
@@ -290,7 +290,7 @@ python main.py
 
 Les trois secteurs initiaux sont `clearing`, `clearing_trail` et `clearing_road`. Leurs quatre colonnes communes sont identiques ; les passages permettent d’avancer et de revenir. Seul le dernier secteur rejoint les chemins rapides. Les champs `world_origin` et `overlap_columns` gardent la référence du chevauchement. Le builder conserve ces champs, mais ne synchronise pas automatiquement les modifications des bords communs : reporter le terrain dans les deux cartes concernées.
 
-Consulter le [dossier des cartes](../maps/README.md) et la [vue d’ensemble](STARTING_MAPS.svg).
+Consulter le [dossier des cartes](../jeuxRPG/maps/README.md) et la [vue d’ensemble](STARTING_MAPS.svg).
 
 
 ## 14. Zones et héritage des niveaux
