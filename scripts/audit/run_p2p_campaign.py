@@ -121,6 +121,7 @@ def run_case(
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             check=False,
+            timeout=180,
         )
         return {
             "id": case_id,
@@ -131,6 +132,20 @@ def run_case(
             "environment": extra_env,
             "duration_seconds": round(time.monotonic() - started, 3),
             "output": completed.stdout,
+        }
+    except subprocess.TimeoutExpired as error:
+        output = error.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", errors="replace")
+        return {
+            "id": case_id,
+            "scope": scope,
+            "status": "FAIL",
+            "returncode": 124,
+            "command": command,
+            "environment": extra_env,
+            "duration_seconds": round(time.monotonic() - started, 3),
+            "output": f"Suite interrompue après 180 secondes.\\n{output}",
         }
     except OSError as error:
         return {
@@ -260,7 +275,12 @@ def main() -> int:
     parser.add_argument("--report-dir", type=Path, default=REPORT_DIR)
     args = parser.parse_args()
     args.report_dir.mkdir(parents=True, exist_ok=True)
-    results = [run_case(*item) for item in COMMANDS]
+    results = []
+    for item in COMMANDS:
+        print(f"START {item[0]}", flush=True)
+        result = run_case(*item)
+        results.append(result)
+        print(f"END {item[0]} {result[\"status\"]}", flush=True)
     payload = build_report(results, datetime.now(UTC).isoformat())
     json_path = args.report_dir / "report.json"
     markdown_path = args.report_dir / "report.md"
