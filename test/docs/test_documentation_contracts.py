@@ -52,7 +52,7 @@ def test_vercel_publication_documentation_matches_manual_trigger():
     release_checks = (ROOT / "test/checks/verify_release_checks.py").read_text(
         encoding="utf-8"
     )
-    required_block = re.search(r"REQUIRED = \((.*?)\)", release_checks, re.DOTALL)
+    required_block = re.search(r"(?ms)^REQUIRED = \(\s*(.*?)^\)", release_checks)
     assert required_block
     required_checks = re.findall(r'"([^"]+)"', required_block.group(1))
     assert len(required_checks) == 9
