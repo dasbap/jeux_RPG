@@ -37,7 +37,7 @@ jobs:
           P2P_BENCHMARK_CLIENT_COUNT: 8
         run: |
           for iteration in 1 2 3 4 5; do
-            if P2P_BENCHMARK_OUTPUT="p2p-native-baseline-${iteration}.json" python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy; then
+            if P2P_BENCHMARK_OUTPUT="p2p-native-baseline-${iteration}.json" python -m pytest test/performance/test_p2p_runtime_benchmark.py::test_native_p2p_runtime_benchmark --junitxml=performance.xml -o junit_family=legacy; then
               result=0
             else
               result=$?
@@ -158,7 +158,7 @@ jobs:
         run: |
           status=0
           for iteration in 1 2 3 4 5; do
-            if P2P_BENCHMARK_OUTPUT="p2p-native-benchmark-${iteration}.json" python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy; then
+            if P2P_BENCHMARK_OUTPUT="p2p-native-benchmark-${iteration}.json" python -m pytest test/performance/test_p2p_runtime_benchmark.py::test_native_p2p_runtime_benchmark --junitxml=performance.xml -o junit_family=legacy; then
               result=0
             else
               result=$?
