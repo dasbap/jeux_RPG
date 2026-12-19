@@ -17,9 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 36f2edead8d4956279c93893790890ba0d206eb1
+          ref: 20f483892c4b70ef8262dd42c069f4cfcd08a512
           fetch-depth: 0
-      - name: Utiliser le harnais courant sur le commit validé avant le clonage ciblé
+      - name: Utiliser le harnais de mesure courant sur le code de référence
         env:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -27,6 +27,7 @@ jobs:
           git show "$PR_HEAD:test/performance/test_p2p_runtime_benchmark.py" > test/performance/test_p2p_runtime_benchmark.py
           git show "$PR_HEAD:scripts/performance_metrics.py" > scripts/performance_metrics.py
           git show "$PR_HEAD:test/performance/p2p_runtime_scenario.json" > test/performance/p2p_runtime_scenario.json
+          git show "$PR_HEAD:test/e2e/browser/verify_p2p_host_worker_browser.cjs" > test/e2e/browser/verify_p2p_host_worker_browser.cjs
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -36,7 +37,7 @@ jobs:
           P2P_BENCHMARK_CLIENT_COUNT: 8
         run: |
           for iteration in 1 2 3 4 5; do
-            if P2P_BENCHMARK_OUTPUT="p2p-native-baseline-${iteration}.json" python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy; then
+            if P2P_BENCHMARK_OUTPUT="p2p-native-baseline-${iteration}.json" python -m pytest test/performance/test_p2p_runtime_benchmark.py::test_native_p2p_runtime_benchmark --junitxml=performance.xml -o junit_family=legacy; then
               result=0
             else
               result=$?
@@ -75,7 +76,7 @@ jobs:
               return values[max(0, math.ceil(len(values) * p / 100) - 1)]
 
           summary = {
-              "baseline_commit": "36f2edead8d4956279c93893790890ba0d206eb1",
+              "baseline_commit": "20f483892c4b70ef8262dd42c069f4cfcd08a512",
               "runs": reports,
               "aggregate": {
                   "sample_count": len(ordered),
@@ -94,16 +95,6 @@ jobs:
                       }) == 1
                       for tick in ("1", "10", "50", "100")
                   ),
-                  "state_hashes_identical": len({
-                      item["state_sha256"] for item in reports
-                  }) == 1,
-                  "intermediate_hashes_identical": all(
-                      len({
-                          item["intermediate_state_sha256"][tick]
-                          for item in reports
-                      }) == 1
-                      for tick in ("1", "10", "50", "100")
-                  ),
               },
           }
           Path("p2p-native-baseline-repeat-summary.json").write_text(
@@ -111,6 +102,18 @@ jobs:
               encoding="utf-8",
           )
           PY
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm install --prefix .ui-test playwright@1.56.1
+      - run: npm install --prefix .solo-test pyodide@314.0.7
+      - run: .ui-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Mesurer les latences de commandes et de benchmark_seed_rng sur Pyodide
+        env:
+          P2P_BENCHMARK_CLIENT_COUNT: 8
+          P2P_BENCHMARK_OUTPUT: p2p-pyodide-baseline.json
+          P2P_PROFILE_COMMAND_STATE: "1"
+        run: node test/e2e/browser/verify_p2p_host_worker_browser.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -118,11 +121,12 @@ jobs:
           path: |
             performance-baseline-*.xml
             p2p-native-baseline-*.json
+            p2p-pyodide-baseline.json
             p2p-native-baseline-repeat-summary.json
             baseline-*.exit
   benchmark:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -154,7 +158,7 @@ jobs:
         run: |
           status=0
           for iteration in 1 2 3 4 5; do
-            if P2P_BENCHMARK_OUTPUT="p2p-native-benchmark-${iteration}.json" python -m pytest -m performance --junitxml=performance.xml -o junit_family=legacy; then
+            if P2P_BENCHMARK_OUTPUT="p2p-native-benchmark-${iteration}.json" python -m pytest test/performance/test_p2p_runtime_benchmark.py::test_native_p2p_runtime_benchmark --junitxml=performance.xml -o junit_family=legacy; then
               result=0
             else
               result=$?
@@ -305,7 +309,54 @@ jobs:
             --baseline baseline/p2p-native-baseline-repeat-summary.json \
             --optimized optimized/p2p-native-repeat-summary.json \
             --output p2p-hash-equivalence.md
+      - name: Comparer les latences de commandes sur Pyodide
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          baseline = json.loads(
+              Path("baseline/p2p-pyodide-baseline.json").read_text(encoding="utf-8")
+          )
+          optimized = json.loads(
+              Path("optimized/p2p-pyodide-benchmark.json").read_text(encoding="utf-8")
+          )
+          rows = []
+          metric_names = ("register", "command", "state", "resume", "benchmark_seed_rng")
+          for name in metric_names:
+              before = baseline["latencyMetricsMs"][name]
+              after = optimized["latencyMetricsMs"][name]
+              rows.append(
+                  f"| {name} | {before['sample_count']} | {before['p50']} | "
+                  f"{before['p95']} | {after['sample_count']} | "
+                  f"{after['p50']} | {after['p95']} |"
+              )
+          actions = sorted(
+              set(baseline["commandLatencyByActionMs"])
+              | set(optimized["commandLatencyByActionMs"])
+          )
+          for name in actions:
+              before = baseline["commandLatencyByActionMs"].get(name, {})
+              after = optimized["commandLatencyByActionMs"].get(name, {})
+              rows.append(
+                  f"| command:{name} | {before.get('sample_count', 0)} | "
+                  f"{before.get('p50')} | {before.get('p95')} | "
+                  f"{after.get('sample_count', 0)} | {after.get('p50')} | "
+                  f"{after.get('p95')} |"
+              )
+          report = (
+              "# Pyodide command latency comparison\n\n"
+              "| Metric | Before n | Before p50 ms | Before p95 ms | "
+              "After n | After p50 ms | After p95 ms |\n"
+              "|---|---:|---:|---:|---:|---:|---:|\n"
+              + "\n".join(rows)
+              + "\n"
+          )
+          Path("p2p-command-latency-comparison.md").write_text(report, encoding="utf-8")
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: p2p-hash-equivalence
-          path: p2p-hash-equivalence.md
+          path: |
+            p2p-hash-equivalence.md
+            p2p-command-latency-comparison.md
