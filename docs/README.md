@@ -13,7 +13,8 @@ Le [README racine](../README.md) sert de point d'entrée général ; ce réperto
 
 - [Index documentaire complet](INDEX.md) : inventaire des documents suivis dans le dépôt.
 - [Architecture actuelle](ARCHITECTURE.md) : modes d'exécution, persistance, capacité et limites.
-- [État documentaire](ETAT_DOCUMENTATION.md) : périmètre et traçabilité des audits, à actualiser avec le SHA courant.
+- [État documentaire](ETAT_DOCUMENTATION.md) : périmètre et traçabilité des audits historiques.
+- [Maintenance documentaire](MAINTENANCE_DOCUMENTATION.md) : sources de vérité, contrats de docstrings, preuves et contrôles.
 
 ## Guides d'utilisation
 
