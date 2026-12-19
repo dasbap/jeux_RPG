@@ -111,7 +111,6 @@ def clone_simulation_tree(value):
     return _clone(value, {})
 
 
-
 def test_clone_preserves_shared_references_across_nested_containers():
     shared = {"values": [1, 2]}
     original = {
