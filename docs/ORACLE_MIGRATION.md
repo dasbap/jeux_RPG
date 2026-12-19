@@ -1,7 +1,6 @@
 # Archive : Oracle abandonné le 14 novembre 2026
 
-Le moteur mono-instance D1 reste réutilisé. Les instructions Oracle ci-dessous sont
-historiques ; voir [la recette Render Free](RENDER.md) pour la cible active.
+Le kit `deploy/oracle` a été supprimé. Toutes les commandes et configurations Oracle ci-dessous sont conservées comme archive historique et ne doivent plus être exécutées depuis cet arbre. La recette de comparaison Render est documentée dans [RENDER.md](RENDER.md) ; ce document n'affirme pas qu'un déploiement Render ou Vercel est actuellement actif.
 
 
 # Migration Oracle : moteur et recette D1
