@@ -18,6 +18,7 @@ SCHEME = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 
 
 def strip_code(markdown: str) -> str:
+    """Remove fenced and inline code before analysing Markdown references."""
     output = []
     fence_char = None
     fence_size = 0
@@ -38,6 +39,7 @@ def strip_code(markdown: str) -> str:
 
 
 def heading_anchors(markdown: str) -> set[str]:
+    """Build the GitHub-style heading and explicit HTML anchor set."""
     anchors = set()
     counts: dict[str, int] = {}
     for line in strip_code(markdown).splitlines():
@@ -69,6 +71,7 @@ def _target_value(raw: str) -> str:
 
 
 def markdown_targets(markdown: str):
+    """Yield source offsets and destinations for Markdown and HTML links."""
     clean = strip_code(markdown)
     for match in LINK.finditer(clean):
         yield match.start(), _target_value(match.group(1))
@@ -79,6 +82,7 @@ def markdown_targets(markdown: str):
 
 
 def check_file(path: Path, root: Path) -> list[str]:
+    """Return local link, reference and anchor errors found in one document."""
     errors = []
     try:
         markdown = path.read_text(encoding="utf-8")
@@ -97,7 +101,11 @@ def check_file(path: Path, root: Path) -> list[str]:
         parsed = urlsplit(raw_target)
         if parsed.scheme or parsed.netloc:
             continue
-        destination = (path.parent / unquote(parsed.path)).resolve() if parsed.path else path.resolve()
+        destination = (
+            (root / unquote(parsed.path).lstrip("/")).resolve()
+            if parsed.path.startswith("/")
+            else (path.parent / unquote(parsed.path)).resolve() if parsed.path else path.resolve()
+        )
         try:
             destination.relative_to(root.resolve())
         except ValueError:
@@ -117,6 +125,7 @@ def check_file(path: Path, root: Path) -> list[str]:
 
 
 def collect_markdown(root: Path) -> list[Path]:
+    """Collect tracked-tree-style Markdown candidates below the repository root."""
     ignored = {".git", ".venv", "venv", "node_modules", ".ui-test", ".solo-test", "dist", "build"}
     return sorted(
         path for path in root.rglob("*")
@@ -127,6 +136,7 @@ def collect_markdown(root: Path) -> list[Path]:
 
 
 def main() -> int:
+    """Run the repository-wide Markdown validation command."""
     parser = argparse.ArgumentParser(description="Vérifie les liens et ancres des documents Markdown du dépôt.")
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--paths", nargs="*", help="Fichiers ou dossiers à vérifier ; par défaut tout le dépôt.")
