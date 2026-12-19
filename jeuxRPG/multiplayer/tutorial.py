@@ -114,6 +114,7 @@ def _cached_blueprint(class_name, level):
         _store_blueprint(key, character)
         return character
 
+
 def _clear_blueprints():
     global _BLUEPRINT_CONTEXT
 
