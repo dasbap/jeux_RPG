@@ -53,6 +53,44 @@ def test_builder_gates_own_direction_duration_and_arrival():
     assert compile_world(maps)[-1]["clearing"] == {}
 
 
+def test_repeated_direction_only_follows_authored_outgoing_passages():
+    maps = {
+        key: sector(key, key) for key in ("north_a", "north_b", "north_c", "north_d")
+    }
+    for source, target in (
+        ("north_a", "north_b"),
+        ("north_b", "north_c"),
+        ("north_c", "north_d"),
+    ):
+        maps[source]["exits"] = [
+            {"position": [1, 1], "destination": target, "entry": [2, 2]}
+        ]
+
+    edges = compile_world(maps)[-1]
+    assert edges["north_a"]["north_b"]["entry"] == [2, 2]
+    assert edges["north_b"]["north_c"]["entry"] == [2, 2]
+    assert edges["north_c"]["north_d"]["entry"] == [2, 2]
+    assert "north_a" not in edges["north_b"]
+    assert "north_b" not in edges["north_c"]
+    assert "north_c" not in edges["north_d"]
+
+
+def test_return_passage_exists_only_when_explicitly_authored():
+    maps = {key: sector(key, key) for key in ("north_a", "north_b")}
+    maps["north_a"]["exits"] = [
+        {"position": [1, 1], "destination": "north_b", "entry": [2, 2]}
+    ]
+    edges = compile_world(maps)[-1]
+    assert "north_b" in edges["north_a"]
+    assert "north_a" not in edges["north_b"]
+
+    maps["north_b"]["exits"] = [
+        {"position": [1, 1], "destination": "north_a", "entry": [2, 2]}
+    ]
+    edges = compile_world(maps)[-1]
+    assert "north_a" in edges["north_b"]
+
+
 def test_removed_route_and_streets_disappear_without_fallback():
     maps = {key: sector(key, key) for key in ("clearing", "port")}
     maps["clearing"]["travel_routes"] = [

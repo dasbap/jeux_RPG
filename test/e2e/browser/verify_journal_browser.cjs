@@ -81,6 +81,34 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
     const headingContrast=await page.locator(".atlas-navigation .atlas-eyebrow").evaluate(node=>{const rgb=getComputedStyle(node).color.match(/[\d.]+/g).slice(0,3).map(Number),lum=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0),a=lum(rgb),b=lum([237,220,186]);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);});assert(headingContrast>=4.5,`Map heading contrast ${headingContrast}`);
     assert.equal(await page.locator("#region-camera").count(),0,"The recenter toolbar must be removed");
     await page.locator('.journal-map-levels [data-selector="[data-atlas-world]"]').click();await assertGlobalFit();
+    const cardinalAudit=await page.locator('#region-map > svg[data-map="general"]').evaluate(svg=>{
+     const places=session.tutorial.world.places;
+     const nodes=[...svg.querySelectorAll(".map-node[data-destination]")];
+     return {
+      compass:[...svg.querySelectorAll(".atlas-compass-label")].map(node=>node.textContent),
+      directed:[...svg.querySelectorAll(".atlas-branch[data-cardinal-directions]")].map(node=>node.dataset.cardinalDirections).filter(Boolean),
+      explored:svg.querySelectorAll(".map-node .visited-node").length,
+      known:svg.querySelectorAll(".map-node .known-node").length,
+      undiscovered:svg.querySelectorAll(".map-node .unknown-node").length,
+      knowledgeMatches:nodes.every(node=>{const place=places.find(item=>item.id===node.dataset.destination),circle=node.querySelector("circle"),expected=place.knowledge==="reported"?"known-node":place.visited?"visited-node":"unknown-node";return place&&circle.classList.contains(expected);}),
+      routeCount:svg.querySelectorAll("path.atlas-branch[data-route-id]").length,
+      positionsMatch:nodes.length===places.length&&nodes.every(node=>{
+       const place=places.find(item=>item.id===node.dataset.destination),circle=node.querySelector("circle");
+       return place&&Math.abs(Number(circle.getAttribute("cx"))-place.x)<.01&&Math.abs(Number(circle.getAttribute("cy"))-place.y)<.01;
+      })
+     };
+    });
+    assert.deepEqual(cardinalAudit.compass,["N","E","S","O"]);
+    assert(cardinalAudit.directed.length>0,JSON.stringify(cardinalAudit));
+    assert(cardinalAudit.routeCount>0,JSON.stringify(cardinalAudit));
+    assert(cardinalAudit.positionsMatch,JSON.stringify(cardinalAudit));
+    assert(
+     cardinalAudit.explored > 0 &&
+     cardinalAudit.known > 0 &&
+     cardinalAudit.undiscovered === 0,
+     `The atlas must show explored and reported places without leaking undiscovered regions: ${JSON.stringify(cardinalAudit)}`
+    );
+    assert(cardinalAudit.knowledgeMatches,JSON.stringify(cardinalAudit));
     const map=page.locator('#region-map > svg[data-map]:not([hidden])');
     const geometry=await map.evaluate(svg=>{const rect=svg.getBoundingClientRect(),page=document.getElementById("journal-content").getBoundingClientRect(),style=getComputedStyle(svg);return {bottom:rect.bottom,pageBottom:page.bottom,top:rect.top,pageTop:page.top,background:style.backgroundColor,backgroundImage:style.backgroundImage,border:style.borderTopWidth};});
     assert(geometry.bottom<=geometry.pageBottom+1&&geometry.top>=geometry.pageTop-1,JSON.stringify(geometry));assert.equal(geometry.background,"rgba(0, 0, 0, 0)");assert.equal(geometry.backgroundImage,"none");assert.equal(geometry.border,"0px");

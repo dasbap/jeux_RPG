@@ -83,6 +83,51 @@ def test_cave_has_three_rooms_and_only_a_return_at_its_end():
     ]
 
 
+def test_stale_passage_from_previous_map_cannot_be_reused():
+    data = party()
+    stale_gate = deepcopy(fields.MAPS["clearing"]["exits"][0])
+    fields.transition(data, stale_gate, "p", 1)
+    assert data["field_map"] == "clearing_trail"
+    before = deepcopy(data)
+    messages = fields.transition(data, stale_gate, "p", 2)
+    assert messages == ["Ce passage n'appartient pas à la carte actuelle."]
+    assert data == before
+
+
+def test_transition_rejects_forged_destination_without_mutating_state():
+    data = party()
+    gate = deepcopy(fields.MAPS["clearing"]["exits"][0])
+    supplied = {**gate, "destination": "forged_destination"}
+    before = deepcopy(data)
+    messages = fields.transition(data, supplied, "p", 1)
+    assert messages == ["Ce passage n'appartient pas à la carte actuelle."]
+    assert data == before
+
+
+def test_transition_uses_authored_gate_metadata_not_caller_copy():
+    data = party()
+    gate = {
+        "position": [0, 10],
+        "destination": "rosee",
+        "entry": [3, 20],
+        "name": "Passage déclaré",
+        "travel_minutes": 2,
+        "world_exit": False,
+    }
+    fields.MAPS["clearing"]["exits"].append(gate)
+    supplied = {
+        **gate,
+        "name": "Passage falsifié",
+        "travel_minutes": 0,
+        "world_exit": True,
+    }
+    messages = fields.transition(data, supplied, "p", 1)
+    assert "field_map" not in data
+    assert data["transit"]["destination"] == "rosee"
+    assert data["transit"]["ready_at"] == 121
+    assert "Passage déclaré" in messages[0]
+
+
 def test_fixed_mobs_and_terrain_survive_return_without_respawn():
     data = party()
     first_id = data["mobs"][0]["combat_id"]
@@ -472,6 +517,7 @@ def test_timed_map_link_waits_and_arrives_at_chosen_cell():
         "name": "Sentier",
         "travel_minutes": 2,
     }
+    fields.MAPS["clearing"]["exits"].append(gate)
     fields.transition(data, gate, "p", 1)
     assert data["battle"] is None
     assert data["transit"]["ready_at"] == 121
@@ -486,10 +532,24 @@ def test_timed_map_link_waits_and_arrives_at_chosen_cell():
 @pytest.mark.parametrize("kind", ["world", "adjacent", "timed"])
 def test_physical_exit_discards_previous_automatic_itinerary(kind):
     data = party()
+    if kind == "world":
+        fields.enter(data, "forest", [1, 10], 0)
+        gate = fields.MAPS["forest"]["exits"][-1]
+    elif kind == "adjacent":
+        gate = fields.MAPS["clearing"]["exits"][0]
+    else:
+        gate = {
+            "position": [0, 10],
+            "name": "Sentier",
+            "destination": "rosee",
+            "entry": [3, 20],
+            "travel_minutes": 2,
+        }
+        fields.MAPS["clearing"]["exits"].append(gate)
     data.update(
         journey=["rosee", "lisiere"],
         transit={
-            "source": "clearing",
+            "source": data["position"],
             "destination": "rosee",
             "remaining": 60,
             "total": 60,
@@ -499,13 +559,6 @@ def test_physical_exit_discards_previous_automatic_itinerary(kind):
             "hazard": False,
         },
     )
-    gate = {"position": [0, 10], "name": "Sortie", "destination": None, "entry": None}
-    if kind != "world":
-        gate.update(
-            destination="rosee",
-            entry=[3, 20],
-            travel_minutes=2 if kind == "timed" else 0,
-        )
     fields.transition(data, gate, "p", 1)
     assert data["journey"] == []
     if kind == "timed":
@@ -515,7 +568,9 @@ def test_physical_exit_discards_previous_automatic_itinerary(kind):
         assert data["transit"] is None
         tutorial.advance(data, 1000, lambda: 0.99)
         assert data["transit"] is None and data["journey"] == []
-        assert data["position"] == ("rosee" if kind == "adjacent" else "clearing")
+        assert data["position"] == (
+            "clearing_trail" if kind == "adjacent" else "forest"
+        )
 
 
 def test_custom_npc_quest_requires_proximity_and_rewards_once(monkeypatch):
@@ -701,3 +756,86 @@ def test_repop_identifiers_are_reproducible_and_sequence_survives_reloads():
     assert len({mob["combat_id"] for mob in first["mobs"] + resumed["mobs"]}) == (
         len(first["mobs"]) + len(resumed["mobs"])
     )
+
+
+@pytest.mark.parametrize(
+    ("access", "expected"),
+    [
+        ({"state": "blocked"}, "Ce passage est bloqué."),
+        ({"state": "locked"}, "Ce passage est verrouillé."),
+        ({"state": "destroyed"}, "Ce passage est détruit."),
+        (
+            {"state": "event", "event_id": "bridge_open"},
+            "Cet événement n’a pas encore débloqué le passage.",
+        ),
+    ],
+)
+def test_transition_denies_passage_access_without_mutating_party(access, expected):
+    definition = fields.MAPS["clearing"]
+    passage = {
+        "name": "Passage conditionnel",
+        "position": [0, 0],
+        "destination": "rosee",
+        "entry": [3, 20],
+        "access": access,
+    }
+    definition["exits"].append(passage)
+    try:
+        data = party()
+        before = deepcopy(data)
+        assert fields.transition(data, passage, "p", 1) == [expected]
+        assert data == before
+    finally:
+        definition["exits"].remove(passage)
+
+
+def test_event_condition_opens_only_with_explicit_party_flag():
+    from jeuxRPG.multiplayer.passage_contract import access_message
+
+    passage = {"access": {"state": "event", "event_id": "bridge_open"}}
+    assert access_message({}, passage) == (
+        "Cet événement n’a pas encore débloqué le passage."
+    )
+    assert access_message({"flags": {"bridge_open": True}}, passage) is None
+    assert access_message({"flags": {"bridge_open": False}}, passage) == (
+        "Cet événement n’a pas encore débloqué le passage."
+    )
+
+
+def test_multiplayer_transition_survives_sqlite_save_and_reload(tmp_path):
+    import sqlite3
+
+    from jeuxRPG.multiplayer.simulation_persistence import SQLiteSimulationStore
+
+    data = tutorial.new_party(
+        [
+            {"id": "p1", "name": "Joueur 1", "class_name": "Knight"},
+            {"id": "p2", "name": "Joueur 2", "class_name": "Mage"},
+        ]
+    )
+    fields.start(data, 0)
+    gate = deepcopy(fields.MAPS["clearing"]["exits"][0])
+    fields.transition(data, gate, "p1", 1)
+    expected_map = data["field_map"]
+
+    path = tmp_path / "simulation.sqlite"
+    connection = sqlite3.connect(path)
+    connection.row_factory = sqlite3.Row
+    connection.executescript(
+        "CREATE TABLE sessions (id TEXT PRIMARY KEY, revision INTEGER NOT NULL);"
+        "CREATE TABLE tutorials (session_id TEXT PRIMARY KEY, data TEXT NOT NULL);"
+        "INSERT INTO sessions(id, revision) VALUES ('shared-session', 0);"
+        "INSERT INTO tutorials(session_id, data) VALUES ('shared-session', '{}');"
+    )
+    connection.commit()
+    store = SQLiteSimulationStore(connection)
+    store.save_tutorial_data("shared-session", data, expected_revision=0)
+    connection.close()
+
+    reopened = sqlite3.connect(path)
+    reopened.row_factory = sqlite3.Row
+    restored = SQLiteSimulationStore(reopened).load_tutorial_data("shared-session")
+    reopened.close()
+
+    assert restored["field_map"] == expected_map
+    assert set(restored["characters"]) == {"p1", "p2"}

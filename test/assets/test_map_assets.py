@@ -1,5 +1,6 @@
 import json
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
@@ -49,6 +50,7 @@ def test_map_file_roundtrip_and_atomic_save(tmp_path):
         lambda d: d["clearing"]["exits"][0].update(destination="unknown"),
         lambda d: d["clearing"]["exits"][0].update(world_exit="true"),
         lambda d: d["clearing"]["exits"][0].update(destination="rosee", entry=[200, 1]),
+        lambda d: d["clearing"]["exits"].append(deepcopy(d["clearing"]["exits"][0])),
         lambda d: d["rosee"]["sites"].append(deepcopy(d["rosee"]["sites"][0])),
         lambda d: d.pop("clearing"),
         lambda d: d["clearing"].update(width=10000),
@@ -494,3 +496,165 @@ def test_editor_preserves_npc_profile_and_rejects_an_invalid_affiliation():
     assert not editor._edit_portal_or_site(saved["position"], definition, "PNJ")
     assert errors and "affiliation" in errors[-1]
     assert saved in definition["sites"]
+
+
+def test_passage_contract_reads_legacy_fields_without_rewriting_maps():
+    from jeuxRPG.multiplayer import passage_contract
+
+    data = maps()
+    before = deepcopy(data)
+    legacy = data["clearing"]["exits"][0]
+    contract = passage_contract.contract(data, "clearing", legacy)
+
+    assert contract["id"] == f"clearing:{legacy['position'][0]}:{legacy['position'][1]}"
+    assert contract["type"] == "boundary"
+    assert contract["position"] == legacy["position"]
+    assert contract["destination"] == legacy["destination"]
+    assert contract["entry"] == legacy["entry"]
+    assert contract["access"] == {"state": "open"}
+    assert contract["direction"] in ("one_way", "bidirectional")
+    assert data == before
+    assert "type" not in legacy and "access" not in legacy
+
+
+def test_passage_contract_validates_explicit_type_and_event_access():
+    data = maps()
+    gate = data["clearing"]["exits"][0]
+    gate["type"] = "stairs"
+    gate["access"] = {"state": "event", "event_id": "bridge_open"}
+    validated = map_assets.validate(data)
+    assert validated["clearing"]["exits"][0]["type"] == "stairs"
+    assert validated["clearing"]["exits"][0]["access"] == {
+        "state": "event",
+        "event_id": "bridge_open",
+    }
+
+
+@pytest.mark.parametrize(
+    "access",
+    [
+        {"state": "unknown"},
+        {"state": "event"},
+        {"state": "locked", "event_id": "unexpected"},
+        "locked",
+    ],
+)
+def test_invalid_passage_access_conditions_are_rejected(access):
+    data = maps()
+    data["clearing"]["exits"][0]["access"] = access
+    with pytest.raises(ValueError, match="accès|Accès|événement|État"):
+        map_assets.validate(data)
+
+
+def test_builder_saves_passage_type_and_event_condition():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_editor import MapEditor
+
+    editor = MapEditor.__new__(MapEditor)
+    editor.maps = maps()
+    editor.selected = SimpleNamespace(get=lambda: "clearing")
+    editor.set_gate(
+        [2, 10],
+        {
+            "name": "Escalier verrouillé par événement",
+            "destination": "rosee",
+            "entry": "2,20",
+            "passage_type": "stairs",
+            "access_state": "event",
+            "access_event_id": "bridge_open",
+        },
+    )
+    gate = next(
+        item for item in editor.maps["clearing"]["exits"] if item["position"] == [2, 10]
+    )
+    assert gate["type"] == "stairs"
+    assert gate["access"] == {"state": "event", "event_id": "bridge_open"}
+    map_assets.validate(editor.maps)
+
+
+def test_special_travel_route_uses_the_shared_passage_shape():
+    from jeuxRPG.multiplayer import passage_contract
+
+    route = maps()["clearing"]["travel_routes"][0]
+    contract = passage_contract.route_contract(route)
+    assert contract == {
+        "id": route["id"],
+        "type": "special",
+        "position": None,
+        "destination": route["to"],
+        "entry": None,
+        "access": {"state": "open"},
+        "direction": "bidirectional" if route.get("bidirectional", True) else "one_way",
+    }
+
+
+def test_boundary_type_and_bidirectionality_require_declared_topology():
+    from jeuxRPG.multiplayer import passage_contract
+
+    source_catalog = Path(__file__).resolve().parents[2] / "jeuxRPG" / "maps"
+    data = map_assets.load(source_catalog)
+    passage = deepcopy(data["clearing"]["exits"][0])
+    passage["position"] = [2, 2]
+    passage["type"] = "boundary"
+    with pytest.raises(ValueError, match="bord"):
+        passage_contract.validate_exit(data, "clearing", passage)
+
+    one_way = deepcopy(
+        next(
+            item for item in data["cave_2"]["exits"] if item["destination"] == "lisiere"
+        )
+    )
+    assert not any(item["destination"] == "cave_2" for item in data["lisiere"]["exits"])
+    one_way["direction"] = "bidirectional"
+    with pytest.raises(ValueError, match="retour"):
+        passage_contract.validate_exit(data, "cave_2", one_way)
+
+
+def test_catalog_load_uses_matching_species_catalog_and_rejects_unknown_species():
+    source_catalog = Path(__file__).resolve().parents[2] / "jeuxRPG" / "maps"
+    data = map_assets.load(source_catalog)
+    assert len(data["lisiere"]["spawners"]) == len(data["lisiere"]["spawns"])
+
+    invalid = deepcopy(data)
+    invalid["lisiere"]["spawners"][0]["mob_id"] = "missing_species"
+    mobs = map_assets.read_catalog("mobs", source_catalog)
+    with pytest.raises(
+        ValueError, match="spawner dupliqué, position ou espèce invalide"
+    ):
+        map_assets.validate(invalid, mobs)
+
+
+@pytest.mark.parametrize(
+    "passage_type",
+    ["physical", "door", "stairs", "tunnel", "boundary"],
+)
+def test_declared_physical_passage_types_validate(passage_type):
+    data = maps()
+    data["clearing"]["exits"][0]["type"] = passage_type
+    assert map_assets.validate(data)["clearing"]["exits"][0]["type"] == passage_type
+
+
+def test_special_passage_type_validates_without_physical_arrival():
+    data = maps()
+    passage = data["clearing"]["exits"][0]
+    passage.update(
+        type="special",
+        destination=None,
+        entry=None,
+        fast_destination="rosee",
+    )
+    assert map_assets.validate(data)["clearing"]["exits"][0]["type"] == "special"
+
+
+def test_passage_type_and_access_survive_catalog_save_reload(tmp_path):
+    data = maps()
+    passage = data["clearing"]["exits"][0]
+    passage["type"] = "door"
+    passage["access"] = {"state": "event", "event_id": "gate_open"}
+    path = tmp_path / "world.json"
+    map_assets.save(path, data)
+    loaded = map_assets.load(path)
+    restored = loaded["clearing"]["exits"][0]
+    assert restored["type"] == "door"
+    assert restored["access"] == {"state": "event", "event_id": "gate_open"}

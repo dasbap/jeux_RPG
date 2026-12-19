@@ -242,6 +242,28 @@ def enter(party, identifier, entry, now, pursuers=()):
 
 
 def transition(party, gate, player, now):
+    source = party.get("field_map")
+    definition = MAPS.get(source)
+    if not isinstance(gate, dict) or definition is None:
+        return ["Ce passage n'appartient pas à la carte actuelle."]
+    gate = next(
+        (
+            candidate
+            for candidate in definition.get("exits", [])
+            if candidate.get("position") == gate.get("position")
+            and candidate.get("destination") == gate.get("destination")
+            and candidate.get("entry") == gate.get("entry")
+        ),
+        None,
+    )
+    if gate is None:
+        return ["Ce passage n'appartient pas à la carte actuelle."]
+    from .passage_contract import access_message
+
+    denied = access_message(party, gate)
+    if denied:
+        return [denied]
+
     seamless = MAPS["clearing"].get("seamless_transitions", False)
     destination = (
         gate["destination"]

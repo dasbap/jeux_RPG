@@ -154,6 +154,10 @@ def _validate_map_objects(key, definition, width, height, point):
                 raise ValueError(f"{key} : mur ou rempart sans collision.")
             if field != "decorations" and tuple(item["position"]) in blocked:
                 raise ValueError(f"{key} : passage ou PNJ sur un obstacle.")
+        if field == "exits" and len(
+            {tuple(item["position"]) for item in values}
+        ) != len(values):
+            raise ValueError(f"{key} : plusieurs passages occupent la même case.")
     if not definition.get("exits"):
         raise ValueError(f"{key} : au moins un passage est nécessaire.")
 
@@ -168,7 +172,10 @@ def _validate_map_exits(key, definition, maps):
         )
     ):
         raise ValueError(f"{key} : anciennes créatures invalides.")
+    from .passage_contract import validate_exit
+
     for exit in definition["exits"]:
+        validate_exit(maps, key, exit)
         if type(exit.get("world_exit", False)) is not bool:
             raise ValueError(f"{key} : retour à la carte globale invalide.")
         minutes = exit.get("travel_minutes", 0)
@@ -288,10 +295,11 @@ def _validate_dungeon_rooms(maps):
             finals[dungeon["id"]] = key
 
 
-def _validate_map_spawners(maps):
-    from . import tactics
-    from .map_building import MOBS, zone_of
+def _validate_map_spawners(maps, mobs=None):
+    from . import map_building, tactics
 
+    mobs = map_building.MOBS if mobs is None else mobs
+    zone_of = map_building.zone_of
     for key, definition in maps.items():
         zone_of(maps, key)
         for field in ("zone_level", "level"):
@@ -322,7 +330,7 @@ def _validate_map_spawners(maps):
                 position not in definition["spawns"]
                 or tuple(position) in seen
                 or not isinstance(config.get("mob_id"), str)
-                or config.get("mob_id") not in MOBS
+                or config.get("mob_id") not in mobs
             ):
                 raise ValueError(
                     f"{key} : spawner dupliqué, position ou espèce invalide."
@@ -374,7 +382,7 @@ def _validate_map_spawners(maps):
             raise ValueError(f"{key} : passage, PNJ ou apparition inaccessible.")
 
 
-def validate(maps):
+def validate(maps, mobs=None):
     if not isinstance(maps, dict) or not maps or len(maps) > 100:
         raise ValueError("Le fichier doit contenir de 1 à 100 cartes.")
     if (
@@ -442,7 +450,7 @@ def validate(maps):
         _validate_map_sites(key, definition, site_owners)
     _validate_dungeon_rooms(maps)
 
-    _validate_map_spawners(maps)
+    _validate_map_spawners(maps, mobs)
     from .map_world_editor import world_metadata
 
     world_metadata(maps)
@@ -451,18 +459,23 @@ def validate(maps):
 
 def load(path):
     path = Path(path)
+    directory = path if path.is_dir() else path.parent
+    mobs_path = directory / "mobs.json"
+    mobs = read_catalog("mobs", directory) if mobs_path.is_file() else None
     if path.is_dir():
-        return validate(read_catalog("fields", path))
+        return validate(read_catalog("fields", path), mobs)
     from jeuxRPG.catalog_paths import MAP_LIMIT
 
     if path.stat().st_size > MAP_LIMIT:
         raise ValueError("Fichier de cartes trop volumineux.")
-    return validate(json.loads(path.read_text(encoding="utf-8")))
+    return validate(json.loads(path.read_text(encoding="utf-8")), mobs)
 
 
 def save(path, maps):
-    data = validate(maps)
     target = Path(path)
+    mobs_path = target.parent / "mobs.json"
+    mobs = read_catalog("mobs", target.parent) if mobs_path.is_file() else None
+    data = validate(maps, mobs)
     temporary = target.with_suffix(target.suffix + ".tmp")
     temporary.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

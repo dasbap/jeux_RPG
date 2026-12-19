@@ -4,7 +4,7 @@ let questJournalStatus="all";
 const bestiarySelection={session:"",id:""};
 let bestiaryDisplay="2d";try{bestiaryDisplay=localStorage.getItem("rpg-bestiary-display")==="3d"?"3d":"2d";}catch(_error){}
 function moneyText(amount){const value=Math.max(0,Math.trunc(Number(amount)||0)),parts=[[Math.floor(value/2000),"or"],[Math.floor(value%2000/20),"argent"],[value%20,"bronze"]];return parts.filter(([n])=>n).map(([n,label])=>`${n} ${label}`).join(" · ")||"0 bronze";}
-function mapKnowledgeText(place){return place.knowledge==="reported"?"renseignée, non explorée":place.visited?"explorée":"non visitée";}
+function mapKnowledgeText(place){return place.knowledge==="reported"?"connue, non explorée":place.visited?"explorée":"non découverte";}
 function questRewardText(quest){return `${quest.reward_xp} XP${quest.reward_bronze?" · "+moneyText(quest.reward_bronze):""}`;}
 function lootValueText(adventure,item){const me=adventure.players?.find(player=>player.id===session.me),price=me?.market?.find(price=>price.id===item);return price?` · revente ${moneyText(price.sell)} l’unité`:"";}
 function menuNode(tag, className, text) {
@@ -713,7 +713,7 @@ function atlasNavigation(container,adventure,place,overview,controls={}){
     nav.innerHTML=`<p class="atlas-eyebrow">Atlas et navigation</p>
       <div class="atlas-levels"><button type="button" data-atlas-world>Monde</button><button type="button" data-atlas-detail>Détail de la zone</button></div>
       <label class="atlas-zone-picker">Zone à consulter<select data-atlas-zone></select></label><button type="button" data-atlas-current>Revenir à ma zone</button><p data-atlas-location></p>
-      <div class="atlas-map-legend" aria-label="Légende"><span data-map-kind="pnj">P · PNJ</span><span data-map-kind="coach">♞ · Relais</span><span data-map-kind="inn">☾ · Auberge</span><span data-map-kind="carte">▤ · Carte</span><span data-map-kind="atelier">⚒ · Atelier</span><span data-map-kind="rencontre">⚔ · Rencontre</span><span data-map-kind="repère">◆ · Indice / repère</span><span class="atlas-exit-key">↗ · Autre zone</span><span class="atlas-reference-key">↪ · Renvoi</span></div>
+      <div class="atlas-map-legend" aria-label="Légende"><span data-map-kind="pnj">P · PNJ</span><span data-map-kind="coach">♞ · Relais</span><span data-map-kind="inn">☾ · Auberge</span><span data-map-kind="carte">▤ · Carte</span><span data-map-kind="atelier">⚒ · Atelier</span><span data-map-kind="rencontre">⚔ · Rencontre</span><span data-map-kind="repère">◆ · Indice / repère</span><span class="atlas-zone-visited-key">● · Zone explorée</span><span class="atlas-zone-unknown-key">○ · Zone non découverte</span><span class="atlas-exit-key">↗ · Passage dirigé</span><span class="atlas-reference-key">↪ · Renvoi</span></div>
       <section data-atlas-selection aria-live="polite"></section>
       <details class="atlas-directory" open><summary>Points de la zone <span data-atlas-count></span></summary><label>Rechercher un lieu<input type="search" data-atlas-search placeholder="PNJ, carte, atelier…"></label><label>Filtrer la liste<select data-atlas-filter><option value="">Tous les points</option><option value="pnj">Personnages</option><option value="coach">Relais de diligence</option><option value="inn">Auberges</option><option value="carte">Cartes</option><option value="atelier">Ateliers</option><option value="rencontre">Rencontres</option><option value="repère">Indices et repères</option></select></label><div data-atlas-points></div></details>
       <p class="atlas-map-instructions">Plan en branches, sans croisement. « Accès vers » est un renvoi cliquable vers un lieu déjà affiché. Les flèches indiquent un sens unique. Glissez et zoomez pour explorer. Sélectionnez pour consulter ; « Rejoindre » lance la marche.</p>`;container.prepend(nav);
@@ -1002,13 +1002,18 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
   function routeBranch(canvas,branch,positions,scope){
     const oneWay=!(branch.forward&&branch.backward),points=atlasBranchSegments(branch,positions);
     if(!branch.forward)points.reverse();
-    const attrs={d:points.map((p,i)=>(i?"L":"M")+p.join(" ")).join(" "),class:"known-route atlas-branch","data-route-from":branch.from,"data-route-to":branch.target,"data-branch-parent":branch.from};
+    const directions=[...new Set(branch.edge.links.map(link=>link.direction).filter(Boolean))];
+    const attrs={d:points.map((p,i)=>(i?"L":"M")+p.join(" ")).join(" "),class:"known-route atlas-branch","data-route-from":branch.from,"data-route-to":branch.target,"data-branch-parent":branch.from,"data-cardinal-directions":directions.join(" ")};
     if(branch.edge.links.some(link=>link.passage))attrs.class+=" zone-passage-link";
     if(oneWay){const id=`atlas-arrow-${mapContainer.id||"map"}-${scope}`;
       if(!canvas.querySelector("defs")){const defs=svgElement("defs"),marker=svgElement("marker",{id,viewBox:"0 0 8 8",refX:8,refY:4,markerWidth:6,markerHeight:6,orient:"auto"});marker.append(svgElement("path",{d:"M0 0L8 4L0 8z",class:"atlas-direction-arrow"}));defs.append(marker);canvas.append(defs);}
       attrs["marker-end"]=`url(#${id})`;attrs.class+=" one-way-route";
     }
-    const line=svgElement("path",attrs);line.append(svgElement("title",{},branch.edge.links.map(link=>link.name).filter(Boolean).join(" · ")+(oneWay?" · Sens unique":"")));canvas.append(line);
+    const line=svgElement("path",attrs);line.append(svgElement("title",{},[...branch.edge.links.map(link=>link.name).filter(Boolean),...directions.map(direction=>"Sortie "+direction),...(oneWay?["Sens unique"]:[])].join(" · ")));canvas.append(line);
+    if(directions.length){
+      const middle=points[Math.floor(points.length/2)],labels={Nord:"N",Est:"E",Sud:"S",Ouest:"O"};
+      canvas.append(svgElement("text",{x:middle[0],y:middle[1]-10,class:"atlas-route-cardinal","aria-label":"Direction cardinale"},directions.map(direction=>labels[direction]).join("·")));
+    }
   }
   function mapLabel(canvas,x,y,name,extraClass=""){
     const text=svgElement("text",{x,y,class:"place-label "+extraClass}),lines=[""];
@@ -1022,27 +1027,72 @@ function renderWorld(adventure, me, mapContainer = $("world-map"), {overview = t
       const choose=()=>{onChoose(target);focusAtlasLocation(mapContainer,target.id);};node.onclick=event=>{event.stopPropagation();choose();};node.onkeydown=event=>{if(["Enter"," "].includes(event.key)){event.preventDefault();choose();}};canvas.append(node);
     }
   }
-  const generalLayout=atlasBranchLayout(places,world.routes,world.current),generalPositions=generalLayout.positions;
-  const generalWidth = Math.max(610, ...[...generalPositions.values()].map(p => p.x + 170)), generalHeight = Math.max(260, ...[...generalPositions.values()].map(p => p.y + 100));
-  const svg = svgElement("svg", {viewBox: `0 0 ${generalWidth} ${generalHeight}`, role: "group", "aria-label": "Carte des lieux et chemins découverts", class: "zone-map"});
-  for(const branch of generalLayout.branches)routeBranch(svg,branch,generalPositions,"general");
-  for (const route of world.routes) {
-    if (adventure.position === route.id) {
-      const branch=generalLayout.branches.find(branch=>branch.edge.links.includes(route)),segments=atlasBranchSegments(branch,generalPositions);
-      const lengths=segments.slice(1).map((p,i)=>Math.hypot(p[0]-segments[i][0],p[1]-segments[i][1]));
-      let remaining=lengths.reduce((a,b)=>a+b,0)*(route.from===branch.from?worldRoutePosition(adventure,route):1-worldRoutePosition(adventure,route)),index=0;
-      while(index<lengths.length-1&&remaining>lengths[index])remaining-=lengths[index++];
-      const fraction=lengths[index]?remaining/lengths[index]:0,x=segments[index][0]+(segments[index+1][0]-segments[index][0])*fraction,y=segments[index][1]+(segments[index+1][1]-segments[index][1])*fraction;
-      svg.append(svgElement("circle", {cx: x, cy: y, r: 8, class: "visited-node world-traveller", "data-route":route.id}));
-      svg.append(svgElement("text", {x, y: y - 20, class: "place-label"}, "Vous êtes ici"));
+  const generalPositions=new Map(places.map((place,index)=>[place.id,{
+    x:Number.isFinite(place.x)?place.x:70+index*220,
+    y:Number.isFinite(place.y)?place.y:300
+  }]));
+  const generalWidth=Math.max(610,...[...generalPositions.values()].map(point=>point.x+190));
+  const generalHeight=Math.max(260,...[...generalPositions.values()].map(point=>point.y+120));
+  const svg=svgElement("svg",{viewBox:`0 0 ${generalWidth} ${generalHeight}`,role:"group","aria-label":"Carte générale du monde connu, orientée au nord et positionnée selon le plan du Builder",class:"zone-map"});
+  const compass=svgElement("g",{class:"atlas-compass","aria-label":"Orientation cardinale"});
+  compass.append(svgElement("circle",{cx:70,cy:70,r:28}),svgElement("path",{d:"M70 34V106M34 70H106"}));
+  for(const [label,x,y] of [["N",70,22],["E",118,75],["S",70,128],["O",22,75]])compass.append(svgElement("text",{x,y,class:"atlas-compass-label"},label));
+  compass.append(svgElement("path",{d:"M70 39L65 52L70 48L75 52Z",class:"atlas-compass-north"}));
+  svg.append(compass);
+  const routeGroups=new Map();
+  for(const route of world.routes){
+    const key=[route.from,route.to].sort().join(":");
+    if(!routeGroups.has(key))routeGroups.set(key,[]);
+    routeGroups.get(key).push(route);
+  }
+  const cardinalLabels={Nord:"N",Est:"E",Sud:"S",Ouest:"O"};
+  let routeMarker=null;
+  for(const route of world.routes){
+    const from=generalPositions.get(route.from),to=generalPositions.get(route.to);
+    if(!from||!to||route.from===route.to)continue;
+    const siblings=routeGroups.get([route.from,route.to].sort().join(":"));
+    const lane=siblings.indexOf(route),offset=(lane-(siblings.length-1)/2)*26;
+    const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy)||1;
+    const control={x:(from.x+to.x)/2-dy/length*offset,y:(from.y+to.y)/2+dx/length*offset};
+    const hasPhysicalReverse=world.routes.some(other=>other!==route&&other.from===route.to&&other.to===route.from);
+    const oneWay=route.bidirectional===false&&!hasPhysicalReverse;
+    const path=svgElement("path",{
+      d:`M${from.x} ${from.y} Q${control.x} ${control.y} ${to.x} ${to.y}`,
+      class:"known-route atlas-branch"+(route.kind==="passage"?" zone-passage-link":"")+(oneWay?" one-way-route":""),
+      "data-route-id":route.id,
+      "data-route-from":route.from,
+      "data-route-to":route.to,
+      "data-cardinal-directions":route.direction||""
+    });
+    if(oneWay){
+      if(!routeMarker){
+        const id=`atlas-arrow-${mapContainer.id||"map"}-general`;
+        const defs=svgElement("defs"),marker=svgElement("marker",{id,viewBox:"0 0 8 8",refX:8,refY:4,markerWidth:6,markerHeight:6,orient:"auto"});
+        marker.append(svgElement("path",{d:"M0 0L8 4L0 8z",class:"atlas-direction-arrow"}));defs.append(marker);svg.append(defs);routeMarker=`url(#${id})`;
+      }
+      path.setAttribute("marker-end",routeMarker);
+    }
+    const direction=route.direction? "Sortie "+route.direction:"Direction non renseignée";
+    path.append(svgElement("title",{},[route.name,direction,oneWay?"Sens unique":""].filter(Boolean).join(" · ")));
+    svg.append(path);
+    if(route.direction){
+      const labelX=.25*from.x+.5*control.x+.25*to.x;
+      const labelY=.25*from.y+.5*control.y+.25*to.y-10;
+      svg.append(svgElement("text",{x:labelX,y:labelY,class:"atlas-route-cardinal","aria-label":"Direction cardinale"},cardinalLabels[route.direction]));
+    }
+    if(adventure.position===route.id){
+      const t=worldRoutePosition(adventure,route),remaining=1-t;
+      const x=remaining*remaining*from.x+2*remaining*t*control.x+t*t*to.x;
+      const y=remaining*remaining*from.y+2*remaining*t*control.y+t*t*to.y;
+      svg.append(svgElement("circle",{cx:x,cy:y,r:8,class:"visited-node world-traveller","data-route":route.id}));
+      svg.append(svgElement("text",{x,y:y-20,class:"place-label"},"Vous êtes ici"));
     }
   }
   const chooseZone=p=>{mapPlace=p.id;mapPoint="";activeWorldMap="detail:"+p.id;keepMapOpen();};
-  references(svg,generalLayout,places,chooseZone);
   for (const original of places) {
     const p={...original,...generalPositions.get(original.id)};
     const group = svgElement("g", {role: "button", tabindex: "0", "aria-label": `${p.name}, ${mapKnowledgeText(p)}`, "aria-pressed": String(p.id === mapPlace), class: "map-node", "data-destination": p.id});
-    group.append(svgElement("circle", {cx: p.x, cy: p.y, r: p.id === world.current ? 15 : 11, class: p.visited ? "visited-node" : "unknown-node"}));
+    group.append(svgElement("circle", {cx: p.x, cy: p.y, r: p.id === world.current ? 15 : 11, class: p.visited ? "visited-node" : p.knowledge === "reported" ? "known-node" : "unknown-node"}));
     if(p.points.some(point=>atlasPointKind(point)==="coach")){group.dataset.service="coach";group.append(svgElement("text",{x:p.x,y:p.y+5,class:"point-icon"},"♞"));}
     mapLabel(group,p.x,p.y+29,p.name);
     if (p.id === world.current && !world.routes.some(r => r.id === adventure.position)) group.append(svgElement("text", {x: p.x, y: p.y - 24, class: "place-label"}, "Vous êtes ici"));
