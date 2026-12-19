@@ -427,3 +427,97 @@ def test_pan_redraws_grid_for_the_new_visible_world_region():
         call for call in calls if isinstance(call, tuple) and call[0] == "line"
     )
     assert first_line[1][0] == 300 * 16
+
+
+def test_horizontal_scrollbar_redraws_grid_for_the_new_visible_world_region():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    before = deepcopy(data)
+    offset = {"x": 3200, "y": -1600}
+    calls = []
+
+    def xview(*args):
+        calls.append(("xview", args))
+        offset["x"] = 4800
+
+    canvas = SimpleNamespace(
+        xview=xview,
+        yview=lambda *args: calls.append(("yview", args)),
+        canvasx=lambda x: offset["x"] + x,
+        canvasy=lambda y: offset["y"] + y,
+        winfo_width=lambda: 800,
+        winfo_height=lambda: 800,
+        delete=lambda tag: calls.append(("delete", tag)),
+        create_line=lambda *args, **kwargs: calls.append(("line", args, kwargs)),
+        tag_lower=lambda tag: calls.append(("lower", tag)),
+    )
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.canvas = canvas
+    window.scale = 16
+    window.bounds = (-10000, -10000, 10000, 10000)
+    window.editor = SimpleNamespace(maps=data)
+
+    window.scroll_x("moveto", 0.515)
+
+    assert calls[0] == ("xview", ("moveto", 0.515))
+    assert not any(call[0] == "yview" for call in calls)
+    assert calls[1] == ("delete", "grid")
+    assert calls[-1] == ("lower", "grid")
+    lines = [call[1] for call in calls if call[0] == "line"]
+    assert len(lines) == 102
+    assert min(args[0] for args in lines) == 300 * 16
+    assert max(args[0] for args in lines) == 350 * 16
+    assert min(args[1] for args in lines) == -100 * 16
+    assert max(args[1] for args in lines) == -50 * 16
+    assert window._visible_grid_bounds() == (300, -100, 350, -50)
+    assert window.bounds == (-10000, -10000, 10000, 10000)
+    assert data == before
+
+
+def test_resize_redraws_grid_for_recalculated_viewport_without_moving_maps():
+    from types import SimpleNamespace
+
+    from jeuxRPG.multiplayer.map_assembly import AssemblyWindow
+
+    data = maps()
+    before = deepcopy(data)
+    size = {"width": 800, "height": 800}
+    calls = []
+    canvas = SimpleNamespace(
+        canvasx=lambda x: 3200 + x,
+        canvasy=lambda y: -1600 + y,
+        winfo_width=lambda: size["width"],
+        winfo_height=lambda: size["height"],
+        delete=lambda tag: calls.append(("delete", tag)),
+        create_line=lambda *args, **kwargs: calls.append(("line", args, kwargs)),
+        tag_lower=lambda tag: calls.append(("lower", tag)),
+    )
+    window = AssemblyWindow.__new__(AssemblyWindow)
+    window.canvas = canvas
+    window.scale = 16
+    window.bounds = (-10000, -10000, 10000, 10000)
+    window.editor = SimpleNamespace(maps=data)
+    assert window._visible_grid_bounds() == (200, -100, 250, -50)
+
+    size.update(width=1600, height=1200)
+    calls.clear()
+    window.viewport_changed(SimpleNamespace(width=1600, height=1200))
+
+    assert window._visible_grid_bounds() == (200, -100, 300, -25)
+    assert calls[0] == ("delete", "grid")
+    assert calls[-1] == ("lower", "grid")
+    lines = [call[1] for call in calls if call[0] == "line"]
+    assert len(lines) == 101 + 76
+    assert (min(args[0] for args in lines), max(args[0] for args in lines)) == (
+        200 * 16,
+        300 * 16,
+    )
+    assert (min(args[1] for args in lines), max(args[1] for args in lines)) == (
+        -100 * 16,
+        -25 * 16,
+    )
+    assert window.bounds == (-10000, -10000, 10000, 10000)
+    assert data == before

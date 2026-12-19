@@ -464,9 +464,11 @@ Validation automatisée reproductible :
 python -m pytest test/world/test_map_assembly.py test/world/test_map_links.py -q
 ```
 
-Les tests couvrent les coordonnées éloignées dans les deux signes, le magnétisme après déplacement, le maintien de la position mondiale sous le pointeur lors de zooms répétés, le suivi du viewport après panoramique et un contrôle déterministe du nombre de lignes tracées sur un assemblage de très grande étendue. Ce dernier contrôle mesure le travail de dessin (nombre d'éléments Canvas), pas une durée murale dépendante de la machine.
+Les tests couvrent les coordonnées éloignées dans les deux signes, le magnétisme après déplacement, le maintien de la position mondiale sous le pointeur lors de zooms répétés, le suivi du viewport après panoramique, le défilement horizontal, le recalcul de la grille après redimensionnement de la fenêtre et un contrôle déterministe du nombre de lignes tracées sur un assemblage de très grande étendue. Ce dernier contrôle mesure le travail de dessin (nombre d'éléments Canvas), pas une durée murale dépendante de la machine.
 
 Contrôle visuel manuel : ouvrir l'assemblage, zoomer plusieurs fois sur une carte, déplacer la vue avec le bouton central, puis déplacer une carte et la relâcher. Les repères doivent rester superposés au même repère mondial ; la position affichée et enregistrée de la carte doit rester entière. Répéter avec des cartes placées vers des coordonnées de plusieurs centaines de milliers, positives et négatives.
+
+Le protocole détaillé T7 à T9, les relevés à effectuer et le modèle de compte rendu pour l’issue #167 sont dans [BUILDER_ASSEMBLAGE_CONTROLES_MANUELS.md](BUILDER_ASSEMBLAGE_CONTROLES_MANUELS.md).
 
 ## Assistant IA
 
