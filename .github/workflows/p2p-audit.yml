@@ -1,0 +1,47 @@
+name: P2P transversal audit
+
+on:
+  pull_request:
+    paths:
+      - "test/server/**"
+      - "jeuxRPG/multiplayer/**"
+      - "scripts/audit/**"
+      - "docs/P2P_AUDIT_ISSUE_125.md"
+      - ".github/workflows/p2p-audit.yml"
+      - "pyproject.toml"
+  push:
+    branches: [master]
+    paths:
+      - "test/server/**"
+      - "jeuxRPG/multiplayer/**"
+      - "scripts/audit/**"
+      - "docs/P2P_AUDIT_ISSUE_125.md"
+      - ".github/workflows/p2p-audit.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  p2p-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install test dependencies
+        run: python -m pip install -e ".[test]"
+      - name: Run P2P campaign
+        run: python scripts/audit/run_p2p_campaign.py
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p2p-audit-report
+          path: artifacts/p2p-audit/
+          if-no-files-found: warn
+          retention-days: 30
