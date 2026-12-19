@@ -95,3 +95,7 @@ def test_all_repository_markdown_links_and_anchors_resolve():
         error for path in collect_markdown(root) for error in check_file(path, root)
     ]
     assert not failures, "\n".join(failures)
+
+
+def test_heading_anchor_preserves_inline_code_text():
+    assert "installer-npm" in heading_anchors("## Installer `npm`")
