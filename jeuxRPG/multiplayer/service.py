@@ -703,6 +703,10 @@ class GameService(AccountMixin, LivingWorldMixin):
         """
         with self._transaction():
             player = self._authenticate(token)
+            if self.db.execute(
+                "SELECT 1 FROM account_characters WHERE player_id=?", (player["id"],)
+            ).fetchone():
+                self._admit(player["id"])
             now = self._now(persist=False)
             self._touch_chat(player, now, chat_connection)
             self._expire(now)

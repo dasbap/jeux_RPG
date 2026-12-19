@@ -360,15 +360,16 @@ Peignez ensuite le reste du secteur, renommez-le avec **Propriétés carte**, pu
 
 Cliquez sur **Assemblage des cartes**. Une fenêtre affiche toutes les cartes sous forme de blocs avec un aperçu du terrain, leur identifiant et leurs coordonnées globales en cases. Les cartes sans coordonnées sont rangées provisoirement sur une grille ; ce rangement n’est écrit que lorsque vous déplacez ou alignez un bloc.
 
+- **Grille de placement** : le fond affiche les cases du repère global (repères principaux tous les 10 blocs, puis une maille par case lorsque le zoom est suffisant). Le déplacement s’aligne sur une case entière, y compris pour les coordonnées négatives. La grille sert au placement ; elle ne crée aucun raccord.
 - **Glisser un bloc** : déplacer sa position globale, avec un pas d’une case. Cela change son placement dans l’assemblage et ses futurs chevauchements, sans modifier ses téléportations existantes.
 - **Molette** : zoomer autour du pointeur, dans un repère global fixe. Déplacer un bloc vers le haut ou la gauche ne recale plus les autres blocs. Bouton central maintenu : déplacer la vue. Les barres de défilement permettent de parcourir l’ensemble.
 - **Double clic** : retourner à l’éditeur de terrain sur cette carte.
 - **Coller / espacer** : choisir une carte de référence, une direction et une distance. `0` colle les bords ; une valeur positive sépare les blocs ; une valeur négative les fait se chevaucher. Les deux blocs conservent leur zone respective.
 - **Créer une zone** : définir identifiant, nom, dimensions, ambiance et niveau. Le nouveau bloc constitue une zone racine indépendante, placée à côté de la sélection. Ses futurs secteurs héritent de son niveau.
 - **Raccorder** : sélectionner le bloc de départ, cliquer **Raccorder**, puis cliquer le bloc destination. Choisir le type et le nom. Pour un passage ou trajet, cliquer la case de départ puis la case d’arrivée dans les fenêtres de sélection. Si le retour est demandé, cliquer son propre départ puis sa propre arrivée. Les quatre cases sont choisies indépendamment ; une arrivée doit être distincte d’un passage. Indiquer ensuite la durée en minutes de jeu pour un trajet. Annuler une étape ne modifie rien. Échap ou **Annuler raccord** abandonne la sélection de destination.
-- **passage** : liaison immédiate entre deux cartes, sans durée.
-- **trajet** : liaison avec cases de départ et d’arrivée et durée de marche. Le jeu affiche le trajet puis entre sur la case choisie à son terme. Le ratio 1:3 s’applique ; aucun ennemi ne poursuit sur ce trajet rapide.
-- **rapide** : chemin sur la carte générale entre deux zones racines, sans ajouter de téléportations. Indiquer la durée ; la distance est calculée à 6 km/h. Les chemins sont représentés par des flèches jaunes pointillées. Une zone voisine devient connue lorsque la zone de départ a été visitée, en respectant le sens du lien.
+- **passage** : liaison immédiate entre deux cartes, sans durée. C’est un point d’accroche manuel : les origines des deux blocs doivent partager la même coordonnée X ou Y (même axe horizontal ou vertical). La distance entre les cartes est libre. La règle est vérifiée uniquement lors de la création d’un nouveau raccord manuel ; elle ne revalide pas les passages déjà présents ni les passages internes des labyrinthes.
+- **trajet** : même règle d’alignement que le passage pour ses points d’accroche manuels. Il utilise des cases de départ et d’arrivée et une durée de marche. Le jeu affiche le trajet puis entre sur la case choisie à son terme. Le ratio 1:3 s’applique ; aucun ennemi ne poursuit sur ce trajet rapide.
+- **rapide** : relais sur la carte générale entre deux zones racines, sans ajouter de téléportations et sans contrainte d’alignement des blocs. Indiquer la durée ; la distance est calculée à 6 km/h. Les chemins sont représentés par des flèches jaunes pointillées. Une zone voisine devient connue lorsque la zone de départ a été visitée, en respectant le sens du lien.
 - **Supprimer un raccord** : choisir une liaison sortante. La case **Supprimer aussi le sens inverse** retire aussi le retour. Décochée, elle retire seulement le sens depuis la sélection ; cochée, les deux sens du raccord sont retirés. Les trois chemins obligatoires du tutoriel restent protégés. Si le dernier passage d’une carte est supprimé, une sortie vers les chemins rapides est conservée pour éviter un blocage.
 - **Fusionner dans la sélection** : absorber une autre carte de la même zone dans le bloc sélectionné. La fusion est préparée et validée avant confirmation, puis peut être annulée avec **Annuler**. Le bloc absorbé disparaît du catalogue.
 
@@ -476,6 +477,24 @@ Les modèles importés occupent désormais une emprise calculée depuis les somm
 
 Pour modifier l’orientation après placement, sélectionner « Tourner un modèle de 90° » puis cliquer sur une case de son emprise. Le Builder recalcule les collisions et refuse une rotation qui chevauche un obstacle ou dépasse de la carte. Ctrl+Z annule la rotation. Les collisions des modèles importés ne produisent plus de rochers de substitution dans le rendu 3D.
 
+
+### Grille de l'assemblage : zoom, déplacement et grandes coordonnées
+
+La grille est dessinée dans le même repère mondial que les cartes. Le panoramique déplace donc les cartes et les lignes par le même mécanisme de viewport ; il ne modifie aucune coordonnée enregistrée. Après chaque zoom, le Builder recalcule la zone visible à partir du viewport repositionné autour du pointeur, puis redessine la grille dans cette zone.
+
+Le dessin de la grille est limité à la fenêtre visible, même lorsque les cartes sont séparées par de très grandes coordonnées positives ou négatives. Le nombre de lignes dépend ainsi de la taille du viewport et du pas de grille, et non de la distance totale entre les cartes. Les cartes et leurs données restent dessinées et enregistrées dans leurs coordonnées mondiales inchangées.
+
+Validation automatisée reproductible :
+
+```bash
+python -m pytest test/world/test_map_assembly.py test/world/test_map_links.py -q
+```
+
+Les tests couvrent les coordonnées éloignées dans les deux signes, le magnétisme après déplacement, le maintien de la position mondiale sous le pointeur lors de zooms répétés, le suivi du viewport après panoramique, le défilement horizontal, le recalcul de la grille après redimensionnement de la fenêtre et un contrôle déterministe du nombre de lignes tracées sur un assemblage de très grande étendue. Ce dernier contrôle mesure le travail de dessin (nombre d'éléments Canvas), pas une durée murale dépendante de la machine.
+
+Contrôle visuel manuel : ouvrir l'assemblage, zoomer plusieurs fois sur une carte, déplacer la vue avec le bouton central, puis déplacer une carte et la relâcher. Les repères doivent rester superposés au même repère mondial ; la position affichée et enregistrée de la carte doit rester entière. Répéter avec des cartes placées vers des coordonnées de plusieurs centaines de milliers, positives et négatives.
+
+Le protocole détaillé T7 à T9, les relevés à effectuer et le modèle de compte rendu pour l’issue #167 sont dans [BUILDER_ASSEMBLAGE_CONTROLES_MANUELS.md](BUILDER_ASSEMBLAGE_CONTROLES_MANUELS.md).
 
 ## Assistant IA
 
