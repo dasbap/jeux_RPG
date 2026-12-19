@@ -45,11 +45,11 @@ def test_reference_style_link_target_is_checked(tmp_path):
 def test_code_blocks_are_ignored():
     fence = chr(96) * 3
     markdown = (
-        "Example:\\n\\n"
+        "Example:\n\n"
         + fence
-        + "md\\n[bad](missing.md)\\n"
+        + "md\n[bad](missing.md)\n"
         + fence
-        + "\\n\\n[good](guide.md)\\n"
+        + "\n\n[good](guide.md)\n"
     )
     clean = strip_code(markdown)
     assert "[bad]" not in clean
