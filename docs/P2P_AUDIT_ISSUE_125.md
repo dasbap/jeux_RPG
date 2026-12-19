@@ -16,6 +16,12 @@ Le script manual_p2p_validation.py expose init, list, record et report. Il refus
 
 Un statut PASS exige tous les critères confirmés, un validateur, un environnement et au moins un fichier de preuve réellement présent. Chaque preuve est enregistrée avec son chemin résolu et son empreinte SHA-256. Les scénarios ne sont pas cochés automatiquement par la campagne CI.
 
+## Résultat de la première exécution corrigée
+
+Run GitHub Actions 50501413070, HEAD ff8f287dd5a9462dd43edd24c0ff2175a00b1612 : 6 suites sur 7 PASS. Les 18 modules pytest ont produit 274 tests réussis ; les deux harness Node et les trois moteurs Chromium, Firefox et WebKit ont réussi. L'intégrité du manifeste était complète.
+
+Le seul échec concernait le scénario TURN : un candidat relay UDP était collecté, mais aucune paire ICE n'était sélectionnée et la connexion passait à failed/disconnected. La comparaison avec le workflow de performance déjà fonctionnel a identifié l'option coturn manquante --allow-loopback-peers. Cette option est maintenant ajoutée au serveur TURN de la campagne ; une nouvelle exécution complète est requise pour valider la correction.
+
 ## Limites terrain restantes
 
 Les neuf scénarios suivants restent MANUAL_REQUIRED tant que les essais physiques et leurs preuves ne sont pas collectés :
