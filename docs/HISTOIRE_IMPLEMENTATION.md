@@ -41,10 +41,10 @@ Renommer une quête met à jour les conditions des conversations et conserve son
 Les anciennes quêtes partagées sont reprises une seule fois dans l’état personnel, sans redistribuer leur XP. Les quêtes rendues et l’accès à la forge restent reconnus. Les notes, les réponses et la conclusion sont conservées après redémarrage. Les réponses envoyées au client ne contiennent pas les choix privés des autres joueurs.
 
 ```powershell
-.venv-reprise/Scripts/python.exe -m pytest test/test_narrative.py -q
-.venv-reprise/Scripts/python.exe scripts/verify_optional_content.py --ui-fixtures .data/quest-ux/fixtures.json
-node scripts/verify_quest_ui.cjs .data/quest-ux/fixtures.json
-node scripts/verify_narrative.cjs --packaged
+.venv-reprise/Scripts/python.exe -m pytest test/story/test_narrative.py -q
+.venv-reprise/Scripts/python.exe test/checks/verify_optional_content.py --ui-fixtures .data/quest-ux/fixtures.json
+node test/e2e/ui/verify_quest_ui.cjs .data/quest-ux/fixtures.json
+node test/e2e/browser/verify_narrative.cjs --packaged
 ```
 
 Le test Electron utilise une sauvegarde jetable, bloque le réseau et traverse de vraies conversations, l’acceptation et la remise d’une quête, un indice, le déblocage et la fabrication à la forge, puis le redémarrage de l’application. Il contrôle aussi le dialogue sur un écran de 390 pixels de large.

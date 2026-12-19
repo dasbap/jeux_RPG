@@ -1,4 +1,11 @@
 "use strict";
+globalThis.RPGAudio=globalThis.createRpgAudio?.({storage:rpgLocalStorage});
+globalThis.RPGTutorialGuide=globalThis.createRpgGuide?.({storage:rpgLocalStorage,classLabel:id=>classes[id]||id,labels:()=>Object.fromEntries(["target","attack","stats","harvest","inventory","talk","quest","equipment"].map(id=>[id,globalThis.RPGKeybindings?.label(id)]))});
+globalThis.RPGJournal=globalThis.createRpgJournal?.({document,icon:menuIcon,describeEquipment:equipmentCard,onDiscard:(item,quantity)=>tutorialCommand("discard",{item,quantity}),onNavigate:view=>showView(view,{toggle:false}),onInspectEquipment:recipe=>{equipmentMenuState.recipe=recipe;showView("equipment",{toggle:false});},onClose:()=>{toggleGameMenu(false);document.body.classList.remove("hud-menu-open");currentView="map";if(session?.tutorial)renderGame(session.tutorial);}});
+RPGAudio?.mount($("options-view"));
+mountFullscreenOption();
+RPGTutorialGuide?.mount($("battle"));
+if(RPGTutorialGuide){const reopen=document.createElement("button");reopen.id="reopen-tutorial-guide";reopen.type="button";reopen.textContent="Reprendre le guide de ma classe";reopen.onclick=()=>{RPGTutorialGuide.reopen();showView(globalThis.RPGJournal?"guide":"options",{toggle:false});};($("guide-view")||$("options-view")).append(reopen);}
 initAtlasMenus();
 for (const id of ["bestiary-map", "bestiary-search", "bestiary-sort"]) $(id).addEventListener(id === "bestiary-search" ? "input" : "change", () => { if (session?.tutorial) renderBestiary(session.tutorial); });
 for(const id of ["equipment-slot","equipment-search"])$(id).addEventListener(id==="equipment-search"?"input":"change",()=>{const adventure=session?.tutorial,me=adventure?.players.find(player=>player.id===session.me);if(me)renderEquipment(adventure,me);});
@@ -7,7 +14,7 @@ for(const id of ["inventory-kind","inventory-search"])$(id).addEventListener(id=
 const touchControls = globalThis.createRpgTouchControls?.({
   state: () => {
     const adventure = session?.tutorial, actor = adventure?.battle?.players[session.me];
-    return {active: Boolean(actor)&&!globalThis.RPGLandscape?.blocked&&!document.body.classList.contains("rpg-loading"), busy:adventure?.battle?.movement_model==="continuous-v1"?false:busy, continuous:adventure?.battle?.movement_model==="continuous-v1", key: `${session?.id}:${adventure?.encounter_number}`, actor};
+    return {active: Boolean(actor)&&adventure?.players.find(p=>p.id===session.me)?.fatigue?.activity!=="inn"&&!globalThis.RPGLandscape?.blocked&&!document.body.classList.contains("rpg-loading"), busy:adventure?.battle?.movement_model==="continuous-v1"?false:busy, continuous:adventure?.battle?.movement_model==="continuous-v1", key: `${session?.id}:${adventure?.encounter_number}`, actor};
   },
   move: direction => {
     const adventure = session?.tutorial, actor = adventure?.battle?.players[session.me];
@@ -59,6 +66,20 @@ for (const [view, label] of Object.entries({social:"Social", options:"Options", 
   button.replaceChildren(menuIcon({social:"social",options:"settings",stats:"head",equipment:"torso",quest:"quest",bestiary:"beast",inventory:"waist",map:"map",achievements:"star"}[view]),menuNode("span","",label));
 }
 
+const recoveryMenu = $("recovery-menu");
+document.addEventListener("pointerdown", event => {
+  if (recoveryMenu.open && !recoveryMenu.contains(event.target)) {
+    recoveryMenu.open = false;
+  }
+});
+window.addEventListener("keydown", event => {
+  if (event.key === "Escape" && recoveryMenu.open) {
+    recoveryMenu.open = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    $("recovery-menu-toggle").focus();
+  }
+}, true);
 $("mob-list-toggle").addEventListener("click", () => {
   const collapsed = document.body.classList.toggle("mobs-collapsed");
   $("mob-list-toggle").setAttribute("aria-expanded", String(!collapsed));
@@ -92,18 +113,34 @@ globalThis.RPGKeybindings=globalThis.createRpgKeybindings?.({
     {id:"buff",name:"Renforcement favori",key:"2",combat:true},
     {id:"debuff",name:"Affaiblissement favori",key:"3",combat:true},
     {id:"help",name:"Aide des touches",key:"h"},
+    {id:"recovery_rest",name:"Se reposer",key:"4",combat:true},
+    {id:"recovery_meditation",name:"Méditer",key:"5",combat:true},
+    {id:"recovery_prayer",name:"Prier",key:"6",combat:true},
+    {id:"recovery_idle",name:"Reprendre son activité",key:"7",combat:true},
+    {id:"pace",name:"Courir / Marcher",key:"8",combat:true},
   ],
   available:action=>{
     const a=session?.tutorial,me=a?.players.find(p=>p.id===session.me);
     if(!a||!me||["social","chat"].includes(action.id)&&gameMode==="solo")return false;
-    return !action.combat||!document.body.classList.contains("hud-menu-open")&&me.hp>0&&!me.stunned;
+    return !action.combat||me.fatigue?.activity!=="inn"&&!document.body.classList.contains("hud-menu-open")&&me.hp>0&&!me.stunned;
   },
-  help:()=>showView("options",{toggle:false}),
+  help:()=>showView(globalThis.RPGJournal?"guide":"options",{toggle:false}),
   run:(action,direction)=>{
     const a=session.tutorial,me=a.players.find(p=>p.id===session.me);
     if(!action.combat){
       if(action.id==="chat"){globalThis.RPGMotion?.set([0,0]);if(!document.body.classList.contains("chat-open"))$("chat-toggle").click();else $("chat-message").focus();return;}
       if(action.id==="help")return RPGKeybindings.help();globalThis.RPGMotion?.set([0,0]);return showView(action.id);}
+    if (action.id.startsWith("recovery_") || action.id === "pace") {
+      const control = $(`show-${action.id}`);
+      if (
+        !busy && me.fatigue && control &&
+        !control.disabled && !control.hidden &&
+        !$("recovery-menu").hidden
+      ) {
+        control.click();
+      }
+      return;
+    }
     if(action.id==="recenter"){if(a.battle){fieldCamera={...(fieldCamera||{}),follow:true};returnCameraToPlayer();}return;}
     if(action.id==="harvest_target")return cycleHarvestTarget(a,me,direction);
     if(action.id==="harvest")return harvestSelectedCorpse(a,me);

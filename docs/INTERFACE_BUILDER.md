@@ -27,4 +27,4 @@ Les valeurs actuelles par défaut conservent les grands panneaux à 75 % de la l
 
 Les réglages sont enregistrés dans la section `content.interface` de `projects/authored/content.json`, puis exportés dans les catalogues livrés au jeu. Les limites, types de champs et couleurs sont validés avant l’enregistrement. Aucun CSS ou JavaScript arbitraire n’est exécuté depuis ces champs.
 
-Vérifications : `python -m pytest test/test_interface_builder.py -q` contrôle notamment le véritable onglet Tk, la sauvegarde, l’annulation et la transmission des réglages. `node scripts/verify_interface_ui.cjs .data/ux-audit/fixtures.json` contrôle leur effet dans le navigateur avec une politique CSP stricte, si les fixtures UI et Playwright sont installés.
+Vérifications : `python -m pytest test/builder/test_interface_builder.py -q` contrôle notamment le véritable onglet Tk, la sauvegarde, l’annulation et la transmission des réglages. `node test/e2e/browser/verify_interface_ui.cjs .data/ux-audit/fixtures.json` contrôle leur effet dans le navigateur avec une politique CSP stricte, si les fixtures UI et Playwright sont installés.

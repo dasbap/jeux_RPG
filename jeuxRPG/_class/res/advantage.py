@@ -11,20 +11,23 @@ class Advantage:
     def __contains__(self, type: DamageType) -> bool:
         return not self.is_neutre_to(type)
 
-    def __eq__(self, other: "Advantage") -> bool:
-        return (
-            self.get_weakness().sort() == other.get_weakness().sort()
-            and self.get_resilience().sort() == other.get_resilience().sort()
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Advantage):
+            return NotImplemented
+        return sorted(self.weakness, key=lambda value: value.value) == sorted(
+            other.weakness, key=lambda value: value.value
+        ) and sorted(self.resilience, key=lambda value: value.value) == sorted(
+            other.resilience, key=lambda value: value.value
         )
 
     def __ne__(self, other):
-        return not self.__eq__(other)
+        return not (self == other)
 
     def get_weakness(self) -> list[DamageType]:
         return self.weakness.copy()
 
     def get_resilience(self) -> list[DamageType]:
-        return self.weakness.copy()
+        return self.resilience.copy()
 
     def get_all(
         self,

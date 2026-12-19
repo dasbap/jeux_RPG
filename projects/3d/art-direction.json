@@ -1,0 +1,15 @@
+{
+  "name": "Les terres de Rosée — low-poly chibi",
+  "source": "projects/authored/content.json#content.sprites",
+  "reference": "User-provided isometric fantasy game screenshot, 2026-11-26; style reference only, no source artwork copied",
+  "identity": "Original project sprites: silhouettes, species, robes, helmets, equipment and palette roles",
+  "camera": "Orthographic three-quarter view, fixed azimuth for game-scale readability",
+  "forms": "Large rounded faceted heads, short limbs, simple expressive eyes, solid readable weapons",
+  "materials": "Matte opaque vertex colours, roughness 0.86, no external image textures",
+  "scale": "Metres; humanoid approximately 1.5 m including large chibi head",
+  "axes": {"Blender": "Z up, forward -Y", "glTF": "Y up, forward +Z"},
+  "animation": {"fps": 24, "clips": ["Idle", "Walk", "Attack", "Hit", "Death"], "looping": ["Idle", "Walk"], "root_motion": false},
+  "budget": {"triangles_per_mesh_max": 8000, "materials_per_mesh": 1},
+  "provenance": {"sprite_designs": "Original project CC0 sprites", "mesh_authoring": "Procedural original Blender geometry, authored locally with bpy", "license": "CC0-1.0"},
+  "runtime": "Compiled from GLB by scripts/compile_blender_models.py; models_3d.js skins the models and clips in the native WebGL game scene, including offline solo"
+}

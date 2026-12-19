@@ -34,7 +34,7 @@ La reprise compte le temps hors ligne à partir de l'horloge système UTC et emp
 
 Pour signaler une vulnérabilité, privilégier le signalement privé GitHub si activé, ou contacter le propriétaire du dépôt sans publier de secret exploitable.
 
-Les tests de sécurité se trouvent dans `test/test_multiplayer.py` et `test/test_security_regressions.py`. Les tests d'intégration liés à un bot externe absent sont ignorés explicitement et ne constituent pas une validation d'un bot Discord déployé.
+Les tests de sécurité se trouvent dans `test/server/test_multiplayer.py` et `test/server/test_security_regressions.py`. Les tests d'intégration liés à un bot externe absent sont ignorés explicitement et ne constituent pas une validation d'un bot Discord déployé.
 
 Le tutoriel conserve ses personnages et leurs effets dans des données JSON internes, sans pickle ni exécution de code fourni par le client. La compétence doit appartenir aux compétences acquises de la classe, la cible doit être autorisée par son type, et l'énergie et les délais sont contrôlés par le moteur. Les étapes, récompenses, recettes et coûts sont définis côté serveur. La validation d'une quête et la fabrication avec consommation des matériaux sont atomiques et dédupliquées. Les membres reçoivent chacun leur butin, et les conditions de quêtes et d’atelier sont vérifiées côté serveur. Le contenu de production garde l’exploration libre ; les prérequis de quêtes et l’accès à une forge sont définis dans le Builder. L’obligation de fabriquer avant Brume concerne le tutoriel de référence historique. Les tutoriels sont persistants et ne sont pas soumis à l'expiration des duels.
 

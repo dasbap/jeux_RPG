@@ -13,6 +13,8 @@ Les touches de déplacement et Échap/Entrée restent réservées.
 | Espace | Attaque simple |
 | Tab / Maj + Tab | Cible ennemie suivante / précédente |
 | F | Parler au PNJ proche ou examiner un objet |
+| G | ✂ Dépecer le corps ciblé ou le plus proche |
+| X / Maj + X | Corps dépeçable suivant / précédent |
 | I | Inventaire |
 | E | Équipement |
 | J | Journal de quêtes |
@@ -25,10 +27,12 @@ Les touches de déplacement et Échap/Entrée restent réservées.
 | T | Discussion (en ligne) |
 | R | Recentrer la caméra |
 | 1 / 2 / 3 | Compétence offensive / renforcement / affaiblissement favoris |
+| 4 / 5 / 6 / 7 | Repos / méditation / prière / reprise |
+| 8 | Courir / Marcher |
 | H | Aide et configuration des touches |
 | Échap | Menus / retour au jeu ; fermeture d'un dialogue |
 
-Les chiffres utilisent la rangée physique `Digit1` à `Digit3` pour fonctionner
+Les chiffres utilisent la rangée physique `Digit1` à `Digit8` pour fonctionner
 sans Maj sur AZERTY. Les lettres utilisent le caractère du clavier. Les actions
 ne se répètent pas en maintenant une touche. Les menus peuvent être refermés
 avec leur propre raccourci.
@@ -53,8 +57,8 @@ accessibles des menus reflètent les touches personnalisées.
 Vérification :
 
 ```powershell
-node --test scripts/verify_keybindings.cjs scripts/verify_free_controls.cjs scripts/verify_motion_client.cjs scripts/verify_scene3d.cjs scripts/verify_sprites.cjs
-python -m scripts.verify_cave_browser --keyboard
+node --test test/e2e/ui/verify_keybindings.cjs test/e2e/ui/verify_free_controls.cjs test/e2e/node/verify_motion_client.cjs test/e2e/node/verify_scene3d.cjs test/e2e/ui/verify_sprites.cjs
+python test/e2e/browser/verify_cave_browser.py --keyboard
 ```
 
 Le scénario navigateur utilise des vues produites par le moteur et le vrai client

@@ -12,7 +12,9 @@ FROZEN_FENCE = 8_000_000_000_000_000
 def freeze(connection):
     connection.execute("BEGIN IMMEDIATE")
     try:
-        row = connection.execute("SELECT value FROM meta WHERE key='runtime_fence'").fetchone()
+        row = connection.execute(
+            "SELECT value FROM meta WHERE key='runtime_fence'"
+        ).fetchone()
         previous = int(row[0]) if row else 0
         if previous > FROZEN_FENCE:
             raise RuntimeError("Génération inattendue : gel refusé")
@@ -33,10 +35,14 @@ def restore(connection, previous):
         raise ValueError("Génération de retour invalide")
     connection.execute("BEGIN IMMEDIATE")
     try:
-        row = connection.execute("SELECT value FROM meta WHERE key='runtime_fence'").fetchone()
+        row = connection.execute(
+            "SELECT value FROM meta WHERE key='runtime_fence'"
+        ).fetchone()
         if row is None or int(row[0]) != FROZEN_FENCE:
             raise RuntimeError("La source ne porte plus le verrou de migration")
-        connection.execute("UPDATE meta SET value=? WHERE key='runtime_fence'", (str(previous),))
+        connection.execute(
+            "UPDATE meta SET value=? WHERE key='runtime_fence'", (str(previous),)
+        )
         connection.execute("COMMIT")
         return {"frozen": False, "fence": previous}
     except BaseException:
@@ -49,8 +55,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--restore-fence", type=int)
     args = parser.parse_args()
-    source = TursoConnection(os.environ["TURSO_DATABASE_URL"], os.environ["TURSO_AUTH_TOKEN"], timeout=30)
+    source = TursoConnection(
+        os.environ["TURSO_DATABASE_URL"], os.environ["TURSO_AUTH_TOKEN"], timeout=30
+    )
     try:
-        print(json.dumps(freeze(source) if args.restore_fence is None else restore(source, args.restore_fence)))
+        print(
+            json.dumps(
+                freeze(source)
+                if args.restore_fence is None
+                else restore(source, args.restore_fence)
+            )
+        )
     finally:
         source.close()

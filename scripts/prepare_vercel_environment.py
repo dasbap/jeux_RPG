@@ -13,7 +13,9 @@ from jeuxRPG.multiplayer.storage_configuration import (
 
 def prepare(path, environment):
     pulled = dotenv_values(path)
-    values = {key: value for key, value in pulled.items() if value and value != "[SENSITIVE]"}
+    values = {
+        key: value for key, value in pulled.items() if value and value != "[SENSITIVE]"
+    }
     selection = {**pulled, **environment}
     backend = database_backend(selection)
     required = (*database_variables(selection), "RPG_ADMIN_TOKEN")

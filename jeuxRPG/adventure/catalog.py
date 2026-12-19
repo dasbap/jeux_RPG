@@ -157,6 +157,8 @@ class FrontierRules(Definition):
 
 
 class Catalog(Definition):
+    """Catalogue validé des créatures, objets, compétences et zones du jeu."""
+
     version: StrictInt
     slots: dict[str, str]
     creatures: dict[str, CreatureDefinition]
@@ -180,6 +182,7 @@ class Catalog(Definition):
 
     @model_validator(mode="after")
     def validate_references(self):
+        """Vérifie les références croisées et les contraintes globales du catalogue."""
         from jeuxRPG._class.res.classType import DamageType
 
         if self.version != 1 or not self.creatures or not self.slots:
@@ -210,6 +213,7 @@ class Catalog(Definition):
         return self
 
     def _validate_creature_references(self):
+        """Vérifie les classes, variantes, butins et zones associés aux créatures."""
         from jeuxRPG._class.character import CharacterMeta
 
         for identifier, definition in self.creatures.items():
@@ -251,6 +255,7 @@ class Catalog(Definition):
                 parent = self.creatures[parent].parent
 
     def _validate_equipment_references(self):
+        """Vérifie la cohérence entre emplacements, équipements, recettes et ensembles."""
         for identifier, definition in self.equipment.items():
             if (
                 identifier != f"{definition.family}:{definition.slot}"
@@ -286,6 +291,12 @@ class Catalog(Definition):
                 raise ValueError(f"Panoplie incompatible : {identifier}")
 
     def validate_geography(self):
+        """Valide les mondes, zones, chemins et points de départ géographiques.
+
+        Retourne sans erreur si les mondes, zones et chemins sont vides et si
+        `geography` vaut None. Sinon, une configuration partielle ou incohérente
+        lève ValueError.
+        """
         if (
             not self.worlds
             and not self.zones
@@ -353,6 +364,7 @@ class Catalog(Definition):
             raise ValueError("Zone inaccessible depuis le départ")
 
     def _validate_zones(self):
+        """Contrôle les références de zones et leurs contraintes de progression."""
         for zone in self.zones.values():
             if (
                 zone.world not in self.worlds
@@ -377,6 +389,7 @@ class Catalog(Definition):
                 raise ValueError("Service réservé aux agglomérations")
 
     def validate_frontier(self):
+        """Vérifie les données de frontière, de construction et de patrouille."""
         if (self.sites or self.constructions) and self.frontier is None:
             raise ValueError("Règles de construction absentes")
         if self.paths.keys() & self.landmarks.keys():
@@ -453,6 +466,7 @@ class Catalog(Definition):
                 raise ValueError("Patrouille invalide")
 
     def zone_creatures(self, zone_id):
+        """Retourne les créatures explicitement ou implicitement présentes dans une zone."""
         result = list(self.zones[zone_id].creatures)
         result.extend(
             key
@@ -462,6 +476,11 @@ class Catalog(Definition):
         return result
 
     def recipe(self, identifier):
+        """Résout un identifiant de recette en clé de définition et rang.
+
+        Raises:
+            ValueError: Si le format, le rang ou la recette est invalide.
+        """
         family, tier, slot = identifier.split(":")
         if not tier.isdecimal() or int(tier) < 1 or str(int(tier)) != tier:
             raise ValueError("Rang de recette invalide")
@@ -471,6 +490,11 @@ class Catalog(Definition):
         return key, int(tier)
 
     def material(self, identifier):
+        """Résout un identifiant de matériau en clé de définition et rang.
+
+        Raises:
+            ValueError: Si le format, le rang ou le matériau est invalide.
+        """
         family, tier, kind = identifier.split(":")
         key = f"{family}:{kind}"
         if (
@@ -483,11 +507,22 @@ class Catalog(Definition):
         return key, int(tier)
 
     def ranked_material(self, identifier, tier):
+        """Construit l'identifiant d'un matériau à partir de sa définition et du rang."""
         family, kind = identifier.split(":")
         return f"{family}:{tier}:{kind}"
 
 
 def load_catalog(path: str | Path | None = None):
+    """Charge et fusionne les fichiers JSON, puis valide le catalogue obtenu.
+
+    Args:
+        path: Fichier JSON ou répertoire de ressources ; par défaut, le répertoire
+            de ressources du package est utilisé.
+
+    Raises:
+        ValueError: Si les fichiers sont absents, invalides ou contradictoires.
+        OSError: Si un fichier ne peut pas être lu.
+    """
     source = (
         Path(path) if path is not None else Path(__file__).parent.parent / "resources"
     )
@@ -542,4 +577,5 @@ def load_catalog(path: str | Path | None = None):
 
 @lru_cache(maxsize=1)
 def default_catalog():
+    """Retourne le catalogue par défaut, mis en cache pour le processus."""
     return load_catalog()

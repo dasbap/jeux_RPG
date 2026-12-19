@@ -61,7 +61,7 @@ Le pont natif traite les requêtes API du document principal vers le seul serveu
 
 ## Vérification
 
-`node scripts/verify_portable_windows.cjs` teste le portable Windows exact avec
+`node test/e2e/browser/verify_portable_windows.cjs` teste le portable Windows exact avec
 un profil temporaire : création solo, scène 3D, disparition de la barre, centrage
 du dialogue dès la première image, fermeture normale et reprise du personnage.
 Ce test utilise Node et Playwright sur Windows ; il est séparé du build Docker.
@@ -76,10 +76,10 @@ les essais sur émulateur, indépendants du nouveau build Docker.
 
 `build-android.sh` vérifie la signature de l'APK avec `apksigner`. Le contenu embarqué et son manifeste doivent être contrôlés après chaque préparation. Pour tester sur appareil : installer l'APK debug avec `adb install -r`, ouvrir `fr.jeuxrpg.mobile.debug/fr.jeuxrpg.mobile.MainActivity`, puis utiliser l'inspection WebView.
 
-Pour installer aussi l'émulateur de test, passer `--with-emulator` à `scripts/install_android_sdk.py`. L'installation native Windows évite les déplacements de milliers de petits fichiers à travers WSL. Les archives officielles du SDK sont vérifiées avant extraction. `start-android-emulator.sh` démarre l'appareil virtuel sans fenêtre, avec ses données dans `.data`. Sous WSL, utiliser un utilisateur ayant accès à `/dev/kvm`. Lancer ensuite dans WSL, avec le Node Linux préparé, `scripts/verify_android.cjs` : ce test réinitialise uniquement le paquet debug, coupe le réseau et vérifie la création, le démarrage solo, la reprise après arrêt forcé et le bouton Retour natif. Exemple depuis Windows :
+Pour installer aussi l'émulateur de test, passer `--with-emulator` à `scripts/install_android_sdk.py`. L'installation native Windows évite les déplacements de milliers de petits fichiers à travers WSL. Les archives officielles du SDK sont vérifiées avant extraction. `start-android-emulator.sh` démarre l'appareil virtuel sans fenêtre, avec ses données dans `.data`. Sous WSL, utiliser un utilisateur ayant accès à `/dev/kvm`. Lancer ensuite dans WSL, avec le Node Linux préparé, `test/e2e/browser/verify_android.cjs` : ce test réinitialise uniquement le paquet debug, coupe le réseau et vérifie la création, le démarrage solo, la reprise après arrêt forcé et le bouton Retour natif. Exemple depuis Windows :
 
 ```powershell
-wsl -d Ubuntu -u root -- /mnt/c/save/perso/projet/jeuxRPG/.toolchains/node/bin/node /mnt/c/save/perso/projet/jeuxRPG/scripts/verify_android.cjs
+wsl -d Ubuntu -u root -- /mnt/c/save/perso/projet/jeuxRPG/.toolchains/node/bin/node /mnt/c/save/perso/projet/jeuxRPG/test/e2e/browser/verify_android.cjs
 ```
 
 Gradle utilise un cache temporaire Linux sous `/tmp/jeux-rpg-gradle-<uid>`, afin d'éviter les erreurs de renommage atomique sur le disque Windows. La variable `RPG_GRADLE_CACHE` permet de choisir un autre répertoire Linux. Le SDK, les clés de signature et les exécutables restent dans le dépôt.

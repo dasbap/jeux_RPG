@@ -11,20 +11,27 @@ from time import perf_counter
 from urllib.parse import urlsplit
 
 from .browser_solo_assets import client_csp, engine_archive
+from .client_assets import JOURNAL_ASSETS
 from .command_queue import CommandQueue
 from .local_state import LocalRateLimiter as RateLimiter
 from .network_log import create_logger, write
 from .observability import health, metrics, ready
+from .p2p_signaling import P2PSignalingBroker
 from .service import GameError, GameService, digest
 from .state_bundles import encode
 
 CLIENT_MODULES = (
+    "audio.js",
+    "tutorial_guide.js",
+    "models_3d_data.js",
+    "models_3d.js",
     "scene_3d.js",
     "free_controls.js",
     "motion_client.js",
     "sprites.js",
     "app_core.js",
     "app_world.js",
+    "journal_ui.js",
     "app_skills.js",
     "app_tutorial.js",
     "app_battle.js",
@@ -38,25 +45,45 @@ CLIENT_MODULES = (
 CLIENT_STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/journal.css": ("journal.css", "text/css; charset=utf-8"),
+    **{
+        f"/{name}": (name, "image/png" if name.endswith(".png") else "image/svg+xml")
+        for name in JOURNAL_ASSETS
+    },
     "/map_artwork.js": ("map_artwork.js", "text/javascript; charset=utf-8"),
     "/mobile_controls.js": ("mobile_controls.js", "text/javascript; charset=utf-8"),
     "/realtime.js": ("realtime.js", "text/javascript; charset=utf-8"),
     "/solo_transport.js": ("solo_transport.js", "text/javascript; charset=utf-8"),
     "/solo_worker.js": ("solo_worker.js", "text/javascript; charset=utf-8"),
+    "/p2p_host_worker.js": ("p2p_host_worker.js", "text/javascript; charset=utf-8"),
+    "/p2p_transport.js": ("p2p_transport.js", "text/javascript; charset=utf-8"),
     "/solo-engine.zip": ("solo-engine.zip", "application/zip"),
     **{f"/{name}": (name, "text/javascript; charset=utf-8") for name in CLIENT_MODULES},
 }
 
 
 class RPGServer(ThreadingHTTPServer):
+    """Serveur HTTP du jeu, avec boucle de simulation et ressources client."""
+
     daemon_threads = False
     block_on_close = True
     request_queue_size = 128
 
     def __init__(self, address, service, public_origin=None, log_directory=".logs"):
+        """Configure le service, les contrôles réseau et le cycle de simulation.
+
+        public_origin, lorsqu'il est fourni, doit être une origine HTTPS sans
+        identifiants, requête ni fragment ; seul le chemin vide ou `/` est accepté.
+        L'initialisation crée le socket HTTP, configure les composants réseau et
+        démarre le thread de simulation.
+
+        Raises:
+            ValueError: Si l'origine publique ne respecte pas ce format.
+        """
         self.network_log = create_logger(log_directory)
         service.configure_chat_log(log_directory)
         self.service = service
+        self.p2p_signaling = P2PSignalingBroker()
         self.limiter = RateLimiter(clock=lambda: time.monotonic())
         self._slots = threading.BoundedSemaphore(128)
         super().__init__(address, Handler)
@@ -87,10 +114,13 @@ class RPGServer(ThreadingHTTPServer):
         self.commands = CommandQueue(service)
 
     def _tick(self):
+        """Exécute périodiquement les étapes autoritaires de la simulation."""
         while not self._stop.wait(0.1):
             started = perf_counter()
             try:
-                self.service.tick()
+                tick_delta = self.service.prepare_tick()
+                candidates = self.service.tick_authoritative(tick_delta=tick_delta)
+                self.service.prepare_views(candidates)
                 self.last_tick_seconds = perf_counter() - started
             except Exception:
                 logging.getLogger(__name__).exception(
@@ -100,6 +130,11 @@ class RPGServer(ThreadingHTTPServer):
                     return
 
     def server_close(self):
+        """Demande l'arrêt du ticker et attend sa fin pendant au plus cinq secondes.
+
+        Ferme ensuite le serveur HTTP, le limiteur, la file de commandes, le
+        broker P2P et les handlers du journal réseau.
+        """
         if hasattr(self, "_stop"):
             self._stop.set()
             self._ticker.join(timeout=5)
@@ -108,6 +143,8 @@ class RPGServer(ThreadingHTTPServer):
             self.limiter.close()
         if hasattr(self, "commands"):
             self.commands.close()
+        if hasattr(self, "p2p_signaling"):
+            self.p2p_signaling.close()
         for handler in self.network_log.handlers:
             handler.close()
 
@@ -135,6 +172,8 @@ class RPGServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Traite les requêtes HTTP du client web et des transports de jeu."""
+
     protocol_version = "HTTP/1.1"
     server_version = "RPG"
     sys_version = ""
@@ -162,6 +201,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _respond(self, status, payload, content_type="application/json; charset=utf-8"):
+        """Sérialise la réponse et applique les en-têtes HTTP de sécurité."""
         body = (
             json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
             if isinstance(payload, (dict, list))
@@ -207,6 +247,12 @@ class Handler(BaseHTTPRequestHandler):
             )
 
     def _guard(self):
+        """Applique les contrôles d'origine, d'hôte et de limitation réseau.
+
+        Raises:
+            GameError: Si l'hôte ou l'origine est refusé, ou si la limite réseau
+                est atteinte.
+        """
         hosts = self.headers.get_all("Host", [])
         if len(hosts) != 1 or hosts[0] not in self.server.hosts:
             raise GameError("invalid_host", "Hôte non autorisé.", 403)
@@ -224,7 +270,12 @@ class Handler(BaseHTTPRequestHandler):
             raise GameError("unauthorized", "Connexion requise.", 401)
         return headers[0][7:]
 
-    def _body(self):
+    def _body(self, max_length=4096):
+        """Lit un corps JSON et vérifie son type MIME et sa taille maximale.
+
+        Raises:
+            GameError: Si le type MIME, la taille ou le JSON reçu est invalide.
+        """
         if (
             self.headers.get("Content-Type", "").split(";")[0].strip().lower()
             != "application/json"
@@ -240,7 +291,7 @@ class Handler(BaseHTTPRequestHandler):
         ):
             raise GameError("invalid_length", "Taille de requête invalide.")
         length = int(lengths[0])
-        if not 1 <= length <= 4096:
+        if not 1 <= length <= max_length:
             raise GameError("too_large", "Requête trop volumineuse.", 413)
         from .json_protocol import object_json
 
@@ -253,9 +304,11 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
     def do_GET(self):
+        """Route une requête GET vers le contrôleur de ressources ou d'API."""
         self._dispatch(False)
 
     def do_POST(self):
+        """Route une requête POST vers le traitement de commande correspondant."""
         self._dispatch(True)
 
     def _dispatch_get(self, path):
@@ -310,6 +363,14 @@ class Handler(BaseHTTPRequestHandler):
             self._respond(200, self.server.service.account_view(self._token()))
         elif path == "/api/account/sessions":
             self._respond(200, self.server.service.account_sessions(self._token()))
+        elif path == "/api/account/export-solo":
+            if not self.server.limiter.accept(
+                ("export-solo", digest(self._token())), 6
+            ):
+                raise GameError(
+                    "rate_limit", "Trop de téléchargements de sauvegarde.", 429
+                )
+            self._respond(200, self.server.service.export_solo(self._token()))
         elif path == "/api/social":
             self._respond(200, self.server.service.social_view(self._token()))
         elif path == "/api/state":
@@ -406,7 +467,11 @@ class Handler(BaseHTTPRequestHandler):
             if not post:
                 self._dispatch_get(path)
                 return
-            body = self._body()
+            body = self._body(
+                32768
+                if path in ("/api/p2p/signal/send", "/api/p2p/signal/poll")
+                else 4096
+            )
             self._dispatch_post(path, body, deferred_command)
         except GameError as error:
             self.close_connection = True
@@ -456,10 +521,8 @@ class Handler(BaseHTTPRequestHandler):
             self._respond(
                 200, self.server.service.account_character(self._token(), **body)
             )
-        elif path == "/api/account/logout":
-            if body:
-                raise GameError("invalid_command", "Paramètres invalides.")
-            self._respond(200, self.server.service.account_logout(self._token()))
+        elif path in ("/api/account/logout", "/api/account/logout-all"):
+            self._dispatch_logout(path, body)
         elif path == "/api/account/password":
             if set(body) != {"current_password", "new_password"}:
                 raise GameError(
@@ -518,6 +581,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.headers.get("X-RPG-Chat-Connection"),
                 ),
             )
+        elif path in ("/api/p2p/signal/send", "/api/p2p/signal/poll"):
+            self._dispatch_p2p_signal(body, poll=path.endswith("/poll"))
         elif path == "/api/commands":
             self._dispatch_commands(body, deferred_command)
         else:
@@ -541,6 +606,54 @@ class Handler(BaseHTTPRequestHandler):
                 _prepared=getattr(self, "prepared_login", None),
             ),
         )
+
+    def _dispatch_logout(self, path, body):
+        if body:
+            raise GameError("invalid_command", "Paramètres invalides.")
+        token = self._token()
+        if path.endswith("/logout-all"):
+            result = self.server.service.account_logout_all(token)
+        else:
+            result = self.server.service.account_logout(token)
+        self._respond(200, result)
+
+    def _dispatch_p2p_signal(self, body, poll):
+        token = self._token()
+        player = self.server.service._authenticate(token)
+        expected = {"session_id"} if poll else {"session_id", "to_player_id", "message"}
+        if set(body) != expected or not isinstance(body.get("session_id"), str):
+            raise GameError("invalid_signal", "Paramètres de signalisation invalides.")
+        session_id = body["session_id"]
+        with self.server.service._lock:
+            self.server.service._session(player, session_id)
+            if poll:
+                if not self.server.limiter.accept(("p2p-poll", digest(token)), 180):
+                    raise GameError(
+                        "rate_limit", "Trop de lectures de signalisation.", 429
+                    )
+                messages = self.server.p2p_signaling.poll(session_id, player["id"])
+                self._respond(200, {"messages": messages})
+                return
+            recipient = body["to_player_id"]
+            if not isinstance(recipient, str) or recipient == player["id"]:
+                raise GameError("invalid_signal", "Destinataire invalide.")
+            member = self.server.service.db.execute(
+                "SELECT 1 FROM members WHERE session_id=? AND player_id=?",
+                (session_id, recipient),
+            ).fetchone()
+            if member is None:
+                raise GameError(
+                    "not_found", "Destinataire absent de cette session.", 404
+                )
+            if not self.server.limiter.accept(("p2p-send", digest(token)), 120):
+                raise GameError("rate_limit", "Trop de messages de signalisation.", 429)
+            try:
+                self.server.p2p_signaling.publish(
+                    session_id, player["id"], recipient, body["message"]
+                )
+            except (TypeError, ValueError, OverflowError) as error:
+                raise GameError("invalid_signal", str(error)) from None
+        self._respond(202, {"queued": True})
 
     def _dispatch_commands(self, body, deferred_command):
         token = self._token()
@@ -635,6 +748,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    """Construit le service et démarre le serveur multijoueur."""
     parser = argparse.ArgumentParser(
         description="RPG multijoueur : tutoriel de la clairière à Brume"
     )

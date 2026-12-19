@@ -1,0 +1,206 @@
+{
+  "menus": [
+    {
+      "id": "character",
+      "title": "Personnage",
+      "filters": [
+        "Aperçu",
+        "Compétences",
+        "Réputation"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    },
+    {
+      "id": "equipment",
+      "title": "Équipement",
+      "filters": [
+        "Tout",
+        "Armes",
+        "Armures",
+        "Outils"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    },
+    {
+      "id": "inventory",
+      "title": "Inventaire",
+      "filters": [
+        "Tout",
+        "Consommables",
+        "Objets de quête",
+        "Butin",
+        "Armes et équipements"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    },
+    {
+      "id": "quests",
+      "title": "Quêtes",
+      "filters": [
+        "En cours",
+        "À rendre",
+        "Terminées"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    },
+    {
+      "id": "maps",
+      "title": "Cartes",
+      "filters": [
+        "Monde",
+        "Région",
+        "Détail"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    },
+    {
+      "id": "bestiary",
+      "title": "Bestiaire",
+      "filters": [
+        "Fiches",
+        "Observations",
+        "Habitat"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    },
+    {
+      "id": "achievements",
+      "title": "Succès",
+      "filters": [
+        "Exploration",
+        "Chasse",
+        "Défis"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    },
+    {
+      "id": "social",
+      "title": "Social",
+      "filters": [
+        "PNJ",
+        "Aventuriers",
+        "Joueurs"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    },
+    {
+      "id": "guide",
+      "title": "Guide",
+      "filters": [
+        "Se repérer",
+        "Commandes",
+        "Tutoriels"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    },
+    {
+      "id": "options",
+      "title": "Options",
+      "filters": [
+        "Affichage",
+        "Audio",
+        "Commandes"
+      ],
+      "active": 1,
+      "filtersAbovePages": true,
+      "horizontalOverflow": false
+    }
+  ],
+  "errors": [],
+  "build": false,
+  "liveGameModified": false,
+  "vectorAssets": [
+    {
+      "name": "bookmark-active.svg",
+      "loaded": true,
+      "width": 220,
+      "height": 84
+    },
+    {
+      "name": "bookmark-blue.svg",
+      "loaded": true,
+      "width": 220,
+      "height": 84
+    },
+    {
+      "name": "bookmark-normal.svg",
+      "loaded": true,
+      "width": 220,
+      "height": 84
+    },
+    {
+      "name": "button.svg",
+      "loaded": true,
+      "width": 220,
+      "height": 64
+    },
+    {
+      "name": "context-tab-active.svg",
+      "loaded": true,
+      "width": 224,
+      "height": 64
+    },
+    {
+      "name": "context-tab-normal.svg",
+      "loaded": true,
+      "width": 224,
+      "height": 64
+    },
+    {
+      "name": "divider.svg",
+      "loaded": true,
+      "width": 400,
+      "height": 24
+    },
+    {
+      "name": "icons.svg",
+      "loaded": true,
+      "width": 24,
+      "height": 24
+    },
+    {
+      "name": "slot-active.svg",
+      "loaded": true,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "slot-normal.svg",
+      "loaded": true,
+      "width": 128,
+      "height": 128
+    }
+  ],
+  "interactions": [
+    "ten menus",
+    "contextual filters",
+    "quest object capacity exemption",
+    "search",
+    "equipment cross-link",
+    "back history",
+    "close and reopen"
+  ],
+  "viewports": [
+    1440,
+    1920,
+    844
+  ]
+}

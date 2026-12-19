@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/root/.npm npm --prefix desktop ci --no-audit --no
 COPY pyproject.toml ./
 COPY jeuxRPG/ ./jeuxRPG/
 COPY projects/authored/ ./projects/authored/
-COPY desktop/main.cjs desktop/runtime.cjs desktop/build.cjs ./desktop/
+COPY desktop/main.cjs desktop/runtime.cjs desktop/save_store.cjs desktop/build.cjs ./desktop/
 COPY desktop/test/ ./desktop/test/
 COPY scripts/ ./scripts/
 COPY docs/DISTRIBUTION_LIREMOI.md ./docs/

@@ -1,0 +1,595 @@
+{
+  "commit": "b3612445e8b1ac1364690dffde22bc80c9c1a2ff",
+  "tracked_files": 951,
+  "file_types": {
+    ".md": 136,
+    ".upstream": 1,
+    ".yaml": 5,
+    ".svg": 2,
+    ".py": 466,
+    ".json": 109,
+    ".txt": 5,
+    "no extension": 7,
+    ".yml": 13,
+    ".toml": 2,
+    ".gradle": 3,
+    ".xml": 3,
+    ".java": 1,
+    ".properties": 1,
+    ".js": 26,
+    ".cmd": 5,
+    ".sql": 4,
+    ".mjs": 2,
+    ".dockerignore": 1,
+    ".example": 1,
+    ".cjs": 120,
+    ".css": 2,
+    ".html": 2,
+    ".blend": 2,
+    ".wav": 23,
+    ".ini": 1,
+    ".sh": 7,
+    ".bat": 1
+  },
+  "python": {
+    "modules": 198,
+    "functions": 1678,
+    "classes": 174
+  },
+  "dialogue_candidates": [],
+  "features": {
+    "bank_domain": [],
+    "bag_weight_capacity": [],
+    "faith_prayer": [],
+    "npc_trust": [],
+    "fullscreen_fps": [
+      {
+        "file": "desktop/main.cjs",
+        "line": 51,
+        "excerpt": "{label: \"Jeu\", submenu: [{label: \"Recharger le client\", role: \"reload\"}, {label: \"Plein écran\", role: \"togglefullscreen\"}, {type: \"separator\"}, {label: \"Quitter\", role: \"quit\"}]},"
+      },
+      {
+        "file": "scripts/blender_rpg_pack.py",
+        "line": 18,
+        "excerpt": "FPS = 24"
+      },
+      {
+        "file": "scripts/blender_rpg_pack.py",
+        "line": 1218,
+        "excerpt": "bpy.context.scene.render.fps = FPS"
+      },
+      {
+        "file": "scripts/blender_rpg_pack.py",
+        "line": 1306,
+        "excerpt": "\"fps\": FPS,"
+      }
+    ],
+    "deletion": [],
+    "knowledge": [],
+    "religion_schema": [],
+    "region_services": [
+      {
+        "file": "jeuxRPG/_class/place/jobs/job.py",
+        "line": 61,
+        "excerpt": "JobType.MAYOR: [ServiceType.QUEST],"
+      },
+      {
+        "file": "jeuxRPG/_class/place/jobs/job_types.py",
+        "line": 28,
+        "excerpt": "MAYOR = auto()  # Maire - administration"
+      },
+      {
+        "file": "jeuxRPG/_class/place/jobs/npc.py",
+        "line": 145,
+        "excerpt": "job = Job(name, JobType.MAYOR, level=10)"
+      },
+      {
+        "file": "jeuxRPG/_class/place/village_factory.py",
+        "line": 35,
+        "excerpt": "- Bâtiments : Auberge, Forge, Boutique, Temple, Mairie"
+      },
+      {
+        "file": "jeuxRPG/_class/place/village_factory.py",
+        "line": 72,
+        "excerpt": "Build_type.TOWN_HALL,"
+      },
+      {
+        "file": "jeuxRPG/_class/res/classType.py",
+        "line": 20,
+        "excerpt": "MAGIC_TOWER = 6  # Tour magique"
+      },
+      {
+        "file": "jeuxRPG/_class/res/classType.py",
+        "line": 22,
+        "excerpt": "LIBRARY = 8  # Bibliothèque / Archives"
+      },
+      {
+        "file": "jeuxRPG/_class/res/classType.py",
+        "line": 32,
+        "excerpt": "TOWN_HALL = 18  # Hôtel de ville / Conseil"
+      }
+    ]
+  },
+  "content_sections": [
+    "world",
+    "quests",
+    "achievements",
+    "economy",
+    "endgame",
+    "gameplay",
+    "narrative",
+    "interface",
+    "sprites"
+  ],
+  "narrative_npc_count": 24,
+  "narrative_npc_field_counts": {
+    "greeting": 24,
+    "topics": 24,
+    "greetings": 8,
+    "service": 1
+  },
+  "sites": [
+    {
+      "map": "clearing",
+      "id": "clearing:0",
+      "name": "Maël · porteur de nouvelles",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "owner",
+        "position"
+      ]
+    },
+    {
+      "map": "clearing",
+      "id": "rusk",
+      "name": "Rusk · déserteur gobelin",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "clearing",
+      "id": "borne_veille",
+      "name": "Borne fendue",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "clearing",
+      "id": "coach_foret",
+      "name": "Relais des Éveillés",
+      "keys": [
+        "coach_boarding",
+        "coach_stop",
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee",
+      "id": "mira",
+      "name": "Mira · responsable des patrouilles",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee",
+      "id": "forge",
+      "name": "Garrik · maître forgeron",
+      "keys": [
+        "dialogue",
+        "id",
+        "merchant",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee",
+      "id": "seve",
+      "name": "Sève · soigneuse du verger",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee",
+      "id": "coach_rosee",
+      "name": "Relais de Rosée",
+      "keys": [
+        "coach_boarding",
+        "coach_stop",
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee",
+      "id": "inn_rosee",
+      "name": "Auberge des Premières Lueurs",
+      "keys": [
+        "dialogue",
+        "id",
+        "inn",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "lisiere",
+      "id": "arret_lisiere",
+      "name": "Arrêt de la Lisière",
+      "keys": [
+        "coach_boarding",
+        "coach_stop",
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "forest",
+      "id": "ancien_chargement",
+      "name": "Ancien chargement",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume",
+      "id": "elyne",
+      "name": "Élyne · gardienne de Brume",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume",
+      "id": "oriel",
+      "name": "Oriel · archiviste itinérante",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume",
+      "id": "coach_brume",
+      "name": "Relais de Brume",
+      "keys": [
+        "coach_boarding",
+        "coach_stop",
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume",
+      "id": "inn_brume",
+      "name": "Auberge de l’Ancre Dorée",
+      "keys": [
+        "dialogue",
+        "id",
+        "inn",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume",
+      "id": "marchand_brume",
+      "name": "Lina · marchande des quais",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "merchant",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee_prairies",
+      "id": "arret_prairies",
+      "name": "Arrêt des Prairies",
+      "keys": [
+        "coach_boarding",
+        "coach_stop",
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee_carriere",
+      "id": "neran",
+      "name": "Néran · ancien contremaître",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee_carriere",
+      "id": "inscription_veille",
+      "name": "Inscription des carriers",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_marais",
+      "id": "stele_aline",
+      "name": "Stèle d’Aline",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_marais",
+      "id": "stele_tovan",
+      "name": "Stèle de Tovan",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_marais",
+      "id": "stele_isel",
+      "name": "Stèle d’Isel",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_ruines",
+      "id": "poste_veille",
+      "name": "Poste de la dernière garde",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee_marche",
+      "id": "marchand_rosee",
+      "name": "Éloi · marchand des artisans",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "merchant",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee_caserne",
+      "id": "capitaine_rosee",
+      "name": "Avel · capitaine de la garde",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee_dortoir",
+      "id": "intendant_rosee",
+      "name": "Loris · intendant des gardes",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee_armurerie",
+      "id": "armurier_rosee",
+      "name": "Maëlle · armurière",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee_remparts",
+      "id": "guetteur_rosee",
+      "name": "Félan · guetteur du Nord",
+      "keys": [
+        "dialogue",
+        "id",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "rosee_tour",
+      "id": "arret_tour",
+      "name": "Arrêt de la Tour des Cimes",
+      "keys": [
+        "coach_boarding",
+        "coach_stop",
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_lac",
+      "id": "brume_repere_lac",
+      "name": "Échelle des eaux du lac",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_lac",
+      "id": "brume_releve_lac",
+      "name": "Tablette des reflets",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_plage",
+      "id": "brume_repere_plage",
+      "name": "Repère de pleine mer",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_plage",
+      "id": "brume_caisse_plage",
+      "name": "Caisse marquée du port",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_delta",
+      "id": "brume_repere_delta",
+      "name": "Borne du chenal",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_ile_phare",
+      "id": "brume_carnet_phare",
+      "name": "Carnet du gardien du phare",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_ile_phare",
+      "id": "brume_balise_phare",
+      "name": "Balise des premiers récifs",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "brume_ile_coquillages",
+      "id": "brume_caisse_ile",
+      "name": "Cargaison des Coquillages",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    },
+    {
+      "map": "expedition_ile_lanterne",
+      "id": "brume_balise_large",
+      "name": "Registre de la Lanterne",
+      "keys": [
+        "dialogue",
+        "id",
+        "interaction",
+        "name",
+        "position"
+      ]
+    }
+  ]
+}

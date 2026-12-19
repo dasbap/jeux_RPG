@@ -1,0 +1,108 @@
+{
+  "date": "2026-11-28",
+  "commit": "b3612445e8b1ac1364690dffde22bc80c9c1a2ff",
+  "branch": "prod",
+  "game_source_changes": false,
+  "build": false,
+  "real_player_saves_modified": false,
+  "deployment": false,
+  "python": {
+    "tests": 2413,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 8,
+    "passed": 2404,
+    "isolated_failure_reproduced": true,
+    "failure": "test/test_forgotten_cave.py::test_authoring_is_repeatable_and_does_not_change_outdoor_gameplay",
+    "skips": [
+      {
+        "test": "test.test_town_pois",
+        "reason": "collection skipped"
+      },
+      {
+        "test": "test.test_world_map_town_seed",
+        "reason": "collection skipped"
+      },
+      {
+        "test": "test_cloud_init_contains_pinned_code_without_runtime_secrets[None]",
+        "reason": "Kit Oracle retiré : migration Northflank"
+      },
+      {
+        "test": "test_cloud_init_contains_pinned_code_without_runtime_secrets[engine.example.org]",
+        "reason": "Kit Oracle retiré : migration Northflank"
+      },
+      {
+        "test": "test_player_save_info_structure",
+        "reason": "Intégration du bot externe non installée"
+      },
+      {
+        "test": "test_save_character_from_instance",
+        "reason": "Intégration du bot externe non installée"
+      },
+      {
+        "test": "test_reset_character_progress_keeps_equipment_like_fields",
+        "reason": "Intégration du bot externe non installée"
+      },
+      {
+        "test": "test_tower_progress_uses_flat_max_stage_mapping",
+        "reason": "Intégration du bot externe non installée"
+      }
+    ]
+  },
+  "javascript": {
+    "autonomous_suites": 24,
+    "autonomous_tests_passed": 182,
+    "desktop_tests_passed": 10,
+    "failed": 0
+  },
+  "content": {
+    "maps": 80,
+    "species": 58,
+    "direct_spawns": 238,
+    "npc_ids": 38,
+    "quests": 34,
+    "achievements": 33,
+    "materials": 177,
+    "recipes": 14,
+    "equipment_sets": 1
+  },
+  "normalisation_rules": 93,
+  "normalisation_statuses": {
+    "Partiel": 41,
+    "À formaliser / vérifier": 24,
+    "Écart confirmé": 26,
+    "Conforme vérifié": 2
+  },
+  "technical_findings": [
+    "R01",
+    "R02",
+    "R03"
+  ],
+  "dependency_finding": "SEC01",
+  "normalisation_workstreams": [
+    "N01",
+    "N02",
+    "N03",
+    "N04",
+    "N05",
+    "N06",
+    "N07",
+    "N08",
+    "N09",
+    "N10",
+    "N11",
+    "N12",
+    "N13",
+    "N14",
+    "N15",
+    "N16"
+  ],
+  "local_raw_evidence": ".data/audit-complet-20261128",
+  "limits": [
+    "No application build",
+    "No production service mutation",
+    "No exhaustive artistic/audio review",
+    "No new Android or installed Windows executable test",
+    "No measured percentage of behavioral coverage"
+  ]
+}

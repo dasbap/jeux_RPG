@@ -98,3 +98,7 @@ android/build/
 android/app/build/
 android/app/src/main/assets/
 android/local.properties
+
+# Blender working-file backups and generated pilot scenes
+*.blend1
+/projects/3d/*_pilot.blend

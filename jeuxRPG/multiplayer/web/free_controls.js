@@ -8,7 +8,7 @@
     const a=typeof session!=="undefined"?session?.tutorial:null;
     if(document.body.classList.contains("rpg-loading")||typing(document.activeElement)||document.querySelector("dialog[open]")||!a?.battle||a.battle.movement_model!=="continuous-v1"||document.hidden||document.body.classList.contains("hud-menu-open"))return null;
     const me=a.players.find(p=>p.id===session.me);
-    return me&&me.hp>0&&!me.stunned?{a,me,key:`${session.id}:${a.encounter_number}:${a.field_map}`} : null;
+    return me&&me.hp>0&&!me.stunned&&me.fatigue?.activity!=="inn"?{a,me,key:`${session.id}:${a.encounter_number}:${a.field_map}`} : null;
   }
   function halt(){keys.clear();last="";context="";if(timer!==null)clearInterval(timer);timer=null;}
   function tick(){
@@ -117,6 +117,6 @@ globalThis.createRpgKeybindings = api => {
   window.addEventListener("pointerdown",cancelCapture,true);
   window.addEventListener("keydown",keydown,true);update();
   return {label:id=>label(bindings[id]),bind,help,panel,
-    hint:()=>`${label(bindings.attack)} : attaque · ${label(bindings.target)} : cible · ${label(bindings.talk)} : parler · ${label(bindings.harvest)} : dépecer · ${label(bindings.harvest_target)} : corps · ${label(bindings.inventory)} : sac · ${label(bindings.help)} : touches`,
+    hint:()=>`${label(bindings.attack)} : attaque · ${label(bindings.target)} : cible · ${label(bindings.talk)} : parler · ${label(bindings.harvest)} : ✂ · ${label(bindings.harvest_target)} : corps · ${label(bindings.inventory)} : sac · ${label(bindings.help)} : touches`,
     destroy:()=>{window.removeEventListener("keydown",keydown,true);window.removeEventListener("pointerdown",cancelCapture,true);panel.remove();}};
 };

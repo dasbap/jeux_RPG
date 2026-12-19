@@ -1,0 +1,15 @@
+{
+  "source": "desktop/main.cjs actual will-download callback",
+  "solo": {
+    "filename": "jeux-rpg-solo-2026-11-28.sqlite3",
+    "allowed": true,
+    "saveDialog": true
+  },
+  "online": {
+    "filename": "jeux-rpg-online-vers-solo.sqlite3",
+    "allowed": false,
+    "saveDialog": false
+  },
+  "regression": "Online-to-solo filename is rejected by the installed desktop download policy",
+  "build": false
+}

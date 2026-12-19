@@ -200,6 +200,7 @@ class ControllerEditorsMixin:
                 "id": result["id"],
                 "name": result["name"],
                 "playable": result["playable"],
+                "description": result.get("description", ""),
                 "class_type": result["class_type"],
             },
             {"class_type": list(ClassType.__members__)},

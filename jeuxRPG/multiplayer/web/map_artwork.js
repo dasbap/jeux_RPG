@@ -19,7 +19,14 @@ function decorateMap(svg, map, element, view, explored = null) {
     const [x, y] = decoration.position;
     if (x < left || x >= left + width || y < top || y >= top + height || explored && !explored.has(`${x},${y}`)) continue;
     const group = element("g", {class: `terrain-decoration decor-${decoration.kind}`, "pointer-events": "none", transform: `translate(${x * 40},${y * 40})`});
-    if (decoration.kind === "tree") {
+    if(decoration.kind === "torch") {
+      group.append(element("path",{d:"M20 35V12",stroke:"#76523d","stroke-width":5}),element("ellipse",{cx:20,cy:34,rx:7,ry:3,fill:"#68665b"}));
+      if((map.lit_torches||[]).some(p=>p[0]===x&&p[1]===y))group.append(element("path",{class:"torch-flame",d:"M20 1Q10 15 16 19Q28 24 26 13Q20 15 20 1",fill:"#ffb746"}));
+    } else if(decoration.kind === "boat") {
+      group.append(element("path",{d:"M3 25H37L30 36H10Z",fill:"#8e6042"}),element("path",{d:"M18 26V3M20 5L34 23H20Z",stroke:"#67472e",fill:"#f1e5c4","stroke-width":2}));
+    } else if(decoration.kind === "lighthouse") {
+      group.append(element("path",{d:"M10 37L14 10H27L31 37Z",fill:"#eee4cb"}),element("path",{d:"M13 18H28M12 29H30",stroke:"#ae6657","stroke-width":5}),element("rect",{x:13,y:3,width:15,height:8,fill:"#f4db88"}),element("path",{d:"M10 3L20 0L30 3Z",fill:"#ae6657"}));
+    } else if (decoration.kind === "tree") {
       group.append(element("ellipse", {cx: 22, cy: 34, rx: 15, ry: 4, fill: "#102f23", opacity: .55}), element("rect", {x: 17, y: 17, width: 7, height: 18, fill: "#856342"}), element("circle", {cx: 13, cy: 17, r: 11, fill: "#335d3b"}), element("circle", {cx: 26, cy: 17, r: 12, fill: "#497e4d"}), element("circle", {cx: 20, cy: 10, r: 10, fill: "#76a867"}));
     } else if (decoration.kind === "house") {
       group.append(element("rect", {x: 4, y: 16, width: 32, height: 21, fill: "#c0a27b"}), element("path", {d: "M1 18 L20 2 L39 18 Z", fill: "#9a5645", stroke: "#5f3733", "stroke-width": 2}), element("rect", {x: 17, y: 25, width: 8, height: 12, fill: "#493d35"}));

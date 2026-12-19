@@ -25,6 +25,7 @@ from jeuxRPG.multiplayer.browser_solo_assets import (  # noqa: E402
     engine_archive,
 )
 from jeuxRPG.multiplayer.catalogue import catalogue  # noqa: E402
+from jeuxRPG.multiplayer.client_assets import JOURNAL_ASSETS  # noqa: E402
 
 SERVER = "https://jeux-rpg.vercel.app"
 
@@ -42,8 +43,14 @@ def prepare():
     index = (web / "index.html").read_text(encoding="utf-8")
     names = set(re.findall(r'(?:src|href)="/([a-z0-9_]+\.(?:js|css))"', index))
     names.update(("solo_worker.js", "index.html"))
+    names.update(JOURNAL_ASSETS)
     hashes = {}
     for name in sorted(names):
+        if name in JOURNAL_ASSETS:
+            data = (web / name).read_bytes()
+            hashes[name] = hashlib.sha256(data).hexdigest()
+            (output / name).write_bytes(data)
+            continue
         content = (web / name).read_text(encoding="utf-8")
         hashes[name] = hashlib.sha256(content.encode()).hexdigest()
         if name == "index.html":

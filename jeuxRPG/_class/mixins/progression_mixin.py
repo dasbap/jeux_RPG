@@ -155,12 +155,24 @@ class ProgressionMixin:
             if "Energie" in upgrade_data:
                 for energy_type, value in upgrade_data["Energie"].items():
                     energy = self.get_energie(energy_type)
+                    current = energy.current_value
                     energy.upgrade_base_value(value)
+                    if (
+                        getattr(self, "_faith_requires_prayer", False)
+                        and energy_type.__name__ == "Foie"
+                    ):
+                        energy.current_value = current
                     self.tmp["energies"][energy_type.__name__] += value
 
             if "new" in upgrade_data and "Energie" in upgrade_data["new"]:
                 for energy_type, base_value in upgrade_data["new"]["Energie"].items():
-                    self.add_energie(energy_type(base_value))
+                    energy = energy_type(base_value)
+                    if (
+                        getattr(self, "_faith_requires_prayer", False)
+                        and energy_type.__name__ == "Foie"
+                    ):
+                        energy.current_value = 0
+                    self.add_energie(energy)
                     self.tmp["new_energies"].append(energy_type.__name__)
                 upgrade_data.pop("new")
 

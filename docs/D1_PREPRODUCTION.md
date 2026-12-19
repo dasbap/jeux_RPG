@@ -17,7 +17,7 @@ Sans authentification, il renvoie HTTP 401. Le secret de préproduction est dans
 `.data/d1-migration/preview.env`, ignoré par Git et placé dans un dossier Windows
 dont les droits sont restreints à l'utilisateur courant.
 
-La recette réelle `scripts/verify_d1_preview.py` a validé :
+La recette réelle `test/checks/verify_d1_preview.py` a validé :
 
 - création d'un compte fictif, personnage et tutoriel ;
 - sauvegarde puis reconstruction d'un moteur depuis D1 ;

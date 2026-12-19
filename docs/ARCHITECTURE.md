@@ -21,6 +21,18 @@ Le contenu des cartes, PNJ, dialogues, quêtes, équipements et réglages de jeu
 provient du Builder. Le projet éditable est dans `projects/authored` et son
 export embarqué dans `jeuxRPG/maps`. Voir le [guide du Builder](BUILDER_GUIDE.md).
 
+Une aventure authentifiée peut être [téléchargée pour jouer en solo](TRANSFERT_ONLINE_SOLO.md).
+La copie est personnelle et indépendante ; aucun import de sauvegarde locale vers
+le monde multijoueur n'est accepté.
+
+Le [cycle jour/nuit](JOUR_NUIT.md) utilise l'horloge persistée du moteur.
+La portée de vision, le filtrage des cibles et le contrôle des attaques sont
+autoritaires ; le client applique l'éclairage et le masque de visibilité reçus.
+
+## Migration P2P hybride
+
+L'audit initial du runtime actuel et le plan de migration vers un hôte joueur élu sont décrits dans [P2P_HYBRID_MIGRATION.md](P2P_HYBRID_MIGRATION.md). Ce document distingue les faits observés au SHA audité des composants encore à concevoir ; il ne signifie pas que WebRTC, TURN ou l'élection d'hôte sont implémentés. La [checklist détaillée de l'audit](P2P_HYBRID_AUDIT_CHECKLIST.md) suit les mutations, les ticks, la persistance, les tests de référence et les points encore ouverts. La [checklist de normalisation P2P](P2P_HYBRID_NORMALISATION_CHECKLIST.md) couvre la confidentialité des connaissances personnelles, les relations entre factions, la confiance des PNJ et la circulation des nouvelles.
+
 ## Simulation, coordination et sauvegardes
 
 Le mode Vercel `d1` recharge l'état partagé depuis D1 à chaque opération,
@@ -81,6 +93,15 @@ ni 40 WebSockets sur Vercel/Redis/D1, ni 40 joueurs dans un combat commun.
 Les recettes D1 réelles prouvent le transfert et la reprise documentés ; elles
 ne constituent pas une mesure de charge à 40 joueurs.
 
+Le [contrôle du 25 novembre 2026](audit-20261125/d1-load.json) mesure également
+le moteur transactionnel actuel depuis le poste local vers un Worker/D1 réel
+et dédié : quarante aventures, quatre coordinateurs indépendants, une rafale
+de lectures et commandes avec un délai client de trente secondes. Les
+snapshots approchent 1,9 Mo et les requêtes dépassent ce délai. La reprise des
+quarante personnages depuis D1 et le nettoyage de la base fictive sont vérifiés.
+Le réseau local et les autres validations du poste font partie de cette mesure ;
+elle ne représente pas une recette Vercel avec quarante navigateurs.
+
 La capacité de production à 40 joueurs reste donc à mesurer sur la version
 actuelle : délai action → affichage chez les autres clients, erreurs,
 reconnexions, perte du propriétaire, temps de sauvegarde et consommation des
@@ -88,6 +109,8 @@ services Vercel, Redis, Workers et D1. Les tests locaux et les quotas théorique
 ne garantissent pas à eux seuls cette capacité.
 
 ## Branches et documentation
+
+Le [relevé de l'état documentaire](ETAT_DOCUMENTATION.md) distingue les rapports historiques, les preuves attachées à un SHA et l'état courant des branches. Il est daté et doit être recalculé après chaque fusion ou publication ; il ne remplace pas les vérifications du code.
 
 `master` contient les changements intégrés ; `prod` désigne la version publiée.
 Une modification de `master` ne publie pas automatiquement le site. Le workflow

@@ -1,0 +1,17 @@
+[
+  {
+    "files": [
+      "bookmark-normal.svg",
+      "bookmark-blue.svg",
+      "bookmark-active.svg"
+    ],
+    "same_viewbox_and_silhouette": true
+  },
+  {
+    "files": [
+      "context-tab-normal.svg",
+      "context-tab-active.svg"
+    ],
+    "same_viewbox_and_silhouette": true
+  }
+]

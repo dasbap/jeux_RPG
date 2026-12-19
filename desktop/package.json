@@ -26,7 +26,7 @@
     "productName": "Jeux RPG",
     "artifactName": "Jeux-RPG.${ext}",
     "directories": {"output": "../dist/client"},
-    "files": ["main.cjs", "runtime.cjs", "assets/**/*", "package.json"],
+    "files": ["main.cjs", "runtime.cjs", "save_store.cjs", "assets/**/*", "package.json"],
     "win": {
       "target": [{"target": "portable", "arch": ["x64"]}],
       "executableName": "Jeux-RPG",
