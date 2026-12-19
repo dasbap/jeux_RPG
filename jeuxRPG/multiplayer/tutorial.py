@@ -70,6 +70,7 @@ def _blueprint_context():
 def _blueprint_key(class_name, level):
     return class_name, level
 
+
 def _store_blueprint(key, character):
     with _BLUEPRINT_LOCK:
         _BLUEPRINTS[key] = character

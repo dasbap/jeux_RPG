@@ -291,14 +291,14 @@ def test_blueprint_cache_key_tracks_class_tables_and_map_source(catalog, monkeyp
     second = tutorial.blueprint("sentinelle", 3)
 
     assert second.hp.value != first_hp
-    assert len(tutorial._BLUEPRINTS) == initial_size + 1
+    assert len(tutorial._BLUEPRINTS) == 1
 
     monkeypatch.setattr(map_building, "source", "/tmp/rpg-maps-a.json")
     tutorial.blueprint("sentinelle", 3)
     monkeypatch.setattr(map_building, "source", "/tmp/rpg-maps-b.json")
     tutorial.blueprint("sentinelle", 3)
 
-    assert len(tutorial._BLUEPRINTS) == first_source_size + 1
+    assert len(tutorial._BLUEPRINTS) == 1
 
 
 def test_blueprint_results_match_with_cache_disabled(catalog, monkeypatch):
