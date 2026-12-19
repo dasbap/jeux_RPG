@@ -49,6 +49,25 @@ def test_vercel_publication_documentation_matches_manual_trigger():
     assert triggers == ["workflow_dispatch"]
     assert "uniquement par un lancement manuel" in documentation
     assert "à chaque push" not in documentation.lower()
+    release_checks = (ROOT / "test/checks/verify_release_checks.py").read_text(
+        encoding="utf-8"
+    )
+    required_block = re.search(r"REQUIRED = \((.*?)\)", release_checks, re.DOTALL)
+    assert required_block
+    required_checks = re.findall(r'"([^"]+)"', required_block.group(1))
+    assert len(required_checks) == 9
+    assert all(check in documentation for check in required_checks)
+    preview_workflow = (ROOT / ".github/workflows/vercel-preview.yml").read_text(
+        encoding="utf-8"
+    )
+    preview_triggers = re.search(
+        r"(?ms)^on:\\n((?:^[ \\t]+.*\\n?)*)", preview_workflow
+    )
+    assert preview_triggers
+    assert re.findall(
+        r"(?m)^  ([A-Za-z_][A-Za-z0-9_-]*):", preview_triggers.group(1)
+    ) == ["workflow_dispatch"]
+    assert "ne déclare pas de déclencheur automatique sur les PR" in documentation
 
 
 def test_main_interactive_help_dispatches_to_cli_parser():
@@ -63,8 +82,6 @@ def test_main_interactive_help_dispatches_to_cli_parser():
     assert result.returncode == 0, result.stderr
     assert "Arène RPG persistante et craft" in result.stdout
     assert "--interactive" in result.stdout
-
-
 
 def test_all_markdown_local_links_resolve():
     broken = []
@@ -109,7 +126,7 @@ def test_all_markdown_local_links_resolve():
                 try:
                     resolved.relative_to(ROOT.resolve())
                 except ValueError:
-                    broken.append(f"{relative}:{line_number}: link escapes repository: {target}")
+                    broken.append(\n                        f"{relative}:{line_number}: link escapes repository: {target}"\n                    )
                     continue
                 if not resolved.exists():
                     broken.append(f"{relative}:{line_number}: missing target: {target}")
