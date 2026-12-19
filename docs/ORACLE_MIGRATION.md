@@ -110,9 +110,7 @@ WebSocket avant et après redémarrage. Ses captures et son rapport restent dans
 `.data/oracle-test/`. Les identifiants fictifs passent par l'entrée standard du
 sous-processus et ne sont pas inscrits dans les rapports.
 
-Copier [l'exemple de configuration](../deploy/oracle/.env.example) dans un
-fichier hors Git, par exemple `.data/oracle-preview.env`, puis remplacer chaque
-valeur avec les paramètres de préproduction. Aucun secret ne doit être envoyé
+Le fichier d'exemple `deploy/oracle/.env.example` a été supprimé avec le kit Oracle le 14 novembre 2026. Cette procédure est archivée et ne doit plus être exécutée ; la recette de référence est décrite dans [RENDER.md](RENDER.md). Aucun secret ne doit être envoyé
 au navigateur. Avec les dépendances du projet installées :
 
 ```sh
