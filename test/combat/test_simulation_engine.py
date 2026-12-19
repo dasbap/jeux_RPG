@@ -7,7 +7,7 @@ from enum import Enum
 
 import pytest
 
-from jeuxRPG.multiplayer import fields, map_building, tutorial
+from jeuxRPG.multiplayer import fields, forge, map_building, tutorial
 from jeuxRPG.multiplayer.simulation_contracts import SimulationState, TickContext
 from jeuxRPG.multiplayer.simulation_engine import SimulationEngine
 from jeuxRPG.multiplayer.simulation_rng import SimulationRNG
@@ -66,7 +66,7 @@ def _wide_party(player_id, class_name):
     tutorial.spawn(party, 0, lambda: 0.5, [], origin="explore")
     party["field_mode"] = True
     party["inventory"][player_id] = {"potion": 2, "materials": {"wood": 3}}
-    party["equipment"][player_id] = {"weapon": "training_sword"}
+    party["equipment"][player_id] = {"weapon": forge.piece("epee_lisiere")}
     packed = party["characters"][player_id]
     packed["cooldowns"] = dict.fromkeys(packed["cooldowns"], 0.6)
     actor = tutorial.unpack(packed)
