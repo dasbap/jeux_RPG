@@ -1,9 +1,12 @@
 name: P2P transversal audit
-
 on:
   pull_request:
     paths:
       - "test/server/**"
+      - "test/persistence/**"
+      - "test/performance/test_p2p_*.py"
+      - "test/e2e/node/verify_p2p_*.cjs"
+      - "test/e2e/browser/verify_p2p_*.cjs"
       - "jeuxRPG/multiplayer/**"
       - "scripts/audit/**"
       - "docs/P2P_AUDIT_ISSUE_125.md"
@@ -13,31 +16,40 @@ on:
     branches: [master]
     paths:
       - "test/server/**"
+      - "test/persistence/**"
+      - "test/performance/test_p2p_*.py"
+      - "test/e2e/node/verify_p2p_*.cjs"
+      - "test/e2e/browser/verify_p2p_*.cjs"
       - "jeuxRPG/multiplayer/**"
       - "scripts/audit/**"
       - "docs/P2P_AUDIT_ISSUE_125.md"
       - ".github/workflows/p2p-audit.yml"
       - "pyproject.toml"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   p2p-audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
           cache: pip
-      - name: Install test dependencies
-        run: python -m pip install -e ".[test]"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python test dependencies
+        run: python -m pip install -c constraints.txt '.[test]'
+      - name: Install browser test dependencies
+        run: npm install --prefix .ui-test jsdom@26.1.0 playwright@1.56.1 axe-core@4.10.3
+      - name: Install Playwright browsers
+        run: .ui-test/node_modules/.bin/playwright install --with-deps chromium firefox webkit
       - name: Check audit scripts syntax
         run: python -m py_compile scripts/audit/run_p2p_campaign.py scripts/audit/manual_p2p_validation.py
-      - name: Run P2P campaign
+      - name: Run complete P2P campaign
         run: python scripts/audit/run_p2p_campaign.py
       - name: Upload audit reports
         if: always()
