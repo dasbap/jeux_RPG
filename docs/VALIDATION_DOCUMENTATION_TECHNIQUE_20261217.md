@@ -195,3 +195,16 @@ La documentation a été corrigée. La PR #171, encore en Draft au contrôle du 
 Ce contrôle vérifie les destinations locales des liens Markdown et l'existence des références GitHub relevées ; il ne valide pas le contenu de chaque URL externe ni tous les fragments d'ancre. Les commandes historiques Oracle ne sont pas rejouées : le kit a été supprimé et la procédure est explicitement archivée. Les déploiements Vercel, secrets, données D1 et comptes de recette ne sont pas modifiés.
 
 La revue sémantique complète de chaque affirmation dans les 172 fichiers, la vérification exhaustive des URL externes, des fragments d'ancre, des signatures/imports et le rejeu de toutes les procédures dépendant d'environnements restent à faire. Le présent rapport ne déclare donc pas l'audit exhaustif terminé.
+
+
+## État Vercel constaté en lecture seule — 19 décembre 2026
+
+L'inventaire du projet Vercel `jeux-rpg` a été interrogé directement, sans mutation :
+
+- 5 déploiements ciblés `production` sont en état `READY`.
+- 1 ancien déploiement ciblé `production` est en état `BLOCKED`.
+- Au moins 100 déploiements Preview sont en état `READY` ; la pagination indique qu'il en existe potentiellement davantage.
+- Le domaine `jeux-rpg.vercel.app` est attaché au déploiement `dpl_BypY3cva1QR94o7e8D7sjo1VBKSP`, ciblé `production`, depuis `master`, SHA `7da66370ae9d0211c014efb072a8bd1f8c81bf3d`.
+- Les alias de ce déploiement comprennent `jeux-rpg.vercel.app`, `jeux-rpg-dasbaps-projects.vercel.app` et `jeux-rpg-git-master-dasbaps-projects.vercel.app`.
+
+Ce constat contredit un état « aucun déploiement actif ». La demande antérieure de purge des déploiements n'est donc pas satisfaite dans l'état Vercel observé. Cette mission documentaire n'a supprimé aucun déploiement et n'a modifié ni alias, ni journaux, ni variables d'environnement. Le nettoyage Vercel est une opération distincte, destructive et non incluse dans cette PR ; il doit être traité explicitement avant de prétendre que le projet est vierge.
