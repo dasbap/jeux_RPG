@@ -66,6 +66,10 @@ jobs:
           done
           cat "$RUNNER_TEMP/coturn.log"
           exit 1
+      - name: Diagnose TURN relay
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/coturn.log" ]; then tail -n 200 "$RUNNER_TEMP/coturn.log"; fi
       - name: Check audit scripts syntax
         run: python -m py_compile scripts/audit/run_p2p_campaign.py scripts/audit/manual_p2p_validation.py
       - name: Check Ruff
