@@ -267,10 +267,12 @@ jobs:
         env:
           P2P_BENCHMARK_CLIENT_COUNT: 8
           NATIVE_OUTCOME: ${{ steps.native.outcome }}
+          NATIVE_NO_CACHE_OUTCOME: ${{ steps.native-no-cache.outcome }}
           PYODIDE_OUTCOME: ${{ steps.pyodide.outcome }}
           COMPARISON_OUTCOME: ${{ steps.comparison.outcome }}
         run: |
           test "$NATIVE_OUTCOME" = success
+          test "$NATIVE_NO_CACHE_OUTCOME" = success
           test "$PYODIDE_OUTCOME" = success
           test "$COMPARISON_OUTCOME" = success
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

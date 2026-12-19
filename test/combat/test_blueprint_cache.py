@@ -67,3 +67,16 @@ def test_blueprint_cache_clear_resets_entries_and_counters():
         "currsize": 0,
         "maxsize": 128,
     }
+
+
+def test_blueprint_cache_can_be_disabled_without_changing_results(monkeypatch):
+    cached = tutorial._cached_blueprint("Knight", 1)
+    expected = tutorial.pack(tutorial._clone_blueprint(cached))
+
+    monkeypatch.setenv("P2P_DISABLE_BLUEPRINT_CACHE", "1")
+    first = tutorial._cached_blueprint("Knight", 1)
+    second = tutorial._cached_blueprint("Knight", 1)
+
+    assert first is not second
+    assert tutorial.pack(tutorial._clone_blueprint(first)) == expected
+    assert tutorial.pack(tutorial._clone_blueprint(second)) == expected

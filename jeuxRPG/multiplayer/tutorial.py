@@ -1,4 +1,5 @@
 import json
+import os
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -77,8 +78,22 @@ def _store_blueprint(key, character):
             _BLUEPRINTS.popitem(last=False)
 
 
+def _build_blueprint(class_name, level):
+    character = progression.configure(
+        Character.create(class_name, "blueprint", "Modèle")
+    )
+    if level > 1:
+        character.gain_exp(
+            sum(progression.required(value) for value in range(1, level))
+        )
+    return character
+
+
 def _cached_blueprint(class_name, level):
     global _BLUEPRINT_CONTEXT
+
+    if os.environ.get("P2P_DISABLE_BLUEPRINT_CACHE") == "1":
+        return _build_blueprint(class_name, level)
 
     key = _blueprint_key(class_name, level)
     context = key[2]
@@ -94,13 +109,7 @@ def _cached_blueprint(class_name, level):
             _BLUEPRINTS.move_to_end(key)
             return character
         _BLUEPRINT_STATS["misses"] += 1
-        character = progression.configure(
-            Character.create(class_name, "blueprint", "Modèle")
-        )
-        if level > 1:
-            character.gain_exp(
-                sum(progression.required(value) for value in range(1, level))
-            )
+        character = _build_blueprint(class_name, level)
         _BLUEPRINT_STATS["builds"] += 1
         _store_blueprint(key, character)
         return character
