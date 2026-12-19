@@ -65,7 +65,7 @@ def _wide_party(player_id, class_name):
     tutorial.migrate(party, 0)
     tutorial.spawn(party, 0, lambda: 0.5, [], origin="explore")
     party["field_mode"] = True
-    party["inventory"][player_id] = {"potion": 2, "materials": {"wood": 3}}
+    party["inventory"][player_id] = {"potion": 2, "wood": 3}
     equipment_recipe = next(
         (
             recipe
