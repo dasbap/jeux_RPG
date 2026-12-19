@@ -188,6 +188,19 @@ def load(path: Path) -> dict:
                 raise SystemExit(
                     f"Registre invalide : PASS sans preuves et critères confirmés pour {case_id}."
                 )
+            for evidence in case["evidence"]:
+                if not isinstance(evidence, dict):
+                    raise SystemExit(f"Registre invalide : preuve malformée pour {case_id}.")
+                reference = evidence.get("reference")
+                expected_hash = evidence.get("sha256")
+                if not isinstance(reference, str) or not isinstance(expected_hash, str):
+                    raise SystemExit(f"Registre invalide : preuve malformée pour {case_id}.")
+                evidence_path = Path(reference)
+                if not evidence_path.is_file():
+                    raise SystemExit(f"Registre invalide : fichier de preuve absent pour {case_id}.")
+                actual_hash = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
+                if actual_hash != expected_hash:
+                    raise SystemExit(f"Registre invalide : empreinte de preuve incorrecte pour {case_id}.")
             if any(
                 not isinstance(item, dict)
                 or not isinstance(item.get("reference"), str)
