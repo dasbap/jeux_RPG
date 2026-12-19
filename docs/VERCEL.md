@@ -1,5 +1,7 @@
 # Déploiement Vercel et stockage Cloudflare D1
 
+> État de configuration contrôlé le 19 décembre 2026 sur `master` (`85531c9a57bccf1b15f22f3b782904a3bb2697b6`). Ce document décrit les workflows versionnés, pas l'inventaire des déploiements actifs ni les paramètres externes du projet Vercel. Ceux-ci doivent être contrôlés séparément ; l'absence ou la présence d'un déploiement ne se déduit pas du contenu du dépôt.
+
 Le projet cible est `dasbaps-projects/jeux-rpg`. `fleet-test` ne doit pas être modifié.
 
 Depuis la bascule du 6 novembre 2026, la production publique utilise **Cloudflare
@@ -71,8 +73,7 @@ de 40 joueurs. Voir [ARCHITECTURE.md](ARCHITECTURE.md#mesures-disponibles-et-lim
 
 ### Controle de publication et synchronisation des branches
 
-Le job `quality` attend les huit controles requis par les protections GitHub
-et `d1-worker` sur le SHA exact de `prod`. Un controle absent, ignore, annule,
+Le job `quality` attend neuf contrôles requis sur le SHA exact de `prod` : `tests (3.11)`, `tests (3.12)`, `tests (3.13)`, `builder`, `ui`, `lint`, `package`, `benchmark` et `d1-worker`. Un controle absent, ignore, annule,
 en echec ou encore en cours interdit le deploiement. Ce job utilise uniquement
 le jeton GitHub en lecture des checks ; il n'a aucun secret de production.
 
@@ -89,9 +90,7 @@ conserver les ancetres des deux branches :
 
 1. Avant une publication, integrer `prod` dans `master` si des commits de
    production n'y sont pas encore presents, puis attendre les controles.
-2. Ouvrir la PR `master` vers `prod`, attendre les controles et fusionner.
-   Cette fusion declenche la publication : elle doit respecter les prerequis
-   D1 et la procedure de bascule ci-dessus.
+2. Ouvrir la PR `master` vers `prod`, attendre les contrôles et fusionner après autorisation. Au HEAD `85531c9a57bccf1b15f22f3b782904a3bb2697b6` de `master`, le workflow de production déclare uniquement `workflow_dispatch` : la fusion ne déclenche donc pas la publication. Le lancement manuel sur `prod` reste nécessaire après validation des prérequis D1. La PR #171, encore en Draft au contrôle du 19 décembre 2026, propose de restaurer le déclencheur `push` ; l'issue #172 reste ouverte jusqu'au test contrôlé et à la vérification des paramètres externes.
 3. Apres publication, reintegrer `prod` dans `master` par PR pour conserver
    le commit de fusion et eviter une prochaine PR en retard sur sa base.
 
@@ -101,10 +100,7 @@ synchronisation. Les protections existantes restent actives.
 
 ### Recette Vercel des PR
 
-Le workflow **Vercel preview et parcours navigateur** valide la configuration
-sur chaque PR. Le job de déploiement utilise exclusivement le projet `jeux-rpg`
-en Preview et le Worker fictif `jeux-rpg-d1-preview`. Il ne promeut aucun domaine.
-Les recettes sont sérialisées car elles partagent la même base de test.
+Le workflow **Vercel preview et parcours navigateur** est déclenché manuellement (`workflow_dispatch`) ; il ne déclare pas de déclencheur automatique sur les PR. Le job de déploiement utilise exclusivement le projet `jeux-rpg` en Preview et le Worker fictif `jeux-rpg-d1-preview`. Il ne promeut aucun domaine. Les recettes sont sérialisées car elles partagent la même base de test.
 
 Configurer l'environnement GitHub `vercel-preview` avec les secrets
 `VERCEL_PREVIEW_D1_SERVICE_TOKEN`, `VERCEL_PREVIEW_ADMIN_TOKEN` (distinct de la
@@ -129,8 +125,7 @@ vérifiée. Le workflow ne désactive pas la protection Vercel et ne récupère 
 les variables de production. Le moteur et le site tournent sur Vercel, avec
 le Worker D1 fictif pour la persistance. Render et Redis ne sont pas utilisés.
 
-Le lancement manuel devient disponible lorsque le workflow est intégré à la
-branche par défaut. Avant cela, les événements de PR exécutent déjà ce workflow.
+Le lancement manuel est disponible lorsque le workflow est intégré à la branche par défaut. Le fichier `.github/workflows/vercel-preview.yml` contrôlé déclare uniquement `workflow_dispatch` ; les événements de PR ne le déclenchent pas.
 
 `master` contient le code intégré. `prod` est la branche cible du workflow **Publication Vercel jeux-rpg**. Ce workflow est déclenché uniquement par un lancement manuel (`workflow_dispatch`) sur `prod` ; un push sur `prod` ne déclenche pas à lui seul cette publication.
 
@@ -138,7 +133,7 @@ Le workflow restaure uniquement les secrets D1 et administrateur dans le build
 local après `vercel pull`, dont les secrets sont remplacés par `[SENSITIVE]`.
 Il configure `RPG_RUNTIME_MODE=d1`. Le moteur et ses tests de publication utilisent D1 pour la coordination.
 
-Le workflow exécute les tests et contrôles du stockage, prépare un déploiement de production avec `--skip-domain`, contrôle son URL exacte et son `RPG_RELEASE_SHA`, puis promeut ce même déploiement. Le domaine public reste sur la précédente version tant que la vérification échoue. `VERCEL_TOKEN` et les accès D1 doivent correspondre au projet existant. Pour un déploiement protégé, fournir le secret `VERCEL_AUTOMATION_BYPASS_SECRET` au vérificateur.
+Le workflow de production, lorsqu'il est lancé manuellement sur `prod`, exécute les tests et contrôles du stockage, prépare un déploiement avec `--skip-domain`, contrôle son URL exacte et son `RPG_RELEASE_SHA`, puis promeut ce même déploiement. Le domaine public reste sur la précédente version tant que la vérification échoue. `VERCEL_TOKEN` et les accès D1 doivent correspondre au projet existant. Pour un déploiement protégé, fournir le secret `VERCEL_AUTOMATION_BYPASS_SECRET` au vérificateur.
 
 Avant de lancer un workflow utilisant les secrets, protéger la branche et faire relire le code, ou configurer un reviewer requis de l’environnement GitHub `production` qui approuve le commit exact. La création de la branche ne configure pas ces règles et ne modifie pas le site public.
 
