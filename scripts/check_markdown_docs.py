@@ -64,7 +64,7 @@ def heading_anchors(markdown: str) -> set[str]:
 def _target_value(raw: str) -> str:
     value = raw.strip()
     if value.startswith("<") and ">" in value:
-        value = value[1:value.index(">")]
+        value = value[1 : value.index(">")]
     else:
         value = value.split(maxsplit=1)[0] if value else ""
     return value
@@ -93,10 +93,14 @@ def check_file(path: Path, root: Path) -> list[str]:
     for label in re.findall(r"(?<!!)\[([^\]]+)\]\[([^\]]*)\]", clean):
         reference = (label[1] or label[0]).casefold()
         if reference not in references:
-            errors.append(f"{path.relative_to(root)}: référence Markdown non définie: {reference}")
+            errors.append(
+                f"{path.relative_to(root)}: référence Markdown non définie: {reference}"
+            )
     anchors_cache = {}
     for offset, raw_target in markdown_targets(markdown):
-        if not raw_target or (not raw_target.startswith("#") and SCHEME.match(raw_target)):
+        if not raw_target or (
+            not raw_target.startswith("#") and SCHEME.match(raw_target)
+        ):
             continue
         parsed = urlsplit(raw_target)
         if parsed.scheme or parsed.netloc:
@@ -104,7 +108,9 @@ def check_file(path: Path, root: Path) -> list[str]:
         destination = (
             (root / unquote(parsed.path).lstrip("/")).resolve()
             if parsed.path.startswith("/")
-            else (path.parent / unquote(parsed.path)).resolve() if parsed.path else path.resolve()
+            else (path.parent / unquote(parsed.path)).resolve()
+            if parsed.path
+            else path.resolve()
         )
         try:
             destination.relative_to(root.resolve())
@@ -113,7 +119,9 @@ def check_file(path: Path, root: Path) -> list[str]:
             continue
         if not destination.exists():
             line = markdown.count("\n", 0, offset) + 1
-            errors.append(f"{path.relative_to(root)}:{line}: cible absente: {raw_target}")
+            errors.append(
+                f"{path.relative_to(root)}:{line}: cible absente: {raw_target}"
+            )
             continue
         if (
             parsed.fragment
