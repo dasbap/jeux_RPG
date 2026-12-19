@@ -43,6 +43,8 @@ from .simulation_persistence import SQLiteSimulationStore
 
 
 class GameError(Exception):
+    """Erreur métier HTTP avec code applicatif et statut de réponse."""
+
     def __init__(self, code, message, status=400):
         super().__init__(message)
         self.code = code
@@ -50,10 +52,12 @@ class GameError(Exception):
 
 
 def digest(value):
+    """Calcule l'empreinte SHA-256 d'une chaîne pour les comparaisons sécurisées."""
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def world_context(party):
+    """Produit une empreinte des éléments de contexte spatial et narratif du groupe."""
     return digest(
         json.dumps(
             [
@@ -70,6 +74,12 @@ def world_context(party):
 
 
 class GameService(AccountMixin, LivingWorldMixin):
+    """Façade métier du jeu multijoueur et propriétaire de son état persistant.
+
+    Le service coordonne comptes, sessions, commandes, simulation, présence,
+    journalisation et vues destinées aux clients.
+    """
+
     from jeuxRPG._class.res.character.class_models import playable
 
     classes = tuple(playable())
@@ -248,6 +258,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         return len(self.simulation_store.list_running_sessions())
 
     def tick(self, session_id=None, prepare_views=True, active_players=None):
+        """Exécute un cycle complet : temps du monde, simulation puis vues optionnelles."""
         tick_delta = self.prepare_tick()
         candidates = self.tick_authoritative(
             session_id=session_id,
@@ -259,6 +270,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         return candidates
 
     def prepare_tick(self):
+        """Avance l'horloge persistante, expire les états et retourne le delta écoulé."""
         with self._transaction():
             previous_game_time = self._last_game
             now = self._now()
@@ -268,6 +280,14 @@ class GameService(AccountMixin, LivingWorldMixin):
         return tick_delta
 
     def tick_authoritative(self, session_id=None, active_players=None, tick_delta=0.0):
+        """Fait progresser les sessions sélectionnées et persiste leurs transitions.
+
+        Retourne les candidats de vue produits par les sessions traitées. Les
+        erreurs de chargement, de simulation ou de commit des patrouilles sont
+        journalisées et isolées pour la session concernée. Les erreurs des étapes
+        de persistance et d'enregistrement des positions qui suivent ce bloc ne
+        sont pas absorbées par cette isolation.
+        """
         with self._transaction():
             now = self._now()
             sessions = self.simulation_store.list_running_sessions(
@@ -344,6 +364,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         return tuple(view_candidates)
 
     def prepare_views(self, candidates):
+        """Prépare et met en cache les vues par joueur à partir des états simulés."""
         with self._lock:
             for session_id, party, revision, now in candidates:
                 for player_id in party["characters"]:
@@ -460,10 +481,12 @@ class GameService(AccountMixin, LivingWorldMixin):
         }
 
     def register(self, name, class_name):
+        """Crée un joueur local et retourne ses informations d'accès."""
         with self._transaction():
             return self._register(name, class_name, "local")
 
     def export_solo(self, token):
+        """Exporte les données accessibles au joueur authentifié vers le mode solo."""
         from .solo_export import export_solo
 
         return export_solo(self, token)
@@ -671,6 +694,13 @@ class GameService(AccountMixin, LivingWorldMixin):
         return result
 
     def state(self, token, session_id=None, prepared=False, chat_connection=None):
+        """Construit l'état visible par un joueur authentifié.
+
+        Peut cibler une session précise et réutiliser une vue préparée lorsque
+        l'appelant le demande. Dans une transaction, l'appel authentifie le
+        joueur, actualise son activité de chat et sa présence, puis expire les
+        états arrivés à échéance avant de construire la vue.
+        """
         with self._transaction():
             player = self._authenticate(token)
             now = self._now(persist=False)
@@ -810,6 +840,7 @@ class GameService(AccountMixin, LivingWorldMixin):
         }
 
     def send_chat(self, token, channel, message, session_id=None, chat_connection=None):
+        """Valide et enregistre un message, puis retourne la vue du canal."""
         if (
             channel not in ("global", "group")
             or not isinstance(message, str)
@@ -884,6 +915,18 @@ class GameService(AccountMixin, LivingWorldMixin):
             return self.chat_view(player, now, session_id, chat_connection)
 
     def command(self, token, request_id, action, _compact=False, **params):
+        """Valide et exécute une commande de jeu pour le joueur authentifié.
+
+        Raises:
+            GameError: Si l'identifiant, l'action, les paramètres, l'authentification
+                ou la réutilisation d'un identifiant de requête sont invalides.
+
+        `request_id` doit contenir 8 à 80 caractères autorisés. Une répétition
+        avec le même identifiant et la même commande renvoie le reçu enregistré ;
+        le même identifiant associé à une autre commande provoque un conflit.
+        Les paramètres autorisés dépendent de l'action. L'exécution et le reçu
+        sont enregistrés dans une transaction.
+        """
         if not isinstance(request_id, str) or not re.fullmatch(
             r"[A-Za-z0-9_-]{8,80}", request_id
         ):

@@ -6,10 +6,12 @@ import time
 
 
 def show(value):
+    """Affiche une valeur sous forme de JSON lisible dans le terminal."""
     print(json.dumps(value, ensure_ascii=True, indent=2))
 
 
 def _inventory_summary(session):
+    """Construit le résumé textuel des matériaux, objets et équipements."""
     from jeuxRPG.adventure.equipment import material_name
 
     return {
@@ -23,6 +25,7 @@ def _inventory_summary(session):
 
 
 def _recipe_summary(session):
+    """Décrit les recettes découvertes et compare ingrédients requis et stock."""
     from jeuxRPG.adventure.equipment import material_name, parse_recipe
 
     return {
@@ -43,27 +46,32 @@ def _recipe_summary(session):
 
 
 def _rest_command(operation, when):
+    """Valide le choix jour/nuit puis exécute l'opération de repos."""
     if when not in {"jour", "nuit"}:
         raise ValueError("Choisissez jour ou nuit")
     show(operation({"jour": "day", "nuit": "night"}[when]))
 
 
 def _observe(session):
+    """Affiche l'observation courante et sauvegarde la session."""
     show(session.observe())
     session.save()
 
 
 def _equip_command(session, identifier):
+    """Équipe l'objet désigné dans la session CLI."""
     session.equip(identifier)
     print("Objet équipé.")
 
 
 def _unequip_command(session, slot):
+    """Retire l'objet porté dans l'emplacement demandé."""
     session.unequip(slot)
     print("Objet retiré.")
 
 
 def _interactive_command(session, action, arguments):
+    """Résout une commande interactive et vérifie son nombre d'arguments."""
     handlers = {
         "combat": (0, lambda: show(session.encounter())),
         "carte": (0, lambda: show(session.world_map())),
@@ -96,6 +104,7 @@ def _interactive_command(session, action, arguments):
 
 
 def interactive(session):
+    """Exécute la boucle de commandes jusqu'à quitter ou atteindre EOF."""
     print(
         "Commandes : combat, personnage, inventaire, recettes, craft <recette>, equiper <objet>, retirer <slot>, carte, chemins, voyager <chemin>, auberge <jour|nuit>, observer, explorer <repere>, recolter, dormir <jour|nuit>, recruter <pnj>, camp <nom>, fonder, relier <zone>, relais <chemin>, halte <chemin>, attendre <heures>, quitter"
     )
@@ -119,6 +128,7 @@ def interactive(session):
 
 
 def _cli_mode(args, parser):
+    """Valide les options numériques et détermine le mode CLI effectif."""
     if args.ticks is not None and args.ticks < 1:
         parser.error("--ticks doit être positif")
     if args.floors is not None and args.floors < 1:
@@ -134,6 +144,7 @@ def _cli_mode(args, parser):
 
 
 def main():
+    """Configure les arguments et lance le mode CLI sélectionné."""
     parser = argparse.ArgumentParser(description="Arène RPG persistante et craft")
     parser.add_argument("--class", dest="class_name", default="Knight")
     parser.add_argument("--name", default="Héros")
