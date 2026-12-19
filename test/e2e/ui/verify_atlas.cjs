@@ -36,7 +36,7 @@ test("unknown regions are absent; reported regions have a detail view without in
   s.w.drawAtlas(a);
   const nav=s.d.querySelector('#region-map [data-atlas-navigation]'),zone=nav.querySelector('[data-atlas-zone]');
   zone.value=reported;zone.dispatchEvent(new s.w.Event('change'));
-  assert.match(zone.selectedOptions[0].textContent,/renseignée, non explorée/);
+  assert.match(zone.selectedOptions[0].textContent,/connue, non explorée/);
   const visible=s.d.querySelector('#region-map svg[data-map]:not([hidden])');
   assert.equal(visible?.dataset.map,'detail:'+reported);
   assert.match(nav.querySelector('[data-atlas-points]').textContent,/visite|révél/);

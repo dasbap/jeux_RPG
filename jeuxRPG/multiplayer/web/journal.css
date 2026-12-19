@@ -122,6 +122,13 @@
 #rpg-journal #region-map>.zone-map:focus{outline:none}
 #rpg-journal #region-map>.zone-map:focus-visible{outline:2px dashed #805d35;outline-offset:-2px}
 #rpg-journal #region-map .known-route{stroke:#725b3f;vector-effect:non-scaling-stroke;stroke-width:1.5}
+#rpg-journal #region-map .atlas-compass circle{fill:#ead9b8;fill-opacity:.92;stroke:#806644;stroke-width:1.5;vector-effect:non-scaling-stroke}
+#rpg-journal #region-map .atlas-compass path{fill:none;stroke:#806644;stroke-width:1.5;vector-effect:non-scaling-stroke}
+#rpg-journal #region-map .atlas-compass .atlas-compass-north{fill:#8c3d2c;stroke:#8c3d2c}
+#rpg-journal #region-map .atlas-compass .atlas-compass-label{fill:#3d2a1a;font-size:12px;font-weight:800;text-anchor:middle;stroke:none}
+#rpg-journal #region-map .atlas-route-cardinal{fill:#7b3d2b;font-size:12px;font-weight:800;text-anchor:middle;paint-order:stroke;stroke:#f0dfbd;stroke-width:4px;stroke-linejoin:round}
+#rpg-journal .atlas-map-legend .atlas-zone-visited-key{color:#315d48;background:#d7e3c9}
+#rpg-journal .atlas-map-legend .atlas-zone-unknown-key{color:#514a3e;background:#e6d9bd;border:1px dashed #81745e}
 #rpg-journal .atlas-navigation>.atlas-levels,#rpg-journal .atlas-navigation>.atlas-zone-picker,#rpg-journal .atlas-directory>label{display:none}
 #rpg-journal .atlas-navigation .atlas-map-legend{color:#46301d;background:none}
 #rpg-journal .atlas-navigation .atlas-map-legend span{background:#e9d9b6;color:#49351f;border-radius:4px;padding:2px 4px}
@@ -358,3 +365,5 @@ body.journal-visible #adaptive-guide:not(#rpg-journal #adaptive-guide){visibilit
 #rpg-journal .journal-content .atlas-point-button :is(strong, small) {
   color: inherit;
 }
+
+#rpg-journal #region-map .known-node{fill:#b28b4d;stroke:#70502b;stroke-width:2;stroke-dasharray:3 2}

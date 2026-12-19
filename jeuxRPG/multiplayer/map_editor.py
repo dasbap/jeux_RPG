@@ -15,6 +15,65 @@ SITE_JSON_FIELDS = (
 )
 
 
+def _passage_metadata(result, previous, destination, fast_destination):
+    passage_type = result.get("passage_type") or previous.get("type")
+    if passage_type in (None, "physical") and (fast_destination or not destination):
+        passage_type = "special" if fast_destination else "boundary"
+    passage_type = passage_type or "physical"
+    if passage_type not in (
+        "physical",
+        "door",
+        "stairs",
+        "tunnel",
+        "boundary",
+        "special",
+    ):
+        raise ValueError("Type de passage inconnu.")
+    access_state = result.get("access_state") or previous.get("access", {}).get(
+        "state", "open"
+    )
+    access_event_id = result.get("access_event_id", "").strip()
+    if access_state not in ("open", "blocked", "locked", "destroyed", "event"):
+        raise ValueError("État d’accès inconnu.")
+    if access_state == "event" and not access_event_id:
+        raise ValueError("Un identifiant d’événement est requis.")
+    access = {"state": access_state} if access_state != "open" else {}
+    if access_state == "event":
+        access["event_id"] = access_event_id
+    return passage_type, access
+
+
+def _build_reverse_gate(maps, source_id, source, destination, point, entry, gate):
+    target = maps[destination]
+    occupied = [
+        entry,
+        *target.get("spawns", []),
+        *[item["position"] for item in target["exits"] + target.get("sites", [])],
+    ]
+    reverse_point = tactics.free_position(target, entry, occupied)
+    return_entry = tactics.free_position(
+        source, point, [point, *[item["position"] for item in source["exits"]]]
+    )
+    if (
+        tactics.distance(reverse_point, entry) > 1.5
+        or tactics.distance(return_entry, point) > 1.5
+    ):
+        raise ValueError(
+            "Il faut une case libre voisine des deux passages pour créer le retour."
+        )
+    reverse_gate = {
+        "name": "Retour vers " + source["name"],
+        "position": reverse_point,
+        "destination": source_id,
+        "entry": return_entry,
+        "world_exit": gate["world_exit"],
+        "type": gate["type"],
+    }
+    if gate.get("access"):
+        reverse_gate["access"] = deepcopy(gate["access"])
+    return reverse_gate
+
+
 def respawn_preview(window, entries, profiles, row):
     preview = tk.StringVar()
     ttk.Label(window, textvariable=preview, wraplength=500).grid(
@@ -1078,6 +1137,8 @@ class MapEditor:
             (item for item in data.get(field, []) if item["position"] == point),
             None,
         )
+        from .passage_contract import passage_type
+
         values = (
             {
                 "name": "Passage",
@@ -1086,6 +1147,13 @@ class MapEditor:
                 "fast_destination": "",
                 "world_exit": False,
                 **(existing or {}),
+                "passage_type": (
+                    passage_type(existing, data) if existing else "physical"
+                ),
+                "access_state": (existing or {}).get("access", {}).get("state", "open"),
+                "access_event_id": (existing or {})
+                .get("access", {})
+                .get("event_id", ""),
                 "bidirectional": False,
                 "pick_points": True,
             }
@@ -1153,6 +1221,9 @@ class MapEditor:
 
     def set_gate(self, point, result):
         source = self.maps[self.selected.get()]
+        previous = next(
+            (item for item in source["exits"] if item["position"] == point), {}
+        )
         destination = result.get("destination") or None
         if not tactics.walkable(source, point):
             raise ValueError("Le passage doit être sur une case praticable.")
@@ -1182,51 +1253,45 @@ class MapEditor:
             raise ValueError(
                 "Le retour automatique nécessite une autre carte destination."
             )
+        passage_type, access = _passage_metadata(
+            result, previous, destination, fast_destination
+        )
         gate = {
             "name": result["name"].strip(),
             "position": point[:],
             "destination": destination,
             "entry": entry,
+            "type": passage_type,
         }
+        if access:
+            gate["access"] = access
         if "travel_minutes" in result:
             gate["travel_minutes"] = float(result["travel_minutes"])
         gate["world_exit"] = result.get("world_exit", False) in (True, "True", "1")
-        previous = next(
-            (item for item in source["exits"] if item["position"] == point), {}
-        )
+        if previous.get("id"):
+            gate["id"] = previous["id"]
         if previous.get("link_id"):
             gate["link_id"] = previous["link_id"]
         if fast_destination and not destination:
             gate["fast_destination"] = fast_destination
-        reverse_gate = None
-        if reverse:
-            target = self.maps[destination]
-            occupied = [
+        reverse_gate = (
+            _build_reverse_gate(
+                self.maps,
+                self.selected.get(),
+                source,
+                destination,
+                point,
                 entry,
-                *target.get("spawns", []),
-                *[
-                    item["position"]
-                    for item in target["exits"] + target.get("sites", [])
-                ],
-            ]
-            reverse_point = tactics.free_position(target, entry, occupied)
-            return_entry = tactics.free_position(
-                source, point, [point, *[item["position"] for item in source["exits"]]]
+                gate,
             )
-            if (
-                tactics.distance(reverse_point, entry) > 1.5
-                or tactics.distance(return_entry, point) > 1.5
-            ):
-                raise ValueError(
-                    "Il faut une case libre voisine des deux passages pour créer le retour."
-                )
-            reverse_gate = {
-                "name": "Retour vers " + source["name"],
-                "position": reverse_point,
-                "destination": self.selected.get(),
-                "entry": return_entry,
-                "world_exit": gate["world_exit"],
-            }
+            if reverse
+            else None
+        )
+        from .passage_contract import validate_exit
+
+        validate_exit(self.maps, self.selected.get(), gate)
+        if reverse_gate:
+            validate_exit(self.maps, destination, reverse_gate)
         source["exits"] = [
             item for item in source["exits"] if item["position"] != point
         ] + [gate]
@@ -1293,6 +1358,9 @@ class MapEditor:
                 "bank": "Banque : dépôts et retraits",
                 "lore_seller": "Guilde : consultation des relevés de créatures",
                 "municipal_service": "Service municipal : administration ou warehouse (entrepôt)",
+                "passage_type": "Sous-type du passage (physique, porte, escalier, tunnel, bord, spécial)",
+                "access_state": "Accès (ouvert, bloqué, verrouillé, détruit, événement)",
+                "access_event_id": "Identifiant de l’événement requis",
                 "inn": "Auberge : chambres et point de réapparition",
                 "zone_id": "Zone de rattachement (ID)",
                 "level": "Niveau local (vide = héritage)",
@@ -1351,7 +1419,11 @@ class MapEditor:
                 entries[key] = variable
                 continue
             choices = (
-                ["", "administration", "warehouse"]
+                ["physical", "door", "stairs", "tunnel", "boundary", "special"]
+                if key == "passage_type"
+                else ["open", "blocked", "locked", "destroyed", "event"]
+                if key == "access_state"
+                else ["", "administration", "warehouse"]
                 if key == "municipal_service"
                 else ["exploration", "combat"]
                 if key == "map_kind"
