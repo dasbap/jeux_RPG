@@ -146,9 +146,11 @@ def _estimate_blueprint_cache_bytes():
             return 0
         visited.add(identity)
         total = sys.getsizeof(value)
-        if value is None or isinstance(
-            value, (str, bytes, int, float, bool, complex, type)
-        ) or callable(value):
+        if (
+            value is None
+            or isinstance(value, (str, bytes, int, float, bool, complex, type))
+            or callable(value)
+        ):
             return total
         if isinstance(value, dict):
             return total + sum(
