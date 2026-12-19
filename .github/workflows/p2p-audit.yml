@@ -19,6 +19,7 @@ on:
       - "test/server/**"
       - "test/persistence/**"
       - "test/performance/test_p2p_*.py"
+      - "test/audit/**"
       - "test/e2e/node/verify_p2p_*.cjs"
       - "test/e2e/browser/verify_p2p_*.cjs"
       - "jeuxRPG/multiplayer/**"
