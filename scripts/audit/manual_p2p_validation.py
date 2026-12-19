@@ -162,7 +162,9 @@ def load(path: Path) -> dict:
     ):
         raise SystemExit("Registre invalide : structure racine incorrecte.")
     if set(data["cases"]) != set(CASES):
-        raise SystemExit("Registre invalide : liste de scénarios incomplète ou inattendue.")
+        raise SystemExit(
+            "Registre invalide : liste de scénarios incomplète ou inattendue."
+        )
     for case_id, expected in CASES.items():
         case = data["cases"][case_id]
         if not isinstance(case, dict):
@@ -173,15 +175,17 @@ def load(path: Path) -> dict:
         if any(case[key] != expected[key] for key in ("title", "steps", "acceptance")):
             raise SystemExit(f"Registre invalide : définition de {case_id} modifiée.")
         if case["status"] not in STATUSES or not isinstance(case["evidence"], list):
-            raise SystemExit(f"Registre invalide : statut ou preuves incorrects pour {case_id}.")
+            raise SystemExit(
+                f"Registre invalide : statut ou preuves incorrects pour {case_id}."
+            )
         confirmed = case.get("confirmed", [])
         if not isinstance(confirmed, list) or any(
-            type(index) is not int
-            or index < 1
-            or index > len(case["acceptance"])
+            type(index) is not int or index < 1 or index > len(case["acceptance"])
             for index in confirmed
         ):
-            raise SystemExit(f"Registre invalide : critères confirmés incorrects pour {case_id}.")
+            raise SystemExit(
+                f"Registre invalide : critères confirmés incorrects pour {case_id}."
+            )
         if case["status"] == "PASS":
             required_confirmations = set(range(1, len(case["acceptance"]) + 1))
             if not case["evidence"] or set(confirmed) != required_confirmations:
@@ -190,17 +194,25 @@ def load(path: Path) -> dict:
                 )
             for evidence in case["evidence"]:
                 if not isinstance(evidence, dict):
-                    raise SystemExit(f"Registre invalide : preuve malformée pour {case_id}.")
+                    raise SystemExit(
+                        f"Registre invalide : preuve malformée pour {case_id}."
+                    )
                 reference = evidence.get("reference")
                 expected_hash = evidence.get("sha256")
                 if not isinstance(reference, str) or not isinstance(expected_hash, str):
-                    raise SystemExit(f"Registre invalide : preuve malformée pour {case_id}.")
+                    raise SystemExit(
+                    f"Registre invalide : preuve malformée pour {case_id}."
+                )
                 evidence_path = Path(reference)
                 if not evidence_path.is_file():
-                    raise SystemExit(f"Registre invalide : fichier de preuve absent pour {case_id}.")
+                    raise SystemExit(
+                        f"Registre invalide : fichier de preuve absent pour {case_id}."
+                    )
                 actual_hash = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
                 if actual_hash != expected_hash:
-                    raise SystemExit(f"Registre invalide : empreinte de preuve incorrecte pour {case_id}.")
+                    raise SystemExit(
+                        f"Registre invalide : empreinte de preuve incorrecte pour {case_id}."
+                    )
             if any(
                 not isinstance(item, dict)
                 or not isinstance(item.get("reference"), str)
@@ -342,7 +354,9 @@ def main() -> int:
         if any(index not in required for index in args.confirm):
             raise SystemExit(f"Critère invalide. Indices autorisés : {required}")
         if args.status == "PASS" and sorted(set(args.confirm)) != required:
-            raise SystemExit(f"PASS exige la confirmation de chaque critère : {required}")
+            raise SystemExit(
+                f"PASS exige la confirmation de chaque critère : {required}"
+            )
         if args.status == "PASS" and not args.evidence:
             raise SystemExit("PASS exige au moins un fichier de preuve existant.")
         evidence = [resolve_evidence(item) for item in args.evidence]
