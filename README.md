@@ -1,11 +1,11 @@
 # RPG Python — Alpha multijoueur autonome
 
-Un RPG jouable en solo hors ligne et en multijoueur, avec un moteur Python, une interface HTML/JavaScript et un monde éditable dans le Builder. La publication Vercel utilise FastAPI et **Cloudflare D1 pour l’état partagé et les données durables**. Le serveur local utilise un fichier SQLite ; le solo conserve sa sauvegarde sur le client.
+Un RPG jouable en solo hors ligne et en multijoueur, avec un moteur Python, une interface HTML/JavaScript et un monde éditable dans le Builder. L’architecture de publication cible Vercel utilise FastAPI et **Cloudflare D1 pour l’état partagé et les données durables**. Cette description ne prouve pas qu’un déploiement Vercel est actuellement actif ; l’inventaire des déploiements doit être vérifié dans le tableau de bord. Le serveur local utilise un fichier SQLite ; le solo conserve sa sauvegarde sur le client.
 
 
 Le tutoriel utilise les cinq classes du moteur RPG et leurs compétences : attaques, soins, améliorations et invocations. Les compétences sont acquises aux niveaux définis dans les tables de chaque classe. Les duels simplifiés restent des démonstrations historiques ; le PvP est désactivé en production.
 
-Vercel est l’unique hébergeur du jeu en ligne ; les anciennes recettes Render sont archivées et ne sont plus exécutées.
+Vercel est la cible prévue pour la publication du jeu en ligne. Render a servi à une recette isolée ; son état actuel, comme celui des déploiements Vercel, n’est pas établi par le seul contenu du dépôt.
 
 L’[architecture actuelle](docs/ARCHITECTURE.md) est la référence pour les modes d’exécution, le stockage et la capacité. L’[état documentaire et qualité du dépôt](docs/ETAT_DOCUMENTATION.md) indique la révision auditée, les limites des rapports historiques et les règles de traçabilité. La [migration D1](docs/D1_PRODUCTION.md) est terminée depuis le 6 novembre 2026. Le réglage de 40 joueurs n’est pas une garantie de capacité : les anciens essais HTTP locaux ne mesurent pas 40 WebSockets sur Vercel/D1.
 
