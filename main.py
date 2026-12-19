@@ -1,3 +1,5 @@
+"""Point d’entrée racine : serveur web par défaut ou jeu CLI selon les options."""
+
 import sys
 
 from jeuxRPG.multiplayer.server import main
