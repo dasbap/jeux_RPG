@@ -41,7 +41,7 @@ def test_vercel_publication_documentation_matches_manual_trigger():
         for line in trigger_lines
         if (
             match := re.fullmatch(
-                rf" {{{trigger_indent}}}([A-Za-z_][A-Za-z0-9_-]*):[ \\t]*(?:#.*)?",
+                rf" {{{trigger_indent}}}([A-Za-z_][A-Za-z0-9_-]*):[ \t]*(?:#.*)?",
                 line,
             )
         )
@@ -61,7 +61,7 @@ def test_vercel_publication_documentation_matches_manual_trigger():
         encoding="utf-8"
     )
     preview_triggers = re.search(
-        r"(?ms)^on:\\n((?:^[ \\t]+.*\\n?)*)", preview_workflow
+        r"(?ms)^on:\n((?:^[ \t]+.*\n?)*)", preview_workflow
     )
     assert preview_triggers
     assert re.findall(
