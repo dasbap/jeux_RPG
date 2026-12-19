@@ -1,5 +1,7 @@
 # Recette Render Free
 
+> Instantané historique observé le 14 novembre 2026. La présence de cette recette et de son ancienne URL ne certifie pas qu'un service Render est encore actif aujourd'hui. Vérifier le tableau de bord Render avant toute utilisation ou suppression de ressource.
+
 Oracle est abandonné faute de capacité. Northflank n'a reçu aucun secret du projet.
 La recette choisie utilise un seul moteur Python sur Render Free et le D1 fictif
 existant. Vercel et les données de production restent inchangés.
