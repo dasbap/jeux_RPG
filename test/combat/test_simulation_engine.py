@@ -89,6 +89,7 @@ def _wide_party(player_id, class_name):
         0,
     )
     mob.update(
+        combat_id=f"wide-mob-{player_id}",
         position=[unit["position"][0] + 1, unit["position"][1]],
         hostile=True,
         next_attack=0,
