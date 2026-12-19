@@ -1,33 +1,32 @@
-# Guide complet du builder de cartes RPG
+# Guide détaillé du Builder de cartes RPG
 
-Version : alpha 0.11.0a5.
+Ce document couvre l'éditeur graphique de cartes : peinture du terrain, objets, spawners, PNJ, portes, zones, assemblage et trajets. Pour apprendre à utiliser l'application complète **Atelier de création** (catalogues, règles, quêtes, économie, interface, sprites et audio), commencer par le [guide d'utilisation du Builder principal](UTILISATION_BUILDER.md).
 
-Le builder est un éditeur de bureau indépendant du jeu. Il permet de modifier les cartes fixes, leur décor, les spawners de créatures, les passages et les PNJ. Les modifications sont enregistrées dans un fichier JSON choisi par l’utilisateur, puis chargées par le serveur à son démarrage.
+L'éditeur de cartes est intégré à l'Atelier principal et peut aussi être lancé seul. Il ne faut pas le confondre avec le serveur du jeu.
 
-## 1. Installer et lancer
+## 1. Ouvrir le Builder de cartes
 
-Depuis le dossier du dépôt, dans PowerShell :
+### Depuis l'Atelier principal
 
-```powershell
-git pull origin secure-multiplayer-poc
-python -m pip install --upgrade .
-python map_editor.py
-```
-
-Pour ouvrir directement un fichier existant :
+Lancer l'Atelier depuis la racine du dépôt :
 
 ```powershell
-python map_editor.py .\maps.json
+python -m jeuxRPG.multiplayer.controller
 ```
 
-Autres commandes disponibles après installation :
+Cliquer sur **Ouvrir le Builder de cartes** dans la barre latérale. L'éditeur travaille alors sur le projet actuellement ouvert. Son bouton **Enregistrer** enregistre le projet complet.
+
+### En mode autonome
+
+Pour ouvrir uniquement l'éditeur de cartes :
 
 ```powershell
 python -m jeuxRPG.multiplayer.map_editor
-jeux-rpg-map-editor
 ```
 
-L’éditeur utilise Tkinter. L’installation officielle de Python sous Windows doit inclure Tcl/Tk. Sur Linux, installer le paquet Tkinter adapté à la distribution. Le builder ne nécessite pas de serveur de jeu actif.
+Après installation du paquet, la commande `jeux-rpg-map-editor` est également disponible. Le mode autonome charge et enregistre les données de cartes via son propre fichier JSON.
+
+L'éditeur utilise Tkinter. Sous Windows, Python doit inclure Tcl/Tk. Sous Linux, installer le paquet Tkinter adapté à la distribution. Aucun serveur de jeu actif n'est nécessaire pendant l'édition.
 
 ## 2. Choisir une carte et lire l’écran
 
@@ -183,7 +182,7 @@ Choisir **Spawn**, puis cliquer sur une case praticable. Cliquer à nouveau sur 
 | Nombre de créatures | 1 à 5 créatures présentes simultanément |
 | Nom affiché | Nom facultatif des créatures de ce spawner |
 
-Chaque spawner peut choisir une espèce différente. Une carte accepte au maximum 64 spawners et 128 créatures au total. Le groupe utilise des cases voisines praticables distinctes autour du point d’apparition. Les statistiques du personnage sont augmentées au niveau choisi ; les attaques ennemies restent pilotées par l’IA tactique commune. Le catalogue `maps/mobs.json` définit les espèces disponibles, leurs classes du moteur, rangs, dégâts et matériaux. Les trois espèces utilisent actuellement les matériaux communs `peau` et `croc` de la forge.
+Chaque spawner peut choisir une espèce différente. Une carte accepte au maximum 64 spawners et 128 créatures au total. Le groupe utilise des cases voisines praticables distinctes autour du point d’apparition. Les statistiques du personnage sont augmentées au niveau choisi ; les attaques ennemies restent pilotées par l’IA tactique commune. Le catalogue `jeuxRPG/maps/mobs.json` définit les espèces disponibles, leurs classes du moteur, rangs, dégâts et matériaux. Les trois espèces utilisent actuellement les matériaux communs `peau` et `croc` de la forge.
 
 Les anciens points d’apparition sans configuration détaillée restent des gobelins. Le repop conserve l’espèce, le niveau, le groupe et la patrouille configurés. Tester une nouvelle session après une modification pour ne pas conserver les anciennes créatures sauvegardées.
 
@@ -275,22 +274,49 @@ python main.py
 
 Le builder ne modifie pas les tables de classes, les compétences ou le graphe des routes rapides. Il permet de régler la difficulté des cartes via les niveaux et les spawners.
 
-## 13. Catalogue JSON du dépôt — alpha 0.11.0a4
+## 13. Catalogue JSON du dépôt
 
-Les cartes ne sont plus définies dans le code Python. Le dossier `maps/` contient `world.json` pour les cartes fixes et `encounters.json` pour les terrains de rencontres rapides. Le builder lancé depuis le dépôt ouvre et enregistre `maps/world.json` par défaut.
+Les cartes et catalogues intégrés au package sont stockés dans `jeuxRPG/maps/` :
+`world.json` contient les cartes fixes, `encounters.json` les terrains de
+rencontres rapides, et `mobs.json`, `content.json` et `classes.json` les
+catalogues associés. Ce répertoire est le catalogue livré avec le package ;
+il n'existe pas de dossier `maps/` équivalent à la racine du dépôt.
 
-Pour un dossier de cartes fixes réparties entre plusieurs JSON, chaque identifiant doit être unique. On peut charger le dossier avec `python map_editor.py maps`. Enregistrer ensuite l’export complet dans un autre fichier, hors du catalogue initial, puis charger cet export dans le jeu. Ne pas laisser un export complet à côté des fichiers qui contiennent déjà les mêmes cartes.
-
-Le serveur accepte aussi un dossier dans `RPG_MAPS_FILE` :
+En mode autonome, `python -m jeuxRPG.multiplayer.map_editor` charge les cartes
+intégrées et demande un chemin lors de la première sauvegarde. Pour ouvrir
+explicitement le catalogue du dépôt, passer son dossier en argument :
 
 ```powershell
-$env:RPG_MAPS_FILE = (Resolve-Path .\maps).Path
+python -m jeuxRPG.multiplayer.map_editor .\jeuxRPG\maps
+```
+
+Le chargement d'un dossier lit les fichiers JSON de ce dossier et sélectionne
+les données de cartes (`kind: fields`). Les identifiants de cartes doivent
+être uniques. L'éditeur autonome enregistre ensuite l'ensemble chargé dans un
+fichier JSON choisi par l'utilisateur ; ne placez pas cet export dans le
+catalogue source si cela crée des identifiants dupliqués.
+
+Le serveur accepte un fichier JSON ou un dossier de catalogues dans
+`RPG_MAPS_FILE` :
+
+```powershell
+$env:RPG_MAPS_FILE = (Resolve-Path .\jeuxRPG\maps).Path
 python main.py
 ```
 
-Les trois secteurs initiaux sont `clearing`, `clearing_trail` et `clearing_road`. Leurs quatre colonnes communes sont identiques ; les passages permettent d’avancer et de revenir. Seul le dernier secteur rejoint les chemins rapides. Les champs `world_origin` et `overlap_columns` gardent la référence du chevauchement. Le builder conserve ces champs, mais ne synchronise pas automatiquement les modifications des bords communs : reporter le terrain dans les deux cartes concernées.
+Pour revenir aux cartes intégrées par défaut, supprimer la variable
+`RPG_MAPS_FILE` avant de redémarrer le serveur.
 
-Consulter le [dossier des cartes](../maps/README.md) et la [vue d’ensemble](STARTING_MAPS.svg).
+Les trois secteurs initiaux sont `clearing`, `clearing_trail` et
+`clearing_road`. Leurs quatre colonnes communes sont identiques ; les passages
+permettent d'avancer et de revenir. Seul le dernier secteur rejoint les chemins
+rapides. Les champs `world_origin` et `overlap_columns` gardent la référence du
+chevauchement. Le builder conserve ces champs, mais ne synchronise pas
+automatiquement les modifications des bords communs : reporter le terrain dans
+les deux cartes concernées.
+
+Consulter le [dossier des cartes](../jeuxRPG/maps/README.md) et la
+[vue d'ensemble](STARTING_MAPS.svg).
 
 
 ## 14. Zones et héritage des niveaux

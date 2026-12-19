@@ -212,3 +212,19 @@ class TestGameController:
             "Character_factory", id="user1", name="TestChar", class_name="Knight"
         )
         assert controller.memory["last creation"] is not None
+
+    def test_game_controller_update_factory_target(self):
+        controller = GameController()
+        factory = controller.get_factory(Character_factory)
+
+        result = controller.update_factory_target(Character_factory, Character)
+
+        assert result is True
+        assert factory.object_target is Character
+        assert factory.attribute_required["class_name"] == "Character"
+
+    def test_game_controller_update_factory_target_missing_factory(self):
+        controller = GameController()
+
+        with pytest.raises(ValueError, match="Factory not found"):
+            controller.update_factory_target(ObjectCreation, Character)

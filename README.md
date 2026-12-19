@@ -59,6 +59,8 @@ Ouvrir **http://127.0.0.1:8080**.
 Pour essayer le monde vivant dans une base séparée (PNJ, caravane, patrouilles,
 attaques et reconstruction des villes), suivre la [recette locale](docs/LIVING_WORLD.md).
 
+Le projet dispose d'un [guide d'utilisation du Builder](docs/UTILISATION_BUILDER.md) qui explique l'Atelier de création, ses catalogues, l'éditeur de cartes, l'interface, les sprites et l'audio. Le [guide détaillé des cartes](docs/BUILDER_GUIDE.md) décrit les outils de terrain et les connexions du monde.
+
 Le Builder propose aussi un [Sprite Maker](docs/SPRITES.md) pour dessiner et animer
 des sprites, importer/exporter des PNG et les associer aux entités du jeu.
 
