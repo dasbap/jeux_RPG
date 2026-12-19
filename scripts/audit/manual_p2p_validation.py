@@ -41,7 +41,7 @@ def render(path: Path, data: dict) -> Path:
         lines.extend([f"### {case_id} — {case['title']}", "", f"**Statut :** {case['status']}", "", "**Procédure exécutée**"])
         lines.extend(f"- {step}" for step in case["steps"])
         lines.extend(["", "**Critères d'acceptation**"])
-        lines.extend(f"- [ ] {item}" for item in case["acceptance"])
+        lines.extend(f"- [{'x' if index in case.get('confirmed', []) else ' '}] {item}" for index, item in enumerate(case["acceptance"], start=1))
         lines.extend(["", "**Preuves**"])
         lines.extend(f"- {item}" for item in case["evidence"] or ["Aucune preuve enregistrée"])
         lines.extend(["", f"**Notes :** {case.get('notes') or 'Aucune'}", "", f"**Validé par :** {case.get('validated_by') or 'Non renseigné'}", "", f"**Date :** {case.get('validated_at') or 'Non renseignée'}", ""])
@@ -59,6 +59,7 @@ def main() -> int:
     record.add_argument("--case", required=True, choices=CASES)
     record.add_argument("--status", required=True, choices=("PASS", "FAIL", "BLOCKED", "NOT_RUN"))
     record.add_argument("--evidence", action="append", default=[])
+    record.add_argument("--confirm", action="append", type=int, default=[])
     record.add_argument("--notes", default="")
     record.add_argument("--environment", required=True)
     record.add_argument("--validated-by", required=True)
@@ -78,10 +79,15 @@ def main() -> int:
             print(f"{case_id}\t{case['status']}\t{case['title']}")
         return 0
     if args.action == "record":
+        case = data["cases"][args.case]
+        required = list(range(1, len(case["acceptance"]) + 1))
         if args.status == "PASS" and not args.evidence:
             raise SystemExit("PASS exige au moins une référence --evidence.")
-        case = data["cases"][args.case]
-        case.update({"status": args.status, "evidence": args.evidence, "notes": args.notes, "validated_by": args.validated_by, "validated_at": now()})
+        if args.status == "PASS" and sorted(set(args.confirm)) != required:
+            raise SystemExit(f"PASS exige --confirm pour chaque critère : {required}")
+        if any(index not in required for index in args.confirm):
+            raise SystemExit(f"Critère invalide. Indices autorisés : {required}")
+        case.update({"status": args.status, "evidence": args.evidence, "confirmed": sorted(set(args.confirm)), "notes": args.notes, "validated_by": args.validated_by, "validated_at": now()})
         data["environment"] = args.environment
         data["updated_at"] = now()
         save(args.file, data)
