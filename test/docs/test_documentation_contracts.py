@@ -70,7 +70,7 @@ def test_all_markdown_local_links_resolve():
     broken = []
     skipped_directories = {"node_modules", "vendor", "Library", "Packages"}
     scheme = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
-    link_pattern = re.compile(r"!?[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)")
+    link_pattern = re.compile(r"!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)")
     definition_pattern = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)")
     for path in ROOT.rglob("*.md"):
         relative = path.relative_to(ROOT)
@@ -92,7 +92,7 @@ def test_all_markdown_local_links_resolve():
             if fence_match:
                 fence = fence_match.group(1)
                 continue
-            plain = re.sub(r"`+[^\`]*`+", "", line)
+            plain = re.sub(r"`+[^`]*`+", "", line)
             matches = list(link_pattern.finditer(plain))
             definition = definition_pattern.match(plain)
             if definition:
@@ -113,4 +113,4 @@ def test_all_markdown_local_links_resolve():
                     continue
                 if not resolved.exists():
                     broken.append(f"{relative}:{line_number}: missing target: {target}")
-    assert not broken, "\\n".join(broken)
+    assert not broken, "\n".join(broken)
