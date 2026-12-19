@@ -63,11 +63,23 @@ CLIENT_STATIC = {
 
 
 class RPGServer(ThreadingHTTPServer):
+    """Serveur HTTP du jeu, avec boucle de simulation et ressources client."""
+
     daemon_threads = False
     block_on_close = True
     request_queue_size = 128
 
     def __init__(self, address, service, public_origin=None, log_directory=".logs"):
+        """Configure le service, les contrôles réseau et le cycle de simulation.
+
+        public_origin, lorsqu'il est fourni, doit être une origine HTTPS sans
+        identifiants, requête ni fragment ; seul le chemin vide ou `/` est accepté.
+        L'initialisation crée le socket HTTP, configure les composants réseau et
+        démarre le thread de simulation.
+
+        Raises:
+            ValueError: Si l'origine publique ne respecte pas ce format.
+        """
         self.network_log = create_logger(log_directory)
         service.configure_chat_log(log_directory)
         self.service = service
@@ -102,6 +114,7 @@ class RPGServer(ThreadingHTTPServer):
         self.commands = CommandQueue(service)
 
     def _tick(self):
+        """Exécute périodiquement les étapes autoritaires de la simulation."""
         while not self._stop.wait(0.1):
             started = perf_counter()
             try:
@@ -117,6 +130,11 @@ class RPGServer(ThreadingHTTPServer):
                     return
 
     def server_close(self):
+        """Demande l'arrêt du ticker et attend sa fin pendant au plus cinq secondes.
+
+        Ferme ensuite le serveur HTTP, le limiteur, la file de commandes, le
+        broker P2P et les handlers du journal réseau.
+        """
         if hasattr(self, "_stop"):
             self._stop.set()
             self._ticker.join(timeout=5)
@@ -154,6 +172,8 @@ class RPGServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Traite les requêtes HTTP du client web et des transports de jeu."""
+
     protocol_version = "HTTP/1.1"
     server_version = "RPG"
     sys_version = ""
@@ -181,6 +201,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _respond(self, status, payload, content_type="application/json; charset=utf-8"):
+        """Sérialise la réponse et applique les en-têtes HTTP de sécurité."""
         body = (
             json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
             if isinstance(payload, (dict, list))
@@ -226,6 +247,12 @@ class Handler(BaseHTTPRequestHandler):
             )
 
     def _guard(self):
+        """Applique les contrôles d'origine, d'hôte et de limitation réseau.
+
+        Raises:
+            GameError: Si l'hôte ou l'origine est refusé, ou si la limite réseau
+                est atteinte.
+        """
         hosts = self.headers.get_all("Host", [])
         if len(hosts) != 1 or hosts[0] not in self.server.hosts:
             raise GameError("invalid_host", "Hôte non autorisé.", 403)
@@ -244,6 +271,11 @@ class Handler(BaseHTTPRequestHandler):
         return headers[0][7:]
 
     def _body(self, max_length=4096):
+        """Lit un corps JSON et vérifie son type MIME et sa taille maximale.
+
+        Raises:
+            GameError: Si le type MIME, la taille ou le JSON reçu est invalide.
+        """
         if (
             self.headers.get("Content-Type", "").split(";")[0].strip().lower()
             != "application/json"
@@ -272,9 +304,11 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
     def do_GET(self):
+        """Route une requête GET vers le contrôleur de ressources ou d'API."""
         self._dispatch(False)
 
     def do_POST(self):
+        """Route une requête POST vers le traitement de commande correspondant."""
         self._dispatch(True)
 
     def _dispatch_get(self, path):
@@ -714,6 +748,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    """Construit le service et démarre le serveur multijoueur."""
     parser = argparse.ArgumentParser(
         description="RPG multijoueur : tutoriel de la clairière à Brume"
     )

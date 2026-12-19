@@ -1,9 +1,9 @@
 # Générateur de documentation
 
-Lancer depuis n'importe quel répertoire :
+Depuis la racine du dépôt :
 
 ```powershell
-python C:/save/perso/projet/jeuxRPG/__doc__/generate_docs.py
+python __doc__/generate_docs.py
 ```
 
 Le script utilise uniquement la bibliothèque standard Python 3.11+. Il produit un index, une arborescence et une page Markdown par fichier et dossier sélectionné. Les pages comportent des liens entre elles et vers les sources. Les symboles Python sont analysés sans importer ni exécuter le code. Les docstrings sont conservées dans leur langue d'origine.
