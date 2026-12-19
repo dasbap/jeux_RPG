@@ -1,13 +1,13 @@
 # Index documentaire complet
 
-Cet index recense les **217 fichiers Markdown** suivis dans Git sur la branche `docs/complete-documentation-20261219`. Il s'agit d'un inventaire des fichiers, pas d'une certification de l'exactitude de chaque affirmation.
+Cet index recense les **218 fichiers Markdown** suivis dans Git sur la branche `docs/complete-documentation-20261219`. Il s'agit d'un inventaire des fichiers, pas d'une certification de l'exactitude de chaque affirmation.
 
 ## Parcours conseillé
 
 1. [README du projet](../README.md) pour l'installation et les premiers points d'entrée.
 2. [Architecture actuelle](ARCHITECTURE.md) pour les modes d'exécution, le stockage et les limites.
 3. [Guides d'utilisation](README.md) pour le Builder, les outils et le client.
-4. [État documentaire](ETAT_DOCUMENTATION.md) pour les règles de preuve et les limites des audits historiques.
+4. [Maintenance documentaire](MAINTENANCE_DOCUMENTATION.md) pour les sources de vérité, les contrats et les preuves.
 
 ## Règles de lecture
 
@@ -148,6 +148,7 @@ Cet index recense les **217 fichiers Markdown** suivis dans Git sur la branche `
 - [`docs/KEYBINDINGS.md`](../docs/KEYBINDINGS.md)
 - [`docs/LIVING_WORLD.md`](../docs/LIVING_WORLD.md)
 - [`docs/LOADING_AND_SOLO_CHARACTERS.md`](../docs/LOADING_AND_SOLO_CHARACTERS.md)
+- [`docs/MAINTENANCE_DOCUMENTATION.md`](../docs/MAINTENANCE_DOCUMENTATION.md)
 - [`docs/MENU_UX_AUDIT.md`](../docs/MENU_UX_AUDIT.md)
 - [`docs/ORACLE_MIGRATION.md`](../docs/ORACLE_MIGRATION.md)
 - [`docs/ORACLE_OPERATIONS.md`](../docs/ORACLE_OPERATIONS.md)
