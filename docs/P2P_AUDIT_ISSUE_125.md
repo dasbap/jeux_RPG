@@ -55,7 +55,7 @@ Lister les scénarios :
 
 Pour chaque scénario, exécuter les étapes et critères affichés dans le registre JSON, puis enregistrer le résultat. Exemple :
 
-    python scripts/audit/manual_p2p_validation.py record --case P2P-TRANSPORT-LOSS --status PASS --evidence artifacts/p2p-audit/webrtc-loss/logs.txt --evidence https://example.invalid/evidence --environment "Windows 11; Chrome version; deux profils indépendants" --validated-by "Nom ou identifiant opérateur" --notes "Coupure réseau contrôlée, reconnexion observée"
+    python scripts/audit/manual_p2p_validation.py record --case P2P-TRANSPORT-LOSS --status PASS --evidence artifacts/p2p-audit/webrtc-loss/logs.txt --environment "Windows 11; Chrome version; deux profils indépendants" --validated-by "Nom ou identifiant opérateur" --notes "Coupure réseau contrôlée, reconnexion observée"
 
 Les valeurs de `--evidence` sont des références fournies par l'opérateur (chemins de fichiers ou URL). Le script ne vérifie pas leur contenu ni leur authenticité. Il impose au minimum une référence pour enregistrer PASS.
 
