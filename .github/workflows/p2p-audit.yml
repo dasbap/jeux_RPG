@@ -1,0 +1,92 @@
+name: P2P transversal audit
+on:
+  pull_request:
+    paths:
+      - "test/server/**"
+      - "test/persistence/**"
+      - "test/performance/test_p2p_*.py"
+      - "test/audit/**"
+      - "test/e2e/node/verify_p2p_*.cjs"
+      - "test/e2e/browser/verify_p2p_*.cjs"
+      - "jeuxRPG/multiplayer/**"
+      - "scripts/audit/**"
+      - "docs/P2P_AUDIT_ISSUE_125.md"
+      - ".github/workflows/p2p-audit.yml"
+      - "pyproject.toml"
+  push:
+    branches: [master]
+    paths:
+      - "test/server/**"
+      - "test/persistence/**"
+      - "test/performance/test_p2p_*.py"
+      - "test/audit/**"
+      - "test/e2e/node/verify_p2p_*.cjs"
+      - "test/e2e/browser/verify_p2p_*.cjs"
+      - "jeuxRPG/multiplayer/**"
+      - "scripts/audit/**"
+      - "docs/P2P_AUDIT_ISSUE_125.md"
+      - ".github/workflows/p2p-audit.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  p2p-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python test dependencies
+        run: python -m pip install -c constraints.txt '.[test,dev]'
+      - name: Install browser test dependencies
+        run: npm install --prefix .ui-test jsdom@26.1.0 playwright@1.56.1 axe-core@4.10.3
+      - name: Install P2P worker dependencies
+        run: npm install --prefix .solo-test pyodide@314.0.7 fake-indexeddb@6.2.4
+      - name: Install Playwright browsers
+        run: .ui-test/node_modules/.bin/playwright install --with-deps chromium firefox webkit
+      - name: Install and start local TURN server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coturn netcat-openbsd
+          sudo systemctl stop coturn || true
+          sudo turnserver --no-cli --no-tls --no-dtls --fingerprint --lt-cred-mech --realm=localhost --user=rpg-ci:rpg-ci-secret --listening-ip=127.0.0.1 --relay-ip=127.0.0.1 --allow-loopback-peers --listening-port=3478 --min-port=49160 --max-port=49200 --log-file=stdout > "$RUNNER_TEMP/coturn.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if nc -z 127.0.0.1 3478; then
+              echo "TURN server listening on 127.0.0.1:3478"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/coturn.log"
+          exit 1
+      - name: Diagnose TURN relay
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/coturn.log" ]; then tail -n 200 "$RUNNER_TEMP/coturn.log"; fi
+      - name: Check audit scripts syntax
+        run: python -m py_compile scripts/audit/run_p2p_campaign.py scripts/audit/manual_p2p_validation.py
+      - name: Check Ruff
+        run: |
+          python -m ruff check jeuxRPG scripts test
+          python -m ruff format --check jeuxRPG scripts test
+      - name: Run complete P2P campaign
+        env:
+          P2P_TURN_URL: turn:127.0.0.1:3478?transport=udp
+          P2P_TURN_USERNAME: rpg-ci
+          P2P_TURN_CREDENTIAL: rpg-ci-secret
+        run: python scripts/audit/run_p2p_campaign.py
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p2p-audit-report
+          path: artifacts/p2p-audit/
+          if-no-files-found: warn
+          retention-days: 30
