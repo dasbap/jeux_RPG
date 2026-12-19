@@ -66,12 +66,18 @@ def _wide_party(player_id, class_name):
     tutorial.spawn(party, 0, lambda: 0.5, [], origin="explore")
     party["field_mode"] = True
     party["inventory"][player_id] = {"potion": 2, "materials": {"wood": 3}}
-    weapon_recipe = next(
-        recipe
-        for recipe, definition in forge.RECIPES.items()
-        if definition.get("weapon_type")
+    equipment_recipe = next(
+        (
+            recipe
+            for recipe, definition in forge.RECIPES.items()
+            if definition.get("slot") == "weapon"
+        ),
+        next(iter(forge.RECIPES)),
     )
-    party["equipment"][player_id] = {"weapon": forge.piece(weapon_recipe)}
+    equipment_slot = forge.RECIPES[equipment_recipe]["slot"]
+    party["equipment"][player_id] = {
+        equipment_slot: forge.piece(equipment_recipe)
+    }
     packed = party["characters"][player_id]
     packed["cooldowns"] = dict.fromkeys(packed["cooldowns"], 0.6)
     actor = tutorial.unpack(packed)
