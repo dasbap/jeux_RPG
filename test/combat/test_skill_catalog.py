@@ -251,14 +251,21 @@ def test_blueprint_clone_matches_deepcopy_and_isolates_character_graph(catalog):
 
     cloned.hp.current_value -= 1
     skill_name = next(iter(cloned.skills))
-    cloned.skills[skill_name].effects.append({"probe": True})
+    effect_name = next(iter(cloned.skills[skill_name].effects))
+    cloned.skills[skill_name].effects[effect_name].value += 1
     assert model.hp.current_value == model.hp.value
-    assert {"probe": True} not in model.skills[skill_name].effects
+    assert (
+        model.skills[skill_name].effects[effect_name].value
+        != cloned.skills[skill_name].effects[effect_name].value
+    )
 
     model.hp.current_value -= 1
-    model.skills[skill_name].effects.append({"source-probe": True})
+    model.skills[skill_name].effects[effect_name].value += 1
     assert cloned.hp.current_value == expected.hp.current_value - 1
-    assert {"source-probe": True} not in cloned.skills[skill_name].effects
+    assert (
+        cloned.skills[skill_name].effects[effect_name].value
+        != model.skills[skill_name].effects[effect_name].value
+    )
 
 
 def test_blueprint_results_are_isolated_and_cache_is_deterministic(catalog):
