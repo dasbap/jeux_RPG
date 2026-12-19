@@ -3,6 +3,10 @@
 Référence d’exploitation mise à jour le 19 novembre 2026. Les rapports d’audit
 datés décrivent leurs anciennes révisions ; ils ne remplacent pas ce document.
 
+Ce document décrit l’architecture et les paramètres versionnés. Il ne certifie pas
+l’état des déploiements actifs ni la disponibilité publique du service ; consulter
+la procédure Vercel et vérifier le tableau de bord externe pour ces états.
+
 ## Modes d’exécution
 
 | Mode | Interface et moteur | Persistance |
