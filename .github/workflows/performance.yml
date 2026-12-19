@@ -567,6 +567,30 @@ jobs:
               json.dumps(report, indent=2, sort_keys=True) + "\n",
               encoding="utf-8",
           )
+          rows = []
+          for name, value in variants.items():
+              aggregate = value["aggregate"]
+              rows.append(
+                  f"| {name} | {aggregate['tick_cpu_p50_ms']:.4f} | "
+                  f"{aggregate['tick_cpu_p95_ms']:.4f} | "
+                  f"{aggregate['memory_peak_bytes_max']} |"
+              )
+          cache = cached["runs"][-1].get("blueprint_cache") or {}
+          markdown = (
+              "# Comparaison clonage / cache P2P\n\n"
+              "| Variante | P50 CPU (ms) | P95 CPU (ms) | Pic mémoire Python (octets) |\n"
+              "|---|---:|---:|---:|\n"
+              + "\n".join(rows)
+              + "\n\n"
+              + f"- Gain P95 vs référence : {gain:.2%}\n"
+              + f"- Gain P95 du cache vs sans cache : {cache_gain:.2%}\n"
+              + f"- A0 (15 %) : {'atteint' if gain >= 0.15 else 'non atteint'}\n"
+              + f"- Cache : hits={cache.get('hits')}, misses={cache.get('misses')}, "
+              + f"invalidations={cache.get('invalidations')}, builds={cache.get('builds')}\n"
+              + f"- Temps de construction cumulé : {cache.get('build_time_ns')} ns\n"
+              + f"- Mémoire estimée du cache : {cache.get('estimated_memory_bytes')} octets\n"
+          )
+          Path("p2p-clone-cache-comparison.md").write_text(markdown, encoding="utf-8")
           if not report["a0_met"]:
               raise SystemExit(
                   f"A0 non atteint : gain P95 {gain:.2%}, minimum 15%."
@@ -620,6 +644,36 @@ jobs:
               + "\n"
           )
           Path("p2p-command-latency-comparison.md").write_text(report, encoding="utf-8")
+          PY
+      - name: Synthétiser les cinq répétitions Pyodide
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          baseline = json.loads(
+              Path("baseline/p2p-pyodide-baseline-repeat-summary.json").read_text(encoding="utf-8")
+          )["aggregate"]
+          optimized = json.loads(
+              Path("optimized/p2p-pyodide-repeat-summary.json").read_text(encoding="utf-8")
+          )["aggregate"]
+          rows = []
+          for label, metrics in (("Référence", baseline), ("HEAD", optimized)):
+              rows.append(
+                  f"| {label} | {metrics['tick_cpu_p50_ms']:.4f} | "
+                  f"{metrics['tick_cpu_p95_ms']:.4f} | "
+                  f"{metrics['tick_wall_p95_ms']:.4f} | "
+                  f"{metrics['python_memory_peak_bytes_max']} |"
+              )
+          gain = 1 - optimized["tick_cpu_p95_ms"] / baseline["tick_cpu_p95_ms"]
+          report = (
+              "# Comparaison Pyodide — cinq répétitions\n\n"
+              "| Variante | P50 CPU (ms) | P95 CPU (ms) | P95 wall (ms) | Pic mémoire Python (octets) |\n"
+              "|---|---:|---:|---:|---:|\n"
+              + "\n".join(rows)
+              + f"\n\nGain P95 CPU vs référence : {gain:.2%}.\n"
+          )
+          Path("p2p-pyodide-repeat-comparison.md").write_text(report, encoding="utf-8")
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
