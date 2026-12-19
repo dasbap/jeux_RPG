@@ -8490,15 +8490,15 @@
       },
       {
         "id": "coach_foret",
-        "name": "Relais des Éveillés",
+        "name": "Arrêt des Éveillés",
+        "dialogue": "Arrêt de dépose uniquement. Aucun embarquement ici.",
+        "interaction": "talk",
+        "coach_stop": true,
+        "coach_boarding": false,
         "position": [
           8,
           9
-        ],
-        "dialogue": "Choisissez votre destination auprès du cocher.",
-        "interaction": "talk",
-        "coach_stop": true,
-        "coach_boarding": true
+        ]
       }
     ],
     "spawns": [
