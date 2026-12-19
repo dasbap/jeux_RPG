@@ -15,14 +15,17 @@ def test_blueprint_cache_reuses_a_blueprint_and_reports_hits():
     second = tutorial._cached_blueprint("Knight", 1)
 
     assert first is second
-    assert tutorial.blueprint.cache_info() == {
-        "hits": 1,
-        "misses": 1,
-        "invalidations": 0,
-        "builds": 1,
-        "currsize": 1,
-        "maxsize": 128,
-    }
+    info = tutorial.blueprint.cache_info()
+    assert info["hits"] == 1
+    assert info["misses"] == 1
+    assert info["invalidations"] == 0
+    assert info["builds"] == 1
+    assert info["build_time_ns"] > 0
+    assert info["currsize"] == 1
+    assert info["maxsize"] == 128
+    assert tutorial.blueprint.cache_info(include_memory=True)[
+        "estimated_memory_bytes"
+    ] > 0
 
 
 def test_blueprint_cache_invalidates_when_content_catalog_is_replaced(monkeypatch):
@@ -59,14 +62,14 @@ def test_blueprint_cache_clear_resets_entries_and_counters():
 
     tutorial.blueprint.cache_clear()
 
-    assert tutorial.blueprint.cache_info() == {
-        "hits": 0,
-        "misses": 0,
-        "invalidations": 0,
-        "builds": 0,
-        "currsize": 0,
-        "maxsize": 128,
-    }
+    info = tutorial.blueprint.cache_info()
+    assert info["hits"] == 0
+    assert info["misses"] == 0
+    assert info["invalidations"] == 0
+    assert info["builds"] == 0
+    assert info["build_time_ns"] == 0
+    assert info["currsize"] == 0
+    assert info["maxsize"] == 128
 
 
 def test_blueprint_cache_can_be_disabled_without_changing_results(monkeypatch):

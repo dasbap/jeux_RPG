@@ -69,6 +69,7 @@ jobs:
                   "memory_peak_bytes": report["python_memory_peak_bytes"],
                   "state_sha256": report["simulation_state_sha256"],
                   "intermediate_state_sha256": report["intermediate_state_sha256"],
+                  "blueprint_cache": report.get("blueprint_cache"),
               })
 
           ordered = sorted(samples)
@@ -384,6 +385,7 @@ jobs:
                       "resume_latency_ms": report["resume_latency_ms"],
                       "state_sha256": report["simulation_state_sha256"],
                       "intermediate_state_sha256": report["intermediate_state_sha256"],
+                      "blueprint_cache": report.get("blueprint_cache"),
                   }
                   for index, report in enumerate(reports, 1)
               ],

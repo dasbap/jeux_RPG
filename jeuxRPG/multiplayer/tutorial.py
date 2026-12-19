@@ -1,6 +1,8 @@
 import json
 import os
+import sys
 import threading
+import time
 from collections import OrderedDict
 from pathlib import Path
 
@@ -34,7 +36,13 @@ _BLUEPRINTS = OrderedDict()
 _BLUEPRINT_LOCK = threading.RLock()
 _BLUEPRINT_LIMIT = 128
 _BLUEPRINT_CONTEXT = None
-_BLUEPRINT_STATS = {"hits": 0, "misses": 0, "invalidations": 0, "builds": 0}
+_BLUEPRINT_STATS = {
+    "hits": 0,
+    "misses": 0,
+    "invalidations": 0,
+    "builds": 0,
+    "build_time_ns": 0,
+}
 STEPS = {
     key: (value["name"], value["description"])
     for key, value in content.DATA["gameplay"]["story"].items()
@@ -80,6 +88,7 @@ def _store_blueprint(key, character):
 
 
 def _build_blueprint(class_name, level):
+    started = time.perf_counter_ns()
     character = progression.configure(
         Character.create(class_name, "blueprint", "Modèle")
     )
@@ -87,6 +96,9 @@ def _build_blueprint(class_name, level):
         character.gain_exp(
             sum(progression.required(value) for value in range(1, level))
         )
+    with _BLUEPRINT_LOCK:
+        _BLUEPRINT_STATS["builds"] += 1
+        _BLUEPRINT_STATS["build_time_ns"] += time.perf_counter_ns() - started
     return character
 
 
@@ -111,7 +123,6 @@ def _cached_blueprint(class_name, level):
             return character
         _BLUEPRINT_STATS["misses"] += 1
         character = _build_blueprint(class_name, level)
-        _BLUEPRINT_STATS["builds"] += 1
         _store_blueprint(key, character)
         return character
 
@@ -126,13 +137,50 @@ def _clear_blueprints():
             _BLUEPRINT_STATS[key] = 0
 
 
-def _blueprint_cache_info():
+def _estimate_blueprint_cache_bytes():
+    visited = set()
+
+    def size(value):
+        identity = id(value)
+        if identity in visited:
+            return 0
+        visited.add(identity)
+        total = sys.getsizeof(value)
+        if value is None or isinstance(
+            value, (str, bytes, int, float, bool, complex, type)
+        ) or callable(value):
+            return total
+        if isinstance(value, dict):
+            return total + sum(
+                size(key) + size(nested) for key, nested in value.items()
+            )
+        if isinstance(value, (list, tuple, set, frozenset)):
+            return total + sum(size(nested) for nested in value)
+        attributes = getattr(value, "__dict__", None)
+        if attributes is not None:
+            total += size(attributes)
+        for cls in type(value).__mro__:
+            slots = cls.__dict__.get("__slots__", ())
+            if isinstance(slots, str):
+                slots = (slots,)
+            for name in slots:
+                if name not in ("__dict__", "__weakref__") and hasattr(value, name):
+                    total += size(getattr(value, name))
+        return total
+
+    return size(_BLUEPRINTS)
+
+
+def _blueprint_cache_info(include_memory=False):
     with _BLUEPRINT_LOCK:
-        return {
+        result = {
             **_BLUEPRINT_STATS,
             "currsize": len(_BLUEPRINTS),
             "maxsize": _BLUEPRINT_LIMIT,
         }
+        if include_memory:
+            result["estimated_memory_bytes"] = _estimate_blueprint_cache_bytes()
+        return result
 
 
 def create_character(player):
