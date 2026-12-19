@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from scripts.check_markdown_docs import check_file, heading_anchors, strip_code
+from scripts.check_markdown_docs import check_file, collect_markdown, heading_anchors, strip_code
 
 
 def test_heading_anchors_support_unicode_and_duplicate_headings():
@@ -84,3 +84,13 @@ def test_documentation_index_lists_every_markdown_file():
         and not any(part in {".git", ".venv", "venv", "node_modules", ".ui-test", ".solo-test", "dist", "build"} for part in path.relative_to(root).parts)
     ]
     assert not missing, "Documents absents de l'index : " + ", ".join(missing)
+
+
+def test_all_repository_markdown_links_and_anchors_resolve():
+    root = Path(__file__).resolve().parents[2]
+    failures = [
+        error
+        for path in collect_markdown(root)
+        for error in check_file(path, root)
+    ]
+    assert not failures, "\\n".join(failures)
