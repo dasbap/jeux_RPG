@@ -1,6 +1,10 @@
 from __future__ import annotations
-import argparse, json, os, subprocess, sys
-from datetime import datetime, timezone
+import argparse
+import json
+import os
+import subprocess
+import sys
+from datetime import UTC, datetime
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REPORT_DIR = ROOT / "artifacts" / "p2p-audit"
@@ -32,16 +36,19 @@ MANUAL_CASES = [
 ("P2P-SERVER-RECONCILIATION","Réconciliation métier P2P vers runtime serveur réel")]
 
 def run_case(case_id, scope, command, extra_env):
-    env=os.environ.copy(); env.update(extra_env)
-    completed=subprocess.run(command,cwd=ROOT,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
+    env = os.environ.copy()
+    env.update(extra_env)
+    completed = subprocess.run(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
     return {"id":case_id,"scope":scope,"status":"PASS" if completed.returncode==0 else "FAIL","returncode":completed.returncode,"command":command,"environment":extra_env,"output":completed.stdout[-16000:]}
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument("--report-dir",type=Path,default=REPORT_DIR); args=parser.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--report-dir", type=Path, default=REPORT_DIR)
+    args = parser.parse_args()
     args.report_dir.mkdir(parents=True,exist_ok=True)
     results=[run_case(*item) for item in COMMANDS]
     manual=[{"id":case_id,"scope":scope,"status":"MANUAL_REQUIRED"} for case_id,scope in MANUAL_CASES]
     failed=sum(item["status"]=="FAIL" for item in results)
-    payload={"generated_at":datetime.now(timezone.utc).isoformat(),"automated":results,"manual":manual,"summary":{"automated_total":len(results),"automated_pass":sum(item["status"]=="PASS" for item in results),"automated_fail":failed,"manual_required":len(manual)}}
+    payload={"generated_at":datetime.now(UTC).isoformat(),"automated":results,"manual":manual,"summary":{"automated_total":len(results),"automated_pass":sum(item["status"]=="PASS" for item in results),"automated_fail":failed,"manual_required":len(manual)}}
     (args.report_dir/"report.json").write_text(json.dumps(payload,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     lines=["# Campagne de vérification P2P — issue #125","","Généré le : "+payload["generated_at"],"","## Résumé","",f"- Suites automatisées PASS : {payload['summary']['automated_pass']}/{payload['summary']['automated_total']}",f"- Suites automatisées FAIL : {failed}",f"- Scénarios terrain MANUAL_REQUIRED : {len(manual)}","","## Vérifications automatisées","","| ID | Périmètre | Statut |","| --- | --- | --- |"]
     lines.extend(f"| {item['id']} | {item['scope']} | {item['status']} |" for item in results)
