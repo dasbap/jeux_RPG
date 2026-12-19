@@ -1,13 +1,15 @@
 from pathlib import Path
 
-from scripts.check_markdown_docs import check_file, collect_markdown, heading_anchors, strip_code
+from scripts.check_markdown_docs import (
+    check_file,
+    collect_markdown,
+    heading_anchors,
+    strip_code,
+)
 
 
 def test_heading_anchors_support_unicode_and_duplicate_headings():
-    anchors = heading_anchors("# Équipement
-
-## Équipement
-")
+    anchors = heading_anchors("# Équipement\n\n## Équipement\n")
     assert "équipement" in anchors
     assert "équipement-1" in anchors
 
@@ -15,24 +17,18 @@ def test_heading_anchors_support_unicode_and_duplicate_headings():
 def test_relative_link_and_anchor_are_valid(tmp_path):
     root = tmp_path
     target = root / "guide.md"
-    target.write_text("# Guide
-
-## Équipement
-", encoding="utf-8")
+    target.write_text("# Guide\n\n## Équipement\n", encoding="utf-8")
     source = root / "README.md"
-    source.write_text("[Voir](guide.md#équipement)
-", encoding="utf-8")
+    source.write_text("[Voir](guide.md#équipement)\n", encoding="utf-8")
     assert check_file(source, root) == []
 
 
 def test_missing_anchor_is_reported(tmp_path):
     root = tmp_path
     target = root / "guide.md"
-    target.write_text("# Guide
-", encoding="utf-8")
+    target.write_text("# Guide\n", encoding="utf-8")
     source = root / "README.md"
-    source.write_text("[Voir](guide.md#absent)
-", encoding="utf-8")
+    source.write_text("[Voir](guide.md#absent)\n", encoding="utf-8")
     errors = check_file(source, root)
     assert len(errors) == 1
     assert "ancre absente" in errors[0]
@@ -41,23 +37,14 @@ def test_missing_anchor_is_reported(tmp_path):
 def test_reference_style_link_target_is_checked(tmp_path):
     root = tmp_path
     source = root / "README.md"
-    source.write_text("[Guide][guide]
-
-[guide]: missing.md
-", encoding="utf-8")
+    source.write_text("[Guide][guide]\n\n[guide]: missing.md\n", encoding="utf-8")
     errors = check_file(source, root)
     assert any("cible absente" in error for error in errors)
 
 
 def test_code_blocks_are_ignored():
-    markdown = "Example:
-
-```md
-[bad](missing.md)
-```
-
-[good](guide.md)
-"
+    fence = chr(96) * 3
+    markdown = "Example:\n\n" + fence + "md\n[bad](missing.md)\n" + fence + "\n\n[good](guide.md)\n"
     clean = strip_code(markdown)
     assert "[bad]" not in clean
     assert "[good]" in clean
@@ -76,12 +63,13 @@ def test_every_python_package_has_a_readme():
 def test_documentation_index_lists_every_markdown_file():
     root = Path(__file__).resolve().parents[2]
     index = (root / "docs" / "INDEX.md").read_text(encoding="utf-8")
+    ignored = {".git", ".venv", "venv", "node_modules", ".ui-test", ".solo-test", "dist", "build"}
     missing = [
         path.relative_to(root).as_posix()
         for path in root.rglob("*.md")
         if path.relative_to(root).as_posix() != "docs/INDEX.md"
         and path.relative_to(root).as_posix() not in index
-        and not any(part in {".git", ".venv", "venv", "node_modules", ".ui-test", ".solo-test", "dist", "build"} for part in path.relative_to(root).parts)
+        and not any(part in ignored for part in path.relative_to(root).parts)
     ]
     assert not missing, "Documents absents de l'index : " + ", ".join(missing)
 
@@ -93,4 +81,4 @@ def test_all_repository_markdown_links_and_anchors_resolve():
         for path in collect_markdown(root)
         for error in check_file(path, root)
     ]
-    assert not failures, "\\n".join(failures)
+    assert not failures, "\n".join(failures)
