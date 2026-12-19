@@ -13,7 +13,7 @@ jobs:
   benchmark-baseline:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -184,7 +184,7 @@ jobs:
             baseline-*.exit
   benchmark:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -383,6 +383,7 @@ jobs:
                       "create_latency_ms": report["create_latency_ms"],
                       "resume_latency_ms": report["resume_latency_ms"],
                       "state_sha256": report["simulation_state_sha256"],
+                      "intermediate_state_sha256": report["intermediate_state_sha256"],
                   }
                   for index, report in enumerate(reports, 1)
               ],
@@ -497,6 +498,84 @@ jobs:
             --baseline baseline/p2p-native-baseline-repeat-summary.json \
             --optimized optimized/p2p-native-repeat-summary.json \
             --output p2p-hash-equivalence.md
+      - name: Comparer référence, clonage ciblé sans cache et avec cache
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          baseline = json.loads(
+              Path("baseline/p2p-native-baseline-repeat-summary.json").read_text(encoding="utf-8")
+          )
+          cached = json.loads(
+              Path("optimized/p2p-native-repeat-summary.json").read_text(encoding="utf-8")
+          )
+          uncached = json.loads(
+              Path("optimized/p2p-native-no-cache-repeat-summary.json").read_text(encoding="utf-8")
+          )
+          variants = {
+              "reference": baseline,
+              "targeted_without_cache": uncached,
+              "targeted_with_cache": cached,
+          }
+          for name, report in variants.items():
+              if report["aggregate"]["sample_count"] != 500:
+                  raise SystemExit(f"{name}: 500 échantillons attendus.")
+              if not report["aggregate"]["state_hashes_identical"]:
+                  raise SystemExit(f"{name}: hashes d'état non déterministes.")
+              if not report["aggregate"]["intermediate_hashes_identical"]:
+                  raise SystemExit(f"{name}: hashes intermédiaires non déterministes.")
+
+          all_final_hashes = {
+              run["state_sha256"]
+              for report in variants.values()
+              for run in report["runs"]
+          }
+          all_intermediate_hashes = {
+              (tick, run["intermediate_state_sha256"][tick])
+              for report in variants.values()
+              for run in report["runs"]
+              for tick in ("1", "10", "50", "100")
+          }
+          if len(all_final_hashes) != 1 or len(all_intermediate_hashes) != 4:
+              raise SystemExit("Les variantes ne sont pas fonctionnellement équivalentes.")
+
+          before = baseline["aggregate"]["tick_cpu_p95_ms"]
+          without_cache = uncached["aggregate"]["tick_cpu_p95_ms"]
+          with_cache = cached["aggregate"]["tick_cpu_p95_ms"]
+          gain = 1 - with_cache / before
+          cache_gain = 1 - with_cache / without_cache
+          report = {
+              "scenario": "8 clients, 4 sessions, 100 ticks, cinq répétitions",
+              "variants": {
+                  name: {
+                      "p50_ms": value["aggregate"]["tick_cpu_p50_ms"],
+                      "p95_ms": value["aggregate"]["tick_cpu_p95_ms"],
+                      "memory_peak_bytes_max": value["aggregate"]["memory_peak_bytes_max"],
+                      "runs": value["runs"],
+                  }
+                  for name, value in variants.items()
+              },
+              "p95_gain_vs_reference": gain,
+              "p95_gain_from_cache_vs_no_cache": cache_gain,
+              "a0_required_gain": 0.15,
+              "a0_met": gain >= 0.15,
+              "cache_has_measured_cpu_benefit": cache_gain > 0,
+              "functional_hashes_identical": True,
+          }
+          Path("p2p-clone-cache-comparison.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          if not report["a0_met"]:
+              raise SystemExit(
+                  f"A0 non atteint : gain P95 {gain:.2%}, minimum 15%."
+              )
+          if not report["cache_has_measured_cpu_benefit"]:
+              raise SystemExit(
+                  "Le cache n'apporte aucun gain P95 mesuré face au clonage sans cache."
+              )
+          PY
       - name: Comparer les latences de commandes sur Pyodide
         run: |
           python - <<'PY'
@@ -547,4 +626,5 @@ jobs:
           name: p2p-hash-equivalence
           path: |
             p2p-hash-equivalence.md
+            p2p-clone-cache-comparison.json
             p2p-command-latency-comparison.md
