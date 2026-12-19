@@ -196,7 +196,6 @@ def unpack(data, master=None):
                 data["class_name"],
                 None,
                 name=data["name"],
-                level=data["level"],
             )
             Invocation.all_invocation.remove(character)
             character.drop_xp = lambda killer: ""
