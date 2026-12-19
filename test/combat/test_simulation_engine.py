@@ -75,9 +75,7 @@ def _wide_party(player_id, class_name):
         next(iter(forge.RECIPES)),
     )
     equipment_slot = forge.RECIPES[equipment_recipe]["slot"]
-    party["equipment"][player_id] = {
-        equipment_slot: forge.piece(equipment_recipe)
-    }
+    party["equipment"][player_id] = {equipment_slot: forge.piece(equipment_recipe)}
     packed = party["characters"][player_id]
     packed["cooldowns"] = dict.fromkeys(packed["cooldowns"], 0.6)
     actor = tutorial.unpack(packed)
