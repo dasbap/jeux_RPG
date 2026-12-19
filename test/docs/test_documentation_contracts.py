@@ -83,6 +83,7 @@ def test_main_interactive_help_dispatches_to_cli_parser():
     assert "Arène RPG persistante et craft" in result.stdout
     assert "--interactive" in result.stdout
 
+
 def test_all_markdown_local_links_resolve():
     broken = []
     skipped_directories = {"node_modules", "vendor", "Library", "Packages"}
@@ -126,7 +127,9 @@ def test_all_markdown_local_links_resolve():
                 try:
                     resolved.relative_to(ROOT.resolve())
                 except ValueError:
-                    broken.append(\n                        f"{relative}:{line_number}: link escapes repository: {target}"\n                    )
+                broken.append(
+                    f"{relative}:{line_number}: link escapes repository: {target}"
+                )
                     continue
                 if not resolved.exists():
                     broken.append(f"{relative}:{line_number}: missing target: {target}")
