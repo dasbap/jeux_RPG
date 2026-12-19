@@ -23,9 +23,10 @@ def test_blueprint_cache_reuses_a_blueprint_and_reports_hits():
     assert info["build_time_ns"] > 0
     assert info["currsize"] == 1
     assert info["maxsize"] == 128
-    assert (
-        tutorial.blueprint.cache_info(include_memory=True)["estimated_memory_bytes"] > 0
-    )
+    cache_memory_bytes = tutorial.blueprint.cache_info(include_memory=True)[
+        "estimated_memory_bytes"
+    ]
+    assert cache_memory_bytes > 0
 
 
 def test_blueprint_cache_invalidates_when_content_catalog_is_replaced(monkeypatch):
