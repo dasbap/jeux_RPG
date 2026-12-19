@@ -379,11 +379,12 @@ def load_data_validation(data: dict) -> dict:
         raise SystemExit("Registre invalide.")
     for case_id in CASES:
         case = data["cases"][case_id]
-        if case["status"] == "PASS":
-            if not case["evidence"] or set(case.get("confirmed", [])) != set(
-                range(1, len(case["acceptance"]) + 1)
-            ):
-                raise SystemExit(f"PASS sans preuves et critères confirmés : {case_id}")
+        if case["status"] == "PASS" and (
+            not case["evidence"]
+            or set(case.get("confirmed", []))
+            != set(range(1, len(case["acceptance"]) + 1))
+        ):
+            raise SystemExit(f"PASS sans preuves et critères confirmés : {case_id}")
     return data
 
 
