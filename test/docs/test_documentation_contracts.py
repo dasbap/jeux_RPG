@@ -60,9 +60,7 @@ def test_vercel_publication_documentation_matches_manual_trigger():
     preview_workflow = (ROOT / ".github/workflows/vercel-preview.yml").read_text(
         encoding="utf-8"
     )
-    preview_triggers = re.search(
-        r"(?ms)^on:\n((?:^[ \t]+.*\n?)*)", preview_workflow
-    )
+    preview_triggers = re.search(r"(?ms)^on:\\n((?:^[ \\t]+.*\\n?)*)", preview_workflow)
     assert preview_triggers
     assert re.findall(
         r"(?m)^  ([A-Za-z_][A-Za-z0-9_-]*):", preview_triggers.group(1)
