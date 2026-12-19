@@ -115,20 +115,38 @@ def check_file(path: Path, root: Path) -> list[str]:
             line = markdown.count("\n", 0, offset) + 1
             errors.append(f"{path.relative_to(root)}:{line}: cible absente: {raw_target}")
             continue
-        if parsed.fragment and destination.is_file() and destination.suffix.lower() in {".md", ".markdown"}:
+        if (
+            parsed.fragment
+            and destination.is_file()
+            and destination.suffix.lower() in {".md", ".markdown"}
+        ):
             if destination not in anchors_cache:
-                anchors_cache[destination] = heading_anchors(destination.read_text(encoding="utf-8"))
+                anchors_cache[destination] = heading_anchors(
+                    destination.read_text(encoding="utf-8")
+                )
             if unquote(parsed.fragment) not in anchors_cache[destination]:
                 line = markdown.count("\n", 0, offset) + 1
-                errors.append(f"{path.relative_to(root)}:{line}: ancre absente: {raw_target}")
+                errors.append(
+                    f"{path.relative_to(root)}:{line}: ancre absente: {raw_target}"
+                )
     return errors
 
 
 def collect_markdown(root: Path) -> list[Path]:
     """Collect tracked-tree-style Markdown candidates below the repository root."""
-    ignored = {".git", ".venv", "venv", "node_modules", ".ui-test", ".solo-test", "dist", "build"}
+    ignored = {
+        ".git",
+        ".venv",
+        "venv",
+        "node_modules",
+        ".ui-test",
+        ".solo-test",
+        "dist",
+        "build",
+    }
     return sorted(
-        path for path in root.rglob("*")
+        path
+        for path in root.rglob("*")
         if path.is_file()
         and path.suffix.lower() in {".md", ".markdown"}
         and not any(part in ignored for part in path.relative_to(root).parts)
@@ -137,12 +155,22 @@ def collect_markdown(root: Path) -> list[Path]:
 
 def main() -> int:
     """Run the repository-wide Markdown validation command."""
-    parser = argparse.ArgumentParser(description="Vérifie les liens et ancres des documents Markdown du dépôt.")
+    parser = argparse.ArgumentParser(
+        description="Vérifie les liens et ancres des documents Markdown du dépôt."
+    )
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--paths", nargs="*", help="Fichiers ou dossiers à vérifier ; par défaut tout le dépôt.")
+    parser.add_argument(
+        "--paths",
+        nargs="*",
+        help="Fichiers ou dossiers à vérifier ; par défaut tout le dépôt.",
+    )
     args = parser.parse_args()
     root = args.root.resolve()
-    paths = [(root / value).resolve() for value in args.paths] if args.paths else collect_markdown(root)
+    paths = (
+        [(root / value).resolve() for value in args.paths]
+        if args.paths
+        else collect_markdown(root)
+    )
     files = []
     for path in paths:
         files.extend([path] if path.is_file() else collect_markdown(path))
@@ -152,7 +180,9 @@ def main() -> int:
         print("\n".join(failures))
         print(f"\nÉchec : {len(failures)} problème(s) sur {len(files)} fichier(s).")
         return 1
-    print(f"OK : {len(files)} fichier(s) Markdown vérifié(s), liens locaux et ancres valides.")
+    print(
+        f"OK : {len(files)} fichier(s) Markdown vérifié(s), liens locaux et ancres valides."
+    )
     return 0
 
 
