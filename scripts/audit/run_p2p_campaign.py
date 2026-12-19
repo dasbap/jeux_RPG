@@ -280,7 +280,7 @@ def main() -> int:
         print(f"START {item[0]}", flush=True)
         result = run_case(*item)
         results.append(result)
-        print(f"END {item[0]} {result[\"status\"]}", flush=True)
+        print(f"END {item[0]} {result['status']}", flush=True)
     payload = build_report(results, datetime.now(UTC).isoformat())
     json_path = args.report_dir / "report.json"
     markdown_path = args.report_dir / "report.md"
