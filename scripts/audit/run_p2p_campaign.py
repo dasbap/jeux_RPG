@@ -25,8 +25,12 @@ MANUAL_CASES = [
 ("P2P-TURN-OUTAGE","Panne réelle du relais TURN après preuve du chemin relayé"),
 ("P2P-LEADER-FENCING","Partition réseau, élection concurrente et fencing d'un ancien hôte"),
 ("P2P-HOST-CRASH","Crash brutal d'un processus hôte réel et reprise par un autre pair"),
+("P2P-REPLICATION","Réplication distribuée, journal confirmé et déduplication après transfert d'hôte"),
+("P2P-SNAPSHOT-RECOVERY","Restauration distribuée après snapshot corrompu, obsolète ou désordonné"),
 ("P2P-QUOTA","Quota navigateur physiquement atteint, éviction et mode privé"),
-("P2P-BROWSER","Essais sur profils et machines physiques indépendants")]
+("P2P-BROWSER","Essais sur profils et machines physiques indépendants"),
+("P2P-SERVER-RECONCILIATION","Réconciliation métier P2P vers runtime serveur réel")]
+
 def run_case(case_id, scope, command, extra_env):
     env=os.environ.copy(); env.update(extra_env)
     completed=subprocess.run(command,cwd=ROOT,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
