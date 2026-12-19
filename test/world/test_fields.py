@@ -825,6 +825,7 @@ def test_multiplayer_transition_survives_sqlite_save_and_reload(tmp_path):
         "CREATE TABLE sessions (id TEXT PRIMARY KEY, revision INTEGER NOT NULL);"
         "CREATE TABLE tutorials (session_id TEXT PRIMARY KEY, data TEXT NOT NULL);"
         "INSERT INTO sessions(id, revision) VALUES ('shared-session', 0);"
+        "INSERT INTO tutorials(session_id, data) VALUES ('shared-session', '{}');"
     )
     connection.commit()
     store = SQLiteSimulationStore(connection)
