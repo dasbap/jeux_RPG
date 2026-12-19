@@ -179,7 +179,13 @@ def test_blueprint_clone_matches_deepcopy_and_isolates_character_graph(catalog):
 
     assert tutorial.pack(cloned) == tutorial.pack(expected)
     assert _mutable_object_ids(cloned).isdisjoint(_mutable_object_ids(model))
-    assert cloned.class_table == expected.class_table
+    assert {
+        **cloned.class_table,
+        "advantage": vars(cloned.class_table["advantage"]),
+    } == {
+        **expected.class_table,
+        "advantage": vars(expected.class_table["advantage"]),
+    }
     assert cloned.combat_profile == expected.combat_profile
     assert cloned.status == expected.status
     assert cloned.class_table is not model.class_table
