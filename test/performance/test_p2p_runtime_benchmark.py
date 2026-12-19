@@ -114,8 +114,11 @@ def _native_tick_worker(
                     "rpg_maps_file": os.environ.get("RPG_MAPS_FILE"),
                 }
                 tick_index += 1
-                diagnostics["blueprint_cache"] = tutorial.blueprint.cache_info(
-                    include_memory=tick_index == SCENARIO["tick_count"]
+                cache_metrics = getattr(tutorial.blueprint, "cache_metrics", None)
+                diagnostics["blueprint_cache"] = (
+                    cache_metrics(include_memory=tick_index == SCENARIO["tick_count"])
+                    if cache_metrics is not None
+                    else None
                 )
                 if tick_index in (1, 10, 50, 100):
                     diagnostics["state_sha256"] = _simulation_snapshot_digest(

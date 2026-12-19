@@ -267,7 +267,7 @@ def blueprint(class_name, level):
 
 
 blueprint.cache_clear = _clear_blueprints
-blueprint.cache_info = _blueprint_cache_info
+blueprint.cache_metrics = _blueprint_cache_info
 
 
 def unpack(data, master=None):

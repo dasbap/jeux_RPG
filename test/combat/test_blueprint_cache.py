@@ -15,7 +15,7 @@ def test_blueprint_cache_reuses_a_blueprint_and_reports_hits():
     second = tutorial._cached_blueprint("Knight", 1)
 
     assert first is second
-    info = tutorial.blueprint.cache_info()
+    info = tutorial.blueprint.cache_metrics()
     assert info["hits"] == 1
     assert info["misses"] == 1
     assert info["invalidations"] == 0
@@ -23,7 +23,7 @@ def test_blueprint_cache_reuses_a_blueprint_and_reports_hits():
     assert info["build_time_ns"] > 0
     assert info["currsize"] == 1
     assert info["maxsize"] == 128
-    cache_memory_bytes = tutorial.blueprint.cache_info(include_memory=True)[
+    cache_memory_bytes = tutorial.blueprint.cache_metrics(include_memory=True)[
         "estimated_memory_bytes"
     ]
     assert cache_memory_bytes > 0
@@ -34,7 +34,7 @@ def test_blueprint_cache_invalidates_when_content_catalog_is_replaced(monkeypatc
     monkeypatch.setattr(content, "DATA", dict(content.DATA))
 
     replacement = tutorial._cached_blueprint("Knight", 1)
-    info = tutorial.blueprint.cache_info()
+    info = tutorial.blueprint.cache_metrics()
 
     assert replacement is not None
     assert info["invalidations"] == 1
@@ -48,7 +48,7 @@ def test_blueprint_cache_invalidates_when_mob_catalog_is_replaced(monkeypatch):
     monkeypatch.setattr(map_building, "MOBS", dict(map_building.MOBS))
 
     replacement = tutorial._cached_blueprint("Knight", 1)
-    info = tutorial.blueprint.cache_info()
+    info = tutorial.blueprint.cache_metrics()
 
     assert replacement is not None
     assert info["invalidations"] == 1
@@ -63,7 +63,7 @@ def test_blueprint_cache_clear_resets_entries_and_counters():
 
     tutorial.blueprint.cache_clear()
 
-    info = tutorial.blueprint.cache_info()
+    info = tutorial.blueprint.cache_metrics()
     assert info["hits"] == 0
     assert info["misses"] == 0
     assert info["invalidations"] == 0
